@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/src/context/ThemeContext";
 import { AuthService } from "@/src/services/auth-service";
+import { useAuthStore } from "@/src/store";
 import { useProfileData } from "@/src/features/identity/profile/hooks";
 import { ProfileSettingsTab } from "@/src/features/identity/profile/components";
 import {
@@ -70,8 +71,9 @@ export function SettingsScreen() {
   const handleSignOut = async () => {
     if (isGuestMode) {
       setIsLoggingOut(true);
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      AuthService.clearCurrentUser();
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await useAuthStore.getState().logout();
+      await AuthService.clearSession();
       setIsLoggingOut(false);
       router.replace("/(auth)");
       return;
@@ -81,8 +83,8 @@ export function SettingsScreen() {
 
   const handleConfirmLogout = async () => {
     setIsLoggingOut(true);
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    AuthService.clearCurrentUser();
+    await AuthService.logout();
+    await useAuthStore.getState().logout();
     setIsLoggingOut(false);
     setIsLogoutModalVisible(false);
     router.replace("/(auth)");

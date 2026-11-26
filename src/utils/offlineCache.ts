@@ -69,9 +69,22 @@ export async function clearCachedData(key: string): Promise<boolean> {
   }
 }
 
+/**
+ * Removes all user-scoped cached entries from AsyncStorage (used on logout / 401).
+ */
+export async function clearAllCachedData(): Promise<void> {
+  try {
+    const keys = Object.values(CACHE_KEYS);
+    await AsyncStorage.multiRemove(keys);
+  } catch (err) {
+    console.warn('[offlineCache] Failed to clear all caches:', err);
+  }
+}
+
 export default {
   CACHE_KEYS,
   setCachedData,
   getCachedData,
   clearCachedData,
+  clearAllCachedData,
 };

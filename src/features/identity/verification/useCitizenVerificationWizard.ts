@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -52,6 +52,7 @@ export function useCitizenVerificationWizard() {
   }, []);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   // STEP 1: Personal Details State
   const [firstName, setFirstName] = useState('');
@@ -514,6 +515,7 @@ export function useCitizenVerificationWizard() {
   };
 
   const handleSubmitVerification = async () => {
+    if (submitLockRef.current) return;
     setErrorMessage(null);
 
     const activeUser = AuthService.getCurrentUser();
@@ -547,6 +549,7 @@ export function useCitizenVerificationWizard() {
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
     try {
       const [
@@ -667,6 +670,7 @@ export function useCitizenVerificationWizard() {
         setErrorMessage(err?.message || 'An unexpected error occurred during submission.');
       }
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };

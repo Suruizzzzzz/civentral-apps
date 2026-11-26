@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -88,6 +88,7 @@ export function GrantApplicationScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
   const [uploadingDoc, setUploadingDoc] = useState<'COR' | 'SOA' | null>(null);
   const [docValidations, setDocValidations] = useState<Record<'COR' | 'SOA', DocumentOcrValidation>>({
     COR: { status: 'idle' },
@@ -341,7 +342,8 @@ export function GrantApplicationScreen() {
   };
 
   const performSubmission = async () => {
-    if (!application) return;
+    if (!application || submitLockRef.current) return;
+    submitLockRef.current = true;
     try {
       setSubmitting(true);
       const res = await submitGrantApplication(application.grant_application_id);
@@ -358,6 +360,7 @@ export function GrantApplicationScreen() {
         Alert.alert('Submission Failed', sanitizeErrorMessage(err?.message, 'Failed to submit grant application.'));
       }
     } finally {
+      submitLockRef.current = false;
       setSubmitting(false);
     }
   };

@@ -1,5 +1,6 @@
 import { DomainApplication } from '@/types/domain';
 import { getEducationAuthHeaders, handleEducationResponse } from './education-auth-helper';
+import { fetchWithTimeoutAndRetry } from './api-client';
 import { EDUCATION_API_BASE_URL } from '@/src/features/education/new-applicant/api/ScholarshipProgramApi';
 
 export interface SummaryCounts {
@@ -45,10 +46,14 @@ export class CivicApiService {
   static async getCitizenSummaryCounts(): Promise<SummaryCounts | null> {
     try {
       const headers = await getEducationAuthHeaders();
-      const res = await fetch(`${EDUCATION_API_BASE_URL}/education/citizen/summary-counts`, {
-        method: 'GET',
-        headers,
-      });
+      const res = await fetchWithTimeoutAndRetry(
+        `${EDUCATION_API_BASE_URL}/education/citizen/summary-counts`,
+        {
+          method: 'GET',
+          headers,
+        },
+        { timeoutMs: 12000, maxRetries: 2 }
+      );
 
       await handleEducationResponse(res);
 
@@ -81,10 +86,14 @@ export class CivicApiService {
   static async getTrackedItems(): Promise<TrackedItem[] | null> {
     try {
       const headers = await getEducationAuthHeaders();
-      const res = await fetch(`${EDUCATION_API_BASE_URL}/education/citizen/tracked-items`, {
-        method: 'GET',
-        headers,
-      });
+      const res = await fetchWithTimeoutAndRetry(
+        `${EDUCATION_API_BASE_URL}/education/citizen/tracked-items`,
+        {
+          method: 'GET',
+          headers,
+        },
+        { timeoutMs: 12000, maxRetries: 2 }
+      );
 
       await handleEducationResponse(res);
 

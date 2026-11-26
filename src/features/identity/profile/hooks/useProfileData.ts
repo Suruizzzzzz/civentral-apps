@@ -66,6 +66,7 @@ export function useProfileData(params: UseProfileDataParams) {
   const [isLoadingApi, setIsLoadingApi] = useState(!isGuestMode);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
 
   const [userProfile, setUserProfile] = useState<CitizenProfileData>({
     citizen_user_id: activeUserId || 0,
@@ -143,6 +144,7 @@ export function useProfileData(params: UseProfileDataParams) {
     );
 
     if (response.status === "success" && response.data) {
+      setIsOffline(false);
       const data = response.data;
       setCachedData(CACHE_KEYS.CITIZEN_PROFILE, data);
       setUserProfile((prev) => ({
@@ -162,6 +164,8 @@ export function useProfileData(params: UseProfileDataParams) {
         isVerified: true,
         registryCompleted: true,
       }));
+    } else {
+      setIsOffline(true);
     }
 
     try {
@@ -269,6 +273,7 @@ export function useProfileData(params: UseProfileDataParams) {
     isLoadingApi,
     isRefreshing,
     isSavingProfile,
+    isOffline,
     userProfile,
     setUserProfile,
     verificationStatus,

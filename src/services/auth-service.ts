@@ -1,5 +1,8 @@
 import * as SecureStore from "expo-secure-store";
+import * as FileSystem from "expo-file-system/legacy";
 import { CitizenUser } from "@/types/citizen";
+import { clearAllCachedData } from "@/src/utils/offlineCache";
+import { FormDraftService } from "./form-draft-service";
 
 export interface AuthApiResponse {
   status: "success" | "otp_required" | "error";
@@ -183,6 +186,13 @@ export class AuthService {
     try {
       await SecureStore.deleteItemAsync(SECURE_SESSION_KEY);
     } catch {}
+    await Promise.allSettled([
+      clearAllCachedData(),
+      FormDraftService.clearAllDrafts(),
+      FileSystem.deleteAsync(`${FileSystem.documentDirectory || ''}civentral_docs/`, {
+        idempotent: true,
+      }).catch(() => {}),
+    ]);
   }
 
   /**

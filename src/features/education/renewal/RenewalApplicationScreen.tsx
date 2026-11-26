@@ -183,6 +183,7 @@ export function RenewalApplicationScreen() {
   }, []);
   const [submitSuccess, setSubmitSuccess] = useState<boolean>(false);
   const hasHydratedRef = useRef<boolean>(false);
+  const submitLockRef = useRef<boolean>(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -438,6 +439,8 @@ export function RenewalApplicationScreen() {
   };
 
   const handleConfirmSubmit = async () => {
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
     setShowConfirmModal(false);
     setSubmitting(true);
     setSubmitError(null);
@@ -499,6 +502,7 @@ export function RenewalApplicationScreen() {
         setSubmitError(sanitizeErrorMessage(err?.message, 'Failed to submit scholarship renewal. Please check your network and try again.'));
       }
     } finally {
+      submitLockRef.current = false;
       setSubmitting(false);
     }
   };

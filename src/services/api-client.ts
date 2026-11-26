@@ -18,7 +18,20 @@ export const CITIZEN_API_BASE_URL =
   process.env.EXPO_PUBLIC_CITIZEN_API_URL || 'https://api-citizen.civentral.tech/api/citizen';
 
 export const CORE_API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || 'https://civentral.tech/api/citizen';
+  process.env.EXPO_PUBLIC_API_BASE_URL || 'https://api-citizen.civentral.tech/api/citizen';
+
+const LOCAL_DEV_HOST_REGEX = /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?(\/|$)/i;
+
+/**
+ * Upgrades cleartext http:// URLs to https:// unless targeting local dev loopback hosts.
+ */
+export function enforceHttpsUrl(url: string): string {
+  if (!url) return url;
+  if (/^http:\/\//i.test(url) && !LOCAL_DEV_HOST_REGEX.test(url)) {
+    return url.replace(/^http:\/\//i, 'https://');
+  }
+  return url;
+}
 
 export type ApiSubsystem = 'education' | 'citizen' | 'core';
 
@@ -82,15 +95,20 @@ export function isApiValidationError(err: unknown): err is ApiValidationError {
 }
 
 export function resolveBaseUrl(subsystem: ApiSubsystem = 'education'): string {
+  let rawUrl: string;
   switch (subsystem) {
     case 'citizen':
-      return CITIZEN_API_BASE_URL.replace(/\/+$/, '');
+      rawUrl = CITIZEN_API_BASE_URL;
+      break;
     case 'core':
-      return CORE_API_BASE_URL.replace(/\/+$/, '');
+      rawUrl = CORE_API_BASE_URL;
+      break;
     case 'education':
     default:
-      return EDUCATION_API_BASE_URL.replace(/\/+$/, '');
+      rawUrl = EDUCATION_API_BASE_URL;
+      break;
   }
+  return enforceHttpsUrl(rawUrl).replace(/\/+$/, '');
 }
 
 export function buildUrl(
@@ -100,7 +118,7 @@ export function buildUrl(
 ): string {
   let fullUrl: string;
   if (/^https?:\/\//i.test(endpoint)) {
-    fullUrl = endpoint;
+    fullUrl = enforceHttpsUrl(endpoint);
   } else {
     const base = resolveBaseUrl(subsystem);
     const cleanPath = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
@@ -170,6 +188,84 @@ export function unpackApiResponse<T = any>(json: any): T {
   return json as T;
 }
 
+/**
+ * Shared fetch wrapper with AbortController timeout and optional exponential-backoff
+ * retry (enabled automatically for idempotent GET requests on network/timeout drops).
+ */
+export async function fetchWithTimeoutAndRetry(
+  url: string,
+  init: RequestInit = {},
+  config: { timeoutMs?: number; maxRetries?: number } = {}
+): Promise<Response> {
+  const safeUrl = enforceHttpsUrl(url);
+  const method = (init.method || 'GET').toUpperCase();
+  const timeoutMs = config.timeoutMs ?? 20000;
+  const maxRetries = config.maxRetries ?? (method === 'GET' ? 2 : 0);
+
+  let lastError: any;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    const externalSignal = init.signal;
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        clearTimeout(timeoutId);
+        controller.abort();
+      } else {
+        externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+    }
+
+    try {
+      const fetchFn = (typeof fetch !== 'undefined' ? fetch : expoFetch) as (
+        input: string,
+        init?: RequestInit
+      ) => Promise<Response>;
+      const response = await fetchFn(safeUrl, {
+        ...init,
+        body: init.body ?? undefined,
+        signal: controller.signal,
+      });
+
+      // Retry transient 502/503/504 only on idempotent GET
+      if (
+        method === 'GET' &&
+        attempt < maxRetries &&
+        (response.status === 502 || response.status === 503 || response.status === 504)
+      ) {
+        await new Promise((r) => setTimeout(r, 400 * Math.pow(2, attempt)));
+        continue;
+      }
+
+      return response;
+    } catch (err: any) {
+      if (externalSignal?.aborted) {
+        throw err;
+      }
+      lastError =
+        err?.name === 'AbortError'
+          ? new Error(`Request timed out after ${timeoutMs / 1000}s: ${method} ${safeUrl}`)
+          : err;
+
+      if (method === 'GET' && attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, 400 * Math.pow(2, attempt)));
+        continue;
+      }
+      throw lastError;
+    } finally {
+      clearTimeout(timeoutId);
+      if (externalSignal) {
+        externalSignal.removeEventListener('abort', onExternalAbort);
+      }
+    }
+  }
+
+  throw lastError;
+}
+
 async function executeRequest<T = any>(
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
   endpoint: string,
@@ -208,35 +304,17 @@ async function executeRequest<T = any>(
     }
   }
 
-  const controller = new AbortController();
-  const timeoutMs = options.timeoutMs || 8000;
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-  if (options.signal) {
-    if (options.signal.aborted) {
-      controller.abort();
-    } else {
-      options.signal.addEventListener('abort', () => controller.abort(), { once: true });
-    }
-  }
-
-  let response: Response;
-  try {
-    const fetchFn = typeof fetch !== 'undefined' ? fetch : expoFetch;
-    response = await fetchFn(url, {
+  const timeoutMs = options.timeoutMs || (isFormData ? 35000 : 8000);
+  const response = await fetchWithTimeoutAndRetry(
+    url,
+    {
       method,
       headers,
       body: requestBody,
-      signal: controller.signal,
-    });
-  } catch (err: any) {
-    if (err.name === 'AbortError') {
-      throw new Error(`Request timed out after ${timeoutMs / 1000}s: ${method} ${url}`);
-    }
-    throw err;
-  } finally {
-    clearTimeout(timeoutId);
-  }
+      signal: options.signal,
+    },
+    { timeoutMs, maxRetries: method === 'GET' ? 2 : 0 }
+  );
 
   if (options.rawResponse) {
     return response as any;

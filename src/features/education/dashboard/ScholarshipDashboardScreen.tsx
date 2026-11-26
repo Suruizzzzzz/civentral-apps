@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
+import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
 import { useTheme } from '@/src/context/ThemeContext';
 import { useScholarshipStore } from '@/src/store';
@@ -84,6 +85,7 @@ export function ScholarshipDashboardScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState(false);
 
   // Authoritative data states from Zustand store & local hooks
   const { dashboardData: storeDashboardData, fetchDashboard } = useScholarshipStore();
@@ -255,6 +257,7 @@ export function ScholarshipDashboardScreen() {
         ]);
 
       const effectiveDashboard = dashRes || storeDashboardData;
+      setIsOffline(Boolean(!dashRes && effectiveDashboard));
 
       if (!effectiveDashboard && !grantOverRes) {
         setError('Unable to load scholarship information. Please check your connection.');
@@ -1162,6 +1165,13 @@ export function ScholarshipDashboardScreen() {
           Back to Education Hub
         </Text>
       </TouchableOpacity>
+
+      <OfflineNotice
+        visible={isOffline && !isLoading && !error}
+        onRetry={onRefresh}
+        isRetrying={refreshing}
+        style={{ marginBottom: 12 }}
+      />
 
       {/* ERROR STATE */}
       {error ? (

@@ -216,6 +216,26 @@ export class FormDraftService {
   }
 
   /**
+   * Wipe all locally persisted form drafts (AsyncStorage, FileSystem, memory) on logout / 401.
+   */
+  static async clearAllDrafts(): Promise<void> {
+    memoryDraftStore.clear();
+    try {
+      const keys = await AsyncStorage.getAllKeys();
+      const draftKeys = keys.filter((k) => k.startsWith('@civentral_draft_'));
+      if (draftKeys.length > 0) {
+        await AsyncStorage.multiRemove(draftKeys);
+      }
+    } catch {}
+    try {
+      const baseDir = getDraftsBaseDir();
+      if (baseDir && FileSystem.deleteAsync) {
+        await FileSystem.deleteAsync(baseDir, { idempotent: true });
+      }
+    } catch {}
+  }
+
+  /**
    * Verify whether a local file still exists at the given URI.
    * If the file was cleared by the OS cache, this returns false so the app does not
    * fabricate a valid attachment.

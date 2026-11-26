@@ -15,6 +15,7 @@ import { styles } from "./styles/ProfileScreen.styles";
 import { useProfileData } from "./profile/hooks";
 import { ProfileSkeletonLoading } from "./profile/components";
 import { CitizenQrModal, EditProfileModal } from "./profile/modals";
+import { OfflineNotice } from "@/src/components/common/OfflineNotice";
 
 function sanitizeCityBranding(value: string): string {
   return value
@@ -92,6 +93,7 @@ export function ProfileScreen() {
     isLoadingApi,
     isRefreshing,
     isSavingProfile,
+    isOffline,
     userProfile,
     verificationStatus,
     verificationData,
@@ -209,6 +211,13 @@ export function ProfileScreen() {
           ) : undefined
         }
       >
+        <OfflineNotice
+          visible={isOffline && !isGuestMode}
+          onRetry={handleRefresh}
+          isRetrying={isRefreshing}
+          style={{ marginBottom: 14 }}
+        />
+
         {/* A. Hero Resident Pass Card (Verified vs. Unverified) */}
         {isVerified ? (
           <View

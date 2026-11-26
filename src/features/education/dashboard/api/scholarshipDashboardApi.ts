@@ -1,4 +1,5 @@
 import { getEducationAuthHeaders, handleEducationResponse } from '@/src/services/education-auth-helper';
+import { fetchWithTimeoutAndRetry } from '@/src/services/api-client';
 import { EDUCATION_API_BASE_URL } from '../../new-applicant/api/ScholarshipProgramApi';
 import { CivicApiService, TrackedItem } from '@/src/services/api';
 
@@ -127,9 +128,13 @@ export async function fetchCitizenDashboard(): Promise<CitizenDashboardData> {
     'Content-Type': 'application/json',
   });
 
-  const res = await fetch(`${EDUCATION_API_BASE_URL}/education/citizen/scholarship-dashboard`, {
-    headers,
-  });
+  const res = await fetchWithTimeoutAndRetry(
+    `${EDUCATION_API_BASE_URL}/education/citizen/scholarship-dashboard`,
+    {
+      headers,
+    },
+    { timeoutMs: 20000, maxRetries: 2 }
+  );
 
   if (res.status === 401) {
     await handleEducationResponse(res);
@@ -160,13 +165,14 @@ export async function withdrawCitizenApplication(
     'Content-Type': 'application/json',
   });
 
-  const res = await fetch(
+  const res = await fetchWithTimeoutAndRetry(
     `${EDUCATION_API_BASE_URL}/scholarship-applications/citizen/${applicationId}/withdraw`,
     {
       method: 'POST',
       headers,
       body: JSON.stringify({ reason }),
-    }
+    },
+    { timeoutMs: 20000, maxRetries: 0 }
   );
 
   if (res.status === 401) {

@@ -14,6 +14,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { WebView } from 'react-native-webview';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
+import * as Sharing from 'expo-sharing';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { useTheme } from '@/src/context/ThemeContext';
 import { styles } from './InAppDocumentViewer.styles';
@@ -21,6 +22,28 @@ import {
   handlePermanentDownload,
   invalidateDocumentCache,
 } from '@/src/features/education/dashboard/api/citizenDocumentApi';
+
+/**
+ * Allows only local app URIs, data/blob URIs, or HTTPS URLs hosted on civentral.tech / cdnjs.cloudflare.com.
+ */
+function isAllowedDocumentUri(uri: string | null): boolean {
+  if (!uri) return false;
+  if (/^(file:\/\/|content:\/\/|data:|blob:)/i.test(uri)) {
+    return true;
+  }
+  try {
+    const parsed = new URL(uri);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === 'civentral.tech' ||
+      host.endsWith('.civentral.tech') ||
+      host === 'cdnjs.cloudflare.com'
+    );
+  } catch {
+    return false;
+  }
+}
 
 export interface InAppDocumentViewerModalProps {
   visible: boolean;
@@ -64,7 +87,10 @@ function InAppDocumentViewerModalContent({
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isOfflinePdfFallback, setIsOfflinePdfFallback] = useState(false);
   const [pageProgress, setPageProgress] = useState<{ current: number; total: number } | null>(null);
+
+  const isUriAllowed = isAllowedDocumentUri(localUri);
 
   const cleanFilename = filename || 'document.pdf';
   const effectiveMimeType = (mimeType || '').toLowerCase();
@@ -95,8 +121,17 @@ function InAppDocumentViewerModalContent({
       setPdfBase64(null);
       setIsLoadingPdf(false);
       setLoadError(null);
+      setIsOfflinePdfFallback(false);
       setPageProgress(null);
       isWebViewReadyRef.current = false;
+      return;
+    }
+
+    if (!isUriAllowed) {
+      setPdfBase64(null);
+      setIsLoadingPdf(false);
+      setIsOfflinePdfFallback(false);
+      setLoadError('Blocked untrusted document source URL.');
       return;
     }
 
@@ -104,6 +139,7 @@ function InAppDocumentViewerModalContent({
       let isMounted = true;
       setIsLoadingPdf(true);
       setLoadError(null);
+      setIsOfflinePdfFallback(false);
       setPageProgress(null);
       isWebViewReadyRef.current = false;
 
@@ -151,10 +187,21 @@ function InAppDocumentViewerModalContent({
         setIsLoadingPdf(false);
         setPageProgress({ current: data.pages, total: data.pages });
       } else if (data.type === 'PDF_ERROR') {
-        console.error('[InAppDocumentViewerModal] PDF error from WebView:', data);
-        await invalidateDocumentCache(cleanFilename);
-        setLoadError(`Unable to parse PDF pages: ${data.message || 'Invalid PDF structure'}.`);
-        setIsLoadingPdf(false);
+        const msg = String(data.message || '');
+        const isOfflineCdnIssue =
+          msg.includes('PDF.js') ||
+          msg.toLowerCase().includes('could not be loaded') ||
+          msg.toLowerCase().includes('network');
+        if (isOfflineCdnIssue && localUri) {
+          setIsOfflinePdfFallback(true);
+          setLoadError(null);
+          setIsLoadingPdf(false);
+        } else {
+          console.error('[InAppDocumentViewerModal] PDF error from WebView:', data);
+          await invalidateDocumentCache(cleanFilename);
+          setLoadError(`Unable to parse PDF pages: ${msg || 'Invalid PDF structure'}.`);
+          setIsLoadingPdf(false);
+        }
       }
     } catch (err) {
       console.warn('[InAppDocumentViewerModal] Message parsing warning:', err);
@@ -182,9 +229,27 @@ function InAppDocumentViewerModalContent({
     Haptics.selectionAsync();
     setPdfBase64(null);
     setLoadError(null);
+    setIsOfflinePdfFallback(false);
     setPageProgress(null);
     isWebViewReadyRef.current = false;
     onClose();
+  };
+
+  const handleShareExternally = async () => {
+    if (!localUri) return;
+    try {
+      const canShare = await Sharing.isAvailableAsync();
+      if (!canShare) {
+        Alert.alert('Sharing Unavailable', 'External document sharing is not supported on this device.');
+        return;
+      }
+      await Sharing.shareAsync(localUri, {
+        mimeType: effectiveMimeType || 'application/pdf',
+        dialogTitle: documentTitle || cleanFilename,
+      });
+    } catch (err: any) {
+      Alert.alert('Unable to Open', err?.message || 'Could not open cached document externally.');
+    }
   };
 
   // Static HTML template without inlined dynamic Base64 data
@@ -516,13 +581,36 @@ function InAppDocumentViewerModalContent({
               <IconSymbol name="exclamationmark.triangle.fill" size={36} color="#EF4444" />
               <Text style={styles.errorTitle}>Preview Unavailable</Text>
               <Text style={styles.errorSubtitle}>{loadError}</Text>
+              {isUriAllowed && localUri ? (
+                <TouchableOpacity
+                  style={styles.errorDownloadBtn}
+                  onPress={handleDownloadPress}
+                  activeOpacity={0.8}
+                >
+                  <IconSymbol name="arrow.down.circle.fill" size={16} color="#FFFFFF" />
+                  <Text style={styles.errorDownloadBtnText}>Save File to Device</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : isOfflinePdfFallback && localUri ? (
+            <View style={styles.errorBox}>
+              <IconSymbol name="doc.fill" size={38} color="#7C3AED" />
+              <Text style={[styles.errorTitle, isDarkMode && { color: '#F8FAFC' }]}>
+                Cached Document Ready Offline
+              </Text>
+              <Text style={[styles.errorSubtitle, isDarkMode && { color: '#CBD5E1' }]}>
+                {documentTitle || cleanFilename}
+                {referenceNumber ? `\nReference: ${referenceNumber}` : ''}
+                {date ? `\nIssued: ${date}` : ''}
+                {'\n\nIn-app PDF preview requires connectivity for first-time renderer load, but your saved PDF is ready to open externally or save.'}
+              </Text>
               <TouchableOpacity
                 style={styles.errorDownloadBtn}
-                onPress={handleDownloadPress}
+                onPress={handleShareExternally}
                 activeOpacity={0.8}
               >
-                <IconSymbol name="arrow.down.circle.fill" size={16} color="#FFFFFF" />
-                <Text style={styles.errorDownloadBtnText}>Save File to Device</Text>
+                <IconSymbol name="square.and.arrow.up" size={16} color="#FFFFFF" />
+                <Text style={styles.errorDownloadBtnText}>Share / Open Externally</Text>
               </TouchableOpacity>
             </View>
           ) : !localUri ? (
@@ -541,12 +629,12 @@ function InAppDocumentViewerModalContent({
             Platform.OS === 'android' ? (
               <WebView
                 ref={webViewRef}
-                originWhitelist={['*']}
+                originWhitelist={['about:*', 'data:*', 'https://cdnjs.cloudflare.com']}
                 source={{ html: renderPdfAndroidHtml() }}
                 style={styles.webView}
                 allowFileAccess={true}
-                allowFileAccessFromFileURLs={true}
-                allowUniversalAccessFromFileURLs={true}
+                allowFileAccessFromFileURLs={false}
+                allowUniversalAccessFromFileURLs={false}
                 javaScriptEnabled={true}
                 domStorageEnabled={true}
                 scalesPageToFit={true}
@@ -554,7 +642,7 @@ function InAppDocumentViewerModalContent({
               />
             ) : (
               <WebView
-                originWhitelist={['*']}
+                originWhitelist={['file://*', 'about:*', 'data:*', 'https://*.civentral.tech']}
                 source={{ uri: localUri }}
                 style={styles.webView}
                 allowFileAccess={true}

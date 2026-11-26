@@ -1,5 +1,6 @@
 ﻿import type * as DocumentPicker from "expo-document-picker";
 import { getEducationAuthHeaders, handleEducationResponse, ApiValidationError } from "@/src/services/education-auth-helper";
+import { fetchWithTimeoutAndRetry } from "@/src/services/api-client";
 import { EDUCATION_API_BASE_URL } from "../../new-applicant/api/ScholarshipProgramApi";
 import { sanitizeErrorMessage } from "@/src/utils/errorUtils";
 
@@ -109,9 +110,11 @@ export async function fetchCitizenGrantOverview(): Promise<CitizenGrantOverviewD
     "Content-Type": "application/json",
   });
 
-  const res = await fetch(`${EDUCATION_API_BASE_URL}/grants/citizen/overview`, {
-    headers,
-  });
+  const res = await fetchWithTimeoutAndRetry(
+    `${EDUCATION_API_BASE_URL}/grants/citizen/overview`,
+    { headers },
+    { timeoutMs: 20000, maxRetries: 2 }
+  );
 
   if (res.status === 401) {
     await handleEducationResponse(res);
@@ -142,7 +145,7 @@ export async function fetchPartnerSchoolsLookup(
   if (search) params.append("search", search);
 
   const url = `${EDUCATION_API_BASE_URL}/grants/lookups/partner-schools?${params.toString()}`;
-  const res = await fetch(url, { headers });
+  const res = await fetchWithTimeoutAndRetry(url, { headers }, { timeoutMs: 20000, maxRetries: 2 });
 
   if (res.status === 401) {
     await handleEducationResponse(res);
@@ -168,11 +171,15 @@ export async function createGrantApplication(
     bodyData["institution_id"] = institutionId;
   }
 
-  const res = await fetch(`${EDUCATION_API_BASE_URL}/grants/applications`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(bodyData),
-  });
+  const res = await fetchWithTimeoutAndRetry(
+    `${EDUCATION_API_BASE_URL}/grants/applications`,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify(bodyData),
+    },
+    { timeoutMs: 20000, maxRetries: 0 }
+  );
 
   if (res.status === 401) {
     await handleEducationResponse(res);
@@ -216,13 +223,14 @@ export async function uploadGrantDocument(
     type: mimeType || (isPdf ? 'application/pdf' : (isPng ? 'image/png' : 'image/jpeg')),
   } as any);
 
-  const res = await fetch(
+  const res = await fetchWithTimeoutAndRetry(
     `${EDUCATION_API_BASE_URL}/grants/applications/${applicationId}/documents`,
     {
       method: "POST",
       headers,
       body: formData,
     },
+    { timeoutMs: 35000, maxRetries: 0 }
   );
 
   if (res.status === 401 || res.status === 429) {
@@ -263,12 +271,13 @@ export async function submitGrantApplication(
     "Content-Type": "application/json",
   });
 
-  const res = await fetch(
+  const res = await fetchWithTimeoutAndRetry(
     `${EDUCATION_API_BASE_URL}/grants/applications/${applicationId}/submit`,
     {
       method: "POST",
       headers,
     },
+    { timeoutMs: 20000, maxRetries: 0 }
   );
 
   if (res.status === 401) {
@@ -321,11 +330,15 @@ export async function validateCitizenGrantDocument(
       type: fileAsset.mimeType || (isPdf ? 'application/pdf' : (isPng ? 'image/png' : 'image/jpeg')),
     } as any);
 
-    const res = await fetch(postUrl, {
-      method: "POST",
-      headers,
-      body: formData,
-    });
+    const res = await fetchWithTimeoutAndRetry(
+      postUrl,
+      {
+        method: "POST",
+        headers,
+        body: formData,
+      },
+      { timeoutMs: 35000, maxRetries: 0 }
+    );
 
     if (res.status === 401 || res.status === 429) {
       await handleEducationResponse(res);

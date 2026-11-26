@@ -1,7 +1,7 @@
 import type * as DocumentPicker from "expo-document-picker";
-import { fetch as expoFetch } from "expo/fetch";
 import { Platform } from "react-native";
 import { getEducationAuthHeaders, handleEducationResponse, ApiValidationError } from "@/src/services/education-auth-helper";
+import { fetchWithTimeoutAndRetry } from "@/src/services/api-client";
 import { DocumentValidationResult, EDUCATION_API_BASE_URL } from "../../new-applicant/api/ScholarshipProgramApi";
 import { sanitizeErrorMessage } from "@/src/utils/errorUtils";
 
@@ -173,11 +173,12 @@ export async function fetchCitizenRenewalOverview(): Promise<CitizenRenewalOverv
     "Content-Type": "application/json",
   });
 
-  const res = await fetch(
+  const res = await fetchWithTimeoutAndRetry(
     `${EDUCATION_API_BASE_URL}/scholarship-renewals/citizen/overview`,
     {
       headers,
     },
+    { timeoutMs: 20000, maxRetries: 2 }
   );
 
   if (res.status === 401) {
@@ -201,13 +202,14 @@ export async function submitCitizenRenewal(
 ): Promise<SubmitRenewalResult> {
   const headers = await getEducationAuthHeaders();
 
-  const res = await fetch(
+  const res = await fetchWithTimeoutAndRetry(
     `${EDUCATION_API_BASE_URL}/scholarship-renewals/citizen/submit`,
     {
       method: "POST",
       headers,
       body: formData,
     },
+    { timeoutMs: 35000, maxRetries: 0 }
   );
 
   if (res.status === 401) {
@@ -234,11 +236,12 @@ export async function fetchCitizenRenewalCompliance(): Promise<CitizenCompliance
     "Content-Type": "application/json",
   });
 
-  const res = await fetch(
+  const res = await fetchWithTimeoutAndRetry(
     `${EDUCATION_API_BASE_URL}/scholarship-renewals/citizen/compliance`,
     {
       headers,
     },
+    { timeoutMs: 20000, maxRetries: 2 }
   );
 
   if (res.status === 401) {
@@ -267,13 +270,14 @@ export async function submitCitizenComplianceResponse(
     Accept: "application/json",
   });
 
-  const res = await fetch(
+  const res = await fetchWithTimeoutAndRetry(
     `${EDUCATION_API_BASE_URL}/scholarship-renewals/citizen/compliance-response`,
     {
       method: "POST",
       headers,
       body: formData,
     },
+    { timeoutMs: 35000, maxRetries: 0 }
   );
 
   if (res.status === 401) {
@@ -341,12 +345,15 @@ export async function validateCitizenRenewalDocument(
     formData.append('document_type', documentType);
     formData.append('file', cleanFile as any);
 
-    const fetchFn = typeof fetch !== 'undefined' ? fetch : expoFetch;
-    const res = await fetchFn(postUrl, {
-      method: 'POST',
-      headers,
-      body: formData,
-    });
+    const res = await fetchWithTimeoutAndRetry(
+      postUrl,
+      {
+        method: 'POST',
+        headers,
+        body: formData,
+      },
+      { timeoutMs: 35000, maxRetries: 0 }
+    );
 
     if (res.status === 401 || res.status === 429) {
       await handleEducationResponse(res);

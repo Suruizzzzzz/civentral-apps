@@ -1,4 +1,4 @@
-import { CITIZEN_API_BASE_URL } from '@/src/services/api-client';
+import { CITIZEN_API_BASE_URL, enforceHttpsUrl } from '@/src/services/api-client';
 
 export interface CitizenCardHtmlParams {
   logoDataUri?: string;
@@ -27,11 +27,14 @@ export interface CitizenCardHtmlParams {
 
 export function resolveCardAssetUrl(url?: string | null): string | null {
   if (!url) return null;
-  if (url.startsWith('data:image/') || url.startsWith('http://') || url.startsWith('https://')) {
+  if (url.startsWith('data:image/')) {
     return url;
   }
+  if (/^https?:\/\//i.test(url)) {
+    return enforceHttpsUrl(url);
+  }
   const cleanPath = url.replace(/^\/+/, '');
-  const baseDomain = CITIZEN_API_BASE_URL.replace(/\/api\/citizen\/?$/, '');
+  const baseDomain = enforceHttpsUrl(CITIZEN_API_BASE_URL).replace(/\/api\/citizen\/?$/, '');
   return `${baseDomain}/${cleanPath}`;
 }
 

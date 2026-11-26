@@ -986,6 +986,8 @@ export function useNewApplicantWizard(params: any, router: Router) {
     scrollViewRef.current?.scrollTo({ y: 0, animated: true });
   };
 
+  const submitLockRef = useRef(false);
+
   const handleSubmitPress = () => {
     if (!isStep1Valid) {
       if (firstName.trim().length < 2) {
@@ -1033,6 +1035,8 @@ export function useNewApplicantWizard(params: any, router: Router) {
   };
 
   const handleConfirmSubmit = async () => {
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
     const selectedProgram = program;
     const resolvedProgramId =
       selectedProgramId ||
@@ -1049,6 +1053,7 @@ export function useNewApplicantWizard(params: any, router: Router) {
       programId;
 
     if (!resolvedProgramId || isNaN(Number(resolvedProgramId)) || Number(resolvedProgramId) <= 0) {
+      submitLockRef.current = false;
       setShowConfirmModal(false);
       setSubmitError('Invalid or missing scholarship program ID.');
       return;
@@ -1156,6 +1161,7 @@ export function useNewApplicantWizard(params: any, router: Router) {
         }
       }
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };

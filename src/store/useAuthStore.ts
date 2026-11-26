@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { AuthService } from '@/src/services/auth-service';
 import { CitizenUser } from '@/src/types/citizen';
+import { useScholarshipStore } from './useScholarshipStore';
 
 export interface AuthState {
   token: string | null;
@@ -108,6 +109,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   syncFromAuthService: () => {
     const u = AuthService.getCurrentUser();
     const isAuth = !u.isGuest && Boolean(u.token && u.citizen_user_id);
+    if (!isAuth) {
+      useScholarshipStore.getState().reset();
+    }
     set({
       token: isAuth ? u.token : null,
       citizenId: isAuth ? u.citizen_user_id : null,
@@ -121,6 +125,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true });
     try {
       await AuthService.clearSession();
+      useScholarshipStore.getState().reset();
     } finally {
       set({
         token: null,

@@ -1,7 +1,30 @@
 ﻿import { getEducationAuthHeaders, handleEducationResponse } from '@/src/services/education-auth-helper';
+import { enforceHttpsUrl, fetchWithTimeoutAndRetry } from '@/src/services/api-client';
 import { EDUCATION_API_BASE_URL } from '../../new-applicant/api/ScholarshipProgramApi';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Alert, Platform } from 'react-native';
+
+function getPersistentDocDir(): string {
+  const base = FileSystem.documentDirectory || FileSystem.cacheDirectory || '';
+  return `${base}civentral_docs/`;
+}
+
+async function ensurePersistentDocDir(): Promise<string> {
+  const dir = getPersistentDocDir();
+  if (!dir) return '';
+  try {
+    const info = await FileSystem.getInfoAsync(dir);
+    if (!info.exists) {
+      await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+    }
+  } catch {}
+  return dir;
+}
+
+async function getPersistentDocUri(safeFilename: string): Promise<string> {
+  const dir = await ensurePersistentDocDir();
+  return `${dir}${safeFilename}`;
+}
 
 export interface CitizenApplicationDocumentItem {
   document_id: number;
@@ -134,11 +157,15 @@ export async function validateFileIntegrity(localUri: string, mimeType: string):
 
 export async function invalidateDocumentCache(filename: string): Promise<void> {
   try {
-    const tempCacheUri = `${FileSystem.cacheDirectory}${filename}`;
-    const info = await FileSystem.getInfoAsync(tempCacheUri);
-    if (info.exists) {
-      await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-      console.log(`[invalidateDocumentCache] Cache deleted for ${filename}`);
+    const candidates = [
+      `${getPersistentDocDir()}${filename}`,
+      `${FileSystem.cacheDirectory}${filename}`,
+    ];
+    for (const uri of candidates) {
+      const info = await FileSystem.getInfoAsync(uri);
+      if (info.exists) {
+        await FileSystem.deleteAsync(uri, { idempotent: true });
+      }
     }
   } catch (err) {
     console.warn(`[invalidateDocumentCache] Error deleting cache for ${filename}:`, err);
@@ -150,9 +177,11 @@ export async function fetchCitizenScholarshipDocuments(): Promise<CitizenScholar
     'Content-Type': 'application/json',
   });
 
-  const res = await fetch(`${EDUCATION_API_BASE_URL}/education/citizen/scholarship-documents`, {
-    headers,
-  });
+  const res = await fetchWithTimeoutAndRetry(
+    `${EDUCATION_API_BASE_URL}/education/citizen/scholarship-documents`,
+    { headers },
+    { timeoutMs: 20000, maxRetries: 2 }
+  );
 
   if (res.status === 401) {
     await handleEducationResponse(res);
@@ -175,9 +204,11 @@ export async function fetchCitizenOfficialDocuments(): Promise<CitizenOfficialDo
     'Content-Type': 'application/json',
   });
 
-  const res = await fetch(`${EDUCATION_API_BASE_URL}/education/citizen/scholarship-official-documents`, {
-    headers,
-  });
+  const res = await fetchWithTimeoutAndRetry(
+    `${EDUCATION_API_BASE_URL}/education/citizen/scholarship-official-documents`,
+    { headers },
+    { timeoutMs: 20000, maxRetries: 2 }
+  );
 
   if (res.status === 401) {
     await handleEducationResponse(res);
@@ -195,79 +226,118 @@ export async function fetchCitizenOfficialDocuments(): Promise<CitizenOfficialDo
   return json.data;
 }
 
+async function downloadOrViewCachedDocument({
+  fileUrl,
+  safeFilename,
+  mimeType,
+  mode,
+  label,
+}: {
+  fileUrl: string;
+  safeFilename: string;
+  mimeType: string;
+  mode: 'view' | 'download';
+  label: string;
+}): Promise<CitizenDocumentActionResult> {
+  const headers = await getEducationAuthHeaders();
+  const persistentUri = await getPersistentDocUri(safeFilename);
+  const hasCachedFile = await validateFileIntegrity(persistentUri, mimeType).catch(() => false);
+
+  // Serve cached local PDF immediately in view mode so offline re-opening works
+  if (mode === 'view' && hasCachedFile) {
+    return {
+      success: true,
+      localUri: persistentUri,
+      filename: safeFilename,
+      mimeType,
+    };
+  }
+
+  const downloadUri = `${persistentUri}.tmp`;
+  let downloadResult: FileSystem.FileSystemDownloadResult;
+  try {
+    const safeRemoteUrl = enforceHttpsUrl(fileUrl);
+    downloadResult = await Promise.race([
+      FileSystem.downloadAsync(safeRemoteUrl, downloadUri, { headers }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Document download timed out.')), 35000)
+      ),
+    ]);
+  } catch (networkErr: any) {
+    await FileSystem.deleteAsync(downloadUri, { idempotent: true }).catch(() => {});
+    if (hasCachedFile) {
+      if (mode === 'download') {
+        await handlePermanentDownload(persistentUri, safeFilename);
+      }
+      return {
+        success: true,
+        localUri: persistentUri,
+        filename: safeFilename,
+        mimeType,
+      };
+    }
+    throw networkErr;
+  }
+
+  if (downloadResult.status === 401) {
+    await FileSystem.deleteAsync(downloadUri, { idempotent: true }).catch(() => {});
+    await handleEducationResponse(new Response(null, { status: 401 }));
+  }
+
+  if (downloadResult.status !== 200) {
+    await FileSystem.deleteAsync(downloadUri, { idempotent: true }).catch(() => {});
+    if (hasCachedFile) {
+      return {
+        success: true,
+        localUri: persistentUri,
+        filename: safeFilename,
+        mimeType,
+      };
+    }
+    throw new Error(`Unable to fetch ${label} (HTTP ${downloadResult.status}).`);
+  }
+
+  const isValidDownloaded = await validateFileIntegrity(downloadUri, mimeType);
+  if (!isValidDownloaded) {
+    await FileSystem.deleteAsync(downloadUri, { idempotent: true }).catch(() => {});
+    throw new Error(`Downloaded ${label} is invalid or corrupted.`);
+  }
+
+  await FileSystem.deleteAsync(persistentUri, { idempotent: true }).catch(() => {});
+  await FileSystem.moveAsync({ from: downloadUri, to: persistentUri });
+
+  if (mode === 'download') {
+    await handlePermanentDownload(persistentUri, safeFilename);
+  }
+
+  return {
+    success: true,
+    localUri: persistentUri,
+    filename: safeFilename,
+    mimeType,
+  };
+}
+
 export async function downloadOrViewCitizenDocument(
   docType: 'application' | 'renewal',
   docId: number,
   originalFilename: string,
   mode: 'view' | 'download'
 ): Promise<CitizenDocumentActionResult> {
-  const headers = await getEducationAuthHeaders();
-
   const endpointPath = docType === 'application' ? 'application' : 'renewal';
   const queryParam = mode === 'download' ? '?download=1' : '';
   const fileUrl = `${EDUCATION_API_BASE_URL}/education/citizen/scholarship-documents/${endpointPath}/${docId}/file${queryParam}`;
+  const safeFilename = originalFilename
+    ? originalFilename.replace(/[^a-zA-Z0-9_.-]/g, '_')
+    : `document_${docId}.png`;
 
-  const safeFilename = originalFilename ? originalFilename.replace(/[^a-zA-Z0-9_.-]/g, '_') : `document_${docId}.png`;
-  const tempCacheUri = `${FileSystem.cacheDirectory}${safeFilename}`;
-  const mimeType = getMimeType(safeFilename);
-
-  // For view mode, check if file is already cached and valid
-  if (mode === 'view') {
-    try {
-      const isValid = await validateFileIntegrity(tempCacheUri, mimeType);
-      if (isValid) {
-        return {
-          success: true,
-          localUri: tempCacheUri,
-          filename: safeFilename,
-          mimeType,
-        };
-      } else {
-        await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-      }
-    } catch {
-      // Fall through to download
-    }
-  }
-
-  const downloadResult = await FileSystem.downloadAsync(fileUrl, tempCacheUri, {
-    headers,
+  return downloadOrViewCachedDocument({
+    fileUrl,
+    safeFilename,
+    mimeType: getMimeType(safeFilename),
+    mode,
+    label: 'document',
   });
-
-  if (downloadResult.status === 401) {
-    await handleEducationResponse(new Response(null, { status: 401 }));
-  }
-
-  if (downloadResult.status !== 200) {
-    try { await FileSystem.deleteAsync(tempCacheUri, { idempotent: true }); } catch {}
-    throw new Error(`Unable to fetch file (HTTP ${downloadResult.status}).`);
-  }
-
-  const isValidDownloaded = await validateFileIntegrity(tempCacheUri, mimeType);
-  if (!isValidDownloaded) {
-    let errorSample = '';
-    try {
-      errorSample = await FileSystem.readAsStringAsync(tempCacheUri, {
-        encoding: FileSystem.EncodingType.UTF8,
-        length: 256,
-        position: 0,
-      });
-    } catch {}
-    await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-    console.error(`[citizenDocumentApi] File ${safeFilename} failed integrity validation: ${errorSample}`);
-    throw new Error(`Downloaded document is invalid or corrupted. Server may have returned an error.`);
-  }
-
-  if (mode === 'download') {
-    await handlePermanentDownload(tempCacheUri, safeFilename);
-  }
-
-  return {
-    success: true,
-    localUri: downloadResult.uri,
-    filename: safeFilename,
-    mimeType,
-  };
 }
 
 export async function downloadOrViewCitizenInitialCertificate(
@@ -275,71 +345,19 @@ export async function downloadOrViewCitizenInitialCertificate(
   certNumber: string,
   mode: 'view' | 'download'
 ): Promise<CitizenDocumentActionResult> {
-  const headers = await getEducationAuthHeaders();
-
   const queryParam = mode === 'download' ? '?download=1' : '';
   const fileUrl = `${EDUCATION_API_BASE_URL}/education/citizen/scholarship-documents/initial-certificate/${applicationId}/file${queryParam}`;
+  const safeFilename = certNumber
+    ? `Certificate_${certNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`
+    : `Certificate_${applicationId}.pdf`;
 
-  const safeFilename = certNumber ? `Certificate_${certNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf` : `Certificate_${applicationId}.pdf`;
-  const tempCacheUri = `${FileSystem.cacheDirectory}${safeFilename}`;
-  const mimeType = 'application/pdf';
-
-  if (mode === 'view') {
-    try {
-      const isValid = await validateFileIntegrity(tempCacheUri, mimeType);
-      if (isValid) {
-        return {
-          success: true,
-          localUri: tempCacheUri,
-          filename: safeFilename,
-          mimeType,
-        };
-      } else {
-        await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-      }
-    } catch {
-      // Fall through to download
-    }
-  }
-
-  const downloadResult = await FileSystem.downloadAsync(fileUrl, tempCacheUri, {
-    headers,
+  return downloadOrViewCachedDocument({
+    fileUrl,
+    safeFilename,
+    mimeType: 'application/pdf',
+    mode,
+    label: 'certificate PDF',
   });
-
-  if (downloadResult.status === 401) {
-    await handleEducationResponse(new Response(null, { status: 401 }));
-  }
-
-  if (downloadResult.status !== 200) {
-    try { await FileSystem.deleteAsync(tempCacheUri, { idempotent: true }); } catch {}
-    throw new Error(`Unable to fetch certificate PDF (HTTP ${downloadResult.status}).`);
-  }
-
-  const isValidDownloaded = await validateFileIntegrity(tempCacheUri, mimeType);
-  if (!isValidDownloaded) {
-    let errorSample = '';
-    try {
-      errorSample = await FileSystem.readAsStringAsync(tempCacheUri, {
-        encoding: FileSystem.EncodingType.UTF8,
-        length: 256,
-        position: 0,
-      });
-    } catch {}
-    await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-    console.error(`[citizenDocumentApi] Certificate ${safeFilename} failed integrity validation: ${errorSample}`);
-    throw new Error(`Downloaded certificate is invalid or corrupted.`);
-  }
-
-  if (mode === 'download') {
-    await handlePermanentDownload(tempCacheUri, safeFilename);
-  }
-
-  return {
-    success: true,
-    localUri: downloadResult.uri,
-    filename: safeFilename,
-    mimeType,
-  };
 }
 
 export async function downloadOrViewCitizenContract(
@@ -347,71 +365,19 @@ export async function downloadOrViewCitizenContract(
   docNumber: string,
   mode: 'view' | 'download'
 ): Promise<CitizenDocumentActionResult> {
-  const headers = await getEducationAuthHeaders();
-
   const queryParam = mode === 'download' ? '?download=1' : '';
   const fileUrl = `${EDUCATION_API_BASE_URL}/education/citizen/scholarship-documents/contract/${applicationId}/file${queryParam}`;
+  const safeFilename = docNumber
+    ? `Scholarship-Agreement-${docNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`
+    : `Contract_${applicationId}.pdf`;
 
-  const safeFilename = docNumber ? `Scholarship-Agreement-${docNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf` : `Contract_${applicationId}.pdf`;
-  const tempCacheUri = `${FileSystem.cacheDirectory}${safeFilename}`;
-  const mimeType = 'application/pdf';
-
-  if (mode === 'view') {
-    try {
-      const isValid = await validateFileIntegrity(tempCacheUri, mimeType);
-      if (isValid) {
-        return {
-          success: true,
-          localUri: tempCacheUri,
-          filename: safeFilename,
-          mimeType,
-        };
-      } else {
-        await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-      }
-    } catch {
-      // Fall through to download
-    }
-  }
-
-  const downloadResult = await FileSystem.downloadAsync(fileUrl, tempCacheUri, {
-    headers,
+  return downloadOrViewCachedDocument({
+    fileUrl,
+    safeFilename,
+    mimeType: 'application/pdf',
+    mode,
+    label: 'contract PDF',
   });
-
-  if (downloadResult.status === 401) {
-    await handleEducationResponse(new Response(null, { status: 401 }));
-  }
-
-  if (downloadResult.status !== 200) {
-    try { await FileSystem.deleteAsync(tempCacheUri, { idempotent: true }); } catch {}
-    throw new Error(`Unable to fetch contract PDF (HTTP ${downloadResult.status}).`);
-  }
-
-  const isValidDownloaded = await validateFileIntegrity(tempCacheUri, mimeType);
-  if (!isValidDownloaded) {
-    let errorSample = '';
-    try {
-      errorSample = await FileSystem.readAsStringAsync(tempCacheUri, {
-        encoding: FileSystem.EncodingType.UTF8,
-        length: 256,
-        position: 0,
-      });
-    } catch {}
-    await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-    console.error(`[citizenDocumentApi] Contract PDF ${safeFilename} failed integrity validation: ${errorSample}`);
-    throw new Error(`Downloaded contract PDF is invalid or corrupted. Server returned non-PDF data.`);
-  }
-
-  if (mode === 'download') {
-    await handlePermanentDownload(tempCacheUri, safeFilename);
-  }
-
-  return {
-    success: true,
-    localUri: downloadResult.uri,
-    filename: safeFilename,
-    mimeType,
-  };
 }
 
 export async function downloadOrViewCitizenUndertaking(
@@ -419,71 +385,19 @@ export async function downloadOrViewCitizenUndertaking(
   docNumber: string,
   mode: 'view' | 'download'
 ): Promise<CitizenDocumentActionResult> {
-  const headers = await getEducationAuthHeaders();
-
   const queryParam = mode === 'download' ? '?download=1' : '';
   const fileUrl = `${EDUCATION_API_BASE_URL}/education/citizen/scholarship-documents/undertaking/${applicationId}/file${queryParam}`;
+  const safeFilename = docNumber
+    ? `Sworn-Undertaking-${docNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`
+    : `Undertaking_${applicationId}.pdf`;
 
-  const safeFilename = docNumber ? `Sworn-Undertaking-${docNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf` : `Undertaking_${applicationId}.pdf`;
-  const tempCacheUri = `${FileSystem.cacheDirectory}${safeFilename}`;
-  const mimeType = 'application/pdf';
-
-  if (mode === 'view') {
-    try {
-      const isValid = await validateFileIntegrity(tempCacheUri, mimeType);
-      if (isValid) {
-        return {
-          success: true,
-          localUri: tempCacheUri,
-          filename: safeFilename,
-          mimeType,
-        };
-      } else {
-        await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-      }
-    } catch {
-      // Fall through to download
-    }
-  }
-
-  const downloadResult = await FileSystem.downloadAsync(fileUrl, tempCacheUri, {
-    headers,
+  return downloadOrViewCachedDocument({
+    fileUrl,
+    safeFilename,
+    mimeType: 'application/pdf',
+    mode,
+    label: 'undertaking PDF',
   });
-
-  if (downloadResult.status === 401) {
-    await handleEducationResponse(new Response(null, { status: 401 }));
-  }
-
-  if (downloadResult.status !== 200) {
-    try { await FileSystem.deleteAsync(tempCacheUri, { idempotent: true }); } catch {}
-    throw new Error(`Unable to fetch undertaking PDF (HTTP ${downloadResult.status}).`);
-  }
-
-  const isValidDownloaded = await validateFileIntegrity(tempCacheUri, mimeType);
-  if (!isValidDownloaded) {
-    let errorSample = '';
-    try {
-      errorSample = await FileSystem.readAsStringAsync(tempCacheUri, {
-        encoding: FileSystem.EncodingType.UTF8,
-        length: 256,
-        position: 0,
-      });
-    } catch {}
-    await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-    console.error(`[citizenDocumentApi] Undertaking PDF ${safeFilename} failed integrity validation: ${errorSample}`);
-    throw new Error(`Downloaded undertaking is invalid or corrupted.`);
-  }
-
-  if (mode === 'download') {
-    await handlePermanentDownload(tempCacheUri, safeFilename);
-  }
-
-  return {
-    success: true,
-    localUri: downloadResult.uri,
-    filename: safeFilename,
-    mimeType,
-  };
 }
 
 export async function downloadOrViewCitizenRenewalCertificate(
@@ -491,71 +405,19 @@ export async function downloadOrViewCitizenRenewalCertificate(
   certNumber: string,
   mode: 'view' | 'download'
 ): Promise<CitizenDocumentActionResult> {
-  const headers = await getEducationAuthHeaders();
-
   const queryParam = mode === 'download' ? '?download=1' : '';
   const fileUrl = `${EDUCATION_API_BASE_URL}/scholarship-renewals/citizen/certificate/${renewalId}/pdf${queryParam}`;
+  const safeFilename = certNumber
+    ? `Renewal_Certificate_${certNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`
+    : `Renewal_Certificate_${renewalId}.pdf`;
 
-  const safeFilename = certNumber ? `Renewal_Certificate_${certNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf` : `Renewal_Certificate_${renewalId}.pdf`;
-  const tempCacheUri = `${FileSystem.cacheDirectory}${safeFilename}`;
-  const mimeType = 'application/pdf';
-
-  if (mode === 'view') {
-    try {
-      const isValid = await validateFileIntegrity(tempCacheUri, mimeType);
-      if (isValid) {
-        return {
-          success: true,
-          localUri: tempCacheUri,
-          filename: safeFilename,
-          mimeType,
-        };
-      } else {
-        await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-      }
-    } catch {
-      // Fall through to download
-    }
-  }
-
-  const downloadResult = await FileSystem.downloadAsync(fileUrl, tempCacheUri, {
-    headers,
+  return downloadOrViewCachedDocument({
+    fileUrl,
+    safeFilename,
+    mimeType: 'application/pdf',
+    mode,
+    label: 'renewal certificate PDF',
   });
-
-  if (downloadResult.status === 401) {
-    await handleEducationResponse(new Response(null, { status: 401 }));
-  }
-
-  if (downloadResult.status !== 200) {
-    try { await FileSystem.deleteAsync(tempCacheUri, { idempotent: true }); } catch {}
-    throw new Error(`Unable to fetch renewal certificate PDF (HTTP ${downloadResult.status}).`);
-  }
-
-  const isValidDownloaded = await validateFileIntegrity(tempCacheUri, mimeType);
-  if (!isValidDownloaded) {
-    let errorSample = '';
-    try {
-      errorSample = await FileSystem.readAsStringAsync(tempCacheUri, {
-        encoding: FileSystem.EncodingType.UTF8,
-        length: 256,
-        position: 0,
-      });
-    } catch {}
-    await FileSystem.deleteAsync(tempCacheUri, { idempotent: true });
-    console.error(`[citizenDocumentApi] Renewal certificate ${safeFilename} failed integrity validation: ${errorSample}`);
-    throw new Error(`Downloaded renewal certificate is invalid or corrupted.`);
-  }
-
-  if (mode === 'download') {
-    await handlePermanentDownload(tempCacheUri, safeFilename);
-  }
-
-  return {
-    success: true,
-    localUri: downloadResult.uri,
-    filename: safeFilename,
-    mimeType,
-  };
 }
 
 export async function handlePermanentDownload(tempCacheUri: string, filename: string): Promise<void> {
