@@ -1,32 +1,32 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
+  Platform,
   RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
+import { formatDate } from "@/src/utils";
 import { styles } from "./styles/CitizenScholarshipDetail.styles";
 
 import {
-  ApplicationStatusCard,
-  ComplianceReplacementTab,
-  ContractUndertakingTab,
-  GrantPayoutTab,
-  HeaderContextCard,
-  RenewalHistoryTab,
   computeRecordMetadata,
   resolveMatchedRelease,
   useScholarshipDetailData,
-  useScholarshipDocumentViewer,
 } from "./details";
 
-type DetailTab = "overview" | "status" | "documents";
+interface SpecRowItem {
+  label: string;
+  value: string;
+  isMono?: boolean;
+}
 
 export function CitizenScholarshipDetailScreen() {
   const router = useRouter();
@@ -47,7 +47,7 @@ export function CitizenScholarshipDetailScreen() {
       : "Application";
 
   const { isDarkMode } = useTheme();
-  const [activeTab, setActiveTab] = useState<DetailTab>("overview");
+  const insets = useSafeAreaInsets();
 
   const {
     isLoading,
@@ -56,42 +56,20 @@ export function CitizenScholarshipDetailScreen() {
     error,
     dashboardData,
     renewalOverview,
-    documentRecords,
-    officialDocuments,
     grantOverview,
-    grantOverviewLoading,
-    grantOverviewError,
     grantReleases,
-    loadGrantOverview,
     loadAllData,
     onRefresh,
   } = useScholarshipDetailData();
-
-  const {
-    actionLoadingDocKey,
-    handleDocumentAction,
-    handleOfficialDocAction,
-    renderModals,
-  } = useScholarshipDocumentViewer();
 
   const scholar = dashboardData?.scholar;
   const scholarship = dashboardData?.scholarship;
   const academicPeriod = dashboardData?.academic_period;
   const application = dashboardData?.application;
-  const processTimeline = useMemo(
-    () => dashboardData?.process_timeline || [],
-    [dashboardData?.process_timeline]
-  );
-
-  const appDocs = documentRecords?.application_documents || [];
-  const renDocs = documentRecords?.renewal_documents || [];
-  const initialOfficialDocs = officialDocuments?.initial_documents || [];
-  const renewalOfficialDocs = officialDocuments?.renewal_documents || [];
 
   const renewalItem = renewalOverview?.renewal;
   const grantApp = grantOverview?.application;
 
-  // Resolve specific grant record if navigating to historical/completed grant
   const {
     matchedRelease,
     targetCleanCode,
@@ -108,30 +86,6 @@ export function CitizenScholarshipDetailScreen() {
     ? (effectiveReleaseStatus || "Completed")
     : (grantApp?.grant_status || params.status || "Draft");
 
-  const releaseAuthorized =
-    matchedRelease?.authorized_amount ??
-    grantOverview?.assessed_eligible_tuition ??
-    grantOverview?.actual_tuition_grant_entitlement ??
-    0;
-  const releaseReleased =
-    matchedRelease?.total_released_amount ?? releaseAuthorized;
-  const releaseRemaining =
-    matchedRelease?.remaining_amount ?? Math.max(0, releaseAuthorized - releaseReleased);
-  const releaseComponents = matchedRelease?.components || [];
-
-  let grantReqText = "—";
-  if (grantApp) {
-    if (grantApp.document_summary?.summary_label) {
-      grantReqText = grantApp.document_summary.summary_label;
-    } else if (grantApp.documents) {
-      const activeDocs = grantApp.documents.filter(
-        (d) => d.submission_status !== "Removed"
-      );
-      const requiredCount = grantApp.institution_type === "Private" ? 2 : 1;
-      grantReqText = `${activeDocs.length} / ${requiredCount} Requirements Submitted`;
-    }
-  }
-
   const renewalPeriodStr = renewalOverview?.renewal_period
     ? `AY ${renewalOverview.renewal_period.academic_year} — ${renewalOverview.renewal_period.term}`
     : renewalOverview?.current_academic_period
@@ -142,7 +96,6 @@ export function CitizenScholarshipDetailScreen() {
     recordBadgeConfig,
     recordReference,
     recordPeriod,
-    headerSubtitle,
   } = useMemo(
     () =>
       computeRecordMetadata({
@@ -177,55 +130,117 @@ export function CitizenScholarshipDetailScreen() {
     ]
   );
 
-  const renderGrantTab = (viewMode: "overview" | "status") => (
-    <GrantPayoutTab
-      grantOverview={grantOverview}
-      grantOverviewLoading={grantOverviewLoading}
-      grantOverviewError={grantOverviewError}
-      matchedRelease={matchedRelease}
-      releaseComponents={releaseComponents}
-      effectiveGrantStatus={effectiveGrantStatus}
-      releaseAuthorized={releaseAuthorized}
-      releaseReleased={releaseReleased}
-      releaseRemaining={releaseRemaining}
-      isExplicitRelease={isExplicitRelease}
-      targetCleanCode={targetCleanCode}
-      recordReference={recordReference}
-      recordPeriod={recordPeriod}
-      grantReqText={grantReqText}
-      scholarshipProgramName={scholarship?.program_name}
-      isDarkMode={isDarkMode}
-      onOpenVoucher={() =>
-        router.push({
-          pathname: "/education/grant/voucher",
-          params: {
-            release_code: matchedRelease?.release_code,
-            grant_release_id: matchedRelease?.grant_release_id ? String(matchedRelease.grant_release_id) : undefined,
-          },
-        } as any)
-      }
-      onOpenApplication={() => router.push("/education/grant" as any)}
-      onRetryGrantOverview={loadGrantOverview}
-      viewMode={viewMode}
-    />
+  const isApplicationDisapproved = Boolean(
+    !scholar &&
+      (application?.application_status === "Disapproved" ||
+        application?.application_status?.toLowerCase() === "rejected")
   );
 
-  const renderRenewalTab = (viewMode: "overview" | "status") => (
-    <RenewalHistoryTab
-      renewalOverview={renewalOverview}
-      renewalBadgeConfig={recordBadgeConfig}
-      renewalPeriodStr={renewalPeriodStr}
-      recordReference={recordReference}
-      scholarshipProgramName={scholarship?.program_name}
-      isDarkMode={isDarkMode}
-      onOpenRenewal={() => router.push("/education/renewal" as any)}
-      viewMode={viewMode}
-    />
-  );
+  const specRows: SpecRowItem[] = useMemo(() => {
+    if (activeRecordType === "Grant") {
+      const partnerName =
+        matchedRelease?.components?.find((c) => c.institutional_payment?.partner_school_name)
+          ?.institutional_payment?.partner_school_name ||
+        grantApp?.institution_name ||
+        "City Partner Educational Institution";
+      const dateStr = isExplicitRelease
+        ? formatDate(
+            matchedRelease?.components?.[0]?.released_at || grantApp?.submitted_at,
+            "—"
+          )
+        : formatDate(grantApp?.submitted_at, "—");
+
+      return [
+        { label: "Program Name", value: scholarship?.program_name || "Academic Scholarship" },
+        { label: "Grant Reference", value: recordReference, isMono: true },
+        { label: "Partner Institution", value: partnerName },
+        { label: "Academic Period", value: recordPeriod },
+        { label: "Grant Status", value: effectiveGrantStatus },
+        { label: isExplicitRelease ? "Disbursed Date" : "Submitted Date", value: dateStr },
+      ];
+    }
+
+    if (activeRecordType === "Renewal") {
+      return [
+        { label: "Program Name", value: scholarship?.program_name || "Academic Scholarship" },
+        { label: "Renewal Reference", value: renewalItem?.renewal_code || recordReference, isMono: true },
+        { label: "Academic Period", value: recordPeriod },
+        { label: "Renewal Status", value: renewalItem?.renewal_status || params.status || "Active" },
+        { label: "Submitted Date", value: formatDate(renewalItem?.submitted_at, "—") },
+      ];
+    }
+
+    return [
+      { label: "Program Name", value: scholarship?.program_name || "Academic Scholarship" },
+      { label: "Program Code", value: scholarship?.program_code || "—", isMono: true },
+      {
+        label: scholar ? "Scholar Status" : "Application Status",
+        value: isApplicationDisapproved
+          ? "Disapproved"
+          : scholar?.scholar_status || application?.application_status || "Active",
+      },
+      {
+        label: scholar ? "Scholar Code" : "Application Code",
+        value: scholar?.scholar_code || application?.application_code || recordReference || "—",
+        isMono: true,
+      },
+      {
+        label: "Academic Period",
+        value: academicPeriod
+          ? `${academicPeriod.academic_year || "AY 2026-2027"} (${academicPeriod.term || "Whole Academic Year"})`
+          : recordPeriod,
+      },
+      {
+        label: "Education Category",
+        value: scholarship?.category_name || "Senior High School / Tertiary",
+      },
+      {
+        label: "Date Admitted",
+        value: scholar?.admitted_at
+          ? formatDate(scholar.admitted_at, "—")
+          : isApplicationDisapproved
+            ? "Not Admitted (Disapproved)"
+            : "Pending Admission",
+      },
+    ];
+  }, [
+    activeRecordType,
+    scholarship,
+    scholar,
+    application,
+    academicPeriod,
+    recordReference,
+    recordPeriod,
+    isApplicationDisapproved,
+    matchedRelease,
+    grantApp,
+    isExplicitRelease,
+    effectiveGrantStatus,
+    renewalItem,
+    params.status,
+  ]);
+
+  const eyebrowLabel =
+    activeRecordType === "Grant"
+      ? "GRANT RECORD"
+      : activeRecordType === "Renewal"
+        ? "RENEWAL RECORD"
+        : "SCHOLARSHIP RECORD";
+
+  const summarySubtitle = [scholarship?.category_name, recordPeriod]
+    .filter(Boolean)
+    .join(" • ");
+
+  const hasF2FVoucher =
+    activeRecordType === "Grant" &&
+    matchedRelease?.components?.some((c) => c.release_method === "Face-to-Face" && c.f2f_schedule);
 
   return (
     <ScrollView
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom + 124, 136) },
+      ]}
       showsVerticalScrollIndicator={false}
       style={{
         backgroundColor: isDarkMode ? "#0B132B" : "#F8FAFC",
@@ -234,8 +249,8 @@ export function CitizenScholarshipDetailScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? "#C084FC" : "#7E22CE"}
-          colors={["#7E22CE"]}
+          tintColor={isDarkMode ? "#A78BFA" : "#7C3AED"}
+          colors={["#7C3AED"]}
         />
       }
     >
@@ -245,15 +260,15 @@ export function CitizenScholarshipDetailScreen() {
         onPress={() => router.back()}
         activeOpacity={0.7}
         accessibilityRole="button"
-        accessibilityLabel="Back to Dashboard"
+        accessibilityLabel="Back"
       >
         <IconSymbol
           name="chevron.left"
           size={16}
-          color={isDarkMode ? "#C084FC" : "#7E22CE"}
+          color={isDarkMode ? "#A78BFA" : "#6D28D9"}
         />
-        <Text style={[styles.backText, isDarkMode && { color: "#C084FC" }]}>
-          Back to Dashboard
+        <Text style={[styles.backText, isDarkMode && { color: "#A78BFA" }]}>
+          Back
         </Text>
       </TouchableOpacity>
 
@@ -261,23 +276,27 @@ export function CitizenScholarshipDetailScreen() {
       {error ? (
         <View
           style={[
-            styles.sectionCard,
-            { borderColor: "#EF4444", borderWidth: 1, padding: 16 },
+            styles.specCard,
+            {
+              borderColor: "#EF4444",
+              padding: 16,
+              backgroundColor: isDarkMode ? "#18181B" : "#FEF2F2",
+            },
           ]}
         >
           <Text
             style={{
               color: "#EF4444",
-              fontSize: 16,
+              fontSize: 15,
               fontWeight: "600",
-              marginBottom: 8,
+              marginBottom: 6,
             }}
           >
             Unable to load scholarship details.
           </Text>
           <Text
             style={{
-              color: isDarkMode ? "#94A3B8" : "#64748B",
+              color: isDarkMode ? "#A1A1AA" : "#475569",
               fontSize: 13,
               marginBottom: 12,
             }}
@@ -286,9 +305,9 @@ export function CitizenScholarshipDetailScreen() {
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: "#7E22CE",
+              backgroundColor: isDarkMode ? "#FAFAFA" : "#0F172A",
               paddingVertical: 8,
-              paddingHorizontal: 16,
+              paddingHorizontal: 14,
               borderRadius: 8,
               alignSelf: "flex-start",
             }}
@@ -297,138 +316,157 @@ export function CitizenScholarshipDetailScreen() {
               loadAllData();
             }}
           >
-            <Text style={{ color: "#FFFFFF", fontWeight: "600" }}>Retry</Text>
+            <Text style={{ color: isDarkMode ? "#09090B" : "#FFFFFF", fontWeight: "700", fontSize: 12 }}>
+              Retry
+            </Text>
           </TouchableOpacity>
         </View>
       ) : isLoading ? (
         <View style={{ gap: 16 }}>
-          <Skeleton height={140} borderRadius={20} />
-          <Skeleton height={50} borderRadius={20} />
-          <Skeleton height={260} borderRadius={20} />
+          {/* Clean Editorial Header Skeleton */}
+          <View style={styles.headerBlock}>
+            <View style={styles.headerEyebrowRow}>
+              <Skeleton width={114} height={11} borderRadius={4} />
+              <Skeleton width={98} height={20} borderRadius={6} />
+            </View>
+            <Skeleton width="78%" height={24} borderRadius={6} />
+            <Skeleton width="58%" height={14} borderRadius={5} />
+          </View>
+
+          {/* Single Scholarship Overview Key-Value Specification Card Skeleton */}
+          <View
+            style={[
+              styles.specCard,
+              isDarkMode && { backgroundColor: "#18181B", borderColor: "#27272A" },
+              { padding: 16, gap: 12 },
+            ]}
+          >
+            <Skeleton width={156} height={16} borderRadius={5} />
+            {[
+              { label: 94, value: 132 },
+              { label: 86, value: 118 },
+              { label: 108, value: 144 },
+              { label: 78, value: 112 },
+              { label: 96, value: 126 },
+              { label: 88, value: 104 },
+            ].map((row, idx) => (
+              <View
+                key={idx}
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  paddingVertical: 10,
+                  borderTopWidth: 1,
+                  borderTopColor: isDarkMode ? "#27272A" : "#E2E8F0",
+                }}
+              >
+                <Skeleton width={row.label} height={13} borderRadius={4} />
+                <Skeleton width={row.value} height={13} borderRadius={4} />
+              </View>
+            ))}
+          </View>
         </View>
       ) : (
         <>
-          {/* HEADER CONTEXT CARD */}
-          <HeaderContextCard
-            activeRecordType={activeRecordType}
-            recordBadgeConfig={recordBadgeConfig}
-            programName={scholarship?.program_name}
-            headerSubtitle={headerSubtitle}
-            recordReference={recordReference}
-            recordPeriod={recordPeriod}
-            isDarkMode={isDarkMode}
-          />
-
-          {/* TAB BAR NAVIGATION */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.tabsScroll}
-            contentContainerStyle={styles.tabsContainer}
-          >
-            {(
-              [
-                { key: "overview", label: "Overview" },
-                { key: "status", label: "Status" },
-                { key: "documents", label: "Documents" },
-              ] as const
-            ).map((tab) => (
-              <TouchableOpacity
-                key={tab.key}
+          {/* TOP SUMMARY HEADER */}
+          <View style={styles.headerBlock}>
+            <View style={styles.headerEyebrowRow}>
+              <Text style={[styles.headerEyebrow, isDarkMode && { color: "#A78BFA" }]}>
+                {eyebrowLabel}
+              </Text>
+              <View
                 style={[
-                  styles.tabBtn,
-                  activeTab === tab.key && styles.tabBtnActive,
-                  isDarkMode &&
-                    activeTab !== tab.key && {
-                      backgroundColor: "#1C2541",
-                      borderColor: "#3A506B",
-                    },
+                  styles.headerStatusBadge,
+                  isDarkMode && { backgroundColor: "#2E1065", borderColor: "#5B21B6" },
                 ]}
-                onPress={() => setActiveTab(tab.key)}
-                activeOpacity={0.8}
               >
                 <Text
                   style={[
-                    styles.tabBtnText,
-                    activeTab === tab.key && styles.tabBtnTextActive,
-                    isDarkMode && activeTab !== tab.key && { color: "#CBD5E1" },
+                    styles.headerStatusBadgeText,
+                    isDarkMode && { color: "#A78BFA" },
                   ]}
                 >
-                  {tab.label}
+                  {recordBadgeConfig.label.toUpperCase()}
                 </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-
-          {/* TAB 1: OVERVIEW */}
-          {activeTab === "overview" && (
-            <>
-              {activeRecordType === "Application" && (
-                <ApplicationStatusCard
-                  application={application}
-                  scholar={scholar}
-                  scholarship={scholarship}
-                  academicPeriod={academicPeriod}
-                  isDarkMode={isDarkMode}
-                  recordReference={recordReference}
-                  viewMode="overview"
-                />
-              )}
-              {activeRecordType === "Grant" && renderGrantTab("overview")}
-              {activeRecordType === "Renewal" && renderRenewalTab("overview")}
-            </>
-          )}
-
-          {/* TAB 2: STATUS */}
-          {activeTab === "status" && (
-            <View style={{ gap: 16 }}>
-              {activeRecordType === "Application" && (
-                <ApplicationStatusCard
-                  application={application}
-                  scholar={scholar}
-                  scholarship={scholarship}
-                  academicPeriod={academicPeriod}
-                  processTimeline={processTimeline}
-                  grantOverview={grantOverview}
-                  latestUpdateTimestamp={dashboardData?.latest_update?.timestamp || undefined}
-                  isDarkMode={isDarkMode}
-                  recordReference={recordReference}
-                  onWithdraw={() => loadAllData()}
-                  viewMode="status"
-                />
-              )}
-              {activeRecordType === "Grant" && renderGrantTab("status")}
-              {activeRecordType === "Renewal" && renderRenewalTab("status")}
+              </View>
             </View>
-          )}
 
-          {/* TAB 3: DOCUMENTS */}
-          {activeTab === "documents" && (
-            <View style={{ gap: 16 }}>
-              <ContractUndertakingTab
-                initialOfficialDocs={initialOfficialDocs}
-                renewalOfficialDocs={renewalOfficialDocs}
-                orientation={(scholar as any)?.orientation || (dashboardData as any)?.orientation}
-                actionLoadingDocKey={actionLoadingDocKey}
-                handleOfficialDocAction={handleOfficialDocAction}
-                isDarkMode={isDarkMode}
-                activeRecordType={activeRecordType}
-              />
+            <Text style={[styles.headerTitle, isDarkMode && { color: "#F8FAFC" }]}>
+              {scholarship?.program_name || "Academic Scholarship Program"}
+            </Text>
+            {summarySubtitle ? (
+              <Text style={[styles.headerSub, isDarkMode && { color: "#94A3B8" }]}>
+                {summarySubtitle}
+              </Text>
+            ) : null}
+          </View>
 
-              <ComplianceReplacementTab
-                activeRecordType={activeRecordType}
-                appDocs={appDocs}
-                grantDocs={grantApp?.documents || []}
-                renDocs={renDocs}
-                actionLoadingDocKey={actionLoadingDocKey}
-                handleDocumentAction={handleDocumentAction}
-                isDarkMode={isDarkMode}
-              />
-            </View>
-          )}
+          {/* EDITORIAL KEY-VALUE SPECIFICATION CARD */}
+          <View
+            style={[
+              styles.specCard,
+              isDarkMode && {
+                backgroundColor: "#1C2541",
+                borderColor: "#3A506B",
+              },
+            ]}
+          >
+            {specRows.map((row, index) => {
+              const isLast = index === specRows.length - 1;
+              return (
+                <View
+                  key={row.label}
+                  style={[
+                    styles.specRow,
+                    isDarkMode && { borderBottomColor: "#293548" },
+                    isLast && styles.specRowLast,
+                  ]}
+                >
+                  <Text style={[styles.specLabel, isDarkMode && { color: "#94A3B8" }]}>
+                    {row.label}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.specValue,
+                      isDarkMode && { color: "#F8FAFC" },
+                      row.isMono && [
+                        styles.specValueMono,
+                        { fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace", fontSize: 13 },
+                      ],
+                    ]}
+                  >
+                    {row.value}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
 
-          {/* MODALS */}
-          {renderModals(isDarkMode)}
+          {hasF2FVoucher ? (
+            <TouchableOpacity
+              style={[
+                styles.specActionBtn,
+                isDarkMode && { backgroundColor: "#8B5CF6" },
+              ]}
+              onPress={() =>
+                router.push({
+                  pathname: "/education/grant/voucher",
+                  params: {
+                    release_code: matchedRelease?.release_code,
+                    grant_release_id: matchedRelease?.grant_release_id
+                      ? String(matchedRelease.grant_release_id)
+                      : undefined,
+                  },
+                } as any)
+              }
+              activeOpacity={0.8}
+            >
+              <Text style={styles.specActionBtnText}>
+                View Claim Voucher
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </>
       )}
     </ScrollView>

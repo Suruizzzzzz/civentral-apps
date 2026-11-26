@@ -34,7 +34,7 @@ export const styles = StyleSheet.create({
   },
   hubCardButton: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -51,23 +51,23 @@ export const styles = StyleSheet.create({
     marginBottom: 12,
   },
   hubIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   hubCardTitle: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 16.5,
+    fontWeight: '700',
     color: '#0F172A',
     marginBottom: 4,
   },
   hubCardSub: {
-    fontSize: 12,
+    fontSize: 12.5,
     color: '#475569',
     lineHeight: 17,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   hubCardFooter: {
     flexDirection: 'row',
@@ -79,7 +79,7 @@ export const styles = StyleSheet.create({
     gap: 4,
   },
   hubCardActionText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '800',
     color: '#7E22CE',
   },
@@ -94,11 +94,12 @@ export const styles = StyleSheet.create({
     alignSelf: "flex-start",
     gap: 10,
     marginBottom: 14,
+    minHeight: 44,
   },
   backIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: "#E2E8F0",
     alignItems: "center",
     justifyContent: "center",
@@ -133,7 +134,7 @@ export const styles = StyleSheet.create({
   },
   blankContentBox: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 30,
     minHeight: 300,
     alignItems: 'center',
@@ -274,9 +275,9 @@ export const styles = StyleSheet.create({
 
   /* ── SCHOLARSHIP GRANT (WHITE CARD + ORANGE ACCENTS) ── */
   grantIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 12,
     backgroundColor: '#FFF7ED',
     alignItems: 'center',
     justifyContent: 'center',
@@ -312,17 +313,17 @@ export const styles = StyleSheet.create({
     color: '#FDBA74',
   },
   grantTitle: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '700',
     color: '#0F172A',
-    marginBottom: 5,
+    marginBottom: 4,
     letterSpacing: -0.2,
   },
   grantTitleDark: {
     color: '#FB923C',
   },
   grantActionText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
     color: '#EA580C',
   },

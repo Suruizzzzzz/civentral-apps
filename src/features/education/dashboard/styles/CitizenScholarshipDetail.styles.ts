@@ -12,29 +12,139 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginBottom: 14,
+    marginBottom: 16,
     alignSelf: 'flex-start',
+    minHeight: 40,
+    paddingVertical: 6,
   },
 
   backText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#7E22CE',
+    color: '#6D28D9',
   },
 
-  /* HEADER CONTEXT CARD */
+  /* TOP SUMMARY HEADER (EDITORIAL TYPOGRAPHIC) */
+  headerBlock: {
+    marginBottom: 20,
+  },
+
+  headerEyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+    gap: 8,
+  },
+
+  headerEyebrow: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#6D28D9',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+
+  headerStatusBadge: {
+    backgroundColor: '#F5F3FF',
+    borderWidth: 1,
+    borderColor: '#DDD6FE',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+
+  headerStatusBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#6D28D9',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#0F172A',
+    letterSpacing: -0.3,
+    marginBottom: 4,
+  },
+
+  headerSub: {
+    fontSize: 13.5,
+    fontWeight: '500',
+    color: '#475569',
+  },
+
+  /* EDITORIAL SPECIFICATION CARD */
+  specCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginBottom: 16,
+  },
+
+  specRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+
+  specRowLast: {
+    borderBottomWidth: 0,
+  },
+
+  specLabel: {
+    fontSize: 13,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+
+  specValue: {
+    fontSize: 13.5,
+    color: '#0F172A',
+    fontWeight: '600',
+    textAlign: 'right',
+    flexShrink: 1,
+    marginLeft: 16,
+  },
+
+  specValueMono: {
+    fontVariant: ['tabular-nums'],
+  },
+
+  specActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#7C3AED',
+    height: 40,
+    borderRadius: 10,
+    marginBottom: 14,
+    marginTop: 6,
+  },
+
+  specActionBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  /* Legacy HeaderContextCard compatibility styles */
   headerCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 14,
     padding: 18,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     marginBottom: 16,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 2,
   },
 
   headerTopRow: {
@@ -44,38 +154,11 @@ export const styles = StyleSheet.create({
     marginBottom: 8,
   },
 
-  headerBadge: {
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-
-  headerBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#15803D',
-    letterSpacing: 0.5,
-  },
-
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginBottom: 4,
-  },
-
-  headerSub: {
-    fontSize: 12,
-    color: '#64748B',
-    marginBottom: 12,
-  },
-
   headerMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F8FAFC',
-    borderRadius: 12,
+    borderRadius: 10,
     padding: 10,
     gap: 12,
   },
@@ -87,7 +170,7 @@ export const styles = StyleSheet.create({
   headerMetaLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: '#64748B',
     textTransform: 'uppercase',
   },
 
@@ -100,49 +183,15 @@ export const styles = StyleSheet.create({
 
   headerMetaCode: {
     fontSize: 12,
-    fontWeight: '800',
-    color: '#7E22CE',
-    marginTop: 2,
-  },
-
-  /* TABS CONTAINER */
-  tabsScroll: {
-    marginBottom: 16,
-  },
-
-  tabsContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-
-  tabBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-
-  tabBtnActive: {
-    backgroundColor: '#7E22CE',
-    borderColor: '#7E22CE',
-  },
-
-  tabBtnText: {
-    fontSize: 13,
     fontWeight: '700',
-    color: '#64748B',
-  },
-
-  tabBtnTextActive: {
-    color: '#FFFFFF',
+    color: '#0F172A',
+    marginTop: 2,
   },
 
   /* CONTENT CARDS */
   sectionCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -155,8 +204,8 @@ export const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '600',
     color: '#0F172A',
     letterSpacing: 0.3,
     marginBottom: 16,
@@ -365,7 +414,7 @@ export const styles = StyleSheet.create({
   primaryActionBtnText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
@@ -423,7 +472,7 @@ export const styles = StyleSheet.create({
 
   certTitle: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#0F172A',
   },
 

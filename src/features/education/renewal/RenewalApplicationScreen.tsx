@@ -21,6 +21,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge } from '@/src/components/ui/Badge';
 import { OcrValidationBadge } from '@/src/components/common/OcrValidationBadge';
@@ -140,6 +141,7 @@ function RenewalBackButton({ onPress, isDarkMode }: RenewalBackButtonProps) {
 export function RenewalApplicationScreen() {
   const router = useRouter();
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -692,7 +694,10 @@ export function RenewalApplicationScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={[styles.container, { paddingBottom: 140 }]}
+      contentContainerStyle={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom + 124, 136) },
+      ]}
       showsVerticalScrollIndicator={false}
       style={{
         backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
@@ -973,129 +978,6 @@ export function RenewalApplicationScreen() {
           {/* 4. ACTIVE SUBMISSION WORKFLOW: RENEWAL_AVAILABLE ONLY */}
           {canApply && (
             <>
-              {/* Dynamic Required Renewal Documents */}
-              <View style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-                <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                  Required Renewal Documents
-                </Text>
-                <Text style={[styles.sectionDescription, isDarkMode && { color: '#94A3B8' }]}>
-                  The following canonical documents are evaluated during the scholarship renewal review process:
-                </Text>
-
-                {(() => {
-                  const apiDocs: (RequiredDocumentItem & { requirement_level?: string })[] =
-                    overview?.required_documents && overview.required_documents.length > 0
-                      ? [...overview.required_documents]
-                      : [
-                          {
-                            code: 'ENROLLMENT_PROOF',
-                            name: 'Proof of Enrollment',
-                            description:
-                              'Official Certificate of Registration (COR), Registration Form, or official enrollment document for the upcoming academic period.',
-                            requirement_level: 'Required',
-                          },
-                          {
-                            code: 'ACADEMIC_RECORD',
-                            name: 'Academic Record',
-                            description:
-                              'Official Certificate of Grades, Transcript of Records, or Form 137/138 confirming maintaining general weighted average.',
-                            requirement_level: 'Required',
-                          },
-                        ];
-
-                  // Ensure Statement of Account (SOA) is present and visibly marked Optional
-                  const hasSoa = apiDocs.some((d) => d.code.toUpperCase() === 'SOA');
-                  const displayRequirements = hasSoa
-                    ? apiDocs
-                    : [
-                        ...apiDocs,
-                        {
-                          code: 'SOA',
-                          name: 'Statement of Account',
-                          description:
-                            'Assessment slip or breakdown of tuition/school fees (optional for municipal scholars; not mandatory).',
-                          requirement_level: 'Optional',
-                        },
-                      ];
-
-                  return displayRequirements.map((doc, idx) => {
-                    const level = getRequirementLevel(doc);
-                    const name = getRequirementDisplayName(doc);
-                    const desc = getRequirementDescription(doc);
-
-                    const isRequired = level === 'Required';
-                    const isConditional = level === 'Conditional';
-
-                    const iconName = isRequired
-                      ? 'checkmark.circle.fill'
-                      : isConditional
-                        ? 'exclamationmark.circle.fill'
-                        : 'info.circle.fill';
-
-                    const iconColor = isRequired
-                      ? (isDarkMode ? '#4ADE80' : '#15803D')
-                      : isConditional
-                        ? (isDarkMode ? '#FDE68A' : '#D97706')
-                        : (isDarkMode ? '#94A3B8' : '#64748B');
-
-                    const circleBg = isRequired
-                      ? (isDarkMode ? '#064E3B' : '#DCFCE7')
-                      : isConditional
-                        ? (isDarkMode ? '#451A03' : '#FEF3C7')
-                        : (isDarkMode ? '#0F172A' : '#F1F5F9');
-
-                    const badgeBg = isRequired
-                      ? (isDarkMode ? '#064E3B' : '#DCFCE7')
-                      : isConditional
-                        ? (isDarkMode ? '#451A03' : '#FEF3C7')
-                        : (isDarkMode ? '#1E293B' : '#F1F5F9');
-
-                    const badgeBorder = isRequired
-                      ? (isDarkMode ? '#059669' : '#BBF7D0')
-                      : isConditional
-                        ? (isDarkMode ? '#78350F' : '#FDE68A')
-                        : (isDarkMode ? '#475569' : '#CBD5E1');
-
-                    const badgeTextColor = isRequired
-                      ? (isDarkMode ? '#A7F3D0' : '#15803D')
-                      : isConditional
-                        ? (isDarkMode ? '#FDE68A' : '#B45309')
-                        : (isDarkMode ? '#94A3B8' : '#64748B');
-
-                    return (
-                      <View
-                        key={`${doc.code}-${idx}`}
-                        style={[styles.requirementItem, isDarkMode && { borderColor: '#334155' }]}
-                      >
-                        <View style={[styles.requirementIconCircle, { backgroundColor: circleBg }]}>
-                          <IconSymbol name={iconName} size={16} color={iconColor} />
-                        </View>
-                        <View style={styles.requirementContent}>
-                          <View style={styles.requirementHeaderRow}>
-                            <Text style={[styles.requirementName, isDarkMode && { color: '#F8FAFC' }]}>
-                              {name}
-                            </Text>
-                            <View
-                              style={[
-                                styles.requirementBadge,
-                                { backgroundColor: badgeBg, borderColor: badgeBorder },
-                              ]}
-                            >
-                              <Text style={[styles.requirementBadgeText, { color: badgeTextColor }]}>
-                                {level}
-                              </Text>
-                            </View>
-                          </View>
-                          <Text style={[styles.requirementDesc, isDarkMode && { color: '#94A3B8' }]}>
-                            {desc}
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  });
-                })()}
-              </View>
-
               {/* SUBMIT ERROR BANNER */}
               {submitError && (
                 <View style={[styles.noticeBox, { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5' }]}>
@@ -1106,13 +988,13 @@ export function RenewalApplicationScreen() {
                 </View>
               )}
 
-              {/* Upload Documents Section */}
+              {/* Unified Renewal Document Checklist Card */}
               <View style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
                 <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                  Upload Documents
+                  Renewal Document Checklist
                 </Text>
                 <Text style={[styles.sectionDescription, isDarkMode && { color: '#94A3B8' }]}>
-                  Maximum allowed file size: 5 MB per document (PDF, PNG, JPG accepted). Files will be automatically checked for document validity.
+                  Upload canonical documents to verify maintaining grade status (PDF, PNG, JPG up to 5 MB each).
                 </Text>
 
                 {/* 1. PROOF OF ENROLLMENT (COR) */}
@@ -1302,43 +1184,6 @@ export function RenewalApplicationScreen() {
                     label="Statement of Account (SOA)"
                     isDarkMode={isDarkMode}
                   />
-                </View>
-              </View>
-
-              {/* Submission Summary */}
-              <View style={[styles.reviewCard, isDarkMode && { backgroundColor: '#064E3B', borderColor: '#059669' }]}>
-                <Text style={[styles.reviewTitle, isDarkMode && { color: '#4ADE80' }]}>
-                  Submission Summary
-                </Text>
-
-                <View style={styles.reviewRow}>
-                  <Text style={[styles.reviewLabel, isDarkMode && { color: '#A7F3D0' }]}>Proof of Enrollment (COR)</Text>
-                  <View style={styles.reviewBadge}>
-                    <IconSymbol name={files.cor ? 'checkmark.circle.fill' : 'xmark.circle.fill'} size={14} color={files.cor ? '#16A34A' : '#DC2626'} />
-                    <Text style={[styles.reviewStatusText, { color: files.cor ? (isDarkMode ? '#4ADE80' : '#16A34A') : '#DC2626' }]}>
-                      {files.cor ? 'Selected' : 'Missing'}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.reviewRow}>
-                  <Text style={[styles.reviewLabel, isDarkMode && { color: '#A7F3D0' }]}>Academic Record (COG)</Text>
-                  <View style={styles.reviewBadge}>
-                    <IconSymbol name={files.cog ? 'checkmark.circle.fill' : 'xmark.circle.fill'} size={14} color={files.cog ? '#16A34A' : '#DC2626'} />
-                    <Text style={[styles.reviewStatusText, { color: files.cog ? (isDarkMode ? '#4ADE80' : '#16A34A') : '#DC2626' }]}>
-                      {files.cog ? 'Selected' : 'Missing'}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.reviewRow}>
-                  <Text style={[styles.reviewLabel, isDarkMode && { color: '#A7F3D0' }]}>Statement of Account (SOA)</Text>
-                  <View style={styles.reviewBadge}>
-                    <IconSymbol name={files.soa ? 'checkmark.circle.fill' : 'info.circle.fill'} size={14} color={files.soa ? '#16A34A' : '#94A3B8'} />
-                    <Text style={[styles.reviewStatusText, { color: files.soa ? (isDarkMode ? '#4ADE80' : '#16A34A') : (isDarkMode ? '#94A3B8' : '#64748B') }]}>
-                      {files.soa ? 'Selected' : 'Not Provided (Optional)'}
-                    </Text>
-                  </View>
                 </View>
               </View>
 

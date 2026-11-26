@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  Image,
   RefreshControl,
   ScrollView,
   Text,
@@ -7,31 +8,78 @@ import {
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/src/context/ThemeContext";
-import { AuthService } from "@/src/services/auth-service";
 import { styles } from "./styles/ProfileScreen.styles";
 import { useProfileData } from "./profile/hooks";
-import {
-  ProfileHeaderCard,
-  ProfileOverviewTab,
-  ProfileSettingsTab,
-  ProfileSkeletonLoading,
-} from "./profile/components";
-import {
-  ChangePasswordModal,
-  CitizenQrModal,
-  EditProfileModal,
-  EmailVerificationModal,
-  LogoutConfirmModal,
-  LogoutLoadingModal,
-  PhoneVerificationModal,
-  SuccessToastModal,
-  TwoFactorAuthModal,
-} from "./profile/modals";
+import { ProfileSkeletonLoading } from "./profile/components";
+import { CitizenQrModal, EditProfileModal } from "./profile/modals";
 
+function sanitizeCityBranding(value: string): string {
+  return value
+    .replace(/\bCaloocan\s+City\b/gi, "Civentral City")
+    .replace(/\bCaloocan\b/gi, "Civentral");
+}
+
+function normalizeDistrictAndAddress(value: string): string {
+  return sanitizeCityBranding(value)
+    .replace(/\bDistrict\s+District\b/gi, "District")
+    .replace(/\bBarangay\s+Barangay\b/gi, "Barangay")
+    .trim();
+}
+
+function formatPassLocation(barangay: string, district: string, city: string): string {
+  const cleanBrgy = sanitizeCityBranding(barangay.trim());
+  const brgyPart = cleanBrgy
+    ? /^barangay\b/i.test(cleanBrgy) || /^brgy\.?\b/i.test(cleanBrgy)
+      ? cleanBrgy
+      : `Brgy. ${cleanBrgy}`
+    : "";
+  const cleanDistrict = sanitizeCityBranding(district.trim()).replace(
+    /^District\s+District\b/i,
+    "District",
+  );
+  const districtPart = cleanDistrict
+    ? /^district\b/i.test(cleanDistrict)
+      ? cleanDistrict
+      : `District ${cleanDistrict}`
+    : "";
+
+  const cleanCity = sanitizeCityBranding(city.trim());
+  const parts = [brgyPart, districtPart, cleanCity].filter(Boolean);
+  return parts.length > 0 ? parts.join(" • ") : `${cleanCity || "Civentral City"} Resident`;
+}
+
+const VERIFICATION_UNLOCKS: {
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+  title: string;
+  description: string;
+}[] = [
+  {
+    icon: "qr-code-outline",
+    title: "Official Digital Resident QR ID",
+    description: "For fast city hall & barangay check-ins",
+  },
+  {
+    icon: "home-outline",
+    title: "Verified Residency & Profile",
+    description: "Auto-fills address, barangay, and civil records",
+  },
+  {
+    icon: "ribbon-outline",
+    title: "Full Access to Grants & Scholarships",
+    description: "Required for cash aid & scholarship disbursements",
+  },
+];
+
+/**
+ * Focused single-scroll Personal Identity & Resident Info screen.
+ * Settings live in the dedicated Settings screen accessed via the header gear icon.
+ */
 export function ProfileScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
     isGuest?: string;
     email?: string;
@@ -45,7 +93,6 @@ export function ProfileScreen() {
     isRefreshing,
     isSavingProfile,
     userProfile,
-    setUserProfile,
     verificationStatus,
     verificationData,
     isCitizenApproved,
@@ -56,229 +103,422 @@ export function ProfileScreen() {
     handleSaveProfile,
   } = useProfileData(params);
 
-  // Active sub-tab state: 'overview' | 'settings'
-  const [activeTab, setActiveTab] = useState<"overview" | "settings">(
-    "overview",
-  );
-
-  // Settings State & Theme
-  const { isDarkMode, setIsDarkMode } = useTheme();
-  const [biometricsEnabled, setBiometricsEnabled] = useState(
-    userProfile.biometricEnabled,
-  );
-  const [pushNotificationsEnabled, setPushNotificationsEnabled] =
-    useState(true);
-  const [sosAlertsEnabled, setSosAlertsEnabled] = useState(true);
-  const [isTwoFactorEnabled, setIsTwoFactorEnabled] = useState(false);
-
-  // Modals & Popups
+  const { isDarkMode } = useTheme();
   const [isQrModalVisible, setIsQrModalVisible] = useState(false);
   const [isEditProfileModalVisible, setIsEditProfileModalVisible] =
     useState(false);
-  const [isLogoutModalVisible, setIsLogoutModalVisible] = useState(false);
-  const [isChangePasswordModalVisible, setIsChangePasswordModalVisible] =
-    useState(false);
-  const [isPhoneModalVisible, setIsPhoneModalVisible] = useState(false);
-  const [isEmailModalVisible, setIsEmailModalVisible] = useState(false);
-  const [isTwoFactorModalVisible, setIsTwoFactorModalVisible] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  // Success Toast state
-  const [isSuccessToastVisible, setIsSuccessToastVisible] = useState(false);
-  const [successToastTitle, setSuccessToastTitle] = useState("Password Updated");
-  const [successToastMessage, setSuccessToastMessage] = useState(
-    "Your account password has been changed successfully.",
-  );
-
-  const showSuccessToast = (title: string, message: string) => {
-    setSuccessToastTitle(title);
-    setSuccessToastMessage(message);
-    setIsSuccessToastVisible(true);
-    setTimeout(() => {
-      setIsSuccessToastVisible(false);
-    }, 2500);
-  };
-
-  const handleSignOut = async () => {
-    if (isGuestMode) {
-      setIsLoggingOut(true);
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      AuthService.clearCurrentUser();
-      setIsLoggingOut(false);
-      router.replace("/(auth)");
-      return;
-    }
-    setIsLogoutModalVisible(true);
-  };
-
-  const handleConfirmLogout = async () => {
-    setIsLoggingOut(true);
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    AuthService.clearCurrentUser();
-    setIsLoggingOut(false);
-    setIsLogoutModalVisible(false);
-    router.replace("/(auth)");
-  };
 
   if (isLoadingApi) {
     return <ProfileSkeletonLoading isDarkMode={isDarkMode} />;
   }
+
+  const isVerified = isCitizenApproved;
+  const displayName =
+    verificationData?.full_name ||
+    userProfile.fullName ||
+    (isGuestMode ? "Guest Resident" : "Civentral Resident");
+
+  const displayBarangay =
+    verificationData?.barangay || userProfile.barangay || "";
+  const displayDistrict = verificationData?.district || "";
+  const displayCity = sanitizeCityBranding(
+    userProfile.city || "Civentral City",
+  );
+  const passLocation = formatPassLocation(
+    displayBarangay,
+    displayDistrict,
+    displayCity,
+  );
+
+  const rawAddress =
+    verifiedMunicipalAddress ||
+    verificationData?.street_address ||
+    userProfile.address ||
+    "";
+  const displayAddress = rawAddress
+    ? normalizeDistrictAndAddress(rawAddress)
+    : "Not set";
+
+  const genderCivilParts = [
+    verificationData?.sex,
+    verificationData?.civil_status || userProfile.civilStatus,
+  ].filter(Boolean);
+
+  const verifiedInfoRows: { label: string; value: string; stacked?: boolean }[] = [
+    { label: "Full Name", value: displayName },
+    {
+      label: "Citizen ID",
+      value: effectiveCitizenIdNumber || "Pending assignment",
+    },
+    { label: "Email Address", value: userProfile.email || "Not set" },
+    { label: "Mobile Number", value: userProfile.phone || "Not provided" },
+    {
+      label: "Date of Birth",
+      value: verificationData?.birth_date || userProfile.birthDate || "Not set",
+    },
+    {
+      label: "Gender / Civil Status",
+      value:
+        genderCivilParts.length > 0 ? genderCivilParts.join(" • ") : "Not set",
+    },
+    { label: "Residential Address", value: displayAddress, stacked: true },
+    { label: "Barangay", value: displayBarangay || "Not set" },
+  ];
+
+  const unverifiedInfoRows: { label: string; value: string; stacked?: boolean }[] = [
+    { label: "Full Name", value: displayName },
+    {
+      label: "Account ID",
+      value: effectiveCitizenIdNumber || userProfile.citizenId || "",
+    },
+    { label: "Email Address", value: userProfile.email || "" },
+    { label: "Mobile Number", value: userProfile.phone || "" },
+  ].filter((row) => row.value.trim().length > 0);
+
+  const infoRows = isVerified ? verifiedInfoRows : unverifiedInfoRows;
+
+  const isUnderReview =
+    verificationStatus === "Pending" || verificationStatus === "Under_Review";
+  const isReturned = verificationStatus === "Returned_For_Correction";
+
+  const handleOpenVerification = () => {
+    router.push("/(auth)/verify-citizen" as any);
+  };
 
   return (
     <View
       style={[styles.container, isDarkMode && { backgroundColor: "#0B132B" }]}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 124, 136) },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           !isGuestMode ? (
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={handleRefresh}
-              tintColor="#176B87"
+              tintColor={isDarkMode ? "#38BDF8" : "#176B87"}
             />
           ) : undefined
         }
       >
-        {/* Top Citizen ID Header Card */}
-        <ProfileHeaderCard
-          userProfile={userProfile}
-          effectiveCitizenIdNumber={effectiveCitizenIdNumber}
-          verifiedPhotoUrl={verifiedPhotoUrl}
-          isGuestMode={isGuestMode}
-          verificationStatus={verificationStatus}
-          onOpenQr={() => setIsQrModalVisible(true)}
-          onNavigateVerify={() => router.push("/(auth)/verify-citizen" as any)}
-          isDarkMode={isDarkMode}
-        />
+        {/* A. Hero Resident Pass Card (Verified vs. Unverified) */}
+        {isVerified ? (
+          <View
+            style={[
+              styles.residentPassCard,
+              isDarkMode && styles.residentPassCardDark,
+            ]}
+          >
+            <View style={styles.passTopRow}>
+              <Text style={styles.passEyebrow}>CIVENTRAL PASS</Text>
 
-        {/* Tab Navigation Controls (Overview and Settings) */}
+              <View style={styles.passStatusTag}>
+                <Text style={styles.passStatusTagText}>VERIFIED RESIDENT</Text>
+              </View>
+            </View>
+
+            <View style={styles.passIdentityRow}>
+              <View style={styles.passAvatarRing}>
+                {verifiedPhotoUrl ? (
+                  <Image
+                    source={{ uri: verifiedPhotoUrl }}
+                    style={styles.passAvatarImage}
+                  />
+                ) : (
+                  <Text style={styles.passAvatarInitials}>
+                    {userProfile.initials || "C"}
+                  </Text>
+                )}
+              </View>
+
+              <View style={styles.passIdentityInfo}>
+                <Text style={styles.passFullName} numberOfLines={2}>
+                  {displayName}
+                </Text>
+                <Text style={styles.passResidentId} numberOfLines={1}>
+                  {effectiveCitizenIdNumber || "Resident ID Pending"}
+                </Text>
+                <View style={styles.passLocationRow}>
+                  <Ionicons
+                    name="location-outline"
+                    size={13}
+                    color="rgba(255,255,255,0.78)"
+                  />
+                  <Text style={styles.passLocationText} numberOfLines={1}>
+                    {passLocation}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.passFooterRow}>
+              <View>
+                <Text style={styles.passFooterLabel}>MEMBER SINCE</Text>
+                <Text style={styles.passFooterValue}>
+                  {userProfile.memberSince || "2026"}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                style={styles.passQrBtn}
+                onPress={() => setIsQrModalVisible(true)}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="qr-code-outline" size={16} color="#0F4C64" />
+                <Text style={styles.passQrBtnText}>Show QR ID</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.unverifiedPassCard}>
+            <View style={styles.passTopRow}>
+              <Text style={styles.passEyebrow}>CIVENTRAL PASS</Text>
+
+              <View style={styles.unverifiedPillTag}>
+                <Text style={styles.unverifiedPillTagText}>
+                  {isGuestMode
+                    ? "GUEST USER"
+                    : isReturned
+                      ? "ACTION REQUIRED"
+                      : isUnderReview
+                        ? "UNDER REVIEW"
+                        : "UNVERIFIED ACCOUNT"}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.passIdentityRow}>
+              <View style={styles.unverifiedAvatarRing}>
+                <Text style={styles.passAvatarInitials}>
+                  {userProfile.initials || "C"}
+                </Text>
+              </View>
+
+              <View style={styles.passIdentityInfo}>
+                <Text style={styles.passFullName} numberOfLines={2}>
+                  {displayName}
+                </Text>
+                {effectiveCitizenIdNumber ? (
+                  <Text style={styles.unverifiedAccountId} numberOfLines={1}>
+                    {effectiveCitizenIdNumber}
+                  </Text>
+                ) : null}
+                <View style={styles.passLocationRow}>
+                  <Ionicons
+                    name="shield-outline"
+                    size={13}
+                    color="#94A3B8"
+                  />
+                  <Text style={styles.unverifiedSubtitle} numberOfLines={1}>
+                    {isGuestMode
+                      ? "Guest Session"
+                      : isUnderReview
+                        ? "Verification Under Review"
+                        : isReturned
+                          ? "Resubmission Required"
+                          : "Unverified Resident"}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.unverifiedFooterRow}>
+              <TouchableOpacity
+                style={styles.unverifiedCtaBtn}
+                onPress={handleOpenVerification}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.unverifiedCtaBtnText}>
+                  {isUnderReview || isReturned
+                    ? "Check Verification Status →"
+                    : "Verify Identity to Unlock QR →"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* B. Clean Personal & Address Information Card */}
         <View
           style={[
-            styles.tabBarContainer,
+            styles.infoCard,
             isDarkMode && {
               backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
+              borderColor: "#2D3B5E",
             },
           ]}
         >
-          <TouchableOpacity
-            style={[
-              styles.tabButton,
-              activeTab === "overview" &&
-                (isDarkMode
-                  ? { backgroundColor: "#176B87" }
-                  : styles.tabButtonActive),
-            ]}
-            onPress={() => setActiveTab("overview")}
-            activeOpacity={0.7}
-          >
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <IconSymbol
-                name="person.crop.circle"
-                size={16}
-                color={
-                  activeTab === "overview"
-                    ? isDarkMode
-                      ? "#FFFFFF"
-                      : "#176B87"
-                    : isDarkMode
-                      ? "#94A3B8"
-                      : "#64748B"
-                }
-                style={{ marginRight: 6 }}
-              />
-              <Text
-                style={[
-                  styles.tabButtonText,
-                  activeTab === "overview" && styles.tabButtonTextActive,
-                  isDarkMode && {
-                    color: activeTab === "overview" ? "#FFFFFF" : "#E2E8F0",
-                    fontWeight: "700",
-                  },
-                ]}
-              >
-                Overview
-              </Text>
-            </View>
-          </TouchableOpacity>
+          <View style={styles.infoCardHeader}>
+            <Text
+              style={[
+                styles.infoCardTitle,
+                isDarkMode && { color: "#F8FAFC" },
+              ]}
+            >
+              Personal & Address Info
+            </Text>
 
-          <TouchableOpacity
-            style={[
-              styles.tabButton,
-              activeTab === "settings" &&
-                (isDarkMode
-                  ? { backgroundColor: "#176B87" }
-                  : styles.tabButtonActive),
-            ]}
-            onPress={() => setActiveTab("settings")}
-            activeOpacity={0.7}
-          >
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <IconSymbol
-                name="gearshape.fill"
-                size={16}
-                color={
-                  activeTab === "settings"
-                    ? isDarkMode
-                      ? "#FFFFFF"
-                      : "#176B87"
-                    : isDarkMode
-                      ? "#94A3B8"
-                      : "#64748B"
-                }
-                style={{ marginRight: 6 }}
-              />
-              <Text
+            {!isGuestMode ? (
+              <TouchableOpacity
+                style={styles.editProfileLink}
+                onPress={() => setIsEditProfileModalVisible(true)}
+                activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons
+                  name="create-outline"
+                  size={15}
+                  color={isDarkMode ? "#38BDF8" : "#176B87"}
+                />
+                <Text
+                  style={[
+                    styles.editProfileLinkText,
+                    { color: isDarkMode ? "#38BDF8" : "#176B87" },
+                  ]}
+                >
+                  Edit Profile
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          <View style={styles.kvList}>
+            {infoRows.map((row, index) => (
+              <View
+                key={row.label}
                 style={[
-                  styles.tabButtonText,
-                  activeTab === "settings" && styles.tabButtonTextActive,
-                  isDarkMode && {
-                    color: activeTab === "settings" ? "#FFFFFF" : "#E2E8F0",
-                    fontWeight: "700",
-                  },
+                  row.stacked ? styles.kvStackedRow : styles.kvRow,
+                  index < infoRows.length - 1 && [
+                    styles.kvRowDivider,
+                    isDarkMode && { borderBottomColor: "#2D3B5E" },
+                  ],
                 ]}
               >
-                Settings
-              </Text>
-            </View>
-          </TouchableOpacity>
+                <Text
+                  style={[
+                    row.stacked ? styles.kvStackedLabel : styles.kvLabel,
+                    isDarkMode && { color: "#94A3B8" },
+                  ]}
+                >
+                  {row.label}
+                </Text>
+                <Text
+                  style={[
+                    row.stacked ? styles.kvStackedValue : styles.kvValue,
+                    isDarkMode && { color: "#F8FAFC" },
+                  ]}
+                >
+                  {row.value}
+                </Text>
+              </View>
+            ))}
+          </View>
         </View>
 
-        {/* Tab 1: Overview Tab */}
-        {activeTab === "overview" && (
-          <ProfileOverviewTab
-            userProfile={userProfile}
-            isGuestMode={isGuestMode}
-            verificationStatus={verificationStatus}
-            verificationData={verificationData}
-            isCitizenApproved={isCitizenApproved}
-            verifiedMunicipalAddress={verifiedMunicipalAddress}
-            onOpenEditProfile={() => setIsEditProfileModalVisible(true)}
-            isDarkMode={isDarkMode}
-          />
-        )}
+        {/* C. Identity Verification Checklist Card (Only When Unverified) */}
+        {!isVerified ? (
+          <View
+            style={[
+              styles.checklistCard,
+              isDarkMode && {
+                backgroundColor: "#1C2541",
+                borderColor: "#2D3B5E",
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.checklistTitle,
+                isDarkMode && { color: "#F8FAFC" },
+              ]}
+            >
+              Identity Verification Checklist
+            </Text>
+            <Text
+              style={[
+                styles.checklistSubtitle,
+                isDarkMode && { color: "#94A3B8" },
+              ]}
+            >
+              Verify once with a valid government ID to unlock full civic features:
+            </Text>
 
-        {/* Tab 2: Settings Tab */}
-        {activeTab === "settings" && (
-          <ProfileSettingsTab
-            isDarkMode={isDarkMode}
-            setIsDarkMode={setIsDarkMode}
-            biometricsEnabled={biometricsEnabled}
-            setBiometricsEnabled={setBiometricsEnabled}
-            pushNotificationsEnabled={pushNotificationsEnabled}
-            setPushNotificationsEnabled={setPushNotificationsEnabled}
-            sosAlertsEnabled={sosAlertsEnabled}
-            setSosAlertsEnabled={setSosAlertsEnabled}
-            onOpenChangePassword={() => setIsChangePasswordModalVisible(true)}
-            onOpenTwoFactor={() => setIsTwoFactorModalVisible(true)}
-            onOpenVerifyPhone={() => setIsPhoneModalVisible(true)}
-            onOpenVerifyEmail={() => setIsEmailModalVisible(true)}
-            onSignOut={handleSignOut}
-            isGuestMode={isGuestMode}
-          />
-        )}
+            <View style={styles.checklistItems}>
+              {VERIFICATION_UNLOCKS.map((item, index) => (
+                <View
+                  key={item.title}
+                  style={[
+                    styles.checklistRow,
+                    index < VERIFICATION_UNLOCKS.length - 1 && [
+                      styles.checklistRowDivider,
+                      isDarkMode && { borderBottomColor: "#2D3B5E" },
+                    ],
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.checklistIconBox,
+                      isDarkMode && { backgroundColor: "#13294B" },
+                    ]}
+                  >
+                    <Ionicons
+                      name={item.icon}
+                      size={18}
+                      color={isDarkMode ? "#38BDF8" : "#0F5C73"}
+                    />
+                  </View>
+                  <View style={styles.checklistTextCol}>
+                    <Text
+                      style={[
+                        styles.checklistItemTitle,
+                        isDarkMode && { color: "#F8FAFC" },
+                      ]}
+                    >
+                      {item.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.checklistItemDesc,
+                        isDarkMode && { color: "#94A3B8" },
+                      ]}
+                    >
+                      {item.description}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+
+            <View
+              style={[
+                styles.checklistFooter,
+                isDarkMode && { borderTopColor: "#2D3B5E" },
+              ]}
+            >
+              <TouchableOpacity
+                style={styles.checklistFooterLink}
+                onPress={handleOpenVerification}
+                activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text
+                  style={[
+                    styles.checklistFooterLinkText,
+                    { color: isDarkMode ? "#38BDF8" : "#0F5C73" },
+                  ]}
+                >
+                  {isUnderReview || isReturned
+                    ? "Check Verification Status →"
+                    : "Start Verification →"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
       </ScrollView>
 
       {/* Extracted Modals */}
@@ -293,88 +533,16 @@ export function ProfileScreen() {
         isDarkMode={isDarkMode}
       />
 
-      <LogoutConfirmModal
-        visible={isLogoutModalVisible}
-        onClose={() => setIsLogoutModalVisible(false)}
-        onConfirm={handleConfirmLogout}
-        isLoggingOut={isLoggingOut}
-        userProfile={userProfile}
-        isDarkMode={isDarkMode}
-      />
-
       <EditProfileModal
         visible={isEditProfileModalVisible}
         onClose={() => setIsEditProfileModalVisible(false)}
         initialPhone={userProfile.phone || ""}
         initialEmail={userProfile.email || ""}
         initialAddress={userProfile.address || ""}
-        onSave={(data) => handleSaveProfile(data, () => setIsEditProfileModalVisible(false))}
-        isSaving={isSavingProfile}
-        isDarkMode={isDarkMode}
-      />
-
-      <ChangePasswordModal
-        visible={isChangePasswordModalVisible}
-        onClose={() => setIsChangePasswordModalVisible(false)}
-        onSuccess={(msg) =>
-          showSuccessToast(
-            "Password Updated",
-            msg || "Your account password has been changed successfully.",
-          )
+        onSave={(data) =>
+          handleSaveProfile(data, () => setIsEditProfileModalVisible(false))
         }
-        userProfile={userProfile}
-        isDarkMode={isDarkMode}
-      />
-
-      <PhoneVerificationModal
-        visible={isPhoneModalVisible}
-        onClose={() => setIsPhoneModalVisible(false)}
-        currentPhone={userProfile.phone || ""}
-        onVerified={(verifiedPhone) => {
-          setUserProfile((prev) => ({ ...prev, phone: verifiedPhone }));
-          showSuccessToast("Phone Verified", "Your mobile number has been verified.");
-        }}
-        isDarkMode={isDarkMode}
-      />
-
-      <EmailVerificationModal
-        visible={isEmailModalVisible}
-        onClose={() => setIsEmailModalVisible(false)}
-        currentEmail={userProfile.email || ""}
-        onVerified={(verifiedEmail) => {
-          setUserProfile((prev) => ({ ...prev, email: verifiedEmail }));
-          showSuccessToast("Email Verified", "Your email address has been verified.");
-        }}
-        isDarkMode={isDarkMode}
-      />
-
-      <TwoFactorAuthModal
-        visible={isTwoFactorModalVisible}
-        onClose={() => setIsTwoFactorModalVisible(false)}
-        isEnabled={isTwoFactorEnabled}
-        onToggle2FA={(enabled) => {
-          setIsTwoFactorEnabled(enabled);
-          showSuccessToast(
-            enabled ? "2FA Enabled" : "2FA Disabled",
-            enabled
-              ? "Two-factor authentication is now active on your account."
-              : "Two-factor authentication has been disabled.",
-          );
-        }}
-        isDarkMode={isDarkMode}
-      />
-
-      {/* Success Toast Popup */}
-      <SuccessToastModal
-        visible={isSuccessToastVisible}
-        title={successToastTitle}
-        message={successToastMessage}
-        onClose={() => setIsSuccessToastVisible(false)}
-      />
-
-      {/* Logout Loading Overlay */}
-      <LogoutLoadingModal
-        visible={isLoggingOut}
+        isSaving={isSavingProfile}
         isDarkMode={isDarkMode}
       />
     </View>

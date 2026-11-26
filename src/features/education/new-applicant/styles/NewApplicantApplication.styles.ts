@@ -16,9 +16,9 @@ export const styles = StyleSheet.create({
 
   backIconCircle: {
     ...commonEducationStyles.backIconCircle,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: "#E0F2FE",
     borderColor: "#BAE6FD",
   },
@@ -33,7 +33,7 @@ export const styles = StyleSheet.create({
 
   headerCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: "#E2E8F0",
     padding: 18,

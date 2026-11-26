@@ -70,7 +70,7 @@ export function NewApplicantApplicationScreen() {
       ref={w.scrollViewRef}
       contentContainerStyle={[
         styles.container,
-        { paddingBottom: Math.max(140, insets.bottom + 100) },
+        { paddingBottom: Math.max(insets.bottom + 124, 136) },
       ]}
       showsVerticalScrollIndicator={false}
       style={{ backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC' }}
@@ -230,6 +230,17 @@ export function NewApplicantApplicationScreen() {
           {/* STEP 3: REQUIRED DOCUMENTS & FINAL SUBMISSION */}
           {w.currentStep === 3 ? (
             <>
+              <Step5DocumentUploads
+                requiredDocsList={w.requiredDocsList}
+                files={w.files}
+                docValidations={w.docValidations}
+                fieldErrors={w.fieldErrors}
+                onPickDocument={w.handlePickDocument}
+                onOpenFullGuideModal={() => w.setShowFullGuideModal(true)}
+                videoDeclarationGuideImg={videoDeclarationGuideImg}
+                isDarkMode={isDarkMode}
+              />
+
               <Step6VideoDeclaration
                 firstName={w.firstName}
                 middleName={w.middleName}
@@ -253,17 +264,6 @@ export function NewApplicantApplicationScreen() {
                 onEditDetails={() => w.handleGoToStep(1)}
                 onBack={w.handleBackToStep2}
                 onSubmitPress={w.handleSubmitPress}
-              />
-
-              <Step5DocumentUploads
-                requiredDocsList={w.requiredDocsList}
-                files={w.files}
-                docValidations={w.docValidations}
-                fieldErrors={w.fieldErrors}
-                onPickDocument={w.handlePickDocument}
-                onOpenFullGuideModal={() => w.setShowFullGuideModal(true)}
-                videoDeclarationGuideImg={videoDeclarationGuideImg}
-                isDarkMode={isDarkMode}
               />
             </>
           ) : null}

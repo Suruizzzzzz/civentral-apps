@@ -35,7 +35,14 @@ export interface InAppDocumentViewerModalProps {
   onDownloadSuccess?: () => void;
 }
 
-export function InAppDocumentViewerModal({
+export function InAppDocumentViewerModal(props: InAppDocumentViewerModalProps) {
+  if (!props.visible) {
+    return null;
+  }
+  return <InAppDocumentViewerModalContent {...props} />;
+}
+
+function InAppDocumentViewerModalContent({
   visible,
   onClose,
   localUri,

@@ -157,6 +157,7 @@ export class AuthService {
     token: string;
     citizen_user_id: number;
     email?: string | null;
+    user?: any;
     expires_at?: string | number | null;
   }): Promise<boolean> {
     if (!session.token || !session.citizen_user_id) {
@@ -167,6 +168,7 @@ export class AuthService {
         token: session.token,
         citizen_user_id: Number(session.citizen_user_id),
         email: session.email || null,
+        user: session.user || this.currentUserData || null,
         expires_at: session.expires_at || null,
       });
       await SecureStore.setItemAsync(SECURE_SESSION_KEY, payload);
@@ -187,8 +189,8 @@ export class AuthService {
    * Session Restoration Flow:
    * 1. Read stored session from SecureStore
    * 2. Validate structure & local expiry
-   * 3. Authoritatively verify with Core POST https://civentral.tech/api/citizen/auth/verify.php
-   * 4. Restore authenticated memory state or clear session if invalid
+   * 3. Immediately restore in-memory state so app functions offline
+   * 4. Perform non-blocking network verification: only clear session on explicit HTTP 401/403
    */
   static async restoreSession(): Promise<boolean> {
     try {
@@ -219,78 +221,89 @@ export class AuthService {
         }
       }
 
-      // Perform authoritative Core verify check
-      let verifyRes: Response | null = null;
-      const verifyRoutes = ["/auth/verify.php", "/verify.php"];
-      for (const route of verifyRoutes) {
-        try {
-          const url = `${API_BASE_URL}${route}`;
-          const res = await fetch(url, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${stored.token}`,
-            },
-          });
-          if (res.status !== 404) {
-            verifyRes = res;
-            break;
-          }
-        } catch {}
-      }
-
-      if (!verifyRes || !verifyRes.ok) {
-        await this.clearSession();
-        return false;
-      }
-
-      const text = await verifyRes.text();
-      const { json } = parseJsonResponse(text);
-
-      if (
-        !json ||
-        (json.status !== "success" && json.success !== true && json.valid !== true)
-      ) {
-        await this.clearSession();
-        return false;
-      }
-
-      const coreUserId =
-        json.citizen_user_id ||
-        json.user?.citizen_user_id ||
-        json.user?.id ||
-        json.data?.citizen_user_id ||
-        json.data?.user_id ||
-        stored.citizen_user_id;
-
-      const validatedUserId = Number(coreUserId);
-      if (isNaN(validatedUserId) || validatedUserId <= 0) {
-        await this.clearSession();
-        return false;
-      }
-
-      const validatedEmail = json.email || json.user?.email || stored.email;
-      const updatedToken = json.token || stored.token;
-      const updatedExpiresAt = json.expires_at || json.session?.expires_at || stored.expires_at;
-
-      if (validatedUserId !== stored.citizen_user_id || updatedToken !== stored.token) {
-        await this.saveSession({
-          token: updatedToken,
-          citizen_user_id: validatedUserId,
-          email: validatedEmail,
-          expires_at: updatedExpiresAt,
-        });
-      }
-
+      // Immediately restore in-memory session from cached credentials so app functions offline
       this.isGuest = false;
-      this.authToken = updatedToken;
-      this.currentUserId = validatedUserId;
-      this.currentUserEmail = validatedEmail;
-      this.currentUserData = json.user || json.data || null;
+      this.authToken = stored.token;
+      this.currentUserId = Number(stored.citizen_user_id);
+      this.currentUserEmail = stored.email || null;
+      this.currentUserData = stored.user || null;
+
+      // Attempt authoritative server verification with an 8s timeout
+      // NEVER clear credentials if network is offline or times out; ONLY on explicit HTTP 401/403.
+      try {
+        let verifyRes: Response | null = null;
+        const verifyRoutes = ["/auth/verify.php", "/verify.php"];
+        for (const route of verifyRoutes) {
+          try {
+            const url = `${API_BASE_URL}${route}`;
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            const res = await fetch(url, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${stored.token}`,
+              },
+              signal: controller.signal,
+            });
+            clearTimeout(timeoutId);
+            if (res.status !== 404) {
+              verifyRes = res;
+              break;
+            }
+          } catch {}
+        }
+
+        if (verifyRes) {
+          if (verifyRes.status === 401 || verifyRes.status === 403) {
+            // Explicitly rejected by server
+            await this.clearSession();
+            return false;
+          }
+
+          if (verifyRes.ok) {
+            const text = await verifyRes.text();
+            const { json } = parseJsonResponse(text);
+
+            if (json && (json.status === "success" || json.success === true || json.valid === true)) {
+              const coreUserId =
+                json.citizen_user_id ||
+                json.user?.citizen_user_id ||
+                json.user?.id ||
+                json.data?.citizen_user_id ||
+                json.data?.user_id ||
+                stored.citizen_user_id;
+
+              const validatedUserId = Number(coreUserId);
+              if (!isNaN(validatedUserId) && validatedUserId > 0) {
+                const validatedEmail = json.email || json.user?.email || stored.email;
+                const updatedToken = json.token || stored.token;
+                const updatedExpiresAt = json.expires_at || json.session?.expires_at || stored.expires_at;
+                const updatedUser = json.user || json.data || stored.user || null;
+
+                this.authToken = updatedToken;
+                this.currentUserId = validatedUserId;
+                this.currentUserEmail = validatedEmail;
+                this.currentUserData = updatedUser;
+
+                await this.saveSession({
+                  token: updatedToken,
+                  citizen_user_id: validatedUserId,
+                  email: validatedEmail,
+                  user: updatedUser,
+                  expires_at: updatedExpiresAt,
+                });
+              }
+            }
+          }
+        }
+      } catch (verifyErr) {
+        // Network offline or timeout: preserve authenticated offline session
+        console.log('[AuthService] Network offline during verify check, preserving cached session');
+      }
 
       return true;
     } catch {
-      await this.clearSession();
       return false;
     }
   }

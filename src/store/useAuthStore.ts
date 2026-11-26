@@ -62,14 +62,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
     } catch (err) {
       console.warn('[useAuthStore] initializeAuth error:', err);
+      const u = AuthService.getCurrentUser();
+      const hasSession = Boolean(u.token && u.citizen_user_id);
       set({
-        token: null,
-        citizenId: null,
-        userProfile: null,
-        isAuthenticated: false,
+        token: hasSession ? u.token : null,
+        citizenId: hasSession ? u.citizen_user_id : null,
+        userProfile: hasSession ? u.user : null,
+        isAuthenticated: hasSession,
         isLoading: false,
       });
-      return false;
+      return hasSession;
     }
   },
 
@@ -86,6 +88,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       token,
       citizen_user_id: citizenId,
       email: email || userProfile?.email,
+      user: userProfile,
       expires_at,
     });
 

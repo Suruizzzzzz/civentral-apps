@@ -3,6 +3,7 @@ import {
   CitizenDashboardData,
   fetchCitizenDashboard,
 } from '@/src/features/education/dashboard/api/scholarshipDashboardApi';
+import { CACHE_KEYS, getCachedData, setCachedData } from '@/src/utils/offlineCache';
 
 export interface ScholarshipStoreState {
   dashboardData: CitizenDashboardData | null;
@@ -23,7 +24,7 @@ const DEFAULT_TTL_MS = 60 * 1000; // 60 seconds TTL cache window
 /**
  * Global Zustand store for Civentral scholarship dashboard data.
  * Eliminates duplicate fetches between Dashboard, Detail, and History screens
- * while respecting pull-to-refresh forced reloads.
+ * while respecting pull-to-refresh forced reloads and stale-while-revalidate offline caching.
  */
 export const useScholarshipStore = create<ScholarshipStoreState>((set, get) => ({
   dashboardData: null,
@@ -40,15 +41,26 @@ export const useScholarshipStore = create<ScholarshipStoreState>((set, get) => (
       return dashboardData;
     }
 
-    // Serve cached data if valid within TTL and not forced
+    // Serve memory-cached data if valid within TTL and not forced
     if (!force && dashboardData && lastFetched && (now - lastFetched < DEFAULT_TTL_MS)) {
       return dashboardData;
+    }
+
+    // Hydrate from offline storage first if memory data is empty
+    if (!dashboardData) {
+      const cached = await getCachedData<CitizenDashboardData>(CACHE_KEYS.SCHOLARSHIP_DASHBOARD);
+      if (cached && cached.data) {
+        set({ dashboardData: cached.data });
+      }
     }
 
     set({ isLoading: true, error: null });
 
     try {
       const data = await fetchCitizenDashboard();
+      if (data) {
+        await setCachedData(CACHE_KEYS.SCHOLARSHIP_DASHBOARD, data);
+      }
       set({
         dashboardData: data,
         lastFetched: Date.now(),
@@ -58,12 +70,15 @@ export const useScholarshipStore = create<ScholarshipStoreState>((set, get) => (
       return data;
     } catch (err: any) {
       const errorMsg = err?.message || 'Unable to retrieve Civentral scholarship dashboard information.';
+      // Fallback gracefully to offline cache if available
+      const cached = await getCachedData<CitizenDashboardData>(CACHE_KEYS.SCHOLARSHIP_DASHBOARD);
+      const fallbackData = cached?.data || get().dashboardData;
       set({
+        dashboardData: fallbackData,
         isLoading: false,
         error: errorMsg,
       });
-      // Fallback gracefully to existing cache if available
-      return get().dashboardData;
+      return fallbackData;
     }
   },
 

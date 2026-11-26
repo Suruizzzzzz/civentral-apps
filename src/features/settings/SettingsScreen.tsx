@@ -1,0 +1,282 @@
+import React, { useState } from "react";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@/src/context/ThemeContext";
+import { AuthService } from "@/src/services/auth-service";
+import { useProfileData } from "@/src/features/identity/profile/hooks";
+import { ProfileSettingsTab } from "@/src/features/identity/profile/components";
+import {
+  ChangePasswordModal,
+  EmailVerificationModal,
+  LogoutConfirmModal,
+  LogoutLoadingModal,
+  PhoneVerificationModal,
+  SuccessToastModal,
+  TwoFactorAuthModal,
+} from "@/src/features/identity/profile/modals";
+
+/**
+ * Dedicated Settings screen migrated from ProfileScreen's Settings tab.
+ * Houses Appearance & Theme, Security & Biometrics, Notifications & Alerts,
+ * Support & About, and Logout controls.
+ */
+export function SettingsScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { isDarkMode, setIsDarkMode } = useTheme();
+
+  const { isGuestMode, userProfile, setUserProfile } = useProfileData({});
+
+  const [biometricsEnabled, setBiometricsEnabled] = useState(
+    userProfile.biometricEnabled,
+  );
+  const [pushNotificationsEnabled, setPushNotificationsEnabled] =
+    useState(true);
+  const [sosAlertsEnabled, setSosAlertsEnabled] = useState(true);
+  const [isTwoFactorEnabled, setIsTwoFactorEnabled] = useState(false);
+
+  const [isLogoutModalVisible, setIsLogoutModalVisible] = useState(false);
+  const [isChangePasswordModalVisible, setIsChangePasswordModalVisible] =
+    useState(false);
+  const [isPhoneModalVisible, setIsPhoneModalVisible] = useState(false);
+  const [isEmailModalVisible, setIsEmailModalVisible] = useState(false);
+  const [isTwoFactorModalVisible, setIsTwoFactorModalVisible] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const [isSuccessToastVisible, setIsSuccessToastVisible] = useState(false);
+  const [successToastTitle, setSuccessToastTitle] =
+    useState("Settings Updated");
+  const [successToastMessage, setSuccessToastMessage] = useState(
+    "Your changes have been saved successfully.",
+  );
+
+  const showSuccessToast = (title: string, message: string) => {
+    setSuccessToastTitle(title);
+    setSuccessToastMessage(message);
+    setIsSuccessToastVisible(true);
+    setTimeout(() => {
+      setIsSuccessToastVisible(false);
+    }, 2500);
+  };
+
+  const handleSignOut = async () => {
+    if (isGuestMode) {
+      setIsLoggingOut(true);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      AuthService.clearCurrentUser();
+      setIsLoggingOut(false);
+      router.replace("/(auth)");
+      return;
+    }
+    setIsLogoutModalVisible(true);
+  };
+
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    AuthService.clearCurrentUser();
+    setIsLoggingOut(false);
+    setIsLogoutModalVisible(false);
+    router.replace("/(auth)");
+  };
+
+  const accentColor = isDarkMode ? "#38BDF8" : "#176B87";
+
+  return (
+    <View
+      style={[
+        localStyles.container,
+        isDarkMode && { backgroundColor: "#0B132B" },
+      ]}
+    >
+      {/* Top Navigation & Typographic Header */}
+      <View
+        style={[
+          localStyles.topHeader,
+          { paddingTop: Math.max(insets.top + 10, 18) },
+          isDarkMode && {
+            backgroundColor: "#0B132B",
+            borderBottomColor: "#1E293B",
+          },
+        ]}
+      >
+        <TouchableOpacity
+          style={localStyles.backBtn}
+          onPress={() => router.back()}
+          activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 12 }}
+        >
+          <Ionicons name="chevron-back" size={20} color={accentColor} />
+          <Text style={[localStyles.backText, { color: accentColor }]}>
+            Back
+          </Text>
+        </TouchableOpacity>
+
+        <Text
+          style={[
+            localStyles.headerTitle,
+            isDarkMode && { color: "#F8FAFC" },
+          ]}
+        >
+          Settings
+        </Text>
+        <Text
+          style={[
+            localStyles.headerSubtitle,
+            isDarkMode && { color: "#94A3B8" },
+          ]}
+          numberOfLines={1}
+        >
+          Manage appearance, account security, and preferences.
+        </Text>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 16,
+          paddingBottom: Math.max(insets.bottom + 40, 60),
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <ProfileSettingsTab
+          isDarkMode={isDarkMode}
+          setIsDarkMode={setIsDarkMode}
+          biometricsEnabled={biometricsEnabled}
+          setBiometricsEnabled={setBiometricsEnabled}
+          pushNotificationsEnabled={pushNotificationsEnabled}
+          setPushNotificationsEnabled={setPushNotificationsEnabled}
+          sosAlertsEnabled={sosAlertsEnabled}
+          setSosAlertsEnabled={setSosAlertsEnabled}
+          onOpenChangePassword={() => setIsChangePasswordModalVisible(true)}
+          onOpenTwoFactor={() => setIsTwoFactorModalVisible(true)}
+          onOpenVerifyPhone={() => setIsPhoneModalVisible(true)}
+          onOpenVerifyEmail={() => setIsEmailModalVisible(true)}
+          onSignOut={handleSignOut}
+          isGuestMode={isGuestMode}
+        />
+      </ScrollView>
+
+      {/* Account Security & Logout Modals */}
+      <LogoutConfirmModal
+        visible={isLogoutModalVisible}
+        onClose={() => setIsLogoutModalVisible(false)}
+        onConfirm={handleConfirmLogout}
+        isLoggingOut={isLoggingOut}
+        userProfile={userProfile}
+        isDarkMode={isDarkMode}
+      />
+
+      <ChangePasswordModal
+        visible={isChangePasswordModalVisible}
+        onClose={() => setIsChangePasswordModalVisible(false)}
+        onSuccess={(msg) =>
+          showSuccessToast(
+            "Password Updated",
+            msg || "Your account password has been changed successfully.",
+          )
+        }
+        userProfile={userProfile}
+        isDarkMode={isDarkMode}
+      />
+
+      <PhoneVerificationModal
+        visible={isPhoneModalVisible}
+        onClose={() => setIsPhoneModalVisible(false)}
+        currentPhone={userProfile.phone || ""}
+        onVerified={(verifiedPhone) => {
+          setUserProfile((prev) => ({ ...prev, phone: verifiedPhone }));
+          showSuccessToast(
+            "Phone Verified",
+            "Your mobile number has been verified.",
+          );
+        }}
+        isDarkMode={isDarkMode}
+      />
+
+      <EmailVerificationModal
+        visible={isEmailModalVisible}
+        onClose={() => setIsEmailModalVisible(false)}
+        currentEmail={userProfile.email || ""}
+        onVerified={(verifiedEmail) => {
+          setUserProfile((prev) => ({ ...prev, email: verifiedEmail }));
+          showSuccessToast(
+            "Email Verified",
+            "Your email address has been verified.",
+          );
+        }}
+        isDarkMode={isDarkMode}
+      />
+
+      <TwoFactorAuthModal
+        visible={isTwoFactorModalVisible}
+        onClose={() => setIsTwoFactorModalVisible(false)}
+        isEnabled={isTwoFactorEnabled}
+        onToggle2FA={(enabled) => {
+          setIsTwoFactorEnabled(enabled);
+          showSuccessToast(
+            enabled ? "2FA Enabled" : "2FA Disabled",
+            enabled
+              ? "Two-factor authentication is now active on your account."
+              : "Two-factor authentication has been disabled.",
+          );
+        }}
+        isDarkMode={isDarkMode}
+      />
+
+      <SuccessToastModal
+        visible={isSuccessToastVisible}
+        title={successToastTitle}
+        message={successToastMessage}
+        onClose={() => setIsSuccessToastVisible(false)}
+      />
+
+      <LogoutLoadingModal visible={isLoggingOut} isDarkMode={isDarkMode} />
+    </View>
+  );
+}
+
+const localStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#F8FAFC",
+  },
+  topHeader: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    backgroundColor: "#FFFFFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "#E2E8F0",
+  },
+  backBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    paddingVertical: 4,
+    marginBottom: 8,
+    gap: 2,
+  },
+  backText: {
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: "#0F172A",
+    letterSpacing: -0.3,
+  },
+  headerSubtitle: {
+    fontSize: 13.5,
+    color: "#64748B",
+    marginTop: 4,
+  },
+});

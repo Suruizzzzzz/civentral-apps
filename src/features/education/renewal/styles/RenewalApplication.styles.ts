@@ -14,11 +14,12 @@ export const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: 10,
     marginBottom: 16,
+    minHeight: 44,
   },
   backIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#DCFCE7',
     alignItems: 'center',
     justifyContent: 'center',
@@ -35,7 +36,7 @@ export const styles = StyleSheet.create({
   /* Program Identity Header Card */
   headerCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     padding: 20,

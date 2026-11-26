@@ -3,6 +3,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Badge } from "@/src/components/ui/Badge";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
@@ -14,6 +15,7 @@ import { styles } from "./EducationScreen.styles";
 export function EducationScreen() {
   const router = useRouter();
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
   const isNavigatingRef = useRef(false);
   const [isConsentModalVisible, setIsConsentModalVisible] = useState(false);
 
@@ -75,7 +77,10 @@ export function EducationScreen() {
       style={[styles.container, isDarkMode && { backgroundColor: "#0B132B" }]}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 124, 136) },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.menuStack}>
@@ -124,9 +129,9 @@ export function EducationScreen() {
             </Text>
           </View>
 
-          {/* THE 4 MAIN BUTTON CARDS */}
+          {/* THE 4 MAIN PORTAL CARDS */}
           <View style={styles.fourButtonsGrid}>
-            {/* BUTTON 1: SCHOLARSHIP DASHBOARD */}
+            {/* CARD 1: SCHOLARSHIP DASHBOARD (PURPLE) */}
             <TouchableOpacity
               style={[
                 styles.hubCardButton,
@@ -147,7 +152,7 @@ export function EducationScreen() {
                 >
                   <IconSymbol
                     name="book.closed.fill"
-                    size={24}
+                    size={22}
                     color={isDarkMode ? "#C084FC" : "#7E22CE"}
                   />
                 </View>
@@ -163,11 +168,16 @@ export function EducationScreen() {
               </Text>
               <Text
                 style={[styles.hubCardSub, isDarkMode && { color: "#CBD5E1" }]}
+                numberOfLines={2}
               >
-                View active grant status, maintaining GWA requirements, next
-                payout date & city education bulletins.
+                Track active grant status, maintaining GWA records, and disbursement schedules.
               </Text>
-              <View style={styles.hubCardFooter}>
+              <View
+                style={[
+                  styles.hubCardFooter,
+                  isDarkMode && { borderColor: "#293548" },
+                ]}
+              >
                 <Text
                   style={[
                     styles.hubCardActionText,
@@ -184,7 +194,7 @@ export function EducationScreen() {
               </View>
             </TouchableOpacity>
 
-            {/* BUTTON 2: NEW APPLICANT */}
+            {/* CARD 2: NEW APPLICANT (BLUE) */}
             <TouchableOpacity
               style={[
                 styles.hubCardButton,
@@ -205,7 +215,7 @@ export function EducationScreen() {
                 >
                   <IconSymbol
                     name="doc.text.fill"
-                    size={24}
+                    size={22}
                     color={isDarkMode ? "#38BDF8" : "#0284C7"}
                   />
                 </View>
@@ -221,11 +231,16 @@ export function EducationScreen() {
               </Text>
               <Text
                 style={[styles.hubCardSub, isDarkMode && { color: "#CBD5E1" }]}
+                numberOfLines={2}
               >
-                Submit new scholarship application for Tertiary College, Senior
-                High School & SPED City Grants.
+                Apply online for Tertiary College, Senior High School, and SPED municipal grants.
               </Text>
-              <View style={styles.hubCardFooter}>
+              <View
+                style={[
+                  styles.hubCardFooter,
+                  isDarkMode && { borderColor: "#293548" },
+                ]}
+              >
                 <Text
                   style={[
                     styles.hubCardActionText,
@@ -242,7 +257,7 @@ export function EducationScreen() {
               </View>
             </TouchableOpacity>
 
-            {/* BUTTON 3: SCHOLARSHIP RENEWAL */}
+            {/* CARD 3: SCHOLARSHIP RENEWAL (GREEN) */}
             <TouchableOpacity
               style={[
                 styles.hubCardButton,
@@ -263,7 +278,7 @@ export function EducationScreen() {
                 >
                   <IconSymbol
                     name="pencil"
-                    size={24}
+                    size={22}
                     color={isDarkMode ? "#4ADE80" : "#15803D"}
                   />
                 </View>
@@ -279,9 +294,9 @@ export function EducationScreen() {
               </Text>
               <Text
                 style={[styles.hubCardSub, isDarkMode && { color: "#CBD5E1" }]}
+                numberOfLines={2}
               >
-                Existing scholars can submit renewal requirements for the next
-                academic period.
+                Submit maintaining grade sheets and enrollment documents for the upcoming term.
               </Text>
               <View
                 style={[
@@ -305,7 +320,7 @@ export function EducationScreen() {
               </View>
             </TouchableOpacity>
 
-            {/* BUTTON 4: SCHOLARSHIP GRANT */}
+            {/* CARD 4: SCHOLARSHIP GRANT (AMBER / ORANGE) */}
             <TouchableOpacity
               style={[
                 styles.hubCardButton,
@@ -326,7 +341,7 @@ export function EducationScreen() {
                 >
                   <IconSymbol
                     name="wallet.pass.fill"
-                    size={24}
+                    size={22}
                     color={isDarkMode ? "#FB923C" : "#EA580C"}
                   />
                 </View>
@@ -356,13 +371,14 @@ export function EducationScreen() {
               </Text>
               <Text
                 style={[styles.hubCardSub, isDarkMode && { color: "#CBD5E1" }]}
+                numberOfLines={2}
               >
-                Apply for and track your educational grant, requirements, and payment status.
+                Track authorized grant allocations, disbursement status, and digital QR vouchers.
               </Text>
               <View
                 style={[
                   styles.hubCardFooter,
-                  isDarkMode && { borderTopColor: "#293548" },
+                  isDarkMode && { borderColor: "#293548" },
                 ]}
               >
                 <Text
@@ -371,7 +387,7 @@ export function EducationScreen() {
                     isDarkMode && styles.grantActionTextDark,
                   ]}
                 >
-                  Open Grant
+                  View Voucher
                 </Text>
                 <IconSymbol
                   name="chevron.right"

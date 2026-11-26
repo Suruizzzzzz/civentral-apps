@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface DraftEnvelope<T = any> {
   citizen_user_id: number;
@@ -18,6 +19,10 @@ function getDraftsBaseDir(): string {
 
 function sanitizeKey(val: string | number): string {
   return String(val).replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+function getAsyncDraftKey(formType: string, citizenUserId: number, scopeId: string | number): string {
+  return `@civentral_draft_${sanitizeKey(citizenUserId)}_${sanitizeKey(formType)}_${sanitizeKey(scopeId)}`;
 }
 
 /**
@@ -85,17 +90,23 @@ export class FormDraftService {
 
     const json = JSON.stringify(envelope);
 
+    // 1. Save to AsyncStorage
+    try {
+      const aKey = getAsyncDraftKey(formType, citizenUserId, scopeId);
+      await AsyncStorage.setItem(aKey, json);
+    } catch (aErr) {
+      console.warn('[FormDraftService] AsyncStorage save error:', aErr);
+    }
+
+    // 2. Also persist to FileSystem
     try {
       const baseDir = getDraftsBaseDir();
       if (baseDir && FileSystem.writeAsStringAsync) {
         await this.ensureDirectory();
         const path = this.getFilePath(formType, citizenUserId, scopeId);
         await FileSystem.writeAsStringAsync(path, json);
-        return true;
       }
-    } catch {
-      // Fallback to memory store
-    }
+    } catch {}
 
     memoryDraftStore.set(this.getStoreKey(formType, citizenUserId, scopeId), json);
     return true;
@@ -119,19 +130,27 @@ export class FormDraftService {
 
     let rawJson: string | null = null;
 
+    // 1. Try reading from AsyncStorage first
     try {
-      const baseDir = getDraftsBaseDir();
-      if (baseDir && FileSystem.readAsStringAsync) {
-        const path = this.getFilePath(formType, citizenUserId, scopeId);
-        const info = await FileSystem.getInfoAsync(path);
-        if (info.exists) {
-          rawJson = await FileSystem.readAsStringAsync(path);
+      const aKey = getAsyncDraftKey(formType, citizenUserId, scopeId);
+      rawJson = await AsyncStorage.getItem(aKey);
+    } catch {}
+
+    // 2. Fallback to FileSystem
+    if (!rawJson) {
+      try {
+        const baseDir = getDraftsBaseDir();
+        if (baseDir && FileSystem.readAsStringAsync) {
+          const path = this.getFilePath(formType, citizenUserId, scopeId);
+          const info = await FileSystem.getInfoAsync(path);
+          if (info.exists) {
+            rawJson = await FileSystem.readAsStringAsync(path);
+          }
         }
-      }
-    } catch {
-      // Fallback to memory store if file read fails
+      } catch {}
     }
 
+    // 3. Fallback to memory store
     if (!rawJson) {
       rawJson = memoryDraftStore.get(this.getStoreKey(formType, citizenUserId, scopeId)) || null;
     }
@@ -174,8 +193,13 @@ export class FormDraftService {
       return false;
     }
 
-    let fileDeleted = false;
+    // 1. Remove from AsyncStorage
+    try {
+      const aKey = getAsyncDraftKey(formType, citizenUserId, scopeId);
+      await AsyncStorage.removeItem(aKey);
+    } catch {}
 
+    // 2. Delete file if present
     try {
       const baseDir = getDraftsBaseDir();
       if (baseDir && FileSystem.deleteAsync) {
@@ -183,15 +207,12 @@ export class FormDraftService {
         const info = await FileSystem.getInfoAsync(path);
         if (info.exists) {
           await FileSystem.deleteAsync(path, { idempotent: true });
-          fileDeleted = true;
         }
       }
-    } catch {
-      // Ignore file deletion error
-    }
+    } catch {}
 
     memoryDraftStore.delete(this.getStoreKey(formType, citizenUserId, scopeId));
-    return fileDeleted || true;
+    return true;
   }
 
   /**

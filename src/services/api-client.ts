@@ -209,8 +209,16 @@ async function executeRequest<T = any>(
   }
 
   const controller = new AbortController();
-  const timeoutMs = options.timeoutMs || 25000;
+  const timeoutMs = options.timeoutMs || 8000;
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  if (options.signal) {
+    if (options.signal.aborted) {
+      controller.abort();
+    } else {
+      options.signal.addEventListener('abort', () => controller.abort(), { once: true });
+    }
+  }
 
   let response: Response;
   try {
@@ -219,7 +227,7 @@ async function executeRequest<T = any>(
       method,
       headers,
       body: requestBody,
-      signal: options.signal || controller.signal,
+      signal: controller.signal,
     });
   } catch (err: any) {
     if (err.name === 'AbortError') {

@@ -10,13 +10,13 @@ import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Alert,
-  Image,
   RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CitizenGrantOverviewData,
   fetchCitizenGrantOverview,
@@ -27,13 +27,6 @@ import {
   fetchCitizenGrantReleases,
 } from "./api/grantReleaseApi";
 import { styles } from "./styles/ScholarshipGrant.styles";
-
-const grantHeaderLight = require("@/assets/images/grant-header-light.png");
-const grantHeaderDark = require("@/assets/images/grant-header-dark.png");
-const grantWhite = require("@/assets/images/grant-white.png");
-const grantDark = require("@/assets/images/grant-dark.png");
-const complianceLight = require("@/assets/images/compliance-light.png");
-const complianceDark = require("@/assets/images/compliance-dark.png");
 
 interface GrantHubBackButtonProps {
   onPress: () => void;
@@ -63,34 +56,10 @@ function GrantHubBackButton({ onPress, isDarkMode }: GrantHubBackButtonProps) {
   );
 }
 
-interface GrantHeaderSkeletonProps {
-  isDarkMode: boolean;
-  aspectRatio: number;
-}
-
-function GrantHeaderSkeleton({ isDarkMode, aspectRatio }: GrantHeaderSkeletonProps) {
-  return (
-    <View
-      style={[
-        styles.headerContainer,
-        isDarkMode && styles.headerContainerDark,
-        { aspectRatio },
-      ]}
-    >
-      <Skeleton
-        width="100%"
-        borderRadius={16}
-        style={{
-          height: "100%",
-        }}
-      />
-    </View>
-  );
-}
-
 export default function ScholarshipGrantScreen() {
   const router = useRouter();
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -110,8 +79,6 @@ export default function ScholarshipGrantScreen() {
       router.replace("/education" as any);
     }
   };
-
-  const headerAspectRatio = isDarkMode ? 1852 / 560 : 1844 / 582;
 
   const loadData = useCallback(async () => {
     try {
@@ -177,15 +144,45 @@ export default function ScholarshipGrantScreen() {
   if (loading) {
     return (
       <View
-        style={[styles.container, isDarkMode && { backgroundColor: "#0F172A" }]}
+        style={[styles.container, isDarkMode && { backgroundColor: "#0B132B" }]}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom + 124, 136) },
+          ]}
+        >
           <GrantHubBackButton onPress={handleGoBack} isDarkMode={isDarkMode} />
-          <GrantHeaderSkeleton isDarkMode={isDarkMode} aspectRatio={headerAspectRatio} />
-          <View style={{ height: 16 }} />
-          <Skeleton height={160} borderRadius={16} />
-          <View style={{ height: 16 }} />
-          <Skeleton height={160} borderRadius={16} />
+          <View style={styles.hubHeaderBlock}>
+            <Skeleton width="55%" height={24} borderRadius={7} style={{ marginBottom: 6 }} />
+            <Skeleton width="82%" height={14} borderRadius={5} />
+          </View>
+
+          <View style={{ gap: 14 }}>
+            {[0, 1, 2].map((idx) => (
+              <View
+                key={idx}
+                style={[
+                  styles.hubCard,
+                  isDarkMode && {
+                    backgroundColor: "#1C2541",
+                    borderColor: "#3A506B",
+                  },
+                  { gap: 14 },
+                ]}
+              >
+                <View style={styles.hubCardTopRow}>
+                  <View style={styles.hubCardTitleGroup}>
+                    <Skeleton width={40} height={40} borderRadius={12} />
+                    <Skeleton width={136} height={16} borderRadius={5} />
+                  </View>
+                  <Skeleton width={84} height={22} borderRadius={6} />
+                </View>
+                <Skeleton width="84%" height={13} borderRadius={5} />
+                <Skeleton width="100%" height={42} borderRadius={10} />
+              </View>
+            ))}
+          </View>
         </ScrollView>
       </View>
     );
@@ -217,26 +214,26 @@ export default function ScholarshipGrantScreen() {
   // Contextual description for Grant Application card
   const getApplicationCardDescription = () => {
     if (!application) {
-      return "You have not submitted an educational grant application for the current academic period. Begin your application to confirm school enrollment and submit verification documents.";
+      return "Start your educational grant application for the current period.";
     }
     switch (application.grant_status) {
       case "Draft":
-        return "Application draft initiated. Complete your required enrollment documents and submit for Secretariat review.";
+        return "Complete your enrollment documents and submit for review.";
       case "Submitted":
       case "Under Review":
       case "For Review":
-        return "Your grant application and documents have been submitted and are currently undergoing evaluation by the Secretariat.";
+        return "Your grant application is currently under Secretariat review.";
       case "For Compliance":
-        return "Document corrections or replacements have been requested for your grant application. Please resolve this through Grant Compliance.";
+        return "Document corrections requested. Resolve via Grant Compliance.";
       case "Approved for Payroll":
       case "Approved":
-        return "Your grant application has been approved and queued for payroll authorization.";
+        return "Approved and queued for municipal payroll release.";
       case "Paid":
       case "Released":
       case "Disbursed":
-        return "Educational grant entitlement has been disbursed/released for this academic period.";
+        return "Educational grant disbursed for the current period.";
       default:
-        return `Grant application is currently in ${application.grant_status} status.`;
+        return `Grant application status: ${application.grant_status}.`;
     }
   };
 
@@ -343,451 +340,294 @@ export default function ScholarshipGrantScreen() {
     }
   };
 
+  const formatCompactTerm = (term?: string | null) => {
+    if (!term) return "";
+    const lower = term.trim().toLowerCase();
+    if (lower.includes("whole academic year") || lower.includes("full academic year")) {
+      return "Full Year";
+    }
+    return term.trim();
+  };
+
+  const grantPeriodMeta = currentPeriod
+    ? [
+        currentPeriod.academic_year
+          ? (currentPeriod.academic_year.startsWith("AY")
+              ? currentPeriod.academic_year
+              : `AY ${currentPeriod.academic_year}`)
+          : null,
+        formatCompactTerm(currentPeriod.term),
+      ]
+        .filter(Boolean)
+        .join(" • ")
+    : "Current Period";
+  const grantDocReqMeta = application
+    ? application.institution_type === "Private"
+      ? "COR + SOA"
+      : "COR"
+    : null;
+
+  const voucherMetaParts = [
+    f2fItem?.component?.amount
+      ? `₱${f2fItem.component.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
+      : null,
+    f2fSchedule?.claim_reference || null,
+  ].filter(Boolean);
+
   return (
     <View
-      style={[styles.container, isDarkMode && { backgroundColor: "#0F172A" }]}
+      style={[styles.container, isDarkMode && { backgroundColor: "#0B132B" }]}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 124, 136) },
+        ]}
+        showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={isDarkMode ? "#FB923C" : "#EA580C"}
+            colors={["#EA580C"]}
+          />
         }
       >
         <GrantHubBackButton onPress={handleGoBack} isDarkMode={isDarkMode} />
 
-        {/* 1. SCHOLARSHIP GRANT HEADER IMAGE */}
-        <View
-          style={[
-            styles.headerContainer,
-            isDarkMode && styles.headerContainerDark,
-            { aspectRatio: headerAspectRatio },
-          ]}
-          accessible={true}
-          accessibilityRole="header"
-        >
-          <Image
-            source={isDarkMode ? grantHeaderDark : grantHeaderLight}
-            style={styles.headerImage}
-            resizeMode="cover"
-            accessible={true}
-            accessibilityLabel="Scholarship Grant Header"
-          />
+        {/* CLEAN TYPOGRAPHIC HEADER */}
+        <View style={styles.hubHeaderBlock} accessible={true} accessibilityRole="header">
+          <Text style={[styles.hubHeaderTitle, isDarkMode && { color: "#F8FAFC" }]}>
+            Scholarship Grant
+          </Text>
+          <Text
+            style={[styles.hubHeaderSubtitle, isDarkMode && { color: "#94A3B8" }]}
+            numberOfLines={1}
+          >
+            Track grant approval, compliance, and claim vouchers.
+          </Text>
         </View>
 
-        {/* 2. PRIMARY CARD 1: GRANT APPLICATION (ENTIRE CARD TOUCHABLE) */}
+        {/* CARD 1: GRANT APPLICATION */}
         <TouchableOpacity
           style={[
-            styles.card,
+            styles.hubCard,
             isDarkMode && {
-              backgroundColor: "#031731",
-              borderColor: "#0E2D56",
+              backgroundColor: "#1C2541",
+              borderColor: "#3A506B",
             },
           ]}
           onPress={handleOpenApplication}
           activeOpacity={0.85}
         >
-          <View style={styles.cardMainRow}>
-            <Image
-              source={isDarkMode ? grantDark : grantWhite}
-              style={styles.grantArtworkImage}
-              resizeMode="contain"
-            />
-
-            <View style={styles.cardContent}>
-              <View style={styles.badgeRow}>
-                <Badge
-                  label={grantStatusText}
-                  variant={getStatusBadgeVariant(grantStatusText)}
+          <View style={styles.hubCardTopRow}>
+            <View style={styles.hubCardTitleGroup}>
+              <View
+                style={[
+                  styles.hubIconBadge,
+                  isDarkMode && { backgroundColor: "#431407", borderColor: "#7C2D12" },
+                ]}
+              >
+                <Ionicons
+                  name="document-text-outline"
+                  size={20}
+                  color={isDarkMode ? "#FB923C" : "#EA580C"}
                 />
               </View>
-
               <Text
-                style={[styles.cardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                style={[styles.hubCardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                numberOfLines={1}
               >
                 Grant Application
               </Text>
-              <Text
-                style={[styles.cardSub, isDarkMode && { color: "#CBD5E1" }]}
-              >
-                {getApplicationCardDescription()}
-              </Text>
             </View>
+            <Badge
+              label={grantStatusText}
+              variant={getStatusBadgeVariant(grantStatusText)}
+            />
           </View>
+
+          <Text
+            style={[styles.hubCardDesc, isDarkMode && { color: "#CBD5E1" }]}
+            numberOfLines={2}
+          >
+            {getApplicationCardDescription()}
+          </Text>
+
+          <Text
+            style={[styles.hubMetaLine, isDarkMode && { color: "#94A3B8" }]}
+            numberOfLines={1}
+          >
+            {[grantPeriodMeta, grantDocReqMeta].filter(Boolean).join(" • ")}
+          </Text>
 
           <View
             style={[
-              styles.cardBottomRow,
-              isDarkMode && { borderTopColor: "#0D274A" },
+              styles.hubActionBtn,
+              isDarkMode && { backgroundColor: "#D97706" },
             ]}
           >
-            <View style={styles.pillGroup}>
-              <View
-                style={[
-                  styles.infoPill,
-                  isDarkMode && { backgroundColor: "#072040" },
-                ]}
-              >
-                <IconSymbol
-                  name="clock.fill"
-                  size={13}
-                  color={isDarkMode ? "#94A3B8" : "#64748B"}
-                />
-                <Text
-                  style={[
-                    styles.infoPillText,
-                    isDarkMode && { color: "#CBD5E1" },
-                  ]}
-                >
-                  {currentPeriod
-                    ? `${currentPeriod.academic_year} • ${currentPeriod.term}`
-                    : "Current Period"}
-                </Text>
-              </View>
-
-              {application && (
-                <View
-                  style={[
-                    styles.infoPill,
-                    isDarkMode && { backgroundColor: "#072040" },
-                  ]}
-                >
-                  <IconSymbol
-                    name="doc.text.fill"
-                    size={13}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
-                  />
-                  <Text
-                    style={[
-                      styles.infoPillText,
-                      isDarkMode && { color: "#CBD5E1" },
-                    ]}
-                  >
-                    {application.institution_type === "Private"
-                      ? "COR + SOA Required"
-                      : "COR Required"}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            <View
-              style={[
-                styles.primaryActionBtn,
-                isDarkMode && { backgroundColor: "#EA580C" },
-              ]}
-            >
-              <Text style={styles.primaryActionBtnText}>
-                View Grant Application
-              </Text>
-              <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
-            </View>
+            <Text style={styles.hubActionBtnText}>View Grant Application →</Text>
           </View>
         </TouchableOpacity>
 
-        {/* 3. PRIMARY CARD 2: COMPLIANCE */}
+        {/* CARD 2: COMPLIANCE */}
         <View
           style={[
-            styles.card,
+            styles.hubCard,
             isDarkMode && {
-              backgroundColor: "#071D37",
-              borderColor: "#0F3866",
+              backgroundColor: "#1C2541",
+              borderColor: "#3A506B",
             },
           ]}
         >
-          <View style={styles.cardMainRow}>
-            <Image
-              source={isDarkMode ? complianceDark : complianceLight}
-              style={styles.artworkImage}
-              resizeMode="contain"
-            />
-
-            <View style={styles.cardContent}>
-              <View style={styles.badgeRow}>
-                {hasActionableCompliance ? (
-                  <View
-                    style={[
-                      styles.warningBadge,
-                      isDarkMode && { backgroundColor: "#78350F" },
-                    ]}
-                  >
-                    <IconSymbol
-                      name="exclamationmark.triangle.fill"
-                      size={11}
-                      color={isDarkMode ? "#FDE68A" : "#B45309"}
-                    />
-                    <Text
-                      style={[
-                        styles.warningBadgeText,
-                        isDarkMode && { color: "#FDE68A" },
-                      ]}
-                    >
-                      {complianceCount > 0
-                        ? `${complianceCount} Action Required`
-                        : "Action Required"}
-                    </Text>
-                  </View>
-                ) : (
-                  <View
-                    style={[
-                      styles.neutralBadge,
-                      isDarkMode && { backgroundColor: "#064E3B" },
-                    ]}
-                  >
-                    <IconSymbol
-                      name="checkmark.circle.fill"
-                      size={11}
-                      color={isDarkMode ? "#34D399" : "#16A34A"}
-                    />
-                    <Text
-                      style={[
-                        styles.neutralBadgeText,
-                        isDarkMode && { color: "#34D399" },
-                      ]}
-                    >
-                      No Action Needed
-                    </Text>
-                  </View>
-                )}
+          <View style={styles.hubCardTopRow}>
+            <View style={styles.hubCardTitleGroup}>
+              <View
+                style={[
+                  styles.hubIconBadge,
+                  !hasActionableCompliance && styles.hubIconBadgeClear,
+                  isDarkMode && (hasActionableCompliance
+                    ? { backgroundColor: "#431407", borderColor: "#7C2D12" }
+                    : { backgroundColor: "#064E3B", borderColor: "#065F46" }),
+                ]}
+              >
+                <Ionicons
+                  name={hasActionableCompliance ? "alert-circle-outline" : "shield-checkmark-outline"}
+                  size={20}
+                  color={
+                    hasActionableCompliance
+                      ? (isDarkMode ? "#FBBF24" : "#D97706")
+                      : (isDarkMode ? "#34D399" : "#059669")
+                  }
+                />
               </View>
-
               <Text
-                style={[styles.cardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                style={[styles.hubCardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                numberOfLines={1}
               >
                 Compliance
               </Text>
-              <Text
-                style={[styles.cardSub, isDarkMode && { color: "#CBD5E1" }]}
-              >
-                {hasActionableCompliance
-                  ? `Action required: You have ${complianceCount > 0 ? complianceCount : 1} document correction request${complianceCount > 1 ? "s" : ""} to complete.`
-                  : "Your grant application has no outstanding compliance requirements."}
-              </Text>
             </View>
+
+            {hasActionableCompliance ? (
+              <Badge
+                label={complianceCount > 0 ? `${complianceCount} Action Required` : "Action Required"}
+                variant="warning"
+              />
+            ) : (
+              <Badge label="No Action Needed" variant="success" />
+            )}
           </View>
 
-          <View
+          <Text
             style={[
-              styles.cardBottomRow,
-              isDarkMode && { borderTopColor: "#0E2C52" },
+              styles.hubCardDesc,
+              !hasActionableCompliance && { marginBottom: 0 },
+              isDarkMode && { color: "#CBD5E1" },
             ]}
+            numberOfLines={2}
           >
-            <View style={styles.pillGroup}>
-              <View
-                style={[
-                  styles.infoPill,
-                  isDarkMode && { backgroundColor: "#0B2749" },
-                ]}
-              >
-                <IconSymbol
-                  name="doc.text.fill"
-                  size={13}
-                  color={isDarkMode ? "#94A3B8" : "#64748B"}
-                />
-                <Text
-                  style={[
-                    styles.infoPillText,
-                    isDarkMode && { color: "#CBD5E1" },
-                  ]}
-                >
-                  Document corrections
-                </Text>
-              </View>
+            {hasActionableCompliance
+              ? `You have ${complianceCount > 0 ? complianceCount : 1} pending document correction${complianceCount > 1 ? "s" : ""} to submit.`
+              : "No pending compliance requirements."}
+          </Text>
 
-              <View
-                style={[
-                  styles.infoPill,
-                  isDarkMode && { backgroundColor: "#0B2749" },
-                ]}
-              >
-                <IconSymbol
-                  name={
-                    hasActionableCompliance
-                      ? "clock.fill"
-                      : "checkmark.circle.fill"
-                  }
-                  size={13}
-                  color={
-                    hasActionableCompliance
-                      ? isDarkMode
-                        ? "#FDE68A"
-                        : "#B45309"
-                      : isDarkMode
-                        ? "#34D399"
-                        : "#16A34A"
-                  }
-                />
-                <Text
-                  style={[
-                    styles.infoPillText,
-                    isDarkMode && { color: "#CBD5E1" },
-                  ]}
-                >
-                  {hasActionableCompliance
-                    ? `${complianceCount > 0 ? complianceCount : 1} Action required`
-                    : "No pending action"}
-                </Text>
-              </View>
-            </View>
-
-            {hasActionableCompliance && (
+          {hasActionableCompliance ? (
+            <>
+              <View style={[styles.hubCardDivider, isDarkMode && { backgroundColor: "#293548" }]} />
               <TouchableOpacity
-                style={[
-                  styles.secondaryActionBtn,
-                  isDarkMode && { borderColor: "#FB923C" },
-                ]}
+                style={styles.hubLinkRow}
                 onPress={handleOpenCompliance}
-                activeOpacity={0.8}
+                activeOpacity={0.7}
               >
                 <Text
                   style={[
-                    styles.secondaryActionBtnText,
+                    styles.hubLinkText,
                     isDarkMode && { color: "#FB923C" },
                   ]}
                 >
-                  View Compliance
+                  Review Compliance →
                 </Text>
-                <IconSymbol
-                  name="chevron.right"
-                  size={14}
-                  color={isDarkMode ? "#FB923C" : "#EA580C"}
-                />
               </TouchableOpacity>
-            )}
-          </View>
+            </>
+          ) : null}
         </View>
 
-        {/* 4. PRIMARY CARD 3: DISBURSEMENT CLAIM VOUCHER */}
+        {/* CARD 3: DISBURSEMENT CLAIM VOUCHER */}
         <TouchableOpacity
           style={[
-            styles.card,
+            styles.hubCard,
             isDarkMode && {
-              backgroundColor: "#041E34",
-              borderColor: "#0C3B5E",
+              backgroundColor: "#1C2541",
+              borderColor: "#3A506B",
             },
           ]}
           onPress={handleOpenVoucher}
           activeOpacity={0.85}
         >
-          <View style={styles.cardMainRow}>
-            <View
-              style={{
-                width: 58,
-                height: 58,
-                borderRadius: 14,
-                backgroundColor: isDarkMode ? "#0F3057" : "#EFF6FF",
-                justifyContent: "center",
-                alignItems: "center",
-                borderWidth: 1,
-                borderColor: isDarkMode ? "#1E4976" : "#DBEAFE",
-              }}
-            >
-              <Ionicons
-                name="qr-code-outline"
-                size={30}
-                color={isDarkMode ? "#38BDF8" : "#0284C7"}
-              />
-            </View>
-
-            <View style={styles.cardContent}>
-              <View style={styles.badgeRow}>
-                {isVoucherClaimed ? (
-                  <Badge label="CLAIMED / DISBURSED" variant="neutral" />
-                ) : f2fSchedule?.claim_status === "Ready for Claim" ? (
-                  <Badge label="READY FOR CLAIM" variant="success" />
-                ) : hasF2FVoucher ? (
-                  <Badge label="SCHEDULED" variant="warning" />
-                ) : (
-                  <Badge label="AVAILABLE UPON APPROVAL" variant="neutral" />
-                )}
+          <View style={styles.hubCardTopRow}>
+            <View style={styles.hubCardTitleGroup}>
+              <View
+                style={[
+                  styles.hubIconBadge,
+                  styles.hubIconBadgeAmber,
+                  isDarkMode && { backgroundColor: "#451A03", borderColor: "#92400E" },
+                ]}
+              >
+                <Ionicons
+                  name="qr-code-outline"
+                  size={20}
+                  color={isDarkMode ? "#FBBF24" : "#D97706"}
+                />
               </View>
-
               <Text
-                style={[styles.cardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                style={[styles.hubCardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                numberOfLines={1}
               >
-                Disbursement Claim Voucher
-              </Text>
-              <Text
-                style={[styles.cardSub, isDarkMode && { color: "#CBD5E1" }]}
-              >
-                {hasF2FVoucher
-                  ? isVoucherClaimed
-                    ? "Your scholarship grant has been disbursed. View your official digital voucher and disbursement receipt record."
-                    : "Your in-person grant claiming voucher is ready. Present the dynamic QR code and your student ID at the disbursement window."
-                  : "Digital QR voucher will generate automatically once grant payroll release is authorized by the Secretariat."}
+                Claim Voucher
               </Text>
             </View>
+
+            {isVoucherClaimed ? (
+              <Badge label="CLAIMED / DISBURSED" variant="neutral" />
+            ) : f2fSchedule?.claim_status === "Ready for Claim" ? (
+              <Badge label="READY FOR CLAIM" variant="success" />
+            ) : hasF2FVoucher ? (
+              <Badge label="SCHEDULED" variant="warning" />
+            ) : (
+              <Badge label="AVAILABLE UPON APPROVAL" variant="neutral" />
+            )}
           </View>
+
+          <Text
+            style={[styles.hubCardDesc, isDarkMode && { color: "#CBD5E1" }]}
+            numberOfLines={2}
+          >
+            {hasF2FVoucher
+              ? isVoucherClaimed
+                ? "View your official disbursement voucher and payout receipt."
+                : "Present your digital QR voucher and student ID at the claim window."
+              : "Digital QR voucher generates automatically upon payroll approval."}
+          </Text>
+
+          <Text
+            style={[styles.hubMetaLine, isDarkMode && { color: "#94A3B8" }]}
+            numberOfLines={1}
+          >
+            {voucherMetaParts.length > 0
+              ? voucherMetaParts.join(" • ")
+              : `${grantPeriodMeta} • Digital QR Voucher`}
+          </Text>
 
           <View
             style={[
-              styles.cardBottomRow,
-              isDarkMode && { borderTopColor: "#0E2C52" },
+              styles.hubActionBtn,
+              styles.hubActionBtnAmber,
+              isDarkMode && { backgroundColor: "#D97706" },
             ]}
           >
-            <View style={styles.pillGroup}>
-              {f2fItem?.component?.amount ? (
-                <View
-                  style={[
-                    styles.infoPill,
-                    isDarkMode && { backgroundColor: "#072040" },
-                  ]}
-                >
-                  <IconSymbol
-                    name="banknote.fill"
-                    size={13}
-                    color={isDarkMode ? "#34D399" : "#059669"}
-                  />
-                  <Text
-                    style={[
-                      styles.infoPillText,
-                      {
-                        color: isDarkMode ? "#34D399" : "#059669",
-                        fontWeight: "800",
-                      },
-                    ]}
-                  >
-                    ₱
-                    {f2fItem.component.amount.toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                    })}
-                  </Text>
-                </View>
-              ) : null}
-
-              {f2fSchedule?.claim_reference ? (
-                <View
-                  style={[
-                    styles.infoPill,
-                    isDarkMode && { backgroundColor: "#072040" },
-                  ]}
-                >
-                  <Ionicons
-                    name="barcode-outline"
-                    size={13}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
-                  />
-                  <Text
-                    style={[
-                      styles.infoPillText,
-                      isDarkMode && { color: "#CBD5E1" },
-                      { fontFamily: "Courier", fontWeight: "700" },
-                    ]}
-                  >
-                    {f2fSchedule.claim_reference}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-
-            <View
-              style={[
-                styles.primaryActionBtn,
-                isDarkMode && { backgroundColor: "#EA580C" },
-              ]}
-            >
-              <Text style={styles.primaryActionBtnText}>View QR Voucher</Text>
-              <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
-            </View>
+            <Text style={styles.hubActionBtnText}>Open Claim Voucher →</Text>
           </View>
         </TouchableOpacity>
       </ScrollView>

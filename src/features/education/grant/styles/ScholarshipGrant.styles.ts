@@ -30,7 +30,7 @@ export const styles = StyleSheet.create({
   },
   recordCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
@@ -216,8 +216,8 @@ export const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionHeading: {
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: 11.5,
+    fontWeight: '600',
     color: '#64748B',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -260,7 +260,7 @@ export const styles = StyleSheet.create({
   /* Compliance section wrapper card */
   complianceCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -401,7 +401,7 @@ export const styles = StyleSheet.create({
   },
   successModalCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 24,
     width: '100%',
     maxWidth: 380,
@@ -746,7 +746,7 @@ export const styles = StyleSheet.create({
   },
   confirmModalCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 16,
     paddingTop: 24,
     paddingBottom: 20,
     paddingHorizontal: 20,
@@ -1094,5 +1094,121 @@ export const styles = StyleSheet.create({
     fontSize: 11.5,
     color: '#64748B',
     fontWeight: '500',
+  },
+
+  /* ========================================================================= */
+  /* HUB REDESIGN STYLES (CLEAN TYPOGRAPHIC HEADER + COMPACT VECTOR CARDS)     */
+  /* ========================================================================= */
+  hubHeaderBlock: {
+    marginBottom: 18,
+  },
+  hubHeaderTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#0F172A',
+    letterSpacing: -0.3,
+  },
+  hubHeaderSubtitle: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: '#64748B',
+    marginTop: 4,
+    lineHeight: 18,
+  },
+  hubCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  hubCardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 10,
+  },
+  hubCardTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  hubIconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hubIconBadgeClear: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
+  },
+  hubIconBadgeAmber: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FDE68A',
+  },
+  hubCardTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+    flex: 1,
+  },
+  hubCardDesc: {
+    fontSize: 13,
+    color: '#475569',
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  hubMetaLine: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#64748B',
+    marginBottom: 12,
+  },
+  hubActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#EA580C',
+    width: '100%',
+    height: 42,
+    borderRadius: 10,
+  },
+  hubActionBtnAmber: {
+    backgroundColor: '#D97706',
+  },
+  hubActionBtnText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  hubCardDivider: {
+    height: 1,
+    backgroundColor: '#F1F5F9',
+    marginBottom: 10,
+  },
+  hubLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingVertical: 2,
+  },
+  hubLinkText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#EA580C',
   },
 });

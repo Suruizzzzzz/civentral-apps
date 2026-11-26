@@ -7,13 +7,14 @@ export const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 60,
+    paddingBottom: 140,
   },
   backBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 16,
-    paddingVertical: 4,
+    paddingVertical: 8,
+    minHeight: 44,
   },
   backText: {
     fontSize: 14,
@@ -36,7 +37,7 @@ export const styles = StyleSheet.create({
   },
   pageTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#0F172A',
     letterSpacing: -0.3,
   },
@@ -75,7 +76,7 @@ export const styles = StyleSheet.create({
   },
   voucherTicket: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     overflow: 'hidden',
@@ -121,7 +122,7 @@ export const styles = StyleSheet.create({
   },
   programName: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#0F172A',
     marginTop: 2,
     lineHeight: 22,
@@ -165,9 +166,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   qrCardWrapper: {
-    padding: 16,
+    padding: 20,
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
     alignItems: 'center',
@@ -276,14 +277,14 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   claimRefLabel: {
-    fontSize: 9,
-    fontWeight: '800',
+    fontSize: 9.5,
+    fontWeight: '600',
     color: '#64748B',
     letterSpacing: 0.8,
   },
   claimRefCode: {
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '700',
     fontFamily: 'Courier',
     color: '#0F172A',
     letterSpacing: 1,
@@ -409,7 +410,7 @@ export const styles = StyleSheet.create({
   },
   checklistCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -478,7 +479,7 @@ export const styles = StyleSheet.create({
   },
   emptyCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 28,
     alignItems: 'center',
     borderWidth: 1,

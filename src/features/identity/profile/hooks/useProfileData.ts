@@ -5,7 +5,37 @@ import {
   CitizenProfileData,
   ProfileService,
 } from "@/src/services/profile-service";
+import { CACHE_KEYS, getCachedData, setCachedData } from "@/src/utils/offlineCache";
 import { resolveCardAssetUrl } from "../../components/OfficialCitizenCard";
+
+function formatVerifiedMunicipalAddress(data: any): string {
+  if (!data) return '';
+  const barangayRaw = String(data.barangay || '').trim();
+  const barangayPart = barangayRaw
+    ? /^barangay\b/i.test(barangayRaw)
+      ? barangayRaw
+      : `Barangay ${barangayRaw}`
+    : '';
+
+  const districtRaw = String(data.district || '').trim();
+  const districtPart = districtRaw
+    ? /^district\b/i.test(districtRaw)
+      ? districtRaw
+      : `District ${districtRaw}`
+    : '';
+
+  const parts = [
+    data.street_address,
+    barangayPart,
+    districtPart,
+    data.city || process.env.EXPO_PUBLIC_CITY_NAME || 'Civentral City',
+  ].filter(Boolean);
+
+  const rawAddress = parts.length > 0 ? parts.join(', ') : (data.address || '');
+  return rawAddress
+    .replace(/\bCaloocan\s+City\b/gi, 'Civentral City')
+    .replace(/\bCaloocan\b/gi, 'Civentral');
+}
 
 export interface UseProfileDataParams {
   isGuest?: string;
@@ -48,7 +78,7 @@ export function useProfileData(params: UseProfileDataParams) {
     email: activeEmail || (isGuestMode ? "guest@civentral.gov.ph" : ""),
     phone: "",
     address: "",
-    city: "Caloocan City",
+    city: "Civentral City",
     barangay: "",
     birthDate: "",
     civilStatus: "",
@@ -95,18 +125,8 @@ export function useProfileData(params: UseProfileDataParams) {
 
   const verifiedMunicipalAddress = useMemo(() => {
     if (isCitizenApproved && verificationData) {
-      const parts = [
-        verificationData.street_address,
-        verificationData.barangay
-          ? verificationData.barangay.toLowerCase().startsWith('barangay')
-            ? verificationData.barangay
-            : `Barangay ${verificationData.barangay}`
-          : '',
-        verificationData.district ? `District ${verificationData.district}` : '',
-        verificationData.city || process.env.EXPO_PUBLIC_CITY_NAME || 'Civentral City',
-      ].filter(Boolean);
-      if (parts.length > 0) return parts.join(', ');
-      if (verificationData.address) return verificationData.address;
+      const formatted = formatVerifiedMunicipalAddress(verificationData);
+      if (formatted) return formatted;
     }
     return userProfile.address || '';
   }, [isCitizenApproved, verificationData, userProfile.address]);
@@ -124,6 +144,7 @@ export function useProfileData(params: UseProfileDataParams) {
 
     if (response.status === "success" && response.data) {
       const data = response.data;
+      setCachedData(CACHE_KEYS.CITIZEN_PROFILE, data);
       setUserProfile((prev) => ({
         ...prev,
         ...data,
@@ -155,19 +176,10 @@ export function useProfileData(params: UseProfileDataParams) {
           ...vRes,
         };
         setVerificationData(combinedVData);
+        setCachedData(CACHE_KEYS.VERIFICATION_DATA, combinedVData);
 
         if (vRes.verification_status === 'Approved') {
-          const parts = [
-            combinedVData.street_address,
-            combinedVData.barangay
-              ? combinedVData.barangay.toLowerCase().startsWith('barangay')
-                ? combinedVData.barangay
-                : `Barangay ${combinedVData.barangay}`
-              : '',
-            combinedVData.district ? `District ${combinedVData.district}` : '',
-            combinedVData.city || process.env.EXPO_PUBLIC_CITY_NAME || 'Civentral City',
-          ].filter(Boolean);
-          const resolvedVerifiedAddr = parts.length > 0 ? parts.join(', ') : (combinedVData.address || '');
+          const resolvedVerifiedAddr = formatVerifiedMunicipalAddress(combinedVData);
 
           setUserProfile((prev) => ({
             ...prev,
@@ -190,6 +202,23 @@ export function useProfileData(params: UseProfileDataParams) {
         setIsLoadingApi(false);
         return;
       }
+
+      // 1. Immediately hydrate from offline cache so identity & QR card render offline
+      try {
+        const cachedProfile = await getCachedData<CitizenProfileData>(CACHE_KEYS.CITIZEN_PROFILE);
+        if (cachedProfile?.data) {
+          setUserProfile((prev) => ({ ...prev, ...cachedProfile.data }));
+        }
+        const cachedVerif = await getCachedData<any>(CACHE_KEYS.VERIFICATION_DATA);
+        if (cachedVerif?.data) {
+          setVerificationData(cachedVerif.data);
+          if (cachedVerif.data.verification_status) {
+            setVerificationStatus(cachedVerif.data.verification_status);
+          }
+        }
+      } catch {}
+
+      // 2. Fetch fresh profile in background
       setIsLoadingApi(true);
       await fetchProfileFromApi();
       setIsLoadingApi(false);

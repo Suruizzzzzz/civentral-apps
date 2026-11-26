@@ -20,9 +20,12 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { styles } from "./styles/HomeScreen.styles";
 import { UnderDevelopmentModal } from "@/src/components/common/UnderDevelopmentModal";
 import { AuthGateModal } from "@/src/components/common/AuthGateModal";
+import { OfflineNotice } from "@/src/components/common/OfflineNotice";
+import { CACHE_KEYS, getCachedData, setCachedData } from "@/src/utils/offlineCache";
 
 import { HomeScreenSkeleton } from "./HomeScreenSkeleton";
 
@@ -110,6 +113,7 @@ function getActivityIcon(domainId: string): string {
 export function HomeScreen() {
   const router = useRouter();
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
     isGuest?: string;
     email?: string;
@@ -211,6 +215,7 @@ export function HomeScreen() {
   const [summaryCounts, setSummaryCounts] = useState<SummaryCounts | null>(null);
   const [isSummaryError, setIsSummaryError] = useState(false);
   const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
+  const [isOfflineFallback, setIsOfflineFallback] = useState(false);
 
   const loadProfile = async () => {
     if (isGuestMode) return;
@@ -221,6 +226,7 @@ export function HomeScreen() {
     );
     if (res.status === "success" && res.data) {
       const data = res.data;
+      setCachedData(CACHE_KEYS.CITIZEN_PROFILE, data);
       const isVerifiedCitizen =
         Number((data as any).is_citizen_verified) === 1 ||
         (data as any).verification_status === 'Approved';
@@ -251,6 +257,7 @@ export function HomeScreen() {
         emailToUse
       );
       if (verifRes && verifRes.verification_status) {
+        setCachedData(CACHE_KEYS.VERIFICATION_DATA, verifRes);
         setVerificationData({
           status: verifRes.verification_status,
           citizen_id_number: verifRes.citizen_id_number,
@@ -280,19 +287,37 @@ export function HomeScreen() {
       setSummaryCounts({ active_requests_count: 0, ready_documents_count: 0, grant_release_count: 0 });
       setIsSummaryError(false);
       setRecentActivity([]);
+      setIsOfflineFallback(false);
       return;
     }
+
+    let networkCountsSuccess = false;
+    let networkItemsSuccess = false;
 
     try {
       const counts = await CivicApiService.getCitizenSummaryCounts();
       if (counts !== null) {
         setSummaryCounts(counts);
         setIsSummaryError(false);
+        setCachedData(CACHE_KEYS.DASHBOARD_COUNTS, counts);
+        networkCountsSuccess = true;
+      } else {
+        const cachedCounts = await getCachedData<SummaryCounts>(CACHE_KEYS.DASHBOARD_COUNTS);
+        if (cachedCounts?.data) {
+          setSummaryCounts(cachedCounts.data);
+          setIsSummaryError(false);
+        } else {
+          setIsSummaryError(true);
+        }
+      }
+    } catch {
+      const cachedCounts = await getCachedData<SummaryCounts>(CACHE_KEYS.DASHBOARD_COUNTS);
+      if (cachedCounts?.data) {
+        setSummaryCounts(cachedCounts.data);
+        setIsSummaryError(false);
       } else {
         setIsSummaryError(true);
       }
-    } catch {
-      setIsSummaryError(true);
     }
 
     try {
@@ -306,11 +331,34 @@ export function HomeScreen() {
           domainId: 'education',
         }));
         setRecentActivity(mapped);
+        setCachedData(CACHE_KEYS.RECENT_ACTIVITY, mapped);
+        networkItemsSuccess = true;
+      } else if (items !== null) {
+        setRecentActivity([]);
+        setCachedData(CACHE_KEYS.RECENT_ACTIVITY, []);
+        networkItemsSuccess = true;
+      } else {
+        const cachedActivity = await getCachedData<ActivityItem[]>(CACHE_KEYS.RECENT_ACTIVITY);
+        if (cachedActivity?.data) {
+          setRecentActivity(cachedActivity.data);
+        } else {
+          setRecentActivity([]);
+        }
+      }
+    } catch {
+      const cachedActivity = await getCachedData<ActivityItem[]>(CACHE_KEYS.RECENT_ACTIVITY);
+      if (cachedActivity?.data) {
+        setRecentActivity(cachedActivity.data);
       } else {
         setRecentActivity([]);
       }
-    } catch {
-      setRecentActivity([]);
+    }
+
+    // Set offline indicator if network fetch failed
+    if (!networkCountsSuccess || !networkItemsSuccess) {
+      setIsOfflineFallback(true);
+    } else {
+      setIsOfflineFallback(false);
     }
   };
 
@@ -327,6 +375,21 @@ export function HomeScreen() {
           citizen_user_id: activeUserId,
         });
       }
+
+      // Fast stale-while-revalidate initial hydration from offline cache
+      try {
+        const [cachedCounts, cachedActivity, cachedProfile, cachedVerif] = await Promise.all([
+          getCachedData<SummaryCounts>(CACHE_KEYS.DASHBOARD_COUNTS),
+          getCachedData<ActivityItem[]>(CACHE_KEYS.RECENT_ACTIVITY),
+          getCachedData<CitizenProfileData>(CACHE_KEYS.CITIZEN_PROFILE),
+          getCachedData<any>(CACHE_KEYS.VERIFICATION_DATA),
+        ]);
+        if (cachedCounts?.data) setSummaryCounts(cachedCounts.data);
+        if (cachedActivity?.data) setRecentActivity(cachedActivity.data);
+        if (cachedProfile?.data) setUserProfile((prev) => ({ ...prev, ...cachedProfile.data }));
+        if (cachedVerif?.data) setVerificationData((prev) => ({ ...prev, ...cachedVerif.data }));
+      } catch {}
+
       setIsLoadingProfile(true);
       await Promise.all([loadProfile(), loadDashboardMetrics()]);
       setIsLoadingProfile(false);
@@ -377,7 +440,10 @@ export function HomeScreen() {
   return (
     <View style={[styles.container, { backgroundColor: C.bg }]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 124, 136) },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           !isGuestMode ? (
@@ -414,6 +480,14 @@ export function HomeScreen() {
 
         {/* MAIN PADDED CONTAINER WITH OVERLAY CIVIC ACTIVITY CARD */}
         <View style={styles.bodyContent}>
+          {/* OFFLINE NOTICE BANNER */}
+          <OfflineNotice
+            visible={isOfflineFallback}
+            onRetry={handleRefresh}
+            isRetrying={isRefreshing}
+            style={{ marginHorizontal: 0, marginBottom: 12 }}
+          />
+
           {/* CIVIC ACTIVITY CARD (MATCHING USER MOCKUP EXACTLY) */}
           <View
             style={[

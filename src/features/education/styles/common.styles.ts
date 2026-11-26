@@ -13,13 +13,14 @@ export const commonEducationStyles = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: 8,
     marginBottom: 14,
+    minHeight: 44,
   },
 
   // Circular back icon wrapper
   backIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 export const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FAF5FF',
+    backgroundColor: '#F8FAFC',
   },
 
   container: {
@@ -19,23 +19,24 @@ export const styles = StyleSheet.create({
 
   /* Header Section */
   headerWrapper: {
-    marginBottom: 14,
+    marginBottom: 16,
   },
 
   backBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 4,
+    paddingVertical: 6,
     paddingHorizontal: 0,
     alignSelf: 'flex-start',
     marginBottom: 8,
+    minHeight: 40,
   },
 
   backBtnText: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
-    color: '#7E22CE',
+    color: '#6D28D9',
   },
 
   headerTitleRow: {
@@ -46,78 +47,120 @@ export const styles = StyleSheet.create({
   },
 
   headerTitle: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '800',
     color: '#0F172A',
     letterSpacing: -0.3,
   },
 
   headerSubtitle: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '500',
-    color: '#64748B',
+    color: '#475569',
     lineHeight: 18,
+    marginTop: 2,
   },
 
-  /* Filter / Count Summary Bar */
+  /* Theme Segmented Control */
+  segmentedBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 3,
+    marginBottom: 14,
+  },
+
+  segmentedTab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderRadius: 9,
+    gap: 6,
+  },
+
+  segmentedTabActive: {
+    backgroundColor: '#7C3AED',
+  },
+
+  segmentedTabText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+
+  segmentedTabTextActive: {
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+
+  segmentedTabBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 999,
+    backgroundColor: '#E2E8F0',
+  },
+
+  segmentedTabBadgeActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+  },
+
+  segmentedTabBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+
+  segmentedTabBadgeTextActive: {
+    color: '#FFFFFF',
+  },
+
+  /* Filter Pills */
   filterSummaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
-    paddingHorizontal: 2,
-  },
-
-  recordCountPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#F3E8FF',
-    borderWidth: 1,
-    borderColor: '#E9D5FF',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-
-  recordCountText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#7E22CE',
+    marginBottom: 14,
   },
 
   filterTabsContainer: {
     flexDirection: 'row',
-    gap: 6,
+    flexWrap: 'wrap',
+    gap: 8,
   },
 
   filterTab: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
 
   filterTabActive: {
-    backgroundColor: '#7E22CE',
-    borderColor: '#7E22CE',
+    backgroundColor: '#7C3AED',
+    borderColor: '#7C3AED',
   },
 
   filterTabText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#64748B',
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
   },
 
   filterTabTextActive: {
     color: '#FFFFFF',
+    fontWeight: '700',
   },
 
   /* Record Cards List */
   cardsList: {
-    gap: 14,
+    gap: 12,
   },
 
   historyCard: {
@@ -126,11 +169,81 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
     padding: 16,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
+  },
+
+  categoryBadgePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: '#F5F3FF',
+    borderWidth: 1,
+    borderColor: '#DDD6FE',
+  },
+
+  categoryEyebrow: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#6D28D9',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+
+  statusIndicatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+
+  certStatusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+
+  certStatusText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0F172A',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+
+  certActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#7C3AED',
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    marginTop: 2,
+  },
+
+  certActionBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  historyFooterDivider: {
+    height: 1,
+    backgroundColor: '#E2E8F0',
+    marginTop: 2,
+  },
+
+  historyDetailsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    minHeight: 40,
+    paddingTop: 8,
+  },
+
+  historyDetailsLinkText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#6D28D9',
   },
 
   historyCardCurrent: {
@@ -224,16 +337,16 @@ export const styles = StyleSheet.create({
 
   /* Card Title & Subtitle */
   cardTitle: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '700',
     color: '#0F172A',
-    marginBottom: 3,
+    marginBottom: 12,
     letterSpacing: -0.2,
   },
 
   cardSubtitle: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 12.5,
+    fontWeight: '500',
     color: '#64748B',
     marginBottom: 12,
   },
@@ -241,12 +354,11 @@ export const styles = StyleSheet.create({
   /* Card Meta Box */
   cardMetaBox: {
     backgroundColor: '#F8FAFC',
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 14,
+    borderColor: '#E2E8F0',
+    padding: 12,
+    marginBottom: 12,
     gap: 6,
   },
 
@@ -254,18 +366,25 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
   },
 
   cardMetaLabel: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
     color: '#64748B',
   },
 
   cardMetaValue: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 12.5,
+    fontWeight: '600',
     color: '#0F172A',
+    textAlign: 'right',
+    flexShrink: 1,
+  },
+
+  cardMetaValueMono: {
+    fontVariant: ['tabular-nums'],
   },
 
   cardStatusRow: {
@@ -339,10 +458,10 @@ export const styles = StyleSheet.create({
   },
 
   emptyIconCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#F3E8FF',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,

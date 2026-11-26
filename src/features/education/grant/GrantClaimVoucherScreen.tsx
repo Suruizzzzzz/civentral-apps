@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import { useFocusEffect } from '@react-navigation/native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -61,6 +62,7 @@ export default function GrantClaimVoucherScreen() {
     component_id?: string;
   }>();
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -237,7 +239,12 @@ export default function GrantClaimVoucherScreen() {
   if (loading) {
     return (
       <View style={[voucherStyles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
-        <ScrollView contentContainerStyle={voucherStyles.scrollContent}>
+        <ScrollView
+          contentContainerStyle={[
+            voucherStyles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom + 124, 136) },
+          ]}
+        >
           {renderBackButton()}
           <View style={{ height: 12 }} />
           <Skeleton height={60} borderRadius={12} />
@@ -255,7 +262,13 @@ export default function GrantClaimVoucherScreen() {
     return (
       <View style={[voucherStyles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
         <ScrollView
-          contentContainerStyle={[voucherStyles.scrollContent, { justifyContent: 'center' }]}
+          contentContainerStyle={[
+            voucherStyles.scrollContent,
+            {
+              justifyContent: 'center',
+              paddingBottom: Math.max(insets.bottom + 124, 136),
+            },
+          ]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {renderBackButton()}
@@ -297,7 +310,10 @@ export default function GrantClaimVoucherScreen() {
   return (
     <View style={[voucherStyles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
       <ScrollView
-        contentContainerStyle={voucherStyles.scrollContent}
+        contentContainerStyle={[
+          voucherStyles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 124, 136) },
+        ]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         showsVerticalScrollIndicator={false}
       >

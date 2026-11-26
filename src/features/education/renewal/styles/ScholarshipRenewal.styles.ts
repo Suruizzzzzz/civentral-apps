@@ -3,72 +3,73 @@ import { StyleSheet } from "react-native";
 export const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 160,
+    paddingTop: 14,
+    paddingBottom: 140,
   },
 
-  /* Back Button - Green theme accent for Renewal */
+  /* Back Button - Emerald theme accent for Renewal */
   backBtn: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    gap: 10,
-    marginBottom: 16,
+    gap: 8,
+    marginBottom: 14,
+    minHeight: 40,
   },
 
   backIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#DCFCE7",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#ECFDF5",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#BBF7D0",
+    borderColor: "#A7F3D0",
   },
-
-  backIcon: {},
 
   backText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: "700",
-    color: "#15803D",
+    color: "#059669",
   },
 
-  /* Hero Header Container - Image */
-  headerContainer: {
-    width: "100%",
-    borderRadius: 16,
-    overflow: "hidden",
-    marginBottom: 16,
-    backgroundColor: "transparent",
+  /* Typographic Header */
+  headerBlock: {
+    marginBottom: 18,
   },
 
-  headerContainerDark: {
-    backgroundColor: "transparent",
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: "#0F172A",
+    letterSpacing: -0.3,
   },
 
-  headerImage: {
-    width: "100%",
-    height: "100%",
+  headerSubtitle: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: "#64748B",
+    marginTop: 4,
+    lineHeight: 18,
   },
 
   /* Loading & Error States */
   centerContainer: {
     flex: 1,
-    minHeight: 300,
+    minHeight: 280,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
     backgroundColor: "#FFFFFF",
-    borderRadius: 24,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
 
   errorTitle: {
-    fontSize: 18,
-    fontWeight: "800",
+    fontSize: 17,
+    fontWeight: "700",
     color: "#EF4444",
     marginTop: 12,
     marginBottom: 6,
@@ -83,72 +84,79 @@ export const styles = StyleSheet.create({
   },
 
   retryBtn: {
-    backgroundColor: "#15803D",
+    backgroundColor: "#059669",
     paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
   },
 
   retryBtnText: {
     color: "#FFFFFF",
     fontWeight: "700",
-    fontSize: 14,
+    fontSize: 13.5,
   },
 
-  /* Primary Action Cards (New Applicant / Compliance pattern) */
+  /* Clean Hub Cards */
   card: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 24,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: "#E2E8F0",
-    padding: 20,
-    marginBottom: 16,
-
+    padding: 18,
+    marginBottom: 14,
     shadowColor: "#0F172A",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
     elevation: 2,
   },
 
-  cardMainRow: {
+  cardHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
-    marginBottom: 16,
+    justifyContent: "space-between",
+    gap: 10,
+    marginBottom: 12,
   },
 
-  artworkImage: {
-    width: 105,
-    height: 105,
-  },
-
-  renewalArtworkImage: {
-    width: 130,
-    height: 130,
-  },
-
-  cardContent: {
+  cardTitleGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     flex: 1,
   },
 
-  badgeRow: {
-    flexDirection: "row",
+  iconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    backgroundColor: "#ECFDF5",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
     alignItems: "center",
-    marginBottom: 8,
+    justifyContent: "center",
+  },
+
+  iconBadgeWarning: {
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+  },
+
+  cardTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#0F172A",
+    flex: 1,
   },
 
   recBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#15803D",
+    backgroundColor: "#059669",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 999,
   },
 
   recBadgeText: {
@@ -162,9 +170,11 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     backgroundColor: "#FEF3C7",
+    borderWidth: 1,
+    borderColor: "#FDE68A",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 999,
   },
 
   warningBadgeText: {
@@ -177,16 +187,18 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#DCFCE7",
+    backgroundColor: "#ECFDF5",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 999,
   },
 
   successBadgeText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#15803D",
+    color: "#059669",
   },
 
   neutralBadge: {
@@ -194,9 +206,11 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 999,
   },
 
   neutralBadgeText: {
@@ -205,84 +219,53 @@ export const styles = StyleSheet.create({
     color: "#64748B",
   },
 
-  cardTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: "#0F172A",
-    marginBottom: 6,
-  },
-
   cardSub: {
     fontSize: 13,
+    color: "#475569",
+    lineHeight: 19,
+    marginBottom: 8,
+  },
+
+  cardMetaLine: {
+    fontSize: 12,
+    fontWeight: "500",
     color: "#64748B",
-    lineHeight: 18,
-  },
-
-  cardBottomRow: {
-    flexDirection: "column",
-    alignItems: "stretch",
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
-  },
-
-  pillGroup: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flexWrap: "wrap",
-    marginBottom: 12,
-  },
-
-  infoPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#F1F5F9",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-
-  infoPillText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#64748B",
+    marginBottom: 14,
   },
 
   primaryActionBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    backgroundColor: "#15803D",
+    gap: 6,
+    backgroundColor: "#059669",
     width: "100%",
-    paddingVertical: 12,
-    borderRadius: 20,
+    height: 42,
+    borderRadius: 10,
   },
 
   primaryActionBtnText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: "700",
     color: "#FFFFFF",
   },
 
-  secondaryActionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: "transparent",
-    borderWidth: 1.5,
-    borderColor: "#15803D",
-    width: "100%",
-    paddingVertical: 11,
-    borderRadius: 20,
+  cardDivider: {
+    height: 1,
+    backgroundColor: "#F1F5F9",
+    marginBottom: 10,
   },
 
-  secondaryActionBtnText: {
-    fontSize: 14,
+  reviewLinkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    paddingVertical: 4,
+  },
+
+  reviewLinkText: {
+    fontSize: 13,
     fontWeight: "700",
-    color: "#15803D",
+    color: "#059669",
   },
 });

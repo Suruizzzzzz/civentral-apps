@@ -15,8 +15,8 @@ interface AnimatedSplashScreenProps {
 }
 
 /**
- * AnimatedSplashScreen provides a smooth transition from the native splash screen
- * to the active app screen, eliminating white box artifacts, double text, and abrupt cuts.
+ * AnimatedSplashScreen provides a crisp, polished entrance with transparent emblem,
+ * uppercase CIVENTRAL wordmark, and subtle CITY GOVERNMENT PORTAL subtitle.
  */
 export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScreenProps) {
   const colorScheme = useColorScheme();
@@ -28,48 +28,53 @@ export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScre
   useEffect(() => {
     let isCancelled = false;
 
-    async function startExitAnimation() {
-      // Dismiss the native splash screen now that our React overlay is mounted
+    async function runSplashSequence() {
+      // Immediately hide the native splash screen now that our overlay is mounted
       try {
         await SplashScreen.hideAsync();
       } catch {
-        // Safe fallback in case splash is already hidden or unsupported on current platform
+        // Safe fallback in case splash is already hidden
       }
 
       if (isCancelled) return;
 
       const useNativeDriver = Platform.OS !== 'web';
 
-      // Smooth exit transition: scale up slightly (1 -> 1.08) while fading opacity (1 -> 0) over ~350ms
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 350,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver,
-        }),
-        Animated.timing(scaleAnim, {
-          toValue: 1.08,
-          duration: 350,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver,
-        }),
-      ]).start(() => {
-        if (!isCancelled) {
-          onAnimationComplete();
-        }
-      });
+      // Brief pause of ~250ms for brand absorption, then smooth 450ms scale & fade out (~700ms total)
+      setTimeout(() => {
+        if (isCancelled) return;
+
+        Animated.parallel([
+          Animated.timing(fadeAnim, {
+            toValue: 0,
+            duration: 450,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver,
+          }),
+          Animated.timing(scaleAnim, {
+            toValue: 1.06,
+            duration: 450,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver,
+          }),
+        ]).start(() => {
+          if (!isCancelled) {
+            onAnimationComplete();
+          }
+        });
+      }, 250);
     }
 
-    startExitAnimation();
+    runSplashSequence();
 
     return () => {
       isCancelled = true;
     };
   }, [fadeAnim, scaleAnim, onAnimationComplete]);
 
-  const backgroundColor = isDark ? '#0F172A' : '#FFFFFF';
-  const taglineColor = isDark ? '#94A3B8' : '#64748B';
+  const backgroundColor = isDark ? '#0B132B' : '#FFFFFF';
+  const wordmarkColor = isDark ? '#F8FAFC' : '#0F172A';
+  const subtitleColor = isDark ? '#38BDF8' : '#176B87';
 
   return (
     <Animated.View
@@ -91,12 +96,15 @@ export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScre
         ]}
       >
         <Image
-          source={require('@/assets/images/logo.png')}
+          source={require('@/assets/images/splash-icon.png')}
           style={styles.logo}
           resizeMode="contain"
         />
-        <Text style={[styles.tagline, { color: taglineColor }]}>
-          Civic Services, Modernized.
+        <Text style={[styles.wordmark, { color: wordmarkColor }]}>
+          CIVENTRAL
+        </Text>
+        <Text style={[styles.subtitle, { color: subtitleColor }]}>
+          CITY GOVERNMENT PORTAL
         </Text>
       </Animated.View>
     </Animated.View>
@@ -115,14 +123,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logo: {
-    width: 150,
-    height: 150,
+    width: 140,
+    height: 140,
   },
-  tagline: {
+  wordmark: {
     marginTop: 18,
-    fontSize: 13,
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: 3,
+    textTransform: 'uppercase',
+  },
+  subtitle: {
+    marginTop: 6,
+    fontSize: 11,
     fontWeight: '600',
-    letterSpacing: 1.2,
+    letterSpacing: 1.8,
     textTransform: 'uppercase',
   },
 });

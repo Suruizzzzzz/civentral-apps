@@ -42,6 +42,7 @@ function RootLayoutNav() {
       <Stack.Screen name="business" />
       <Stack.Screen name="housing" />
       <Stack.Screen name="emergency" />
+      <Stack.Screen name="settings" />
       <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
     </Stack>
   );
@@ -57,13 +58,16 @@ export default function RootLayout() {
 
     async function prepare() {
       try {
-        const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 3500));
+        const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 1500));
         await Promise.race([
           Promise.all([
             AuthService.restoreSession().catch((err) => {
               console.warn('[RootLayout] Error restoring session:', err);
             }),
-            Asset.loadAsync(require('@/assets/images/logo.png')).catch(() => {}),
+            Asset.loadAsync([
+              require('@/assets/images/logo.png'),
+              require('@/assets/images/splash-icon.png'),
+            ]).catch(() => {}),
           ]),
           timeoutPromise,
         ]);

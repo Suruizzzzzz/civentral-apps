@@ -4,9 +4,13 @@
     "slug": "civentral-apps",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/logo.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "civentralapps",
     "userInterfaceStyle": "automatic",
+    "updates": {
+      "checkAutomatically": "ON_ERROR_RECOVERY",
+      "fallbackToCacheTimeout": 0
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "tech.civentral.apps",
@@ -41,12 +45,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/logo.png",
-          "imageWidth": 150,
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 170,
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF",
           "dark": {
-            "backgroundColor": "#0F172A"
+            "backgroundColor": "#0B132B"
           }
         }
       ],

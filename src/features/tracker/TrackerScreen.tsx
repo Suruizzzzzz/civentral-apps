@@ -15,6 +15,8 @@ import { Badge } from '@/src/components/ui/Badge';
 import { useTheme } from '@/src/context/ThemeContext';
 import { CivicApiService, TrackedItem } from '@/src/services/api';
 import { AuthService } from '@/src/services/auth-service';
+import { CACHE_KEYS, getCachedData, setCachedData } from '@/src/utils/offlineCache';
+import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { styles } from './styles/TrackerScreen.styles';
 
 export function TrackerScreen() {
@@ -30,6 +32,7 @@ export function TrackerScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isError, setIsError] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'All' | 'Under Review' | 'Approved' | 'Completed'>('All');
 
@@ -42,19 +45,44 @@ export function TrackerScreen() {
       const data = await CivicApiService.getTrackedItems();
       if (data !== null) {
         setApplications(data);
+        await setCachedData(CACHE_KEYS.TRACKER_ITEMS, data);
+        setIsError(false);
+        setIsOffline(false);
+      } else {
+        const cached = await getCachedData<TrackedItem[]>(CACHE_KEYS.TRACKER_ITEMS);
+        if (cached?.data && cached.data.length > 0) {
+          setApplications(cached.data);
+          setIsOffline(true);
+          setIsError(false);
+        } else {
+          setApplications([]);
+          setIsError(true);
+        }
+      }
+    } catch {
+      const cached = await getCachedData<TrackedItem[]>(CACHE_KEYS.TRACKER_ITEMS);
+      if (cached?.data && cached.data.length > 0) {
+        setApplications(cached.data);
+        setIsOffline(true);
         setIsError(false);
       } else {
         setApplications([]);
         setIsError(true);
       }
-    } catch {
-      setApplications([]);
-      setIsError(true);
     }
   };
 
   useEffect(() => {
     async function loadData() {
+      // Fast hydration from offline cache
+      try {
+        const cached = await getCachedData<TrackedItem[]>(CACHE_KEYS.TRACKER_ITEMS);
+        if (cached?.data && cached.data.length > 0) {
+          setApplications(cached.data);
+          setIsLoading(false);
+        }
+      } catch {}
+
       setIsLoading(true);
       await fetchApplications();
       setIsLoading(false);
@@ -109,6 +137,14 @@ export function TrackerScreen() {
             Monitor live status, review milestones & processing timelines for your civic permits and requests.
           </Text>
         </View>
+
+        {/* Offline Notice Banner */}
+        <OfflineNotice
+          visible={isOffline}
+          onRetry={handleRefresh}
+          isRetrying={isRefreshing}
+          style={{ marginHorizontal: 16, marginBottom: 12 }}
+        />
 
         {/* Search Bar */}
         <View style={[styles.searchBox, isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' }]}>

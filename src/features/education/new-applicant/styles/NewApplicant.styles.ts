@@ -268,4 +268,119 @@ export const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#0284C7",
   },
+
+  /* Modern Option Cards Below Robot Hero */
+  optionCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    padding: 16,
+    marginBottom: 14,
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+
+  optionCardTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    marginBottom: 10,
+  },
+
+  optionCardTitleGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+  },
+
+  optionIconBadgeBlue: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    backgroundColor: "#EFF6FF",
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  optionIconBadgeTeal: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    backgroundColor: "#F0F9FF",
+    borderWidth: 1,
+    borderColor: "#BAE6FD",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  optionCardTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#0F172A",
+    flex: 1,
+  },
+
+  optionRecTag: {
+    backgroundColor: "#2563EB",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+
+  optionRecTagText: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#FFFFFF",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+
+  optionCardDesc: {
+    fontSize: 13,
+    color: "#475569",
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+
+  optionPrimaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#2563EB",
+    width: "100%",
+    height: 42,
+    borderRadius: 10,
+  },
+
+  optionPrimaryBtnText: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+
+  optionSecondaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#EFF6FF",
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    width: "100%",
+    height: 42,
+    borderRadius: 10,
+  },
+
+  optionSecondaryBtnText: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#1D4ED8",
+  },
 });

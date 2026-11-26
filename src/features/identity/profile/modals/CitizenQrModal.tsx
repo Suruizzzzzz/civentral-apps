@@ -18,7 +18,14 @@ export interface CitizenQrModalProps {
   isDarkMode: boolean;
 }
 
-export function CitizenQrModal({
+export function CitizenQrModal(props: CitizenQrModalProps) {
+  if (!props.visible) {
+    return null;
+  }
+  return <CitizenQrModalContent {...props} />;
+}
+
+function CitizenQrModalContent({
   visible,
   onClose,
   isCitizenApproved,

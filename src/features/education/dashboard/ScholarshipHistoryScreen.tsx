@@ -1,30 +1,56 @@
 import { formatDateNullable as formatDate, getStatusColors } from '@/src/utils';
 import { useFocusEffect } from '@react-navigation/native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
-  Modal,
+  Platform,
   RefreshControl,
   ScrollView,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
+import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
 import { useTheme } from '@/src/context/ThemeContext';
 import { useScholarshipStore } from '@/src/store';
+import {
+  CitizenOfficialDocumentItem,
+  CitizenOfficialDocumentsData,
+  downloadOrViewCitizenInitialCertificate,
+  downloadOrViewCitizenRenewalCertificate,
+  downloadOrViewCitizenUndertaking,
+  fetchCitizenOfficialDocuments,
+} from './api/citizenDocumentApi';
 import {
   CitizenDashboardData,
   fetchCitizenTrackedItems,
   TrackedItem,
-  withdrawCitizenApplication,
 } from './api/scholarshipDashboardApi';
-import { CitizenGrantOverviewData, fetchCitizenGrantOverview } from '../grant/api/grantApi';
 import { CitizenGrantReleaseItem, fetchCitizenGrantReleases } from '../grant/api/grantReleaseApi';
+import { CACHE_KEYS, getCachedData, setCachedData } from '@/src/utils/offlineCache';
 import { styles } from './styles/ScholarshipHistory.styles';
+
+export interface OfficialCertificateRecord {
+  id: string;
+  rawId: number;
+  type: 'SCHOLARSHIP_CERTIFICATE' | 'RENEWAL_CERTIFICATE' | 'SWORN_UNDERTAKING';
+  typeLabel: 'Scholarship Certificate' | 'Renewal Certificate' | 'Oath-Taking Certificate';
+  filterCategory: 'Scholarship' | 'Oath-Taking' | 'Renewal';
+  title: string;
+  documentNumber: string;
+  status: string;
+  date: string;
+  period: string;
+  originalFilename: string;
+  mimeType: string;
+  applicationId?: number;
+  renewalId?: number;
+}
 
 export interface HistoryRecord {
   id: string;
@@ -40,123 +66,355 @@ export interface HistoryRecord {
   timestamp: number;
 }
 
+type ModeType = 'certificates' | 'history';
+type CertFilterCategory = 'all' | 'Scholarship' | 'Oath-Taking' | 'Renewal';
+type HistoryFilterCategory = 'all' | 'Application' | 'Grant' | 'Renewal';
+
+const CERT_FILTER_TABS: Array<{ key: CertFilterCategory; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'Scholarship', label: 'Scholarship' },
+  { key: 'Oath-Taking', label: 'Oath-Taking' },
+  { key: 'Renewal', label: 'Renewal' },
+];
+
+const HISTORY_FILTER_TABS: Array<{ key: HistoryFilterCategory; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'Application', label: 'Applications' },
+  { key: 'Grant', label: 'Grants' },
+  { key: 'Renewal', label: 'Renewals' },
+];
+
 export function ScholarshipHistoryScreen() {
   const router = useRouter();
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ view?: string }>();
+
+  // Active top-level mode (History first/default unless ?view=certificates)
+  const initialMode: ModeType = params.view === 'certificates' ? 'certificates' : 'history';
+  const [activeMode, setActiveMode] = useState<ModeType>(initialMode);
+
+  // Sync mode if route param changes
+  useEffect(() => {
+    if (params.view === 'certificates') {
+      setActiveMode('certificates');
+    } else {
+      setActiveMode('history');
+    }
+  }, [params.view]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Filter state: 'all' | 'application' | 'renewal' | 'grant'
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'Application' | 'Renewal' | 'Grant'>('all');
+  // Sub-filter states
+  const [certFilter, setCertFilter] = useState<CertFilterCategory>('all');
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilterCategory>('all');
 
-  // Authoritative data states from Zustand store & local hooks
+  // Datasets
+  const [certificates, setCertificates] = useState<OfficialCertificateRecord[]>([]);
+  const [historyRecords, setHistoryRecords] = useState<HistoryRecord[]>([]);
+  const [actionLoadingKey, setActionLoadingKey] = useState<string | null>(null);
+
+  // Zustand scholarship dashboard data for fallback scholar info
   const { dashboardData: storeDashboardData, fetchDashboard } = useScholarshipStore();
   const [dashboardData, setDashboardData] = useState<CitizenDashboardData | null>(storeDashboardData);
-  const [grantOverview, setGrantOverview] = useState<CitizenGrantOverviewData | null>(null);
-  const [grantReleases, setGrantReleases] = useState<CitizenGrantReleaseItem[]>([]);
-  const [trackedItems, setTrackedItems] = useState<TrackedItem[]>([]);
 
-  // Sync state when store updates
-  useEffect(() => {
-    if (storeDashboardData) {
-      setDashboardData(storeDashboardData);
-    }
-  }, [storeDashboardData]);
+  // Document Viewer Modal State
+  const [viewerModalVisible, setViewerModalVisible] = useState(false);
+  const [viewerLocalUri, setViewerLocalUri] = useState<string | null>(null);
+  const [viewerFilename, setViewerFilename] = useState('');
+  const [viewerMimeType, setViewerMimeType] = useState('application/pdf');
+  const [viewerTitle, setViewerTitle] = useState('');
+  const [viewerRefNumber, setViewerRefNumber] = useState('');
+  const [viewerStatus, setViewerStatus] = useState('');
+  const [viewerDate, setViewerDate] = useState('');
 
-  // Withdrawal modal state
-  const [isWithdrawModalVisible, setIsWithdrawModalVisible] = useState(false);
-  const [withdrawTargetId, setWithdrawTargetId] = useState<number | null>(null);
-  const [withdrawReason, setWithdrawReason] = useState('Applying to a different scholarship program');
-  const [otherReasonText, setOtherReasonText] = useState('');
-  const [isWithdrawing, setIsWithdrawing] = useState(false);
+  /**
+   * Maps live API response to filtered admin-issued certificates strictly.
+   */
+  const mapOfficialDocsToCertificates = useCallback(
+    (docsData: CitizenOfficialDocumentsData, dashData: any): OfficialCertificateRecord[] => {
+      const list: OfficialCertificateRecord[] = [];
+      const initialDocs = docsData?.initial_documents || [];
+      const renewalDocs = docsData?.renewal_documents || [];
 
-  const allowedWithdrawStatuses = [
-    'Submitted',
-    'Under Review',
-    'For Compliance',
-    'Ready for SSC',
-    'Returned',
-  ];
+      const defaultPeriod = dashData?.academic_period
+        ? `AY ${dashData.academic_period.academic_year || ''} • ${dashData.academic_period.term || ''}`
+        : 'AY 2026–2027';
 
-  const handleConfirmWithdrawal = async () => {
-    if (!withdrawTargetId) return;
-
-    let finalReason = withdrawReason;
-    if (withdrawReason === 'Other') {
-      const trimmed = otherReasonText.trim();
-      if (!trimmed) {
-        Alert.alert('Reason Required', 'Please provide specific details for "Other" reason.');
-        return;
+      // 1. Initial documents: Scholarship Certificate & Sworn Undertaking
+      for (const doc of initialDocs) {
+        if (doc.type === 'SCHOLARSHIP_CERTIFICATE') {
+          list.push({
+            id: `init-cert-${doc.id}`,
+            rawId: doc.id,
+            type: 'SCHOLARSHIP_CERTIFICATE',
+            typeLabel: 'Scholarship Certificate',
+            filterCategory: 'Scholarship',
+            title: doc.title || 'Scholarship Certificate of Award',
+            documentNumber: doc.document_number || `CERT-${doc.id}`,
+            status: doc.status || 'Issued',
+            date: doc.date ? formatDate(doc.date) || doc.date : 'Available',
+            period: doc.period || defaultPeriod,
+            originalFilename: doc.original_filename || `Scholarship_Certificate_${doc.id}.pdf`,
+            mimeType: doc.mime_type || 'application/pdf',
+            applicationId: doc.id,
+          });
+        } else if (doc.type === 'SWORN_UNDERTAKING') {
+          list.push({
+            id: `init-undertaking-${doc.id}`,
+            rawId: doc.id,
+            type: 'SWORN_UNDERTAKING',
+            typeLabel: 'Oath-Taking Certificate',
+            filterCategory: 'Oath-Taking',
+            title: doc.title || 'Oath-Taking Certificate & Sworn Undertaking',
+            documentNumber: doc.document_number || `UND-${doc.id}`,
+            status: doc.status || 'Signed',
+            date: doc.date ? formatDate(doc.date) || doc.date : 'Available',
+            period: doc.period || defaultPeriod,
+            originalFilename: doc.original_filename || `Oath_Taking_Certificate_${doc.id}.pdf`,
+            mimeType: doc.mime_type || 'application/pdf',
+            applicationId: doc.id,
+          });
+        }
       }
-      finalReason = `Other: ${trimmed}`;
-    }
 
-    try {
-      setIsWithdrawing(true);
-      await withdrawCitizenApplication(withdrawTargetId, finalReason);
-      setIsWithdrawModalVisible(false);
-      setWithdrawReason('Applying to a different scholarship program');
-      setOtherReasonText('');
-      Alert.alert(
-        'Application Withdrawn',
-        'Your scholarship application has been withdrawn successfully.',
-        [{ text: 'OK', onPress: () => loadData(true) }]
-      );
-    } catch (err: any) {
-      Alert.alert(
-        'Unable to Withdraw Application',
-        err?.message || 'Application has already progressed beyond the withdrawal boundary and can no longer be withdrawn.'
-      );
-    } finally {
-      setIsWithdrawing(false);
-    }
-  };
+      // 2. Renewal documents: Renewal Certificate
+      for (const doc of renewalDocs) {
+        if (doc.type === 'RENEWAL_CERTIFICATE') {
+          list.push({
+            id: `renewal-cert-${doc.id}`,
+            rawId: doc.id,
+            type: 'RENEWAL_CERTIFICATE',
+            typeLabel: 'Renewal Certificate',
+            filterCategory: 'Renewal',
+            title: doc.title || 'Certificate of Renewal Eligibility',
+            documentNumber: doc.document_number || `REN-CERT-${doc.id}`,
+            status: doc.status || 'Issued',
+            date: doc.date ? formatDate(doc.date) || doc.date : 'Available',
+            period: doc.period || defaultPeriod,
+            originalFilename: doc.original_filename || `Renewal_Certificate_${doc.id}.pdf`,
+            mimeType: doc.mime_type || 'application/pdf',
+            renewalId: doc.id,
+          });
+        }
+      }
 
-  const loadData = useCallback(async (force = false) => {
-    try {
-      setError(null);
-      const [dashRes, grantOverRes, grantRelRes, trackedRes] =
-        await Promise.all([
-          fetchDashboard(force).catch((err) => {
-            console.warn('[ScholarshipHistory] dashboard fetch failed:', err);
+      // 3. Fallback: If scholar has an admitted scholarship record but no initial docs array yet
+      if (list.length === 0 && dashData?.scholar && dashData.scholar.scholar_status === 'Approved') {
+        const scholarCode = dashData.scholar.scholar_code || 'SCH-001';
+        const appId = dashData?.application?.application_id || 1;
+        list.push({
+          id: `fallback-cert-${appId}`,
+          rawId: appId,
+          type: 'SCHOLARSHIP_CERTIFICATE',
+          typeLabel: 'Scholarship Certificate',
+          filterCategory: 'Scholarship',
+          title: 'Scholarship Certificate of Award',
+          documentNumber: `CERT-${scholarCode}`,
+          status: 'Issued',
+          date: dashData.scholar.admitted_at ? formatDate(dashData.scholar.admitted_at) || 'Issued' : 'Issued',
+          period: defaultPeriod,
+          originalFilename: `Certificate_${scholarCode}.pdf`,
+          mimeType: 'application/pdf',
+          applicationId: appId,
+        });
+      }
+
+      return list;
+    },
+    []
+  );
+
+  /**
+   * Maps live tracked items, grant releases, and active records to clean historical directory records.
+   */
+  const mapHistoryRecords = useCallback(
+    (tracked: TrackedItem[], releases: CitizenGrantReleaseItem[], dashData: any): HistoryRecord[] => {
+      const list: HistoryRecord[] = [];
+      const seenCodes = new Set<string>();
+      const seenGrantPeriods = new Set<string>();
+
+      const curPeriod = dashData?.academic_period
+        ? `AY ${dashData.academic_period.academic_year || ''} • ${dashData.academic_period.term || ''}`
+        : 'AY 2026–2027';
+
+      // 1. Map tracked items
+      for (const item of tracked) {
+        const code = item.code || item.details?.application_code || item.details?.renewal_code || item.id;
+        let recordType: 'Application' | 'Renewal' | 'Grant' = 'Application';
+        if (item.type === 'Scholarship Renewal') recordType = 'Renewal';
+        else if (item.type === 'Scholarship Grant') recordType = 'Grant';
+
+        const itemPeriod = item.details?.academic_period || curPeriod;
+
+        if (recordType === 'Grant') {
+          if (seenGrantPeriods.has(itemPeriod)) continue;
+          seenGrantPeriods.add(itemPeriod);
+        }
+
+        if (code && seenCodes.has(code)) continue;
+        if (code) seenCodes.add(code);
+
+        const rawTime = new Date(item.updatedAt || item.createdAt).getTime();
+
+        let programTitle = dashData?.scholarship?.program_name || 'Academic Scholarship Program';
+        let categorySubtitle = dashData?.scholarship?.category_name || 'Educational Assistance';
+        if (recordType === 'Grant') {
+          programTitle = 'Scholarship Financial Assistance & Grant';
+          categorySubtitle = 'Grant Disbursement Release';
+        } else if (recordType === 'Renewal') {
+          programTitle = dashData?.scholarship?.program_name || 'Scholarship Renewal Application';
+          categorySubtitle = 'Continuation & Eligibility Renewal';
+        }
+
+        const rawStatus = item.displayStatus || item.status || 'Completed';
+        let recordStatus = rawStatus;
+        if (rawStatus.trim().toLowerCase() === 'rejected' || rawStatus.trim().toLowerCase() === 'disapproved') {
+          recordStatus = 'Disapproved';
+        }
+
+        list.push({
+          id: `tracked-${item.id}`,
+          rawId: item.raw_id,
+          academicPeriod: itemPeriod,
+          isCurrent: Boolean((item.details as any)?.is_current),
+          recordType,
+          status: recordStatus,
+          date: formatDate(item.updatedAt || item.createdAt),
+          referenceCode: code || null,
+          programTitle,
+          categorySubtitle,
+          timestamp: isNaN(rawTime) ? 0 : rawTime,
+        });
+      }
+
+      // 2. Map grant releases
+      for (const rel of releases) {
+        const rawRelPeriod = rel.academic_term
+          ? `${rel.academic_year ? `AY ${rel.academic_year} • ` : ''}${rel.academic_term}`
+          : rel.academic_year ? `AY ${rel.academic_year}` : curPeriod;
+
+        if (seenGrantPeriods.has(rawRelPeriod)) continue;
+        seenGrantPeriods.add(rawRelPeriod);
+
+        const relCode = rel.release_code || (rel.grant_release_id ? `REL-${rel.grant_release_id}` : `GRA-${list.length + 1}`);
+        if (seenCodes.has(relCode)) continue;
+        seenCodes.add(relCode);
+
+        const releasedDate = rel.components?.[0]?.released_at || null;
+        const relTime = releasedDate ? new Date(releasedDate).getTime() : 0;
+
+        list.push({
+          id: `grant-rel-${rel.release_code || rel.grant_release_id || list.length + 1}`,
+          rawId: rel.grant_release_id,
+          academicPeriod: rawRelPeriod,
+          isCurrent: false,
+          recordType: 'Grant',
+          status: rel.release_status || 'Approved for Payroll',
+          date: releasedDate ? formatDate(releasedDate) : null,
+          referenceCode: rel.release_code || null,
+          programTitle: rel.program_name || 'Scholarship Financial Assistance & Grant',
+          categorySubtitle: rel.authorized_amount ? `Authorized Amount: ₱${rel.authorized_amount.toLocaleString()}` : 'Grant Disbursement Release',
+          timestamp: isNaN(relTime) ? 0 : relTime,
+        });
+      }
+
+      // 3. Fallback: If scholar has active admission record
+      if (dashData?.scholar && !seenCodes.has(dashData.scholar.scholar_code)) {
+        list.unshift({
+          id: `scholar-${dashData.scholar.scholar_id}`,
+          rawId: dashData?.application?.application_id || dashData.scholar.scholar_id,
+          academicPeriod: curPeriod,
+          isCurrent: true,
+          recordType: 'Application',
+          status: dashData.scholar.scholar_status || dashData?.application?.application_status || 'Approved',
+          date: dashData.scholar.admitted_at ? formatDate(dashData.scholar.admitted_at) : null,
+          referenceCode: dashData.scholar.scholar_code || dashData?.application?.application_code || null,
+          programTitle: dashData?.scholarship?.program_name || 'Academic Scholarship Program',
+          categorySubtitle: dashData?.scholarship?.category_name || 'Educational Assistance',
+          timestamp: Date.now(),
+        });
+      }
+
+      // Sort by newest timestamp
+      return list.sort((a, b) => b.timestamp - a.timestamp);
+    },
+    []
+  );
+
+  /**
+   * Load data with offline fallback and cache restoration for both datasets.
+   */
+  const loadData = useCallback(
+    async (force = false) => {
+      try {
+        setError(null);
+
+        // Pre-load cached data immediately for instant render
+        if (!force) {
+          const [cachedCerts, cachedHistory] = await Promise.all([
+            getCachedData<OfficialCertificateRecord[]>(CACHE_KEYS.OFFICIAL_CERTIFICATES),
+            getCachedData<HistoryRecord[]>(CACHE_KEYS.SCHOLARSHIP_HISTORY),
+          ]);
+          if (cachedCerts?.data && cachedCerts.data.length > 0) {
+            setCertificates(cachedCerts.data);
+          }
+          if (cachedHistory?.data && cachedHistory.data.length > 0) {
+            setHistoryRecords(cachedHistory.data);
+          }
+          if (cachedCerts?.data || cachedHistory?.data) {
+            setIsLoading(false);
+          }
+        }
+
+        const [docsRes, dashRes, trackedRes, releasesRes] = await Promise.all([
+          fetchCitizenOfficialDocuments().catch((err) => {
+            console.warn('[ScholarshipHistory] fetchCitizenOfficialDocuments failed:', err);
             return null;
           }),
-          fetchCitizenGrantOverview().catch((err) => {
-            console.warn('[ScholarshipHistory] grant overview fetch failed:', err);
-            return null;
-          }),
-          fetchCitizenGrantReleases().catch((err) => {
-            console.warn('[ScholarshipHistory] grant releases fetch failed:', err);
-            return [] as CitizenGrantReleaseItem[];
-          }),
-          fetchCitizenTrackedItems().catch((err) => {
-            console.warn('[ScholarshipHistory] tracked items fetch failed:', err);
-            return [] as TrackedItem[];
-          }),
+          fetchDashboard(force).catch(() => null),
+          fetchCitizenTrackedItems().catch(() => [] as TrackedItem[]),
+          fetchCitizenGrantReleases().catch(() => [] as CitizenGrantReleaseItem[]),
         ]);
 
-      const effectiveDashboard = dashRes || storeDashboardData;
-
-      if (!effectiveDashboard && !grantOverRes) {
-        setError('Unable to load scholarship history. Please check your connection.');
-      } else {
+        const effectiveDashboard = dashRes || storeDashboardData;
         if (effectiveDashboard) {
           setDashboardData(effectiveDashboard);
         }
-        setGrantOverview(grantOverRes);
-        setGrantReleases(grantRelRes);
-        setTrackedItems(trackedRes);
+
+        // Process certificates
+        if (docsRes) {
+          const mappedCerts = mapOfficialDocsToCertificates(docsRes, effectiveDashboard);
+          setCertificates(mappedCerts);
+          setCachedData(CACHE_KEYS.OFFICIAL_CERTIFICATES, mappedCerts);
+        }
+
+        // Process history records
+        const mappedHistory = mapHistoryRecords(trackedRes, releasesRes, effectiveDashboard);
+        if (mappedHistory.length > 0) {
+          setHistoryRecords(mappedHistory);
+          setCachedData(CACHE_KEYS.SCHOLARSHIP_HISTORY, mappedHistory);
+        }
+      } catch (err: any) {
+        console.error('[ScholarshipHistory] loadData error:', err);
+        const [cachedCerts, cachedHistory] = await Promise.all([
+          getCachedData<OfficialCertificateRecord[]>(CACHE_KEYS.OFFICIAL_CERTIFICATES),
+          getCachedData<HistoryRecord[]>(CACHE_KEYS.SCHOLARSHIP_HISTORY),
+        ]);
+        if (cachedCerts?.data) setCertificates(cachedCerts.data);
+        if (cachedHistory?.data) setHistoryRecords(cachedHistory.data);
+        if (!cachedCerts?.data && !cachedHistory?.data) {
+          setError(err?.message || 'Unable to load scholarship records. Please check your connection.');
+        }
+      } finally {
+        setIsLoading(false);
+        setRefreshing(false);
       }
-    } catch (err: any) {
-      console.error('[ScholarshipHistory] loadData error:', err);
-      setError(err?.message || 'Unable to load scholarship history.');
-    } finally {
-      setIsLoading(false);
-      setRefreshing(false);
-    }
-  }, [fetchDashboard, storeDashboardData]);
+    },
+    [fetchDashboard, mapHistoryRecords, mapOfficialDocsToCertificates, storeDashboardData]
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -169,314 +427,221 @@ export function ScholarshipHistoryScreen() {
     loadData(true);
   }, [loadData]);
 
-  const scholar = dashboardData?.scholar;
-  const scholarship = dashboardData?.scholarship;
-  const currentAcademicPeriod = dashboardData?.academic_period;
-  const application = dashboardData?.application;
+  /**
+   * Triggers download/viewing of official PDF certificate.
+   */
+  const handleViewCertificate = async (cert: OfficialCertificateRecord) => {
+    setActionLoadingKey(cert.id);
+    try {
+      let result;
+      const appId = cert.applicationId || 1;
+      const renId = cert.renewalId || 1;
+      const docNum = cert.documentNumber;
 
-  const currentPeriodString = useMemo(() => {
-    if (!currentAcademicPeriod) return '';
-    const ay = currentAcademicPeriod.academic_year?.trim();
-    const term = currentAcademicPeriod.term?.trim();
-    if (ay && term) {
-      return `AY ${ay} • ${term}`;
+      if (cert.type === 'SCHOLARSHIP_CERTIFICATE') {
+        result = await downloadOrViewCitizenInitialCertificate(appId, docNum, 'view');
+      } else if (cert.type === 'RENEWAL_CERTIFICATE') {
+        result = await downloadOrViewCitizenRenewalCertificate(renId, docNum, 'view');
+      } else if (cert.type === 'SWORN_UNDERTAKING') {
+        result = await downloadOrViewCitizenUndertaking(appId, docNum, 'view');
+      }
+
+      if (result?.localUri) {
+        setViewerLocalUri(result.localUri);
+        setViewerFilename(result.filename);
+        setViewerMimeType(result.mimeType || 'application/pdf');
+        setViewerTitle(cert.title);
+        setViewerRefNumber(cert.documentNumber);
+        setViewerStatus(cert.status);
+        setViewerDate(cert.date);
+        setViewerModalVisible(true);
+      } else {
+        Alert.alert('Notice', 'Unable to load certificate preview. Please try again.');
+      }
+    } catch (err: any) {
+      console.error('[handleViewCertificate] error:', err);
+      Alert.alert(
+        'Unable to Open Certificate',
+        err?.message || 'Could not load official certificate. Please check your connection.'
+      );
+    } finally {
+      setActionLoadingKey(null);
     }
-    if (ay) {
-      return `AY ${ay}`;
-    }
-    return '';
-  }, [currentAcademicPeriod]);
+  };
 
-  // -------------------------------------------------------------
-  // SCHOLARSHIP FULL HISTORY DIRECTORY MAPPING
-  // -------------------------------------------------------------
-  const allHistoryRecords: HistoryRecord[] = useMemo(() => {
-    const list: HistoryRecord[] = [];
-    const seenCodes = new Set<string>();
-    const seenGrantPeriods = new Set<string>();
+  // Filtered lists
+  const filteredCertificates = useMemo(() => {
+    if (certFilter === 'all') return certificates;
+    return certificates.filter((c) => c.filterCategory === certFilter);
+  }, [certificates, certFilter]);
 
-    const authoritativeFallback = currentPeriodString || 'Academic Period';
-
-    const cleanAcademicPeriod = (raw: string | undefined | null): string => {
-      if (!raw) return authoritativeFallback;
-      const trimmed = raw.trim();
-      const hasYearDigits = /\d{4}/.test(trimmed);
-      if (
-        !hasYearDigits ||
-        trimmed === 'AY •' ||
-        trimmed === 'AY • ' ||
-        trimmed === 'AY' ||
-        trimmed === '•' ||
-        (trimmed.startsWith('AY •') && trimmed.length <= 5)
-      ) {
-        return authoritativeFallback;
-      }
-      return trimmed;
-    };
-
-    // 1. Map tracked items
-    for (const item of trackedItems) {
-      const code =
-        item.code ||
-        item.details?.application_code ||
-        item.details?.renewal_code ||
-        item.id;
-      let recordType: 'Application' | 'Renewal' | 'Grant' = 'Application';
-      if (item.type === 'Scholarship Renewal') recordType = 'Renewal';
-      else if (item.type === 'Scholarship Grant') recordType = 'Grant';
-
-      const itemPeriod = cleanAcademicPeriod(item.details?.academic_period);
-
-      // Deduplicate grant records by academic period
-      if (recordType === 'Grant') {
-        if (seenGrantPeriods.has(itemPeriod)) continue;
-        seenGrantPeriods.add(itemPeriod);
-      }
-
-      if (code && seenCodes.has(code)) continue;
-      if (code) seenCodes.add(code);
-      const isCurrent: boolean =
-        Boolean(currentPeriodString) &&
-        Boolean(
-          (item.details as any)?.is_current ||
-            (currentAcademicPeriod?.academic_year &&
-              itemPeriod.includes(currentAcademicPeriod.academic_year)) ||
-            (code && scholar?.scholar_code && code === scholar.scholar_code) ||
-            (code && application?.application_code && code === application.application_code)
-        );
-
-      const rawTime = new Date(item.updatedAt || item.createdAt).getTime();
-
-      let programTitle = scholarship?.program_name || 'Academic Scholarship Program';
-      let categorySubtitle = scholarship?.category_name || 'Educational Assistance';
-      if (recordType === 'Grant') {
-        programTitle = 'Scholarship Financial Assistance & Grant';
-        categorySubtitle = 'Grant Disbursement Release';
-      } else if (recordType === 'Renewal') {
-        programTitle = scholarship?.program_name || 'Scholarship Renewal Application';
-        categorySubtitle = 'Continuation & Eligibility Renewal';
-      }
-
-      let rawStatus = item.displayStatus || item.status || 'Completed';
-      let recordStatus = rawStatus;
-      // Canonicalize "Rejected" to "Disapproved" for scholarships
-      if (rawStatus.trim().toLowerCase() === 'rejected' || rawStatus.trim().toLowerCase() === 'disapproved') {
-        recordStatus = 'Disapproved';
-      }
-      // If this tracked item matches the current application and that application is Disapproved:
-      if (
-        recordType === 'Application' &&
-        (isCurrent || (code && application?.application_code && code === application.application_code)) &&
-        (application?.application_status === 'Disapproved' || application?.application_status?.toLowerCase() === 'rejected')
-      ) {
-        recordStatus = 'Disapproved';
-      }
-      // Never default unsubmitted drafts to 'Under Review'
-      if (
-        item.status?.trim().toLowerCase() === 'draft' ||
-        rawStatus.trim().toLowerCase() === 'draft' ||
-        (recordType === 'Grant' &&
-          grantOverview?.application &&
-          (code === grantOverview.application.grant_application_code || item.id === `GRA-${grantOverview.application.grant_application_id}`) &&
-          grantOverview.application.grant_status?.toLowerCase() === 'draft')
-      ) {
-        recordStatus = 'Draft';
-      }
-
-      list.push({
-        id: `tracked-${item.id}`,
-        rawId: item.raw_id,
-        academicPeriod: itemPeriod,
-        isCurrent,
-        recordType,
-        status: recordStatus,
-        date: formatDate(item.updatedAt || item.createdAt),
-        referenceCode: code || null,
-        programTitle,
-        categorySubtitle,
-        timestamp: isNaN(rawTime) ? 0 : rawTime,
-      });
-    }
-
-    // 2. Map grant releases
-    for (const rel of grantReleases) {
-      const relIdentifier = rel.release_code || (rel.grant_release_id ? `REL-${rel.grant_release_id}` : null);
-      if (rel.release_code && seenCodes.has(rel.release_code)) continue;
-      if (relIdentifier && seenCodes.has(relIdentifier)) continue;
-
-      const rawRelPeriod = rel.academic_term
-        ? `AY ${rel.academic_year} • ${rel.academic_term}`
-        : `AY ${rel.academic_year}`;
-      const relPeriod = cleanAcademicPeriod(rawRelPeriod);
-
-      // If a grant item for this period was already recorded, consolidate and skip
-      if (seenGrantPeriods.has(relPeriod)) continue;
-      seenGrantPeriods.add(relPeriod);
-
-      if (rel.release_code) seenCodes.add(rel.release_code);
-      if (relIdentifier) seenCodes.add(relIdentifier);
-
-      const isCurrent =
-        Boolean(currentPeriodString) &&
-        rel.academic_year === currentAcademicPeriod?.academic_year &&
-        rel.academic_term === currentAcademicPeriod?.term;
-
-      const releasedDate = rel.components?.[0]?.released_at || null;
-      const rawTime = releasedDate ? new Date(releasedDate).getTime() : 0;
-
-      list.push({
-        id: `release-${rel.release_code || rel.grant_release_id}`,
-        academicPeriod: relPeriod,
-        isCurrent,
-        recordType: 'Grant',
-        status: rel.release_status,
-        date: formatDate(releasedDate),
-        referenceCode: rel.release_code || (rel.grant_release_id ? `REL-${rel.grant_release_id}` : null),
-        programTitle: 'Scholarship Grant Release',
-        categorySubtitle: rel.academic_term
-          ? `${rel.academic_term} Disbursement`
-          : 'Disbursement & Allowance Processing',
-        timestamp: isNaN(rawTime) ? 0 : rawTime,
-      });
-    }
-
-    // 3. Map active grant application if not already captured
-    if (grantOverview?.has_existing_application && grantOverview.application) {
-      const gApp = grantOverview.application;
-      const gCode = gApp.grant_application_code || `GRA-${gApp.grant_application_id || 'ACTIVE'}`;
-      const rawGPeriod = gApp.academic_year && gApp.academic_term
-        ? `AY ${gApp.academic_year} • ${gApp.academic_term}`
-        : gApp.academic_year
-        ? `AY ${gApp.academic_year}`
-        : currentPeriodString;
-      const gPeriod = cleanAcademicPeriod(rawGPeriod);
-
-      // Consolidate: only add standalone grant application if NO release/grant exists for this cycle
-      if (!seenCodes.has(gCode) && !seenGrantPeriods.has(gPeriod)) {
-        seenCodes.add(gCode);
-        seenGrantPeriods.add(gPeriod);
-        list.push({
-          id: `grant-app-${gCode}`,
-          academicPeriod: gPeriod,
-          isCurrent: true,
-          recordType: 'Grant',
-          status: gApp.grant_status || 'Draft',
-          date: formatDate(gApp.submitted_at || gApp.created_at),
-          referenceCode: gCode,
-          programTitle: 'Scholarship Financial Assistance & Grant',
-          categorySubtitle: 'Grant Application for Municipal Payroll',
-          timestamp: gApp.submitted_at ? new Date(gApp.submitted_at).getTime() : Date.now(),
-        });
-      }
-    }
-
-    // 4. Fallback scholar admission record
-    if (list.length === 0 && (scholar || application)) {
-      const code = scholar?.scholar_code || application?.application_code || 'Unassigned';
-      const dateVal = scholar?.admitted_at || application?.submitted_at || null;
-      const rawTime = dateVal ? new Date(dateVal).getTime() : 0;
-
-      list.push({
-        id: 'current-scholar-record',
-        academicPeriod: currentPeriodString || 'Academic Year',
-        isCurrent: true,
-        recordType: 'Application',
-        status: scholar
-          ? 'Approved'
-          : application?.application_status?.toLowerCase() === 'rejected'
-          ? 'Disapproved'
-          : application?.application_status || 'Submitted',
-        date: formatDate(dateVal),
-        referenceCode: code,
-        programTitle: scholarship?.program_name || 'Academic Scholarship Program',
-        categorySubtitle: scholarship?.category_name || 'Educational Assistance',
-        timestamp: isNaN(rawTime) ? 0 : rawTime,
-      });
-    }
-
-    list.sort((a, b) => {
-      if (a.isCurrent && !b.isCurrent) return -1;
-      if (!a.isCurrent && b.isCurrent) return 1;
-      return b.timestamp - a.timestamp;
-    });
-
-    return list;
-  }, [trackedItems, grantReleases, grantOverview, scholar, application, currentPeriodString, currentAcademicPeriod, scholarship]);
-
-  // Filtered records
-  const filteredRecords = useMemo(() => {
-    if (selectedFilter === 'all') return allHistoryRecords;
-    return allHistoryRecords.filter((r) => r.recordType === selectedFilter);
-  }, [allHistoryRecords, selectedFilter]);
-
-
+  const filteredHistory = useMemo(() => {
+    if (historyFilter === 'all') return historyRecords;
+    return historyRecords.filter((h) => h.recordType === historyFilter);
+  }, [historyRecords, historyFilter]);
 
   return (
-    <View
-      style={[
-        styles.safeArea,
-        isDarkMode && { backgroundColor: '#0B132B' },
-      ]}
-    >
+    <View style={[styles.safeArea, isDarkMode && { backgroundColor: '#0B132B' }]}>
       <ScrollView
         style={styles.container}
-        contentContainerStyle={styles.contentContainer}
+        contentContainerStyle={[
+          styles.contentContainer,
+          { paddingBottom: Math.max(insets.bottom + 124, 136) },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={isDarkMode ? '#C084FC' : '#7E22CE'}
-            colors={['#7E22CE']}
+            tintColor={isDarkMode ? '#A78BFA' : '#7C3AED'}
+            colors={['#7C3AED']}
           />
         }
       >
-        {/* Header Section */}
+        {/* HEADER SECTION */}
         <View style={styles.headerWrapper}>
           <TouchableOpacity
             style={styles.backBtn}
             onPress={() => router.back()}
             activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="Back to Dashboard"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <IconSymbol
               name="chevron.left"
-              size={16}
-              color={isDarkMode ? '#C084FC' : '#7E22CE'}
+              size={15}
+              color={isDarkMode ? '#A78BFA' : '#6D28D9'}
             />
-            <Text
-              style={[
-                styles.backBtnText,
-                isDarkMode && { color: '#C084FC' },
-              ]}
-            >
+            <Text style={[styles.backBtnText, isDarkMode && { color: '#A78BFA' }]}>
               Back to Dashboard
             </Text>
           </TouchableOpacity>
 
           <View style={styles.headerTitleRow}>
-            <Text
-              style={[
-                styles.headerTitle,
-                isDarkMode && { color: '#F8FAFC' },
-              ]}
-            >
-              SCHOLARSHIP HISTORY
+            <Text style={[styles.headerTitle, isDarkMode && { color: '#F8FAFC' }]}>
+              {activeMode === 'certificates' ? 'Official Certificates' : 'Scholarship History'}
             </Text>
           </View>
-          <Text
-            style={[
-              styles.headerSubtitle,
-              isDarkMode && { color: '#94A3B8' },
-            ]}
-          >
-            Complete directory of all scholarship applications, renewals, and grant release records.
+
+          <Text style={[styles.headerSubtitle, isDarkMode && { color: '#94A3B8' }]}>
+            {activeMode === 'certificates'
+              ? 'View and download certificates issued by the Scholarship Office.'
+              : 'Review your past academic term records, completed grants, and renewal history.'}
           </Text>
         </View>
 
-        {/* Error Notice */}
+        {/* TOP SEGMENTED CONTROL (HISTORY FIRST | CERTIFICATES SECOND) */}
+        {isLoading ? (
+          <View
+            style={{
+              height: 44,
+              borderRadius: 12,
+              backgroundColor: isDarkMode ? '#1C2541' : '#E2E8F0',
+              padding: 4,
+              flexDirection: 'row',
+              gap: 6,
+              marginBottom: 14,
+            }}
+          >
+            <Skeleton width="49%" height={36} borderRadius={9} />
+            <Skeleton width="49%" height={36} borderRadius={9} />
+          </View>
+        ) : (
+        <View
+          style={[
+            styles.segmentedBar,
+            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+          ]}
+        >
+          {/* TAB 1: SCHOLARSHIP HISTORY */}
+          <TouchableOpacity
+            style={[
+              styles.segmentedTab,
+              activeMode === 'history' && [
+                styles.segmentedTabActive,
+                isDarkMode && { backgroundColor: '#8B5CF6' },
+              ],
+            ]}
+            onPress={() => setActiveMode('history')}
+            activeOpacity={0.8}
+            accessibilityRole="tab"
+            accessibilityLabel="Scholarship History Tab"
+          >
+            <Text
+              style={[
+                styles.segmentedTabText,
+                isDarkMode && { color: '#94A3B8' },
+                activeMode === 'history' && styles.segmentedTabTextActive,
+              ]}
+            >
+              History
+            </Text>
+            {historyRecords.length > 0 && (
+              <View
+                style={[
+                  styles.segmentedTabBadge,
+                  activeMode === 'history' && styles.segmentedTabBadgeActive,
+                  isDarkMode && activeMode !== 'history' && { backgroundColor: '#2E1065' },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.segmentedTabBadgeText,
+                    activeMode === 'history' && styles.segmentedTabBadgeTextActive,
+                    isDarkMode && activeMode !== 'history' && { color: '#A78BFA' },
+                  ]}
+                >
+                  {historyRecords.length}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          {/* TAB 2: OFFICIAL CERTIFICATES */}
+          <TouchableOpacity
+            style={[
+              styles.segmentedTab,
+              activeMode === 'certificates' && [
+                styles.segmentedTabActive,
+                isDarkMode && { backgroundColor: '#8B5CF6' },
+              ],
+            ]}
+            onPress={() => setActiveMode('certificates')}
+            activeOpacity={0.8}
+            accessibilityRole="tab"
+            accessibilityLabel="Official Certificates Tab"
+          >
+            <Text
+              style={[
+                styles.segmentedTabText,
+                isDarkMode && { color: '#94A3B8' },
+                activeMode === 'certificates' && styles.segmentedTabTextActive,
+              ]}
+            >
+              Certificates
+            </Text>
+            {certificates.length > 0 && (
+              <View
+                style={[
+                  styles.segmentedTabBadge,
+                  activeMode === 'certificates' && styles.segmentedTabBadgeActive,
+                  isDarkMode && activeMode !== 'certificates' && { backgroundColor: '#2E1065' },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.segmentedTabBadgeText,
+                    activeMode === 'certificates' && styles.segmentedTabBadgeTextActive,
+                    isDarkMode && activeMode !== 'certificates' && { color: '#A78BFA' },
+                  ]}
+                >
+                  {certificates.length}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+        )}
+
+        {/* ERROR STATE */}
         {error ? (
           <View
             style={{
@@ -496,11 +661,11 @@ export function ScholarshipHistoryScreen() {
                 marginBottom: 4,
               }}
             >
-              Unable to load scholarship history
+              Unable to load scholarship records
             </Text>
             <Text
               style={{
-                color: isDarkMode ? '#94A3B8' : '#64748B',
+                color: isDarkMode ? '#CBD5E1' : '#475569',
                 fontSize: 12,
                 marginBottom: 10,
               }}
@@ -508,88 +673,112 @@ export function ScholarshipHistoryScreen() {
               {error}
             </Text>
             <TouchableOpacity
-              onPress={() => loadData(true)}
               style={{
+                backgroundColor: isDarkMode ? '#8B5CF6' : '#7C3AED',
+                paddingVertical: 8,
+                paddingHorizontal: 14,
+                borderRadius: 8,
                 alignSelf: 'flex-start',
-                backgroundColor: '#7E22CE',
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                borderRadius: 6,
               }}
-              activeOpacity={0.8}
+              onPress={() => {
+                setIsLoading(true);
+                loadData(true);
+              }}
             >
-              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>
+              <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>
                 Retry
               </Text>
             </TouchableOpacity>
           </View>
         ) : null}
 
-        {/* Loading State */}
-        {isLoading && !refreshing ? (
-          <View style={{ gap: 14, marginTop: 10 }}>
-            <Skeleton height={140} borderRadius={14} />
-            <Skeleton height={140} borderRadius={14} />
-            <Skeleton height={140} borderRadius={14} />
-          </View>
-        ) : (
-          <>
-            {/* Filter / Count Summary Bar */}
-            <View style={styles.filterSummaryRow}>
-              <View
-                style={[
-                  styles.recordCountPill,
-                  isDarkMode && {
-                    backgroundColor: '#3B0764',
-                    borderColor: '#7E22CE',
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.recordCountText,
-                    isDarkMode && { color: '#C084FC' },
-                  ]}
-                >
-                  {filteredRecords.length} {filteredRecords.length === 1 ? 'Record' : 'Records'}
-                </Text>
-              </View>
+        {/* LOADING SKELETON */}
+        {isLoading ? (
+          <View style={{ gap: 14 }}>
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 4 }}>
+              <Skeleton width={60} height={30} borderRadius={999} />
+              <Skeleton width={90} height={30} borderRadius={999} />
+              <Skeleton width={76} height={30} borderRadius={999} />
+              <Skeleton width={84} height={30} borderRadius={999} />
+            </View>
 
-              {/* Filter Tabs */}
+            {[0, 1].map((idx) => (
+              <View
+                key={idx}
+                style={{
+                  backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
+                  borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+                  borderWidth: 1,
+                  borderRadius: 14,
+                  padding: 16,
+                  gap: 12,
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Skeleton width={92} height={12} borderRadius={5} />
+                  <Skeleton width={96} height={22} borderRadius={6} />
+                </View>
+
+                <Skeleton width="74%" height={18} borderRadius={6} />
+
+                <View
+                  style={{
+                    backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
+                    borderRadius: 10,
+                    padding: 12,
+                    gap: 10,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Skeleton width={78} height={12} borderRadius={4} />
+                    <Skeleton width={116} height={12} borderRadius={4} />
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Skeleton width={86} height={12} borderRadius={4} />
+                    <Skeleton width={96} height={12} borderRadius={4} />
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Skeleton width={72} height={12} borderRadius={4} />
+                    <Skeleton width={124} height={12} borderRadius={4} />
+                  </View>
+                </View>
+
+                <Skeleton width="100%" height={40} borderRadius={10} />
+              </View>
+            ))}
+          </View>
+        ) : activeMode === 'certificates' ? (
+          /* ============================================================== */
+          /* MODE 2: OFFICIAL CERTIFICATES DIRECTORY                        */
+          /* ============================================================== */
+          <>
+            {/* FILTER PILLS BAR */}
+            <View style={styles.filterSummaryRow}>
               <View style={styles.filterTabsContainer}>
-                {(['all', 'Application', 'Grant', 'Renewal'] as const).map((tab) => {
-                  const isActive = selectedFilter === tab;
-                  const label = tab === 'all' ? 'All' : `${tab}s`;
+                {CERT_FILTER_TABS.map((tab) => {
+                  const isActive = certFilter === tab.key;
                   return (
                     <TouchableOpacity
-                      key={tab}
+                      key={tab.key}
                       style={[
                         styles.filterTab,
+                        isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
                         isActive && styles.filterTabActive,
-                        isDarkMode &&
-                          !isActive && {
-                            backgroundColor: '#1E293B',
-                            borderColor: '#334155',
-                          },
-                        isDarkMode &&
-                          isActive && {
-                            backgroundColor: '#7E22CE',
-                            borderColor: '#7E22CE',
-                          },
+                        isActive && isDarkMode && { backgroundColor: '#8B5CF6', borderColor: '#8B5CF6' },
                       ]}
-                      onPress={() => setSelectedFilter(tab)}
-                      activeOpacity={0.7}
+                      onPress={() => setCertFilter(tab.key)}
+                      activeOpacity={0.75}
                       accessibilityRole="button"
-                      accessibilityLabel={`Filter by ${label}`}
+                      accessibilityLabel={`Filter by ${tab.label}`}
                     >
                       <Text
                         style={[
                           styles.filterTabText,
+                          isDarkMode && { color: '#94A3B8' },
                           isActive && styles.filterTabTextActive,
-                          isDarkMode && !isActive && { color: '#94A3B8' },
                         ]}
                       >
-                        {label}
+                        {tab.label}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -597,19 +786,19 @@ export function ScholarshipHistoryScreen() {
               </View>
             </View>
 
-            {/* Records List */}
-            {filteredRecords.length === 0 ? (
+            {/* CERTIFICATES LIST */}
+            {filteredCertificates.length === 0 ? (
               <View style={styles.emptyContainer}>
                 <View
                   style={[
                     styles.emptyIconCircle,
-                    isDarkMode && { backgroundColor: '#1E293B' },
+                    isDarkMode && { backgroundColor: '#2E1065' },
                   ]}
                 >
                   <IconSymbol
-                    name="folder"
-                    size={28}
-                    color={isDarkMode ? '#C084FC' : '#7E22CE'}
+                    name="doc.text"
+                    size={26}
+                    color={isDarkMode ? '#A78BFA' : '#6D28D9'}
                   />
                 </View>
                 <Text
@@ -618,7 +807,7 @@ export function ScholarshipHistoryScreen() {
                     isDarkMode && { color: '#F8FAFC' },
                   ]}
                 >
-                  No Records Found
+                  No Official Certificates Issued Yet
                 </Text>
                 <Text
                   style={[
@@ -626,122 +815,298 @@ export function ScholarshipHistoryScreen() {
                     isDarkMode && { color: '#94A3B8' },
                   ]}
                 >
-                  {selectedFilter === 'all'
-                    ? 'No scholarship application or grant records are linked to your citizen account.'
-                    : `No ${selectedFilter.toLowerCase()} records found in your directory.`}
+                  {certFilter === 'all'
+                    ? 'Official scholarship awards, renewal certifications, and oath-taking documents will appear here once verified and issued by the administration.'
+                    : `No ${certFilter.toLowerCase()} certificates found in your directory.`}
                 </Text>
               </View>
             ) : (
               <View style={styles.cardsList}>
-                {filteredRecords.map((rec) => {
-                  const colors = getStatusColors(rec.status, isDarkMode);
+                {filteredCertificates.map((cert) => {
+                  const statusColors = getStatusColors(cert.status, isDarkMode);
+
+                  return (
+                    <View
+                      key={cert.id}
+                      style={[
+                        styles.historyCard,
+                        isDarkMode && {
+                          backgroundColor: '#1C2541',
+                          borderColor: '#3A506B',
+                        },
+                      ]}
+                    >
+                      {/* Top Row: Category Badge + Status Indicator */}
+                      <View style={styles.cardTopRow}>
+                        <View
+                          style={[
+                            styles.categoryBadgePill,
+                            isDarkMode && { backgroundColor: '#2E1065', borderColor: '#5B21B6' },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.categoryEyebrow,
+                              isDarkMode && { color: '#A78BFA' },
+                            ]}
+                          >
+                            {cert.typeLabel.toUpperCase()}
+                          </Text>
+                        </View>
+
+                        <View style={styles.statusIndicatorRow}>
+                          <View
+                            style={[
+                              styles.certStatusDot,
+                              { backgroundColor: statusColors.dotColor || '#16A34A' },
+                            ]}
+                          />
+                          <Text
+                            style={[
+                              styles.certStatusText,
+                              isDarkMode && { color: '#F8FAFC' },
+                            ]}
+                          >
+                            {cert.status.toUpperCase()}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {/* Certificate Title */}
+                      <Text
+                        style={[
+                          styles.cardTitle,
+                          isDarkMode && { color: '#F8FAFC' },
+                        ]}
+                      >
+                        {cert.title}
+                      </Text>
+
+                      {/* Compact 3-Row Spec Table */}
+                      <View
+                        style={[
+                          styles.cardMetaBox,
+                          isDarkMode && {
+                            backgroundColor: '#0F172A',
+                            borderColor: '#293548',
+                          },
+                        ]}
+                      >
+                        <View style={styles.cardMetaRow}>
+                          <Text
+                            style={[
+                              styles.cardMetaLabel,
+                              isDarkMode && { color: '#94A3B8' },
+                            ]}
+                          >
+                            Certificate No.
+                          </Text>
+                          <Text
+                            style={[
+                              styles.cardMetaValue,
+                              styles.cardMetaValueMono,
+                              { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
+                              isDarkMode && { color: '#F8FAFC' },
+                            ]}
+                          >
+                            {cert.documentNumber}
+                          </Text>
+                        </View>
+
+                        <View style={styles.cardMetaRow}>
+                          <Text
+                            style={[
+                              styles.cardMetaLabel,
+                              isDarkMode && { color: '#94A3B8' },
+                            ]}
+                          >
+                            Academic Period
+                          </Text>
+                          <Text
+                            style={[
+                              styles.cardMetaValue,
+                              isDarkMode && { color: '#F8FAFC' },
+                            ]}
+                          >
+                            {cert.period}
+                          </Text>
+                        </View>
+
+                        <View style={styles.cardMetaRow}>
+                          <Text
+                            style={[
+                              styles.cardMetaLabel,
+                              isDarkMode && { color: '#94A3B8' },
+                            ]}
+                          >
+                            Issue Date
+                          </Text>
+                          <Text
+                            style={[
+                              styles.cardMetaValue,
+                              isDarkMode && { color: '#F8FAFC' },
+                            ]}
+                          >
+                            {cert.date}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {/* Rectangular Theme Action Button */}
+                      <TouchableOpacity
+                        style={[
+                          styles.certActionBtn,
+                          isDarkMode && { backgroundColor: '#8B5CF6' },
+                        ]}
+                        onPress={() => handleViewCertificate(cert)}
+                        activeOpacity={0.8}
+                        disabled={actionLoadingKey === cert.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`View and download ${cert.title}`}
+                      >
+                        {actionLoadingKey === cert.id ? (
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                          <>
+                            <IconSymbol name="eye.fill" size={14} color="#FFFFFF" />
+                            <Text style={styles.certActionBtnText}>
+                              View / Download PDF
+                            </Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </>
+        ) : (
+          /* ============================================================== */
+          /* MODE 1: SCHOLARSHIP HISTORY DIRECTORY                          */
+          /* ============================================================== */
+          <>
+            {/* FILTER PILLS BAR */}
+            <View style={styles.filterSummaryRow}>
+              <View style={styles.filterTabsContainer}>
+                {HISTORY_FILTER_TABS.map((tab) => {
+                  const isActive = historyFilter === tab.key;
+                  return (
+                    <TouchableOpacity
+                      key={tab.key}
+                      style={[
+                        styles.filterTab,
+                        isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+                        isActive && styles.filterTabActive,
+                        isActive && isDarkMode && { backgroundColor: '#8B5CF6', borderColor: '#8B5CF6' },
+                      ]}
+                      onPress={() => setHistoryFilter(tab.key)}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Filter by ${tab.label}`}
+                    >
+                      <Text
+                        style={[
+                          styles.filterTabText,
+                          isDarkMode && { color: '#94A3B8' },
+                          isActive && styles.filterTabTextActive,
+                        ]}
+                      >
+                        {tab.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* HISTORY RECORDS LIST */}
+            {filteredHistory.length === 0 ? (
+              <View style={styles.emptyContainer}>
+                <View
+                  style={[
+                    styles.emptyIconCircle,
+                    isDarkMode && { backgroundColor: '#2E1065' },
+                  ]}
+                >
+                  <IconSymbol
+                    name="folder"
+                    size={26}
+                    color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                  />
+                </View>
+                <Text
+                  style={[
+                    styles.emptyTitle,
+                    isDarkMode && { color: '#F8FAFC' },
+                  ]}
+                >
+                  No History Records Found
+                </Text>
+                <Text
+                  style={[
+                    styles.emptyDesc,
+                    isDarkMode && { color: '#94A3B8' },
+                  ]}
+                >
+                  {historyFilter === 'all'
+                    ? 'Your past academic term records, completed disbursements, and renewals will be archived here.'
+                    : `No ${historyFilter.toLowerCase()} records found in your archive.`}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.cardsList}>
+                {filteredHistory.map((rec) => {
+                  const statusColors = getStatusColors(rec.status, isDarkMode);
 
                   return (
                     <View
                       key={rec.id}
                       style={[
                         styles.historyCard,
-                        rec.isCurrent && styles.historyCardCurrent,
                         isDarkMode && {
                           backgroundColor: '#1C2541',
-                          borderColor: rec.isCurrent ? '#C084FC' : '#3A506B',
+                          borderColor: '#3A506B',
                         },
                       ]}
                     >
-                      {/* Top Row: Academic Period & Tags */}
+                      {/* Top Row: Category Badge + Status Indicator */}
                       <View style={styles.cardTopRow}>
-                        <View style={styles.cardPeriodBadge}>
-                          <IconSymbol
-                            name="calendar"
-                            size={13}
-                            color={isDarkMode ? '#C084FC' : '#7E22CE'}
-                          />
+                        <View
+                          style={[
+                            styles.categoryBadgePill,
+                            isDarkMode && { backgroundColor: '#2E1065', borderColor: '#5B21B6' },
+                          ]}
+                        >
                           <Text
                             style={[
-                              styles.cardPeriodText,
-                              isDarkMode && { color: '#C084FC' },
+                              styles.categoryEyebrow,
+                              isDarkMode && { color: '#A78BFA' },
                             ]}
                           >
-                            {rec.academicPeriod}
+                            {rec.recordType.toUpperCase()}
                           </Text>
                         </View>
 
-                        <View style={styles.cardTagsRow}>
-                          {rec.isCurrent ? (
-                            <View
-                              style={[
-                                styles.currentPeriodTag,
-                                isDarkMode && {
-                                  backgroundColor: '#3B0764',
-                                  borderColor: '#7E22CE',
-                                },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.currentPeriodTagText,
-                                  isDarkMode && { color: '#C084FC' },
-                                ]}
-                              >
-                                CURRENT PERIOD
-                              </Text>
-                            </View>
-                          ) : null}
-
+                        <View style={styles.statusIndicatorRow}>
                           <View
                             style={[
-                              styles.recordTypeTag,
-                              rec.recordType === 'Application' &&
-                                styles.recordTypeTagApplication,
-                              rec.recordType === 'Grant' && styles.recordTypeTagGrant,
-                              rec.recordType === 'Renewal' &&
-                                styles.recordTypeTagRenewal,
-                              isDarkMode &&
-                                rec.recordType === 'Application' && {
-                                  backgroundColor: '#3B0764',
-                                  borderColor: '#7E22CE',
-                                },
-                              isDarkMode &&
-                                rec.recordType === 'Grant' && {
-                                  backgroundColor: '#0C4A6E',
-                                  borderColor: '#0284C7',
-                                },
-                              isDarkMode &&
-                                rec.recordType === 'Renewal' && {
-                                  backgroundColor: '#064E3B',
-                                  borderColor: '#059669',
-                                },
+                              styles.certStatusDot,
+                              { backgroundColor: statusColors.dotColor || '#6D28D9' },
+                            ]}
+                          />
+                          <Text
+                            style={[
+                              styles.certStatusText,
+                              isDarkMode && { color: '#F8FAFC' },
                             ]}
                           >
-                            <Text
-                              style={[
-                                rec.recordType === 'Application' &&
-                                  styles.recordTypeTagApplicationText,
-                                rec.recordType === 'Grant' &&
-                                  styles.recordTypeTagGrantText,
-                                rec.recordType === 'Renewal' &&
-                                  styles.recordTypeTagRenewalText,
-                                isDarkMode &&
-                                  rec.recordType === 'Application' && {
-                                    color: '#C084FC',
-                                  },
-                                isDarkMode &&
-                                  rec.recordType === 'Grant' && {
-                                    color: '#38BDF8',
-                                  },
-                                isDarkMode &&
-                                  rec.recordType === 'Renewal' && {
-                                    color: '#4ADE80',
-                                  },
-                              ]}
-                            >
-                              {rec.recordType.toUpperCase()}
-                            </Text>
-                          </View>
+                            {rec.status.toUpperCase()}
+                          </Text>
                         </View>
                       </View>
 
-                      {/* Program Title & Subtitle */}
+                      {/* Title */}
                       <Text
                         style={[
                           styles.cardTitle,
@@ -750,22 +1115,14 @@ export function ScholarshipHistoryScreen() {
                       >
                         {rec.programTitle}
                       </Text>
-                      <Text
-                        style={[
-                          styles.cardSubtitle,
-                          isDarkMode && { color: '#94A3B8' },
-                        ]}
-                      >
-                        {rec.categorySubtitle}
-                      </Text>
 
-                      {/* Card Meta Box */}
+                      {/* Compact 3-Row Spec Table */}
                       <View
                         style={[
                           styles.cardMetaBox,
                           isDarkMode && {
-                            backgroundColor: '#111827',
-                            borderColor: '#1E293B',
+                            backgroundColor: '#0F172A',
+                            borderColor: '#293548',
                           },
                         ]}
                       >
@@ -777,36 +1134,17 @@ export function ScholarshipHistoryScreen() {
                                 isDarkMode && { color: '#94A3B8' },
                               ]}
                             >
-                              Reference:
+                              Reference No.
                             </Text>
                             <Text
                               style={[
                                 styles.cardMetaValue,
-                                isDarkMode && { color: '#E2E8F0' },
+                                styles.cardMetaValueMono,
+                                { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
+                                isDarkMode && { color: '#F8FAFC' },
                               ]}
                             >
                               {rec.referenceCode}
-                            </Text>
-                          </View>
-                        ) : null}
-
-                        {rec.date ? (
-                          <View style={styles.cardMetaRow}>
-                            <Text
-                              style={[
-                                styles.cardMetaLabel,
-                                isDarkMode && { color: '#94A3B8' },
-                              ]}
-                            >
-                              Recorded Date:
-                            </Text>
-                            <Text
-                              style={[
-                                styles.cardMetaValue,
-                                isDarkMode && { color: '#E2E8F0' },
-                              ]}
-                            >
-                              {rec.date}
                             </Text>
                           </View>
                         ) : null}
@@ -818,109 +1156,62 @@ export function ScholarshipHistoryScreen() {
                               isDarkMode && { color: '#94A3B8' },
                             ]}
                           >
-                            Status:
+                            Academic Period
                           </Text>
-                          <View style={styles.cardStatusRow}>
-                            <View
-                              style={[
-                                styles.cardStatusDot,
-                                { backgroundColor: colors.dotColor },
-                              ]}
-                            />
+                          <Text
+                            style={[
+                              styles.cardMetaValue,
+                              isDarkMode && { color: '#F8FAFC' },
+                            ]}
+                          >
+                            {rec.academicPeriod}
+                          </Text>
+                        </View>
+
+                        {rec.date ? (
+                          <View style={styles.cardMetaRow}>
                             <Text
                               style={[
-                                styles.cardStatusText,
-                                { color: colors.textColor },
+                                styles.cardMetaLabel,
+                                isDarkMode && { color: '#94A3B8' },
                               ]}
                             >
-                              {rec.status.toUpperCase()}
+                              Date
+                            </Text>
+                            <Text
+                              style={[
+                                styles.cardMetaValue,
+                                isDarkMode && { color: '#F8FAFC' },
+                              ]}
+                            >
+                              {rec.date}
                             </Text>
                           </View>
-                        </View>
+                        ) : null}
                       </View>
 
-                      {/* Card Actions Row */}
-                      <View
-                        style={[
-                          styles.cardActionsRow,
-                          isDarkMode && { borderTopColor: '#293548' },
-                        ]}
+                      {/* Hairline Divider + Right-Aligned View Details Link */}
+                      <View style={[styles.historyFooterDivider, isDarkMode && { backgroundColor: '#293548' }]} />
+                      <TouchableOpacity
+                        style={styles.historyDetailsLink}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/education/dashboard/details',
+                            params: {
+                              recordType: rec.recordType,
+                              recordId: rec.referenceCode || rec.id,
+                              academicPeriod: rec.academicPeriod,
+                            },
+                          } as any)
+                        }
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel={`View details for ${rec.academicPeriod} ${rec.recordType}`}
                       >
-                        {/* Withdraw Action — only for Application type with allowed status and valid rawId */}
-                        {rec.recordType === 'Application' &&
-                          rec.rawId != null &&
-                          allowedWithdrawStatuses.includes(rec.status) && (
-                            <TouchableOpacity
-                              style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                paddingVertical: 8,
-                                paddingHorizontal: 14,
-                                borderRadius: 8,
-                                backgroundColor: isDarkMode ? '#3B1D28' : '#FEF2F2',
-                                borderWidth: 1,
-                                borderColor: isDarkMode ? '#991B1B' : '#FCA5A5',
-                                gap: 6,
-                              }}
-                              onPress={() => {
-                                setWithdrawTargetId(rec.rawId!);
-                                setWithdrawReason('Applying to a different scholarship program');
-                                setOtherReasonText('');
-                                setIsWithdrawModalVisible(true);
-                              }}
-                              activeOpacity={0.7}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Withdraw application ${rec.referenceCode || rec.academicPeriod}`}
-                            >
-                              <IconSymbol
-                                name="xmark.circle"
-                                size={14}
-                                color={isDarkMode ? '#F87171' : '#DC2626'}
-                              />
-                              <Text
-                                style={{
-                                  fontSize: 12,
-                                  fontWeight: '700',
-                                  color: isDarkMode ? '#F87171' : '#DC2626',
-                                }}
-                              >
-                                Withdraw
-                              </Text>
-                            </TouchableOpacity>
-                          )}
-
-                        {/* View Details Primary Action */}
-                        <TouchableOpacity
-                          style={[
-                            styles.cardDetailsBtn,
-                            isDarkMode && { backgroundColor: '#7E22CE' },
-                          ]}
-                          onPress={() =>
-                            router.push({
-                              pathname: '/education/dashboard/details',
-                              params: {
-                                recordType: rec.recordType,
-                                recordId: rec.referenceCode || rec.id,
-                                code: rec.referenceCode || rec.id,
-                                academicPeriod: rec.academicPeriod,
-                                status: rec.status,
-                              },
-                            } as any)
-                          }
-                          activeOpacity={0.8}
-                          accessibilityRole="button"
-                          accessibilityLabel={`View details for ${rec.academicPeriod} ${rec.recordType}`}
-                        >
-                          <Text style={styles.cardDetailsBtnText}>
-                            View Details
-                          </Text>
-                          <IconSymbol
-                            name="chevron.right"
-                            size={12}
-                            color="#FFFFFF"
-                          />
-                        </TouchableOpacity>
-                      </View>
+                        <Text style={[styles.historyDetailsLinkText, isDarkMode && { color: '#A78BFA' }]}>
+                          View Details →
+                        </Text>
+                      </TouchableOpacity>
                     </View>
                   );
                 })}
@@ -930,216 +1221,18 @@ export function ScholarshipHistoryScreen() {
         )}
       </ScrollView>
 
-      {/* WITHDRAWAL CONFIRMATION MODAL */}
-      <Modal
-        visible={isWithdrawModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
-          if (!isWithdrawing) setIsWithdrawModalVisible(false);
-        }}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(0,0,0,0.55)',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: 20,
-          }}
-        >
-          <View
-            style={{
-              width: '100%',
-              maxWidth: 440,
-              borderRadius: 16,
-              borderWidth: 1,
-              borderColor: '#F43F5E',
-              padding: 20,
-              backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 15,
-                fontWeight: '800',
-                color: '#E11D48',
-                marginBottom: 8,
-              }}
-            >
-              Withdraw Application?
-            </Text>
-
-            <Text
-              style={{
-                fontSize: 13,
-                color: isDarkMode ? '#CBD5E1' : '#475569',
-                lineHeight: 18,
-                marginBottom: 14,
-              }}
-            >
-              Are you sure you want to withdraw this application? This action cannot be undone. Once withdrawn, you may apply for any eligible scholarship program.
-            </Text>
-
-            <Text
-              style={{
-                fontSize: 12,
-                fontWeight: '700',
-                color: isDarkMode ? '#F8FAFC' : '#1E293B',
-                marginBottom: 8,
-              }}
-            >
-              Reason for Withdrawal:
-            </Text>
-
-            {[
-              'Applying to a different scholarship program',
-              'Transferred school or course',
-              'No longer eligible',
-              'Personal reasons',
-              'Other',
-            ].map((opt) => {
-              const isSelected = withdrawReason === opt;
-              return (
-                <TouchableOpacity
-                  key={opt}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    paddingVertical: 8,
-                    paddingHorizontal: 10,
-                    borderRadius: 8,
-                    marginBottom: 4,
-                    backgroundColor: isSelected
-                      ? isDarkMode
-                        ? '#334155'
-                        : '#FFE4E6'
-                      : 'transparent',
-                  }}
-                  onPress={() => setWithdrawReason(opt)}
-                >
-                  <View
-                    style={{
-                      width: 16,
-                      height: 16,
-                      borderRadius: 8,
-                      borderWidth: 2,
-                      borderColor: isSelected ? '#E11D48' : '#94A3B8',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginRight: 8,
-                    }}
-                  >
-                    {isSelected && (
-                      <View
-                        style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: 4,
-                          backgroundColor: '#E11D48',
-                        }}
-                      />
-                    )}
-                  </View>
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      color: isSelected
-                        ? '#E11D48'
-                        : isDarkMode
-                        ? '#CBD5E1'
-                        : '#334155',
-                      fontWeight: isSelected ? '700' : '500',
-                    }}
-                  >
-                    {opt}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-
-            {withdrawReason === 'Other' && (
-              <View style={{ marginTop: 8, marginBottom: 12 }}>
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: '600',
-                    color: isDarkMode ? '#94A3B8' : '#64748B',
-                    marginBottom: 4,
-                  }}
-                >
-                  Specify reason details:
-                </Text>
-                <TextInput
-                  style={{
-                    borderWidth: 1,
-                    borderColor: isDarkMode ? '#475569' : '#CBD5E1',
-                    backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
-                    color: isDarkMode ? '#F8FAFC' : '#0F172A',
-                    borderRadius: 8,
-                    padding: 8,
-                    fontSize: 12,
-                    minHeight: 60,
-                    textAlignVertical: 'top',
-                  }}
-                  multiline
-                  numberOfLines={3}
-                  placeholder="Enter details..."
-                  placeholderTextColor="#94A3B8"
-                  value={otherReasonText}
-                  onChangeText={setOtherReasonText}
-                />
-              </View>
-            )}
-
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'flex-end',
-                gap: 10,
-                marginTop: 14,
-              }}
-            >
-              <TouchableOpacity
-                style={{
-                  paddingVertical: 9,
-                  paddingHorizontal: 16,
-                  borderRadius: 8,
-                  backgroundColor: isDarkMode ? '#334155' : '#E2E8F0',
-                }}
-                onPress={() => setIsWithdrawModalVisible(false)}
-                disabled={isWithdrawing}
-              >
-                <Text
-                  style={{
-                    fontSize: 12,
-                    fontWeight: '600',
-                    color: isDarkMode ? '#CBD5E1' : '#475569',
-                  }}
-                >
-                  Keep Application
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={{
-                  paddingVertical: 9,
-                  paddingHorizontal: 16,
-                  borderRadius: 8,
-                  backgroundColor: '#E11D48',
-                  opacity: isWithdrawing ? 0.6 : 1,
-                }}
-                onPress={handleConfirmWithdrawal}
-                disabled={isWithdrawing}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>
-                  {isWithdrawing ? 'Withdrawing...' : 'Confirm Withdrawal'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {/* IN-APP DOCUMENT VIEWER MODAL */}
+      <InAppDocumentViewerModal
+        visible={viewerModalVisible}
+        onClose={() => setViewerModalVisible(false)}
+        localUri={viewerLocalUri}
+        filename={viewerFilename}
+        mimeType={viewerMimeType}
+        documentTitle={viewerTitle}
+        referenceNumber={viewerRefNumber}
+        statusBadge={viewerStatus}
+        date={viewerDate}
+      />
     </View>
   );
 }

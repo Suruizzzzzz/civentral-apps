@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { ResizeMode, Video } from "expo-av";
 import { useRouter } from "expo-router";
@@ -10,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
@@ -20,10 +22,6 @@ import { styles } from "./styles/NewApplicant.styles";
 
 const videoLight = require("@/assets/images/video-light-robot.mp4");
 const videoDark = require("@/assets/images/video-dark-robot.mp4");
-const puzzleLight = require("@/assets/images/puzzle.png");
-const puzzleDark = require("@/assets/images/puzzle-dark.png");
-const browseLight = require("@/assets/images/browse.png");
-const browseDark = require("@/assets/images/browse-dark.png");
 
 const complianceLight = require("@/assets/images/compliance-light.png");
 const complianceDark = require("@/assets/images/compliance-dark.png");
@@ -31,6 +29,7 @@ const complianceDark = require("@/assets/images/compliance-dark.png");
 export function NewApplicantScreen() {
   const router = useRouter();
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,7 +66,10 @@ export function NewApplicantScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom + 124, 136) },
+      ]}
       showsVerticalScrollIndicator={false}
       style={{
         backgroundColor: isDarkMode ? "#0B132B" : "#F8FAFC",
@@ -271,219 +273,127 @@ export function NewApplicantScreen() {
             />
           </View>
 
-          {/* CARD 1: SCHOLARSHIP MATCHING (PUZZLE ARTWORK) */}
+          {/* CARD 1: SCHOLARSHIP MATCHING */}
           <View
             style={[
-              styles.card,
+              styles.optionCard,
               isDarkMode && {
                 backgroundColor: "#031731",
                 borderColor: "#0E2D56",
               },
             ]}
           >
-            <View style={styles.cardMainRow}>
-              <Image
-                source={isDarkMode ? puzzleDark : puzzleLight}
-                style={styles.artworkImage}
-                resizeMode="contain"
-              />
-
-              <View style={styles.cardContent}>
-                <View style={styles.badgeRow}>
-                  <View
-                    style={[
-                      styles.recBadge,
-                      isDarkMode && { backgroundColor: "#3B82F6" },
-                    ]}
-                  >
-                    <IconSymbol name="star.fill" size={11} color="#FFFFFF" />
-                    <Text style={styles.recBadgeText}>Recommended</Text>
-                  </View>
+            <View style={styles.optionCardTopRow}>
+              <View style={styles.optionCardTitleGroup}>
+                <View
+                  style={[
+                    styles.optionIconBadgeBlue,
+                    isDarkMode && { backgroundColor: "#1E3A8A", borderColor: "#1D4ED8" },
+                  ]}
+                >
+                  <Ionicons
+                    name="sparkles-outline"
+                    size={20}
+                    color={isDarkMode ? "#60A5FA" : "#2563EB"}
+                  />
                 </View>
-
                 <Text
-                  style={[styles.cardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                  style={[styles.optionCardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                  numberOfLines={1}
                 >
                   Use Scholarship Matching
                 </Text>
-                <Text
-                  style={[styles.cardSub, isDarkMode && { color: "#CBD5E1" }]}
-                >
-                  Answer a few questions and get personalized scholarship
-                  matches that fit your profile.
-                </Text>
-              </View>
-            </View>
-
-            <View
-              style={[
-                styles.cardBottomRow,
-                isDarkMode && { borderTopColor: "#0D274A" },
-              ]}
-            >
-              <View style={styles.pillGroup}>
-                <View
-                  style={[
-                    styles.infoPill,
-                    isDarkMode && { backgroundColor: "#072040" },
-                  ]}
-                >
-                  <IconSymbol
-                    name="target"
-                    size={13}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
-                  />
-                  <Text
-                    style={[
-                      styles.infoPillText,
-                      isDarkMode && { color: "#CBD5E1" },
-                    ]}
-                  >
-                    Personalized for you
-                  </Text>
-                </View>
-
-                <View
-                  style={[
-                    styles.infoPill,
-                    isDarkMode && { backgroundColor: "#072040" },
-                  ]}
-                >
-                  <IconSymbol
-                    name="clock.fill"
-                    size={13}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
-                  />
-                  <Text
-                    style={[
-                      styles.infoPillText,
-                      isDarkMode && { color: "#CBD5E1" },
-                    ]}
-                  >
-                    Takes 2–3 min
-                  </Text>
-                </View>
               </View>
 
-              <TouchableOpacity
+              <View
                 style={[
-                  styles.primaryActionBtn,
+                  styles.optionRecTag,
                   isDarkMode && { backgroundColor: "#3B82F6" },
                 ]}
-                onPress={() => router.push('/education/new-applicant/matching' as any)}
-                activeOpacity={0.8}
               >
-                <Text style={styles.primaryActionBtnText}>Start Matching</Text>
-                <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
-              </TouchableOpacity>
+                <Text style={styles.optionRecTagText}>RECOMMENDED</Text>
+              </View>
             </View>
+
+            <Text
+              style={[styles.optionCardDesc, isDarkMode && { color: "#CBD5E1" }]}
+              numberOfLines={1}
+            >
+              Answer a few questions to match with eligible programs.
+            </Text>
+
+            <TouchableOpacity
+              style={[
+                styles.optionPrimaryBtn,
+                isDarkMode && { backgroundColor: "#3B82F6" },
+              ]}
+              onPress={() => router.push('/education/new-applicant/matching' as any)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.optionPrimaryBtnText}>Start Matching →</Text>
+            </TouchableOpacity>
           </View>
 
-          {/* CARD 2: BROWSE SCHOLARSHIPS (BROWSE ARTWORK) */}
+          {/* CARD 2: BROWSE SCHOLARSHIPS */}
           <View
             style={[
-              styles.card,
+              styles.optionCard,
               isDarkMode && {
                 backgroundColor: "#03132A",
                 borderColor: "#0B264A",
               },
             ]}
           >
-            <View style={styles.cardMainRow}>
-              <Image
-                source={isDarkMode ? browseDark : browseLight}
-                style={styles.artworkImage}
-                resizeMode="contain"
-              />
-
-              <View style={styles.cardContent}>
+            <View style={styles.optionCardTopRow}>
+              <View style={styles.optionCardTitleGroup}>
+                <View
+                  style={[
+                    styles.optionIconBadgeTeal,
+                    isDarkMode && { backgroundColor: "#0C4A6E", borderColor: "#0284C7" },
+                  ]}
+                >
+                  <Ionicons
+                    name="search-outline"
+                    size={20}
+                    color={isDarkMode ? "#38BDF8" : "#0284C7"}
+                  />
+                </View>
                 <Text
-                  style={[styles.cardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                  style={[styles.optionCardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                  numberOfLines={1}
                 >
                   Browse Scholarships
                 </Text>
-                <Text
-                  style={[styles.cardSub, isDarkMode && { color: "#CBD5E1" }]}
-                >
-                  Explore all available scholarship programs and find
-                  opportunities that interest you.
-                </Text>
               </View>
             </View>
 
-            <View
-              style={[
-                styles.cardBottomRow,
-                isDarkMode && { borderTopColor: "#0A2242" },
-              ]}
+            <Text
+              style={[styles.optionCardDesc, isDarkMode && { color: "#CBD5E1" }]}
+              numberOfLines={1}
             >
-              <View style={styles.pillGroup}>
-                <View
-                  style={[
-                    styles.infoPill,
-                    isDarkMode && { backgroundColor: "#071B38" },
-                  ]}
-                >
-                  <IconSymbol
-                    name="doc.text.fill"
-                    size={13}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
-                  />
-                  <Text
-                    style={[
-                      styles.infoPillText,
-                      isDarkMode && { color: "#CBD5E1" },
-                    ]}
-                  >
-                    All programs
-                  </Text>
-                </View>
+              Explore all open city scholarship programs directly.
+            </Text>
 
-                <View
-                  style={[
-                    styles.infoPill,
-                    isDarkMode && { backgroundColor: "#071B38" },
-                  ]}
-                >
-                  <IconSymbol
-                    name="funnel.fill"
-                    size={13}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
-                  />
-                  <Text
-                    style={[
-                      styles.infoPillText,
-                      isDarkMode && { color: "#CBD5E1" },
-                    ]}
-                  >
-                    Filter & compare
-                  </Text>
-                </View>
-              </View>
-
-              <TouchableOpacity
+            <TouchableOpacity
+              style={[
+                styles.optionSecondaryBtn,
+                isDarkMode && {
+                  backgroundColor: "#0F172A",
+                  borderColor: "#38BDF8",
+                },
+              ]}
+              onPress={() => router.push('/education/new-applicant/browse-scholarships' as any)}
+              activeOpacity={0.8}
+            >
+              <Text
                 style={[
-                  styles.secondaryActionBtn,
-                  isDarkMode && { borderColor: "#38BDF8" },
+                  styles.optionSecondaryBtnText,
+                  isDarkMode && { color: "#38BDF8" },
                 ]}
-                onPress={() => router.push('/education/new-applicant/browse-scholarships' as any)}
-                activeOpacity={0.8}
               >
-                <Text
-                  style={[
-                    styles.secondaryActionBtnText,
-                    isDarkMode && { color: "#38BDF8" },
-                  ]}
-                >
-                  Browse Programs
-                </Text>
-                <IconSymbol
-                  name="chevron.right"
-                  size={14}
-                  color={isDarkMode ? "#38BDF8" : "#0284C7"}
-                />
-              </TouchableOpacity>
-            </View>
+                Explore Programs →
+              </Text>
+            </TouchableOpacity>
           </View>
 
           {/* CARD 3: COMPLIANCE */}
