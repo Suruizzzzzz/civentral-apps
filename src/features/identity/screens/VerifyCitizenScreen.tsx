@@ -23,6 +23,7 @@ import {
   VerificationSuccessStep,
   VerificationStatusGuards,
   VerificationReworkBanners,
+  isApprovedVerificationStatus,
   BarangayPickerModal,
   PhotoSourcePickerModal,
   useCitizenVerificationWizard,
@@ -46,7 +47,7 @@ export function VerifyCitizenScreen() {
     w.isGuest ||
     w.isLoadingStatus ||
     ((w.appStatus === 'Pending' || w.appStatus === 'Under_Review') && w.appData) ||
-    (w.appStatus === 'Approved' && w.appData);
+    (isApprovedVerificationStatus(w.appStatus) && w.appData);
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: dmBg }]}>

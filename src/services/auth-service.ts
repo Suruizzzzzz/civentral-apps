@@ -12,7 +12,7 @@ export interface AuthApiResponse {
 }
 
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || "https://civentral.tech/api/citizen";
+  process.env.EXPO_PUBLIC_API_BASE_URL || "https://api-citizen.civentral.tech/api/citizen";
 
 export const SECURE_SESSION_KEY = "civentral_citizen_session";
 
@@ -558,8 +558,19 @@ export class AuthService {
 
         AuthService.setCurrentUser({
           email: userEmail,
+          phone: userData.mobileNumber,
           citizen_user_id: userId,
           token: token,
+          user: {
+            first_name: userData.firstName,
+            middle_name: userData.middleName || "",
+            has_no_middle_name: userData.hasNoMiddleName ? 1 : 0,
+            last_name: userData.lastName,
+            suffix: userData.suffix || "",
+            email: userEmail,
+            mobile_number: userData.mobileNumber || "",
+            citizen_user_id: userId,
+          },
         });
 
         return {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
+import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { AuthService } from '@/src/services/auth-service';
 import { ProfileService } from '@/src/services/profile-service';
@@ -15,9 +16,27 @@ import {
 } from './types';
 import { PhotoPickerTarget } from './PhotoSourcePickerModal';
 
+async function resolveBlobToDataUri(uri: string | null): Promise<string | null> {
+  if (!uri || !uri.startsWith('blob:')) return uri;
+  try {
+    const response = await fetch(uri);
+    const blob = await response.blob();
+    return await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.readAsDataURL(blob);
+    });
+  } catch (err) {
+    console.warn('Could not convert blob asset to base64:', err);
+    return uri;
+  }
+}
+
 export function useCitizenVerificationWizard() {
+  const router = useRouter();
   const currentUser = AuthService.getCurrentUser();
-  const isGuest = AuthService.isGuestMode() || !currentUser.citizen_user_id;
+  const isGuest =
+    AuthService.isGuestMode() || (!currentUser.email && !currentUser.citizen_user_id);
 
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -215,16 +234,30 @@ export function useCitizenVerificationWizard() {
   }, [loadCitizenData]);
 
   const handleOpenPhotoPicker = (target: PhotoPickerTarget) => {
+    if (target === 'selfie') {
+      // Facial liveness requires live front-camera capture only, bypassing gallery selection
+      handleTakePhoto('selfie');
+      return;
+    }
     setPhotoPickerTarget(target);
     setIsPhotoPickerVisible(true);
   };
 
   const convertToDataUri = async (asset: ImagePicker.ImagePickerAsset): Promise<string> => {
+    // 1. Prefer ImagePicker's native base64 payload immediately when available
+    if (asset.base64) {
+      const mime = asset.mimeType || 'image/jpeg';
+      return `data:${mime};base64,${asset.base64}`;
+    }
+
+    // 2. On web without direct base64, downscale via canvas to avoid uploading oversized blobs
     if (Platform.OS === 'web' && typeof document !== 'undefined' && asset.uri) {
       try {
         const compressed = await new Promise<string>((resolve) => {
           const img = new (window as any).Image();
-          img.crossOrigin = 'anonymous';
+          if (!asset.uri.startsWith('blob:') && !asset.uri.startsWith('data:')) {
+            img.crossOrigin = 'anonymous';
+          }
           img.onload = () => {
             const maxDim = 1200;
             let width = img.width;
@@ -260,10 +293,6 @@ export function useCitizenVerificationWizard() {
       }
     }
 
-    if (asset.base64) {
-      const mime = asset.mimeType || 'image/jpeg';
-      return `data:${mime};base64,${asset.base64}`;
-    }
     if (asset.uri && (asset.uri.startsWith('blob:') || asset.uri.startsWith('http'))) {
       try {
         const response = await fetch(asset.uri);
@@ -280,37 +309,40 @@ export function useCitizenVerificationWizard() {
     return asset.uri;
   };
 
-  const handleTakePhoto = async () => {
+  const handleTakePhoto = async (targetOverride?: PhotoPickerTarget) => {
+    const target = targetOverride || photoPickerTarget;
     setIsPhotoPickerVisible(false);
     try {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       if (status !== 'granted') {
+        Alert.alert(
+          'Camera Permission Required',
+          'Camera access is required to capture your live verification photo. Please grant camera permissions.'
+        );
         setErrorMessage('Camera access is required to capture your photo.');
         return;
       }
 
-      const aspectVal: [number, number] | undefined =
-        photoPickerTarget === 'photo1x1' ? [1, 1] : photoPickerTarget === 'signature' ? [3, 1] : undefined;
-
+      const isSelfie = target === 'selfie';
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: aspectVal,
-        quality: 0.7,
+        cameraType: isSelfie ? ImagePicker.CameraType.front : ImagePicker.CameraType.back,
+        allowsEditing: false,
+        quality: 0.6,
         base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const uri = await convertToDataUri(result.assets[0]);
-        if (photoPickerTarget === 'id') {
+        if (target === 'id') {
           setIdImageUri(uri);
           setHasUploadedId(true);
-        } else if (photoPickerTarget === 'selfie') {
+        } else if (target === 'selfie') {
           setSelfieImageUri(uri);
           setHasLivenessCheck(true);
-        } else if (photoPickerTarget === 'photo1x1') {
+        } else if (target === 'photo1x1') {
           setPhoto1x1Uri(uri);
-        } else if (photoPickerTarget === 'signature') {
+        } else if (target === 'signature') {
           setSignatureUri(uri);
         }
         setErrorMessage(null);
@@ -485,8 +517,16 @@ export function useCitizenVerificationWizard() {
     setErrorMessage(null);
 
     const activeUser = AuthService.getCurrentUser();
-    if (AuthService.isGuestMode() || !activeUser.citizen_user_id) {
-      setErrorMessage('You must be signed in with an active account to submit citizen verification.');
+    if (AuthService.isGuestMode() || (!activeUser.email && !activeUser.citizen_user_id)) {
+      setErrorMessage('You must be signed in to submit citizen verification.');
+      Alert.alert(
+        'Account Required',
+        'You need to log in to your citizen account before submitting citizenship verification.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign In / Register', onPress: () => router.push('/(auth)' as any) },
+        ]
+      );
       return;
     }
 
@@ -509,65 +549,19 @@ export function useCitizenVerificationWizard() {
 
     setIsSubmitting(true);
     try {
-      let finalIdPhoto = idImageUri;
-      if (finalIdPhoto && finalIdPhoto.startsWith('blob:')) {
-        try {
-          const r = await fetch(finalIdPhoto);
-          const b = await r.blob();
-          finalIdPhoto = await new Promise<string>((res) => {
-            const reader = new FileReader();
-            reader.onloadend = () => res(reader.result as string);
-            reader.readAsDataURL(b);
-          });
-        } catch (e) {
-          console.warn('Could not convert blob ID photo to base64:', e);
-        }
-      }
-
-      let finalSelfiePhoto = selfieImageUri;
-      if (finalSelfiePhoto && finalSelfiePhoto.startsWith('blob:')) {
-        try {
-          const r = await fetch(finalSelfiePhoto);
-          const b = await r.blob();
-          finalSelfiePhoto = await new Promise<string>((res) => {
-            const reader = new FileReader();
-            reader.onloadend = () => res(reader.result as string);
-            reader.readAsDataURL(b);
-          });
-        } catch (e) {
-          console.warn('Could not convert blob selfie photo to base64:', e);
-        }
-      }
-
-      let finalPhoto1x1 = photo1x1Uri;
-      if (finalPhoto1x1 && finalPhoto1x1.startsWith('blob:')) {
-        try {
-          const r = await fetch(finalPhoto1x1);
-          const b = await r.blob();
-          finalPhoto1x1 = await new Promise<string>((res) => {
-            const reader = new FileReader();
-            reader.onloadend = () => res(reader.result as string);
-            reader.readAsDataURL(b);
-          });
-        } catch (e) {
-          console.warn('Could not convert blob 1x1 photo to base64:', e);
-        }
-      }
-
-      let finalSignature = signatureUri;
-      if (finalSignature && finalSignature.startsWith('blob:')) {
-        try {
-          const r = await fetch(finalSignature);
-          const b = await r.blob();
-          finalSignature = await new Promise<string>((res) => {
-            const reader = new FileReader();
-            reader.onloadend = () => res(reader.result as string);
-            reader.readAsDataURL(b);
-          });
-        } catch (e) {
-          console.warn('Could not convert blob signature to base64:', e);
-        }
-      }
+      const [
+        finalIdPhoto,
+        finalIdBackPhoto,
+        finalSelfiePhoto,
+        finalPhoto1x1,
+        finalSignature,
+      ] = await Promise.all([
+        resolveBlobToDataUri(idImageUri),
+        resolveBlobToDataUri(idBackImageUri),
+        resolveBlobToDataUri(selfieImageUri),
+        resolveBlobToDataUri(photo1x1Uri),
+        resolveBlobToDataUri(signatureUri),
+      ]);
 
       const payload = {
         citizen_user_id: activeUser.citizen_user_id || undefined,
@@ -591,7 +585,7 @@ export function useCitizenVerificationWizard() {
         valid_id_type: selectedIdType,
         valid_id_number: idNumber.trim(),
         id_front_photo_url: finalIdPhoto || null,
-        id_back_photo_url: idBackImageUri || null,
+        id_back_photo_url: finalIdBackPhoto || null,
         selfie_photo_url: finalSelfiePhoto || null,
         photo_1x1_url: finalPhoto1x1 || null,
         signature_photo_url: finalSignature || null,
@@ -605,7 +599,7 @@ export function useCitizenVerificationWizard() {
       for (const endpoint of candidateEndpoints) {
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 12000);
+          const timer = setTimeout(() => controller.abort(), 35000);
           const res = await fetch(endpoint, {
             method: 'POST',
             headers: {

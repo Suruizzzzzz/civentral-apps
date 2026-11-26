@@ -99,7 +99,7 @@ export class CitizenVerificationService {
     for (const endpoint of candidateEndpoints) {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 15000);
+        const timer = setTimeout(() => controller.abort(), 35000);
 
         const res = await fetch(endpoint, {
           method: 'POST',

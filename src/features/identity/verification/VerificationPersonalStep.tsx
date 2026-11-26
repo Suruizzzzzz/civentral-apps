@@ -70,6 +70,19 @@ export interface VerificationPersonalStepProps {
   isDarkMode: boolean;
 }
 
+/**
+ * Sanitizes personal names (first, middle, last name, suffix), allowing letters
+ * (including accented/Spanish characters), spaces, periods, hyphens, and apostrophes.
+ */
+const sanitizePersonalName = (val: string): string =>
+  val.replace(/[^a-zA-ZñÑáéíóúÁÉÍÓÚ\s.\-']/g, '');
+
+/**
+ * Sanitizes place of birth, blocking numbers and invalid symbols.
+ */
+const sanitizePlaceOfBirth = (val: string): string =>
+  val.replace(/[^a-zA-ZñÑáéíóúÁÉÍÓÚ\s.\-',]/g, '');
+
 export function VerificationPersonalStep({
   firstName,
   setFirstName,
@@ -171,7 +184,7 @@ export function VerificationPersonalStep({
           placeholderTextColor="#94A3B8"
           value={firstName}
           onChangeText={(text) => {
-            setFirstName(text);
+            setFirstName(sanitizePersonalName(text));
             clearFieldError('first_name');
           }}
         />
@@ -188,7 +201,7 @@ export function VerificationPersonalStep({
             placeholder="e.g. Santos"
             placeholderTextColor="#94A3B8"
             value={middleName}
-            onChangeText={setMiddleName}
+            onChangeText={(text) => setMiddleName(sanitizePersonalName(text))}
           />
         </View>
         <View style={[styles.rowItem, styles.inputGroup]}>
@@ -200,7 +213,7 @@ export function VerificationPersonalStep({
             placeholder="Jr., III (opt.)"
             placeholderTextColor="#94A3B8"
             value={suffix}
-            onChangeText={setSuffix}
+            onChangeText={(text) => setSuffix(sanitizePersonalName(text))}
           />
         </View>
       </View>
@@ -216,7 +229,7 @@ export function VerificationPersonalStep({
           placeholderTextColor="#94A3B8"
           value={lastName}
           onChangeText={(text) => {
-            setLastName(text);
+            setLastName(sanitizePersonalName(text));
             clearFieldError('last_name');
           }}
         />
@@ -263,7 +276,7 @@ export function VerificationPersonalStep({
           placeholder="e.g. Civentral City / Manila"
           placeholderTextColor="#94A3B8"
           value={placeOfBirth}
-          onChangeText={setPlaceOfBirth}
+          onChangeText={(text) => setPlaceOfBirth(sanitizePlaceOfBirth(text))}
         />
       </View>
 

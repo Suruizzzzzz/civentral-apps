@@ -7,8 +7,27 @@ import {
 } from 'react-native';
 import { Router } from 'expo-router';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
-import { OfficialCitizenCard } from '../components/OfficialCitizenCard';
+import { resolveCitizenCategory } from '../components/OfficialCitizenCard';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
+
+/**
+ * Matches all approved/post-approval verification lifecycle states so verified
+ * citizens are prevented from submitting duplicate verification requests.
+ */
+export function isApprovedVerificationStatus(status?: string | null): boolean {
+  if (!status) return false;
+  const norm = status.trim().toLowerCase();
+  return (
+    norm === 'approved' ||
+    norm === 'ready to print' ||
+    norm === 'ready_to_print' ||
+    norm === 'ready for release' ||
+    norm === 'ready_for_release' ||
+    norm.includes('approv') ||
+    norm.includes('print') ||
+    norm.includes('ready')
+  );
+}
 
 export interface VerificationStatusGuardsProps {
   isGuest: boolean;
@@ -191,191 +210,196 @@ export function VerificationStatusGuards({
     );
   }
 
-  if (appStatus === 'Approved' && appData) {
+  if (isApprovedVerificationStatus(appStatus) && appData) {
+    const classification = resolveCitizenCategory(
+      appData?.birth_date,
+      !!(appData?.is_pwd || appData?.pwd),
+      !!(appData?.is_non_resident || appData?.non_resident)
+    );
+    const fullName = `${appData?.first_name || ''} ${appData?.last_name || ''}`.trim() || 'Verified Citizen Resident';
+    const rawApprovalDate = appData?.reviewed_at || appData?.updated_at || appData?.submitted_at;
+    const formattedApprovalDate = rawApprovalDate
+      ? String(rawApprovalDate).split(' ')[0]
+      : 'Verified';
+
     return (
       <View style={{ width: '100%', gap: 16 }}>
-        <OfficialCitizenCard
-          first_name={appData?.first_name}
-          middle_name={appData?.middle_name}
-          last_name={appData?.last_name}
-          suffix={appData?.suffix}
-          birth_date={appData?.birth_date}
-          civil_status={appData?.civil_status}
-          sex={appData?.sex}
-          street_address={appData?.street_address}
-          barangay={appData?.barangay}
-          district={appData?.district}
-          citizen_id_number={appData?.citizen_id_number}
-          photo_1x1_url={appData?.photo_1x1_url}
-          signature_photo_url={appData?.signature_photo_url}
-          qr_token={appData?.qr_code_token}
-          reviewed_at={appData?.reviewed_at}
-          submitted_at={appData?.submitted_at}
-          valid_until={appData?.valid_until}
-          is_pwd={!!(appData?.is_pwd || appData?.pwd)}
-          is_non_resident={!!(appData?.is_non_resident || appData?.non_resident)}
-          blood_type={appData?.blood_type}
-          emergency_contact={appData?.emergency_contact}
-          showPrintActions={true}
-        />
-
-        {/* CITY CIVIC SUPPORT DIRECTORY & EMERGENCY HOTLINES */}
+        {/* Header Verified Status Card */}
         <View
           style={[
             styles.card,
             {
-              backgroundColor: dmCard,
-              borderColor: dmBorder,
-              borderWidth: 1,
-              borderRadius: 16,
-              padding: 16,
+              backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5',
+              borderColor: '#10B981',
+              borderWidth: 1.5,
+              padding: 18,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 14,
             },
           ]}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            <View
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
-                backgroundColor: isDarkMode ? '#7F1D1D' : '#FEE2E2',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <IconSymbol name="phone.fill" size={18} color="#DC2626" />
-            </View>
-            <View>
-              <Text style={{ fontSize: 14, fontWeight: '800', color: dmText }}>
-                Civentral Civic & Emergency Directory
-              </Text>
-              <Text style={{ fontSize: 11, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
-                24/7 Priority Emergency & Resident Hotlines
-              </Text>
-            </View>
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              backgroundColor: '#10B981',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <IconSymbol name="checkmark.seal.fill" size={28} color="#FFFFFF" />
           </View>
-
-          {/* Hotlines Directory List */}
-          <View style={{ gap: 8 }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingVertical: 7,
-                borderBottomWidth: 1,
-                borderBottomColor: dmBorder,
-              }}
-            >
-              <View>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: dmText }}>CDRRMO Rescue (Disaster)</Text>
-                <Text style={{ fontSize: 10, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Civentral Disaster Command</Text>
-              </View>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: '#DC2626' }}>(02) 888-ALERTO</Text>
-            </View>
-
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingVertical: 7,
-                borderBottomWidth: 1,
-                borderBottomColor: dmBorder,
-              }}
-            >
-              <View>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: dmText }}>PNP Police Headquarters</Text>
-                <Text style={{ fontSize: 10, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Civentral Police Station</Text>
-              </View>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: '#0284C7' }}>(02) 8287-2270</Text>
-            </View>
-
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingVertical: 7,
-                borderBottomWidth: 1,
-                borderBottomColor: dmBorder,
-              }}
-            >
-              <View>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: dmText }}>BFP Fire Central Station</Text>
-                <Text style={{ fontSize: 10, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Bureau of Fire Protection</Text>
-              </View>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: '#EA580C' }}>(02) 8361-9878</Text>
-            </View>
-
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingVertical: 7,
-                borderBottomWidth: 1,
-                borderBottomColor: dmBorder,
-              }}
-            >
-              <View>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: dmText }}>City Civil Registry Office</Text>
-                <Text style={{ fontSize: 10, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Citizen Verification Division</Text>
-              </View>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: '#059669' }}>(02) 8366-3101</Text>
-            </View>
-
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingVertical: 7,
-              }}
-            >
-              <View>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: dmText }}>National Emergency Hotline</Text>
-                <Text style={{ fontSize: 10, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Direct Nationwide Dispatch</Text>
-              </View>
-              <View style={{ backgroundColor: '#DC2626', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                <Text style={{ fontSize: 12, fontWeight: '900', color: '#FFFFFF' }}>911</Text>
-              </View>
-            </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: isDarkMode ? '#A7F3D0' : '#065F46' }}>
+              Citizen Verification Approved
+            </Text>
+            <Text style={{ fontSize: 12.5, color: isDarkMode ? '#D1FAE5' : '#047857', marginTop: 2 }}>
+              Official Resident of Civentral City
+            </Text>
           </View>
-
-          {/* Civic Links & Verification Notice */}
-          <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: dmBorder, gap: 4 }}>
-            <Text style={{ fontSize: 11, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
-              • Official Portal: <Text style={{ color: '#0284C7', fontWeight: '700' }}>civentral.gov.ph</Text>
-            </Text>
-            <Text style={{ fontSize: 11, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
-              • Civentral Cloud: <Text style={{ color: '#0284C7', fontWeight: '700' }}>civentral.tech</Text>
-            </Text>
-            <Text style={{ fontSize: 9.5, color: isDarkMode ? '#64748B' : '#94A3B8', marginTop: 4, fontStyle: 'italic', lineHeight: 14 }}>
-              Notice: This digital resident card is issued pursuant to City Ordinance No. 0824 as an authentic, scannable proof of residency in the City of Civentral.
-            </Text>
+          <View
+            style={{
+              backgroundColor: '#10B981',
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 12,
+            }}
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>VERIFIED</Text>
           </View>
         </View>
 
-        {/* Action Buttons: Refresh & Return */}
-        <TouchableOpacity
-          style={[styles.primaryButton, { width: '100%' }]}
-          onPress={onRefreshStatus}
-          activeOpacity={0.85}
+        {/* Verified Citizen Record Summary Card */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: dmCard, borderColor: dmBorder, borderWidth: 1, borderRadius: 16, padding: 18 },
+          ]}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <IconSymbol name="arrow.clockwise" size={18} color="#FFFFFF" />
-            <Text style={styles.primaryButtonText}>Refresh Card Data</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+            <Text style={[styles.cardTitle, { color: dmText, marginBottom: 0 }]}>
+              Verified Citizen Record
+            </Text>
+            <View
+              style={{
+                backgroundColor: classification.badgeBg,
+                paddingHorizontal: 9,
+                paddingVertical: 3,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: `${classification.accentColor}35`,
+              }}
+            >
+              <Text style={{ color: classification.badgeText, fontSize: 10.5, fontWeight: '800' }}>
+                {classification.title}
+              </Text>
+            </View>
           </View>
-        </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.secondaryButton, { width: '100%' }, isDarkMode && { backgroundColor: '#152238', borderColor: dmBorder }]}
-          onPress={() => router.replace('/(tabs)')}
-          activeOpacity={0.85}
+          <View style={{ gap: 12 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: dmBorder }}>
+              <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Full Name</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '700', color: dmText }}>{fullName}</Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: dmBorder }}>
+              <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Citizen ID / Registry No.</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#0284C7' }}>
+                {appData?.citizen_id_number || appData?.reference_no || 'Verified'}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: dmBorder }}>
+              <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Legislative District</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '600', color: dmText }}>
+                {appData?.district || 'Civentral City'}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: dmBorder }}>
+              <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Registered Barangay</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '600', color: dmText }}>
+                {appData?.barangay || 'Civentral City'}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: dmBorder }}>
+              <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Primary Valid ID</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '600', color: dmText }}>
+                {appData?.valid_id_type || 'Government ID'}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Approval Date</Text>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: isDarkMode ? '#10B981' : '#059669' }}>
+                {formattedApprovalDate}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Civentral Pass Profile Callout Card */}
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: isDarkMode ? '#0B2545' : '#F0F9FF',
+              borderColor: '#0284C7',
+              borderWidth: 1.5,
+              borderRadius: 16,
+              padding: 18,
+              gap: 10,
+            },
+          ]}
         >
-          <Text style={[styles.secondaryButtonText, isDarkMode && { color: '#CBD5E1' }]}>Back to Dashboard</Text>
-        </TouchableOpacity>
+          <Text style={{ fontSize: 15, fontWeight: '800', color: isDarkMode ? '#7DD3FC' : '#0F4C64' }}>
+            Your Civentral Pass & Digital QR ID are Ready
+          </Text>
+          <Text style={{ fontSize: 12.5, color: isDarkMode ? '#CBD5E1' : '#475569', lineHeight: 18 }}>
+            Access your official Digital Resident QR ID, verified civil records, and full civic services directly from your Civentral Profile.
+          </Text>
+          <Text style={{ fontSize: 11, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+            Official Portal: <Text style={{ color: '#0284C7', fontWeight: '700' }}>civentral.gov.ph</Text>
+          </Text>
+          <TouchableOpacity
+            style={[styles.primaryButton, { width: '100%', backgroundColor: '#0F4C64', marginTop: 4 }]}
+            onPress={() => router.replace('/(tabs)/profile' as any)}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.primaryButtonText}>View Civentral Pass & Credentials</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Action Buttons: Refresh & Return to Dashboard */}
+        <View style={{ gap: 10 }}>
+          <TouchableOpacity
+            style={[styles.primaryButton, { width: '100%' }]}
+            onPress={onRefreshStatus}
+            activeOpacity={0.85}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <IconSymbol name="arrow.clockwise" size={18} color="#FFFFFF" />
+              <Text style={styles.primaryButtonText}>Refresh Verification Status</Text>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.secondaryButton,
+              { width: '100%' },
+              isDarkMode && { backgroundColor: '#152238', borderColor: dmBorder },
+            ]}
+            onPress={() => router.replace('/(tabs)')}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.secondaryButtonText, isDarkMode && { color: '#CBD5E1' }]}>
+              Return to Dashboard
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }

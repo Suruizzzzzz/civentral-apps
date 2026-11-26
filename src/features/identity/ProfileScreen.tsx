@@ -182,6 +182,10 @@ export function ProfileScreen() {
   const isReturned = verificationStatus === "Returned_For_Correction";
 
   const handleOpenVerification = () => {
+    if (isGuestMode) {
+      router.push("/(auth)" as any);
+      return;
+    }
     router.push("/(auth)/verify-citizen" as any);
   };
 
