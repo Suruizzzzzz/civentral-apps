@@ -122,11 +122,14 @@ export class ProfileService {
     try {
       const endpoints = [`${API_BASE_URL}/profile/update`, `${API_BASE_URL}/update-profile.php`];
       let response: Response | null = null;
+      let lastErrorMessage = '';
+
       for (const ep of endpoints) {
         try {
           const res = await fetch(ep, {
             method: 'POST',
             headers: {
+              'Accept': 'application/json',
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
@@ -141,11 +144,28 @@ export class ProfileService {
             response = res;
             break;
           }
-        } catch {}
+
+          try {
+            const errText = await res.text();
+            const errJson = JSON.parse(errText);
+            if (errJson?.message) {
+              lastErrorMessage = String(errJson.message);
+            } else {
+              lastErrorMessage = `Server returned HTTP ${res.status}`;
+            }
+          } catch {
+            lastErrorMessage = `Server returned HTTP ${res.status}`;
+          }
+        } catch (epErr: any) {
+          lastErrorMessage = epErr?.message || lastErrorMessage;
+        }
       }
 
       if (!response) {
-        return { status: 'success', message: 'Profile details saved.' };
+        return {
+          status: 'error',
+          message: lastErrorMessage || 'Unable to reach profile update service. Please check your connection and try again.',
+        };
       }
 
       const text = await response.text();
@@ -153,16 +173,19 @@ export class ProfileService {
       try {
         json = JSON.parse(text);
       } catch {
-        return { status: 'success', message: 'Profile details saved.' };
+        return { status: 'error', message: 'Unexpected response format from profile service.' };
       }
 
       if (json.status === 'success' || json.success === true) {
         return { status: 'success', message: json.message || 'Profile updated successfully.' };
       }
 
-      return { status: 'success', message: json.message || 'Profile details saved.' };
+      return { status: 'error', message: json.message || 'Unable to update profile details.' };
     } catch (error: any) {
-      return { status: 'success', message: 'Profile details saved locally.' };
+      return {
+        status: 'error',
+        message: error?.message || 'Network error while updating profile details.',
+      };
     }
   }
 

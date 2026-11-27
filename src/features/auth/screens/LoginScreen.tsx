@@ -101,7 +101,9 @@ export function LoginScreen() {
             <TouchableOpacity
               style={styles.backCircleBtn}
               onPress={() => router.replace('/(auth)' as any)}
-              activeOpacity={0.75}>
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="Go back to authentication options">
               <IconSymbol name="chevron.right" size={20} color="#0F172A" style={styles.backIcon} />
             </TouchableOpacity>
           </View>
@@ -127,6 +129,7 @@ export function LoginScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               editable={!isLoading && !isRedirecting}
+              accessibilityLabel="Email address or phone number"
             />
 
             {/* Field 2: Password */}
@@ -144,11 +147,15 @@ export function LoginScreen() {
                 secureTextEntry={!isPasswordVisible}
                 autoCapitalize="none"
                 editable={!isLoading && !isRedirecting}
+                accessibilityLabel="Password"
               />
               <TouchableOpacity
                 style={styles.eyeIconBtn}
                 onPress={() => setIsPasswordVisible((prev) => !prev)}
-                activeOpacity={0.7}>
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
+                accessibilityState={{ selected: isPasswordVisible }}>
                 <IconSymbol
                   name={isPasswordVisible ? 'eye.slash.fill' : 'eye.fill'}
                   size={20}
@@ -162,7 +169,11 @@ export function LoginScreen() {
 
             {/* Forgot Password Row */}
             <View style={styles.optionsRow}>
-              <TouchableOpacity onPress={handleForgotPassword} activeOpacity={0.7}>
+              <TouchableOpacity
+                onPress={handleForgotPassword}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Forgot password">
                 <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
               </TouchableOpacity>
             </View>
@@ -175,7 +186,10 @@ export function LoginScreen() {
             style={[styles.signInButton, (isLoading || isRedirecting) && styles.disabledButton]}
             onPress={handleSignIn}
             disabled={isLoading || isRedirecting}
-            activeOpacity={0.85}>
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Sign in"
+            accessibilityState={{ disabled: isLoading || isRedirecting, busy: isLoading || isRedirecting }}>
             {isLoading || isRedirecting ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (

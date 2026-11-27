@@ -230,6 +230,9 @@ export function TwoFactorAuthModal({
                 onPress={onClose}
                 disabled={isSaving}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="Close two-factor authentication modal"
+                accessibilityState={{ disabled: isSaving }}
               >
                 <Text style={{ fontSize: 18, color: isDarkMode ? "#94A3B8" : "#64748B" }}>
                   ✕
@@ -320,6 +323,12 @@ export function TwoFactorAuthModal({
                   value={enabledState}
                   onValueChange={handleToggle}
                   disabled={resolvedGuest || !resolvedEmail || isSaving || isSendingCode}
+                  accessibilityRole="switch"
+                  accessibilityLabel="Enable Email OTP Two-Factor Authentication"
+                  accessibilityState={{
+                    checked: enabledState,
+                    disabled: resolvedGuest || !resolvedEmail || isSaving || isSendingCode,
+                  }}
                   trackColor={{
                     false: isDarkMode ? "#334155" : "#CBD5E1",
                     true: "#16A34A",
@@ -373,6 +382,18 @@ export function TwoFactorAuthModal({
                     onPress={handleSendOtpCode}
                     disabled={isSendingCode || cooldownSeconds > 0}
                     activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      cooldownSeconds > 0
+                        ? `Resend verification code available in ${cooldownSeconds} seconds`
+                        : codeSent
+                          ? "Resend verification code"
+                          : "Send verification code"
+                    }
+                    accessibilityState={{
+                      disabled: isSendingCode || cooldownSeconds > 0,
+                      busy: isSendingCode,
+                    }}
                   >
                     {isSendingCode ? (
                       <ActivityIndicator color="#FFFFFF" size="small" />
@@ -419,6 +440,7 @@ export function TwoFactorAuthModal({
                   keyboardType="number-pad"
                   maxLength={6}
                   editable={!isSaving}
+                  accessibilityLabel="6-digit email verification code"
                 />
 
                 {statusMsg ? (
@@ -446,6 +468,12 @@ export function TwoFactorAuthModal({
                   onPress={handleConfirmEnable}
                   disabled={isSaving || !codeSent || authCode.length !== 6}
                   activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Verify and enable two-factor authentication"
+                  accessibilityState={{
+                    disabled: isSaving || !codeSent || authCode.length !== 6,
+                    busy: isSaving,
+                  }}
                 >
                   {isSaving ? (
                     <ActivityIndicator color="#FFFFFF" size="small" />
@@ -517,6 +545,9 @@ export function TwoFactorAuthModal({
               onPress={onClose}
               disabled={isSaving}
               activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Done"
+              accessibilityState={{ disabled: isSaving }}
             >
               <Text style={styles.qrCloseActionText}>Done</Text>
             </TouchableOpacity>

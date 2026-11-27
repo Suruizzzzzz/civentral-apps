@@ -81,7 +81,9 @@ export function RegisterScreen() {
             <TouchableOpacity
               style={styles.backCircleBtn}
               onPress={() => router.back()}
-              activeOpacity={0.75}>
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="Go back">
               <IconSymbol name="chevron.right" size={20} color="#0F172A" style={styles.backIcon} />
             </TouchableOpacity>
           </View>
@@ -107,6 +109,7 @@ export function RegisterScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               maxLength={100}
+              accessibilityLabel="Email address"
             />
 
             {/* Field 1.5: Phone Number */}
@@ -127,6 +130,7 @@ export function RegisterScreen() {
                 keyboardType="phone-pad"
                 maxLength={12}
                 autoCapitalize="none"
+                accessibilityLabel="Mobile phone number"
               />
             </View>
 
@@ -141,6 +145,7 @@ export function RegisterScreen() {
                   onChangeText={handleFirstNameChange}
                   autoCapitalize="words"
                   maxLength={50}
+                  accessibilityLabel="First name"
                 />
               </View>
 
@@ -151,7 +156,9 @@ export function RegisterScreen() {
                     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
                   ]}
                   onPress={() => setShowSuffixModal(true)}
-                  activeOpacity={0.8}>
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={suffix ? `Name suffix, selected ${suffix}` : 'Select name suffix'}>
                   <Text style={{ fontSize: 14, color: suffix ? '#0F172A' : '#94A3B8' }}>
                     {suffix || 'Suffix'}
                   </Text>
@@ -175,13 +182,18 @@ export function RegisterScreen() {
               editable={!noMiddleName}
               autoCapitalize="words"
               maxLength={50}
+              accessibilityLabel="Middle name"
+              accessibilityState={{ disabled: noMiddleName }}
             />
 
             {/* Checkbox: I have no middle name */}
             <TouchableOpacity
               style={styles.checkboxRow}
               onPress={toggleNoMiddleName}
-              activeOpacity={0.8}>
+              activeOpacity={0.8}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: noMiddleName }}
+              accessibilityLabel="I have no middle name">
               <View style={[styles.checkbox, noMiddleName && styles.checkboxChecked]}>
                 {noMiddleName && <IconSymbol name="checkmark" size={12} color="#FFFFFF" />}
               </View>
@@ -197,6 +209,7 @@ export function RegisterScreen() {
               onChangeText={handleLastNameChange}
               autoCapitalize="words"
               maxLength={50}
+              accessibilityLabel="Last name"
             />
 
             {/* Field 5: Password */}
@@ -210,11 +223,15 @@ export function RegisterScreen() {
                 secureTextEntry={!isPasswordVisible}
                 autoCapitalize="none"
                 maxLength={64}
+                accessibilityLabel="Password"
               />
               <TouchableOpacity
                 style={styles.eyeIconBtn}
                 onPress={() => setIsPasswordVisible((prev) => !prev)}
-                activeOpacity={0.7}>
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
+                accessibilityState={{ selected: isPasswordVisible }}>
                 <IconSymbol name={isPasswordVisible ? 'eye.slash.fill' : 'eye.fill'} size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
@@ -321,11 +338,15 @@ export function RegisterScreen() {
                 secureTextEntry={!isConfirmPasswordVisible}
                 autoCapitalize="none"
                 maxLength={64}
+                accessibilityLabel="Confirm password"
               />
               <TouchableOpacity
                 style={styles.eyeIconBtn}
                 onPress={() => setIsConfirmPasswordVisible((prev) => !prev)}
-                activeOpacity={0.7}>
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={isConfirmPasswordVisible ? 'Hide confirm password' : 'Show confirm password'}
+                accessibilityState={{ selected: isConfirmPasswordVisible }}>
                 <IconSymbol name={isConfirmPasswordVisible ? 'eye.slash.fill' : 'eye.fill'} size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
@@ -352,6 +373,8 @@ export function RegisterScreen() {
                 <Text
                   style={{ color: '#165B7E', fontWeight: '700', textDecorationLine: 'underline' }}
                   onPress={() => setLegalModalTab('privacy')}
+                  accessibilityRole="link"
+                  accessibilityLabel="Read RA 10173 Data Privacy Policy"
                 >
                   RA 10173 Data Privacy Policy
                 </Text>{' '}
@@ -359,6 +382,8 @@ export function RegisterScreen() {
                 <Text
                   style={{ color: '#165B7E', fontWeight: '700', textDecorationLine: 'underline' }}
                   onPress={() => setLegalModalTab('terms')}
+                  accessibilityRole="link"
+                  accessibilityLabel="Read Terms of Service"
                 >
                   Terms of Service
                 </Text>{' '}
@@ -377,7 +402,10 @@ export function RegisterScreen() {
               ]}
               onPress={handleVerifyAccount}
               disabled={isLoading}
-              activeOpacity={0.85}>
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Verify account"
+              accessibilityState={{ disabled: isLoading, busy: isLoading }}>
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
@@ -399,7 +427,9 @@ export function RegisterScreen() {
             <TouchableOpacity
               style={styles.secondaryButton}
               onPress={() => router.back()}
-              activeOpacity={0.85}>
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Back to previous screen">
               <Text style={styles.secondaryButtonText}>Back</Text>
             </TouchableOpacity>
           </View>
@@ -417,6 +447,8 @@ export function RegisterScreen() {
           style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 24 }}
           activeOpacity={1}
           onPress={() => setShowSuffixModal(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Close suffix selection modal"
         >
           <View
             style={{ width: '100%', maxWidth: 320, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 12, elevation: 8 }}
@@ -433,6 +465,9 @@ export function RegisterScreen() {
                   setSuffix(opt === 'None' ? '' : opt);
                   setShowSuffixModal(false);
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Select suffix ${opt}`}
+                accessibilityState={{ selected: suffix === opt || (!suffix && opt === 'None') }}
               >
                 <Text style={{ fontSize: 15, fontWeight: (suffix === opt || (!suffix && opt === 'None')) ? '700' : '400', color: (suffix === opt || (!suffix && opt === 'None')) ? '#165B7E' : '#334155' }}>
                   {opt}

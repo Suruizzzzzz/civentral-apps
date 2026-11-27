@@ -19,6 +19,7 @@ import { Skeleton } from '@/src/components/ui/Skeleton';
 import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
 import { useTheme } from '@/src/context/ThemeContext';
+import { useNetworkRecovery } from '@/src/hooks/useNetworkRecovery';
 import { useScholarshipStore } from '@/src/store';
 import {
   CitizenDashboardData,
@@ -289,6 +290,14 @@ export function ScholarshipDashboardScreen() {
   useFocusEffect(
     useCallback(() => {
       loadData(false);
+    }, [loadData])
+  );
+
+  const { isNetworkOffline } = useNetworkRecovery(
+    useCallback(() => {
+      setIsOffline(false);
+      setError(null);
+      loadData(true);
     }, [loadData])
   );
 
@@ -1167,7 +1176,7 @@ export function ScholarshipDashboardScreen() {
       </TouchableOpacity>
 
       <OfflineNotice
-        visible={isOffline && !isLoading && !error}
+        visible={(isOffline || isNetworkOffline) && !isLoading && !error}
         onRetry={onRefresh}
         isRetrying={refreshing}
         style={{ marginBottom: 12 }}

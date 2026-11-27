@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
+import { useNetworkRecovery } from "@/src/hooks/useNetworkRecovery";
 import { AuthService } from "@/src/services/auth-service";
 import {
   CitizenProfileData,
@@ -200,6 +201,15 @@ export function useProfileData(params: UseProfileDataParams) {
     } catch {}
   }, [isGuestMode, activeEmail, activePhone, activeUserId, userProfile.email, userProfile.phone, userProfile.citizen_user_id]);
 
+  const { isNetworkOffline } = useNetworkRecovery(
+    useCallback(() => {
+      if (!isGuestMode) {
+        setIsOffline(false);
+        fetchProfileFromApi();
+      }
+    }, [isGuestMode, fetchProfileFromApi]),
+  );
+
   useEffect(() => {
     async function loadData() {
       if (isGuestMode) {
@@ -243,28 +253,55 @@ export function useProfileData(params: UseProfileDataParams) {
   ) => {
     setIsSavingProfile(true);
 
-    setUserProfile((prev) => ({
-      ...prev,
-      phone: updatedData.phone,
-      email: updatedData.email,
-      address: updatedData.address,
-    }));
-
-    if (!isGuestMode) {
-      await ProfileService.updateProfile({
-        citizen_user_id: userProfile.citizen_user_id,
-        email: updatedData.email,
+    if (isGuestMode) {
+      setUserProfile((prev) => ({
+        ...prev,
         phone: updatedData.phone,
+        email: updatedData.email,
         address: updatedData.address,
-      });
+      }));
+      setIsSavingProfile(false);
+      onSuccess?.();
+      Alert.alert(
+        "Profile Updated",
+        "Your contact details have been updated for this guest session.",
+      );
+      return;
     }
 
+    const result = await ProfileService.updateProfile({
+      citizen_user_id: userProfile.citizen_user_id,
+      email: updatedData.email,
+      phone: updatedData.phone,
+      address: updatedData.address,
+    });
+
     setIsSavingProfile(false);
+
+    if (result.status !== "success") {
+      Alert.alert(
+        "Update Failed",
+        result.message || "Unable to save your profile changes right now. Please try again.",
+      );
+      return;
+    }
+
+    setUserProfile((prev) => {
+      const next = {
+        ...prev,
+        phone: updatedData.phone,
+        email: updatedData.email,
+        address: updatedData.address,
+      };
+      setCachedData(CACHE_KEYS.CITIZEN_PROFILE, next);
+      return next;
+    });
+
     onSuccess?.();
 
     Alert.alert(
       "Profile Updated",
-      "Your contact details have been successfully updated in your profile.",
+      result.message || "Your contact details have been successfully updated in your profile.",
     );
   };
 
@@ -273,7 +310,7 @@ export function useProfileData(params: UseProfileDataParams) {
     isLoadingApi,
     isRefreshing,
     isSavingProfile,
-    isOffline,
+    isOffline: !isGuestMode && (isOffline || isNetworkOffline),
     userProfile,
     setUserProfile,
     verificationStatus,
