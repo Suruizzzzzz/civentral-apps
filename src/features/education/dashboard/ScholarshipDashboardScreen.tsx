@@ -1,8 +1,7 @@
 import { formatCurrency, formatDateNullable as formatDate } from '@/src/utils';
 import { CACHE_KEYS, getCachedData, setCachedData } from '@/src/utils/offlineCache';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,

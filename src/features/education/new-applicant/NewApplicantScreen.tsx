@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
-import { ResizeMode, Video } from "expo-av";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useState } from "react";
 import {
   Image,
@@ -30,6 +29,15 @@ export function NewApplicantScreen() {
   const router = useRouter();
   const { isDarkMode } = useTheme();
   const insets = useSafeAreaInsets();
+
+  const robotPlayer = useVideoPlayer(
+    isDarkMode ? videoDark : videoLight,
+    (player) => {
+      player.loop = true;
+      player.muted = true;
+      player.play();
+    }
+  );
 
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -263,13 +271,11 @@ export function NewApplicantScreen() {
               </Text>
             </View>
 
-            <Video
-              source={isDarkMode ? videoDark : videoLight}
+            <VideoView
+              player={robotPlayer}
               style={styles.robotArtwork}
-              resizeMode={ResizeMode.CONTAIN}
-              isLooping
-              isMuted
-              shouldPlay
+              contentFit="contain"
+              nativeControls={false}
             />
           </View>
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { useNetworkRecovery } from "@/src/hooks/useNetworkRecovery";
 import { AuthService } from "@/src/services/auth-service";
@@ -8,6 +8,7 @@ import {
 } from "@/src/services/profile-service";
 import { CACHE_KEYS, getCachedData, setCachedData } from "@/src/utils/offlineCache";
 import { resolveCardAssetUrl } from "../../components/OfficialCitizenCard";
+import { isApprovedVerificationStatus } from "../../verification/VerificationStatusGuards";
 
 function formatVerifiedMunicipalAddress(data: any): string {
   if (!data) return '';
@@ -102,7 +103,9 @@ export function useProfileData(params: UseProfileDataParams) {
   >('Not_Submitted');
   const [verificationData, setVerificationData] = useState<any>(null);
 
-  const isCitizenApproved = verificationStatus === 'Approved';
+  const isCitizenApproved =
+    isApprovedVerificationStatus(verificationStatus) ||
+    Boolean(verificationData?.is_verified);
 
   const effectiveCitizenIdNumber = useMemo(() => {
     return (
@@ -133,14 +136,30 @@ export function useProfileData(params: UseProfileDataParams) {
     return userProfile.address || '';
   }, [isCitizenApproved, verificationData, userProfile.address]);
 
+  const profileSnapshotRef = useRef({
+    email: userProfile.email,
+    phone: userProfile.phone,
+    citizenUserId: userProfile.citizen_user_id,
+  });
+  profileSnapshotRef.current = {
+    email: userProfile.email,
+    phone: userProfile.phone,
+    citizenUserId: userProfile.citizen_user_id,
+  };
+
   const fetchProfileFromApi = useCallback(async () => {
     if (isGuestMode) return;
 
     const identifierToUse =
-      activeEmail || activePhone || userProfile.email || userProfile.phone;
+      activeEmail ||
+      activePhone ||
+      profileSnapshotRef.current.email ||
+      profileSnapshotRef.current.phone;
+    const targetUserId = activeUserId || profileSnapshotRef.current.citizenUserId;
+
     const response = await ProfileService.getProfile(
       identifierToUse,
-      activeUserId || userProfile.citizen_user_id,
+      targetUserId,
       activePhone,
     );
 
@@ -171,10 +190,19 @@ export function useProfileData(params: UseProfileDataParams) {
 
     try {
       const vRes = await ProfileService.getVerificationStatus(
-        activeUserId || userProfile.citizen_user_id,
+        targetUserId,
         identifierToUse
       );
-      if (vRes?.verification_status) {
+      const isReachableResponse =
+        Boolean(vRes) &&
+        !(
+          vRes.verification_status === 'Not_Submitted' &&
+          !vRes.data &&
+          typeof vRes.message === 'string' &&
+          vRes.message.includes('Unable to reach')
+        );
+
+      if (isReachableResponse && vRes?.verification_status) {
         setVerificationStatus(vRes.verification_status);
         const combinedVData = {
           ...(vRes.data || {}),
@@ -183,7 +211,10 @@ export function useProfileData(params: UseProfileDataParams) {
         setVerificationData(combinedVData);
         setCachedData(CACHE_KEYS.VERIFICATION_DATA, combinedVData);
 
-        if (vRes.verification_status === 'Approved') {
+        if (
+          isApprovedVerificationStatus(vRes.verification_status) ||
+          Boolean(vRes.is_verified)
+        ) {
           const resolvedVerifiedAddr = formatVerifiedMunicipalAddress(combinedVData);
 
           setUserProfile((prev) => ({
@@ -199,7 +230,7 @@ export function useProfileData(params: UseProfileDataParams) {
         }
       }
     } catch {}
-  }, [isGuestMode, activeEmail, activePhone, activeUserId, userProfile.email, userProfile.phone, userProfile.citizen_user_id]);
+  }, [isGuestMode, activeEmail, activePhone, activeUserId]);
 
   const { isNetworkOffline } = useNetworkRecovery(
     useCallback(() => {
@@ -211,33 +242,55 @@ export function useProfileData(params: UseProfileDataParams) {
   );
 
   useEffect(() => {
+    let isCancelled = false;
+
     async function loadData() {
       if (isGuestMode) {
         setIsLoadingApi(false);
         return;
       }
 
-      // 1. Immediately hydrate from offline cache so identity & QR card render offline
+      // 1. Immediately hydrate from offline cache so identity & Citizen ID card render offline
+      let hasCachedData = false;
       try {
         const cachedProfile = await getCachedData<CitizenProfileData>(CACHE_KEYS.CITIZEN_PROFILE);
-        if (cachedProfile?.data) {
+        if (!isCancelled && cachedProfile?.data) {
+          hasCachedData = true;
           setUserProfile((prev) => ({ ...prev, ...cachedProfile.data }));
         }
         const cachedVerif = await getCachedData<any>(CACHE_KEYS.VERIFICATION_DATA);
-        if (cachedVerif?.data) {
-          setVerificationData(cachedVerif.data);
-          if (cachedVerif.data.verification_status) {
-            setVerificationStatus(cachedVerif.data.verification_status);
+        if (!isCancelled && cachedVerif?.data) {
+          hasCachedData = true;
+          const normalizedCachedVerif = {
+            ...(cachedVerif.data?.data || {}),
+            ...cachedVerif.data,
+          };
+          setVerificationData(normalizedCachedVerif);
+          if (normalizedCachedVerif.verification_status) {
+            setVerificationStatus(normalizedCachedVerif.verification_status);
           }
         }
       } catch {}
 
-      // 2. Fetch fresh profile in background
-      setIsLoadingApi(true);
-      await fetchProfileFromApi();
-      setIsLoadingApi(false);
+      if (isCancelled) return;
+
+      // Keep cached UI visible while refreshing in background; show skeleton only when uncached
+      if (hasCachedData) {
+        setIsLoadingApi(false);
+        await fetchProfileFromApi();
+      } else {
+        setIsLoadingApi(true);
+        await fetchProfileFromApi();
+        if (!isCancelled) {
+          setIsLoadingApi(false);
+        }
+      }
     }
     loadData();
+
+    return () => {
+      isCancelled = true;
+    };
   }, [isGuestMode, fetchProfileFromApi]);
 
   const handleRefresh = async () => {

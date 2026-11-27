@@ -4,7 +4,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  SafeAreaView,
   ScrollView,
   Text,
   TextInput,
@@ -12,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LegalDocumentTab, PrivacyPolicyModal } from '@/src/components/PrivacyPolicyModal';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { useRegisterForm } from '../hooks/useRegisterForm';

@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image as ExpoImage } from 'expo-image';
-import { WebView } from 'react-native-webview';
+import { WebView, type WebViewProps } from 'react-native-webview';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
@@ -80,7 +80,10 @@ function InAppDocumentViewerModalContent({
   const { isDarkMode } = useTheme();
   const insets = useSafeAreaInsets();
 
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<WebView<{}>>(null);
+  const SafeWebView = WebView as unknown as React.ComponentType<
+    WebViewProps & { ref?: React.Ref<WebView<{}>> }
+  >;
   const isWebViewReadyRef = useRef(false);
 
   const [pdfBase64, setPdfBase64] = useState<string | null>(null);
@@ -627,7 +630,7 @@ function InAppDocumentViewerModalContent({
             </View>
           ) : isPdf ? (
             Platform.OS === 'android' ? (
-              <WebView
+              <SafeWebView
                 ref={webViewRef}
                 originWhitelist={['about:*', 'data:*', 'https://cdnjs.cloudflare.com']}
                 source={{ html: renderPdfAndroidHtml() }}
@@ -641,7 +644,7 @@ function InAppDocumentViewerModalContent({
                 onMessage={handleWebViewMessage}
               />
             ) : (
-              <WebView
+              <SafeWebView
                 originWhitelist={['file://*', 'about:*', 'data:*', 'https://*.civentral.tech']}
                 source={{ uri: localUri }}
                 style={styles.webView}

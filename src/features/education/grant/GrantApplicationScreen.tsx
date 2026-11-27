@@ -21,8 +21,7 @@ import {
 } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { formatDate, formatCurrency, getStatusBadgeVariant } from '@/src/utils';
-import { useFocusEffect } from '@react-navigation/native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Badge } from '@/src/components/ui/Badge';
 import { OcrValidationBadge } from '@/src/components/common/OcrValidationBadge';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
@@ -1376,7 +1375,9 @@ export function GrantApplicationScreen() {
         visible={confirmModalVisible}
         animationType="fade"
         transparent
-        onRequestClose={() => !submitting && setConfirmModalVisible(false)}
+        onRequestClose={() => {
+          if (!submitting) setConfirmModalVisible(false);
+        }}
       >
         <View style={styles.modalOverlay}>
           <View

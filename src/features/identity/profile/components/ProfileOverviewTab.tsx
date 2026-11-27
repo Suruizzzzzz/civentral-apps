@@ -228,7 +228,7 @@ export function ProfileOverviewTab({
       </View>
 
       {/* OFFICIAL CITIZEN CARD / VERIFICATION STATE DISPLAY */}
-      {verificationStatus === "Approved" ? (
+      {isCitizenApproved || verificationStatus === "Approved" ? (
         <OfficialCitizenCard
           first_name={verificationData?.first_name || userProfile.first_name}
           middle_name={verificationData?.middle_name || userProfile.middle_name}

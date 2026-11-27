@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Image,
   RefreshControl,
@@ -86,6 +86,7 @@ export function ProfileScreen() {
     email?: string;
     phone?: string;
     citizenUserId?: string;
+    openDigitalId?: string;
   }>();
 
   const {
@@ -109,6 +110,13 @@ export function ProfileScreen() {
   const [isQrModalVisible, setIsQrModalVisible] = useState(false);
   const [isEditProfileModalVisible, setIsEditProfileModalVisible] =
     useState(false);
+
+  useEffect(() => {
+    if (params.openDigitalId === "true") {
+      setIsQrModalVisible(true);
+      router.setParams({ openDigitalId: undefined });
+    }
+  }, [params.openDigitalId, router]);
 
   if (isLoadingApi) {
     return <ProfileSkeletonLoading isDarkMode={isDarkMode} />;
@@ -282,7 +290,7 @@ export function ProfileScreen() {
                 activeOpacity={0.85}
               >
                 <Ionicons name="qr-code-outline" size={16} color="#0F4C64" />
-                <Text style={styles.passQrBtnText}>Show QR ID</Text>
+                <Text style={styles.passQrBtnText}>View Digital ID & QR</Text>
               </TouchableOpacity>
             </View>
           </View>

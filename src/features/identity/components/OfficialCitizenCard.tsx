@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Asset } from 'expo-asset';
-import * as FileSystem from 'expo-file-system/legacy';
+import { File } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import QRCode from 'react-native-qrcode-svg';
@@ -154,6 +154,7 @@ export interface OfficialCitizenCardProps {
   is_non_resident?: boolean;
   blood_type?: string | null;
   emergency_contact?: string | null;
+  showStatusBanner?: boolean;
   showPrintActions?: boolean;
   onPrint?: () => void;
   onShare?: () => void;
@@ -182,6 +183,7 @@ export function OfficialCitizenCard({
   is_non_resident = false,
   blood_type = 'N/A',
   emergency_contact = '(02) 8366-3101',
+  showStatusBanner = true,
   showPrintActions = true,
   onPrint,
   onShare,
@@ -190,6 +192,17 @@ export function OfficialCitizenCard({
   const [photoError, setPhotoError] = useState(false);
   const [signatureError, setSignatureError] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
+
+  const resolvedPhotoUri = useMemo(() => resolveCardAssetUrl(photo_1x1_url), [photo_1x1_url]);
+  const resolvedSignatureUri = useMemo(() => resolveCardAssetUrl(signature_photo_url), [signature_photo_url]);
+
+  useEffect(() => {
+    setPhotoError(false);
+  }, [resolvedPhotoUri]);
+
+  useEffect(() => {
+    setSignatureError(false);
+  }, [resolvedSignatureUri]);
 
   const effectiveQrToken = qr_token || qr_code_token || '';
   const effectiveCitizenId = citizen_id_number || 'CAL-2026-000004';
@@ -246,10 +259,9 @@ export function OfficialCitizenCard({
         await asset.downloadAsync();
       }
       const uri = asset.localUri || asset.uri;
-      if (uri) {
-        const base64 = await FileSystem.readAsStringAsync(uri, {
-          encoding: FileSystem.EncodingType.Base64,
-        });
+      if (uri && /^file:\/\//i.test(uri)) {
+        const logoFile = new File(uri);
+        const base64 = logoFile.exists ? await logoFile.base64() : '';
         if (base64) {
           return `data:image/png;base64,${base64}`;
         }
@@ -340,6 +352,7 @@ export function OfficialCitizenCard({
   return (
     <View style={{ width: '100%', gap: 14 }}>
       {/* Header Status Bar */}
+      {showStatusBanner ? (
       <View
         style={{
           backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5',
@@ -389,6 +402,8 @@ export function OfficialCitizenCard({
           </View>
         </View>
       </View>
+
+      ) : null}
 
       {/* THE OFFICIAL WHITE PVC CITIZEN SMART CARD */}
       <View
@@ -562,9 +577,9 @@ export function OfficialCitizenCard({
                     alignItems: 'center',
                   }}
                 >
-                  {photo_1x1_url && !photoError ? (
+                  {resolvedPhotoUri && !photoError ? (
                     <Image
-                      source={{ uri: resolveCardAssetUrl(photo_1x1_url) || '' }}
+                      source={{ uri: resolvedPhotoUri }}
                       style={{ width: '100%', height: '100%' }}
                       resizeMode="cover"
                       onError={() => setPhotoError(true)}
@@ -589,9 +604,9 @@ export function OfficialCitizenCard({
                     overflow: 'hidden',
                   }}
                 >
-                  {signature_photo_url && !signatureError ? (
+                  {resolvedSignatureUri && !signatureError ? (
                     <Image
-                      source={{ uri: resolveCardAssetUrl(signature_photo_url) || '' }}
+                      source={{ uri: resolvedSignatureUri }}
                       style={{ width: '92%', height: '88%' }}
                       resizeMode="contain"
                       onError={() => setSignatureError(true)}

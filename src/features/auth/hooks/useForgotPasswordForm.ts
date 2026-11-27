@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Alert, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AuthService } from '@/src/services/auth-service';
@@ -20,7 +20,7 @@ export function useForgotPasswordForm(params: UseForgotPasswordFormParams = {}) 
 
   // OTP State
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
-  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const inputRefs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
   const [isOtpVerified, setIsOtpVerified] = useState(false);
   const [resetToken, setResetToken] = useState<string>('');
   const [timerSeconds, setTimerSeconds] = useState(600); // 10 minutes = 600 seconds

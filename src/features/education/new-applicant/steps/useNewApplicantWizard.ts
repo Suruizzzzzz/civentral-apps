@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, ScrollView } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import { Router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { validateFileSize } from '@/src/utils/fileValidation';
 import {
   compressImageIfNeeded,
@@ -60,7 +60,7 @@ export const parseCandidateId = (val: any): number | null => {
   return null;
 };
 
-export function useNewApplicantWizard(params: any, router: Router) {
+export function useNewApplicantWizard(params: any, router: ReturnType<typeof useRouter>) {
   const initialParamProgramId = useMemo(() => {
     return (
       parseCandidateId(params.program_id) ||
@@ -89,7 +89,7 @@ export function useNewApplicantWizard(params: any, router: Router) {
     applicationDraft?.program_id ||
     null;
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
   const [isLoading, setIsLoading] = useState(true);

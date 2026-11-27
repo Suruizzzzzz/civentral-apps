@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { resolveCitizenCategory } from '../components/OfficialCitizenCard';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
@@ -35,7 +35,7 @@ export interface VerificationStatusGuardsProps {
   appStatus: string | null;
   appData: any | null;
   onRefreshStatus: () => void;
-  router: Router;
+  router: ReturnType<typeof useRouter>;
   isDarkMode: boolean;
 }
 
@@ -366,7 +366,12 @@ export function VerificationStatusGuards({
           </Text>
           <TouchableOpacity
             style={[styles.primaryButton, { width: '100%', backgroundColor: '#0F4C64', marginTop: 4 }]}
-            onPress={() => router.replace('/(tabs)/profile' as any)}
+            onPress={() =>
+              router.replace({
+                pathname: '/(tabs)/profile',
+                params: { openDigitalId: 'true' },
+              } as any)
+            }
             activeOpacity={0.85}
           >
             <Text style={styles.primaryButtonText}>View Civentral Pass & Credentials</Text>

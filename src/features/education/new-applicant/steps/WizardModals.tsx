@@ -41,7 +41,9 @@ export function ConfirmSubmitModal({
       visible={visible}
       transparent={true}
       animationType="fade"
-      onRequestClose={() => !isSubmitting && onClose()}
+      onRequestClose={() => {
+        if (!isSubmitting) onClose();
+      }}
     >
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
         <View style={[styles.sectionCard, { width: '100%', padding: 20 }, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
