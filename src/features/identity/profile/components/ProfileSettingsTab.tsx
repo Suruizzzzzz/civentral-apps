@@ -16,8 +16,10 @@ export interface ProfileSettingsTabProps {
   onOpenTwoFactor?: () => void;
   onOpenVerifyPhone?: () => void;
   onOpenVerifyEmail?: () => void;
+  onOpenPrivacyErasure?: () => void;
   onSignOut: () => void;
   isGuestMode: boolean;
+  isTwoFactorEnabled?: boolean;
 }
 
 export function ProfileSettingsTab({
@@ -33,8 +35,10 @@ export function ProfileSettingsTab({
   onOpenTwoFactor,
   onOpenVerifyPhone,
   onOpenVerifyEmail,
+  onOpenPrivacyErasure,
   onSignOut,
   isGuestMode,
+  isTwoFactorEnabled = false,
 }: ProfileSettingsTabProps) {
   return (
     <View style={styles.sectionStack}>
@@ -217,11 +221,24 @@ export function ProfileSettingsTab({
                   Two-Factor Authentication (2FA)
                 </Text>
               </View>
-              <IconSymbol
-                name="chevron.right"
-                size={18}
-                color={isDarkMode ? "#64748B" : "#94A3B8"}
-              />
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                {!isGuestMode && isTwoFactorEnabled ? (
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: "600",
+                      color: isDarkMode ? "#4ADE80" : "#16A34A",
+                    }}
+                  >
+                    Active
+                  </Text>
+                ) : null}
+                <IconSymbol
+                  name="chevron.right"
+                  size={18}
+                  color={isDarkMode ? "#64748B" : "#94A3B8"}
+                />
+              </View>
             </TouchableOpacity>
           </>
         ) : null}
@@ -480,6 +497,43 @@ export function ProfileSettingsTab({
           </View>
           <IconSymbol name="chevron.right" size={18} color="#94A3B8" />
         </View>
+
+        {!isGuestMode && onOpenPrivacyErasure ? (
+          <>
+            <View
+              style={[
+                styles.infoDivider,
+                isDarkMode && { backgroundColor: "#3A506B" },
+              ]}
+            />
+            <TouchableOpacity
+              style={styles.settingActionRow}
+              onPress={onOpenPrivacyErasure}
+              activeOpacity={0.7}
+            >
+              <View style={styles.settingLeftIcon}>
+                <IconSymbol
+                  name="exclamationmark.triangle.fill"
+                  size={18}
+                  color="#DC2626"
+                />
+                <Text
+                  style={[
+                    styles.settingActionText,
+                    { color: isDarkMode ? "#FCA5A5" : "#DC2626" },
+                  ]}
+                >
+                  Request Data Deletion / Account Erasure
+                </Text>
+              </View>
+              <IconSymbol
+                name="chevron.right"
+                size={18}
+                color={isDarkMode ? "#FCA5A5" : "#DC2626"}
+              />
+            </TouchableOpacity>
+          </>
+        ) : null}
 
         <View
           style={[

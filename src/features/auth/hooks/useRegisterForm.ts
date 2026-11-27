@@ -44,6 +44,7 @@ export function useRegisterForm(params: UseRegisterFormParams = {}) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
+  const [acceptedPrivacyPolicy, setAcceptedPrivacyPolicy] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -92,6 +93,11 @@ export function useRegisterForm(params: UseRegisterFormParams = {}) {
 
   const handleConfirmPasswordChange = (text: string) => {
     setConfirmPassword(text);
+    if (errorMessage) setErrorMessage(null);
+  };
+
+  const toggleAcceptedPrivacyPolicy = () => {
+    setAcceptedPrivacyPolicy((prev) => !prev);
     if (errorMessage) setErrorMessage(null);
   };
 
@@ -209,6 +215,14 @@ export function useRegisterForm(params: UseRegisterFormParams = {}) {
       return;
     }
 
+    // 7. Mandatory RA 10173 Data Privacy & Terms Consent
+    if (!acceptedPrivacyPolicy) {
+      setErrorMessage(
+        'Please read and accept the RA 10173 Data Privacy Policy and Terms of Service to continue.',
+      );
+      return;
+    }
+
     setIsLoading(true);
 
     // Duplicate Email Pre-Check
@@ -310,6 +324,8 @@ export function useRegisterForm(params: UseRegisterFormParams = {}) {
     setIsPasswordVisible,
     isConfirmPasswordVisible,
     setIsConfirmPasswordVisible,
+    acceptedPrivacyPolicy,
+    toggleAcceptedPrivacyPolicy,
     isLoading,
     errorMessage,
     setErrorMessage,

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { LegalDocumentTab, PrivacyPolicyModal } from '@/src/components/PrivacyPolicyModal';
 import { AuthService } from '@/src/services/auth-service';
 
 export default function AuthScreen() {
@@ -22,6 +22,7 @@ export default function AuthScreen() {
   const [emailValue, setEmailValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [legalModalTab, setLegalModalTab] = useState<LegalDocumentTab | null>(null);
 
   // Input Validation & Continue Action
   const handleContinue = async () => {
@@ -86,11 +87,11 @@ export default function AuthScreen() {
   };
 
   const handleOpenTerms = () => {
-    Alert.alert('Terms of Service', 'Civentral Municipal Portal Terms of Service.');
+    setLegalModalTab('terms');
   };
 
   const handleOpenPrivacy = () => {
-    Alert.alert('Privacy Policy', 'Data Privacy Policy for Civentral.');
+    setLegalModalTab('privacy');
   };
 
   return (
@@ -220,6 +221,12 @@ export default function AuthScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <PrivacyPolicyModal
+        visible={legalModalTab !== null}
+        initialTab={legalModalTab || 'privacy'}
+        onClose={() => setLegalModalTab(null)}
+      />
     </SafeAreaView>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -9,8 +9,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import QRCode from "react-native-qrcode-svg";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { AuthService } from "@/src/services/auth-service";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface TwoFactorAuthModalProps {
@@ -19,15 +19,18 @@ export interface TwoFactorAuthModalProps {
   isEnabled: boolean;
   onToggle2FA: (enabled: boolean) => Promise<void> | void;
   isDarkMode: boolean;
+  userEmail?: string;
+  isGuestMode?: boolean;
 }
 
-const BACKUP_CODES = [
-  "8492-1049",
-  "3920-5819",
-  "9201-4482",
-  "1194-8502",
-  "7731-9024",
-];
+function maskEmail(email: string): string {
+  const trimmed = email.trim();
+  const atIdx = trimmed.indexOf("@");
+  if (atIdx <= 1) return trimmed;
+  const local = trimmed.slice(0, atIdx);
+  const domain = trimmed.slice(atIdx);
+  return `${local.slice(0, 2)}${"*".repeat(Math.max(2, local.length - 2))}${domain}`;
+}
 
 export function TwoFactorAuthModal({
   visible,
@@ -35,36 +38,139 @@ export function TwoFactorAuthModal({
   isEnabled,
   onToggle2FA,
   isDarkMode,
+  userEmail,
+  isGuestMode,
 }: TwoFactorAuthModalProps) {
+  const session = AuthService.getCurrentUser();
+  const resolvedGuest = Boolean(isGuestMode || AuthService.isGuestMode() || !session.citizen_user_id);
+  const resolvedEmail = (userEmail || session.email || "").trim();
+
   const [enabledState, setEnabledState] = useState(isEnabled);
   const [authCode, setAuthCode] = useState("");
-  const [showBackupCodes, setShowBackupCodes] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [isSendingCode, setIsSendingCode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const secretKey = "CIVENTRAL-SEC-2026-X99Q";
+  useEffect(() => {
+    if (visible) {
+      setEnabledState(isEnabled);
+      setAuthCode("");
+      setCodeSent(false);
+      setStatusMsg(null);
+      setErrorMsg(null);
+    }
+  }, [visible, isEnabled]);
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = setTimeout(() => {
+      setCooldownSeconds((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [cooldownSeconds]);
+
+  const handleSendOtpCode = async () => {
+    if (resolvedGuest || !resolvedEmail) {
+      setErrorMsg("Sign in with a verified citizen account email before enabling 2FA.");
+      return;
+    }
+    if (isSendingCode || cooldownSeconds > 0) return;
+
+    setErrorMsg(null);
+    setStatusMsg(null);
+    setIsSendingCode(true);
+    try {
+      const res = await AuthService.resendOtp(resolvedEmail, "Login");
+      if (res.status === "success") {
+        setCodeSent(true);
+        setCooldownSeconds(60);
+        setStatusMsg(
+          res.message ||
+            `A 6-digit verification code was sent to ${maskEmail(resolvedEmail)}.`,
+        );
+      } else {
+        setErrorMsg(res.message || "Unable to send verification code.");
+      }
+    } catch (error: any) {
+      setErrorMsg(error?.message || "Network error sending verification code.");
+    } finally {
+      setIsSendingCode(false);
+    }
+  };
 
   const handleToggle = async (val: boolean) => {
+    if (isSaving || isSendingCode) return;
+
+    if (resolvedGuest || !resolvedEmail) {
+      setEnabledState(false);
+      setErrorMsg("Guest sessions cannot enable Two-Factor Authentication. Please sign in first.");
+      return;
+    }
+
+    setErrorMsg(null);
+    setStatusMsg(null);
     setEnabledState(val);
-    if (!val) {
+
+    if (!val && isEnabled) {
       setIsSaving(true);
-      await onToggle2FA(false);
-      setIsSaving(false);
-      onClose();
+      try {
+        await AuthService.setTwoFactorEnabled(false);
+        await onToggle2FA(false);
+        onClose();
+      } catch (error: any) {
+        setEnabledState(true);
+        setErrorMsg(error?.message || "Failed to disable Two-Factor Authentication.");
+      } finally {
+        setIsSaving(false);
+      }
     }
   };
 
   const handleConfirmEnable = async () => {
-    if (authCode.trim().length < 6) {
-      setErrorMsg("Please enter the 6-digit code from your authenticator app.");
+    if (resolvedGuest || !resolvedEmail) {
+      setErrorMsg("Please sign in with a registered email account to enable 2FA.");
       return;
     }
+
+    const sanitizedCode = authCode.replace(/\D/g, "").trim();
+    if (sanitizedCode.length !== 6) {
+      setErrorMsg("Please enter the 6-digit OTP code sent to your registered email.");
+      return;
+    }
+
     setErrorMsg(null);
+    setStatusMsg(null);
     setIsSaving(true);
-    await onToggle2FA(true);
-    setIsSaving(false);
-    setShowBackupCodes(true);
+    try {
+      const verifyRes = await AuthService.verifyOtp(resolvedEmail, sanitizedCode, "Login");
+      if (verifyRes.status !== "success") {
+        setErrorMsg(
+          verifyRes.message || "Incorrect or expired verification code. Please try again.",
+        );
+        return;
+      }
+
+      const persisted = await AuthService.setTwoFactorEnabled(true);
+      if (!persisted) {
+        setErrorMsg("Unable to save 2FA security preference for this session.");
+        return;
+      }
+
+      await onToggle2FA(true);
+      setCodeSent(false);
+      setAuthCode("");
+      setStatusMsg("Email OTP Two-Factor Authentication is now active on your account.");
+    } catch (error: any) {
+      setErrorMsg(error?.message || "Verification failed. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
   };
+
+  const showSetupStep = !resolvedGuest && Boolean(resolvedEmail) && enabledState && !isEnabled;
 
   return (
     <Modal
@@ -89,7 +195,14 @@ export function TwoFactorAuthModal({
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.changePasswordScrollContent}
           >
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: 12,
+              }}
+            >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View
                   style={{
@@ -115,9 +228,12 @@ export function TwoFactorAuthModal({
               </View>
               <TouchableOpacity
                 onPress={onClose}
+                disabled={isSaving}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Text style={{ fontSize: 18, color: isDarkMode ? "#94A3B8" : "#64748B" }}>✕</Text>
+                <Text style={{ fontSize: 18, color: isDarkMode ? "#94A3B8" : "#64748B" }}>
+                  ✕
+                </Text>
               </TouchableOpacity>
             </View>
 
@@ -127,8 +243,41 @@ export function TwoFactorAuthModal({
                 isDarkMode && { color: "#CBD5E1" },
               ]}
             >
-              Add an extra layer of security to your Civentral citizen identity by requiring an authenticator code when signing in.
+              Protect your Civentral citizen identity with Email One-Time Passcodes (OTP) verified by our security server.
             </Text>
+
+            {resolvedGuest || !resolvedEmail ? (
+              <View
+                style={[
+                  styles.card,
+                  {
+                    backgroundColor: isDarkMode ? "#0F172A" : "#FEF2F2",
+                    borderColor: isDarkMode ? "#7F1D1D" : "#FECACA",
+                    marginTop: 12,
+                    padding: 14,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: "700",
+                    color: isDarkMode ? "#FCA5A5" : "#B91C1C",
+                    marginBottom: 4,
+                  }}
+                >
+                  Verified Account Required
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 12,
+                    color: isDarkMode ? "#CBD5E1" : "#7F1D1D",
+                  }}
+                >
+                  Sign in with your registered Civentral citizen account to configure Email OTP Two-Factor Authentication.
+                </Text>
+              </View>
+            ) : null}
 
             {/* Toggle Switch */}
             <View
@@ -149,7 +298,7 @@ export function TwoFactorAuthModal({
                     isDarkMode && { color: "#F8FAFC" },
                   ]}
                 >
-                  Authenticator App (TOTP)
+                  Email OTP Verification
                 </Text>
                 <Text
                   style={[
@@ -157,58 +306,106 @@ export function TwoFactorAuthModal({
                     isDarkMode && { color: "#94A3B8" },
                   ]}
                 >
-                  {enabledState ? "Currently active & protecting account" : "Disabled"}
+                  {isEnabled
+                    ? `Active (${maskEmail(resolvedEmail)})`
+                    : enabledState
+                      ? "Pending email OTP verification"
+                      : "Disabled"}
                 </Text>
               </View>
-              <Switch
-                value={enabledState}
-                onValueChange={handleToggle}
-                trackColor={{
-                  false: isDarkMode ? "#334155" : "#CBD5E1",
-                  true: "#16A34A",
-                }}
-                thumbColor="#FFFFFF"
-              />
+              {isSaving && !showSetupStep ? (
+                <ActivityIndicator color="#16A34A" size="small" />
+              ) : (
+                <Switch
+                  value={enabledState}
+                  onValueChange={handleToggle}
+                  disabled={resolvedGuest || !resolvedEmail || isSaving || isSendingCode}
+                  trackColor={{
+                    false: isDarkMode ? "#334155" : "#CBD5E1",
+                    true: "#16A34A",
+                  }}
+                  thumbColor="#FFFFFF"
+                />
+              )}
             </View>
 
-            {/* If user wants to enable 2FA */}
-            {enabledState && !isEnabled && !showBackupCodes && (
-              <View style={{ gap: 14, marginTop: 8 }}>
-                <Text style={[styles.inputLabel, isDarkMode && { color: "#CBD5E1" }]}>
-                  Step 1: Scan QR Code with Authenticator App
-                </Text>
+            {/* Backend Email OTP Verification Setup */}
+            {showSetupStep ? (
+              <View style={{ gap: 12, marginTop: 4 }}>
                 <View
-                  style={{
-                    alignSelf: "center",
-                    backgroundColor: "#FFFFFF",
-                    padding: 16,
-                    borderRadius: 16,
-                  }}
+                  style={[
+                    styles.card,
+                    {
+                      backgroundColor: isDarkMode ? "#0F172A" : "#F0F9FF",
+                      borderColor: isDarkMode ? "#3A506B" : "#BAE6FD",
+                      padding: 12,
+                    },
+                  ]}
                 >
-                  <QRCode
-                    value={`otpauth://totp/Civentral:Resident?secret=${secretKey}&issuer=Civentral`}
-                    size={140}
-                    backgroundColor="#FFFFFF"
-                    color="#0F172A"
-                  />
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: isDarkMode ? "#94A3B8" : "#0369A1",
+                      marginBottom: 4,
+                    }}
+                  >
+                    Step 1: Send a 6-digit verification code to your registered email
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "700",
+                      color: isDarkMode ? "#F8FAFC" : "#0F172A",
+                      marginBottom: 10,
+                    }}
+                  >
+                    {maskEmail(resolvedEmail)}
+                  </Text>
+                  <TouchableOpacity
+                    style={[
+                      styles.modalSaveBtn,
+                      {
+                        marginTop: 0,
+                        backgroundColor:
+                          cooldownSeconds > 0 || isSendingCode ? "#64748B" : "#176B87",
+                      },
+                    ]}
+                    onPress={handleSendOtpCode}
+                    disabled={isSendingCode || cooldownSeconds > 0}
+                    activeOpacity={0.85}
+                  >
+                    {isSendingCode ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <Text style={styles.modalSaveText}>
+                        {cooldownSeconds > 0
+                          ? `Resend Code (${cooldownSeconds}s)`
+                          : codeSent
+                            ? "Resend Verification Code"
+                            : "Send Verification Code"}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
                 </View>
 
-                <View style={{ alignItems: "center" }}>
-                  <Text style={{ fontSize: 12, color: isDarkMode ? "#94A3B8" : "#64748B" }}>
-                    Manual setup key:
-                  </Text>
-                  <Text style={{ fontSize: 13, fontWeight: "700", color: isDarkMode ? "#38BDF8" : "#0284C7", marginTop: 2 }}>
-                    {secretKey}
-                  </Text>
-                </View>
-
-                <Text style={[styles.inputLabel, { marginTop: 4 }, isDarkMode && { color: "#CBD5E1" }]}>
-                  Step 2: Enter 6-Digit Code to Confirm
+                <Text
+                  style={[
+                    styles.inputLabel,
+                    { marginTop: 2 },
+                    isDarkMode && { color: "#CBD5E1" },
+                  ]}
+                >
+                  Step 2: Enter the 6-Digit Email Code
                 </Text>
                 <TextInput
                   style={[
                     styles.modalInput,
-                    { letterSpacing: 6, fontSize: 18, textAlign: "center", fontWeight: "700" },
+                    {
+                      letterSpacing: 6,
+                      fontSize: 18,
+                      textAlign: "center",
+                      fontWeight: "700",
+                    },
                     isDarkMode && {
                       backgroundColor: "#0F172A",
                       borderColor: "#3A506B",
@@ -218,79 +415,107 @@ export function TwoFactorAuthModal({
                   placeholder="------"
                   placeholderTextColor={isDarkMode ? "#64748B" : "#94A3B8"}
                   value={authCode}
-                  onChangeText={setAuthCode}
+                  onChangeText={(text) => setAuthCode(text.replace(/\D/g, ""))}
                   keyboardType="number-pad"
                   maxLength={6}
+                  editable={!isSaving}
                 />
 
-                {errorMsg ? (
-                  <Text style={styles.changePasswordErrorText}>
-                    {errorMsg}
+                {statusMsg ? (
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: "600",
+                      color: isDarkMode ? "#4ADE80" : "#15803D",
+                    }}
+                  >
+                    {statusMsg}
                   </Text>
+                ) : null}
+
+                {errorMsg ? (
+                  <Text style={styles.changePasswordErrorText}>{errorMsg}</Text>
                 ) : null}
 
                 <TouchableOpacity
                   style={[
                     styles.modalSaveBtn,
-                    authCode.length < 6 && styles.modalSaveBtnDisabled,
+                    (authCode.length !== 6 || !codeSent || isSaving) &&
+                      styles.modalSaveBtnDisabled,
                   ]}
                   onPress={handleConfirmEnable}
-                  disabled={isSaving || authCode.length < 6}
+                  disabled={isSaving || !codeSent || authCode.length !== 6}
                   activeOpacity={0.85}
                 >
                   {isSaving ? (
                     <ActivityIndicator color="#FFFFFF" size="small" />
                   ) : (
-                    <Text style={styles.modalSaveText}>Enable 2-Factor Authentication</Text>
+                    <Text style={styles.modalSaveText}>
+                      Verify & Enable 2-Factor Authentication
+                    </Text>
                   )}
                 </TouchableOpacity>
               </View>
+            ) : (
+              <>
+                {statusMsg ? (
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: "600",
+                      color: isDarkMode ? "#4ADE80" : "#15803D",
+                      marginTop: 4,
+                    }}
+                  >
+                    {statusMsg}
+                  </Text>
+                ) : null}
+                {errorMsg ? (
+                  <Text style={[styles.changePasswordErrorText, { marginTop: 4 }]}>
+                    {errorMsg}
+                  </Text>
+                ) : null}
+              </>
             )}
 
-            {/* Backup Codes Display */}
-            {(showBackupCodes || (enabledState && isEnabled)) && (
+            {/* Active State Confirmation */}
+            {enabledState && isEnabled && !resolvedGuest ? (
               <View
                 style={[
                   styles.card,
                   {
-                    backgroundColor: isDarkMode ? "#0F172A" : "#FEF3C7",
-                    borderColor: isDarkMode ? "#3A506B" : "#FDE68A",
-                    marginTop: 12,
+                    backgroundColor: isDarkMode ? "#0F172A" : "#ECFDF5",
+                    borderColor: isDarkMode ? "#065F46" : "#A7F3D0",
+                    marginTop: 8,
                     padding: 14,
                   },
                 ]}
               >
-                <Text style={{ fontSize: 13, fontWeight: "700", color: isDarkMode ? "#FDE68A" : "#92400E", marginBottom: 6 }}>
-                  Emergency Backup Codes
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: "700",
+                    color: isDarkMode ? "#6EE7B7" : "#065F46",
+                    marginBottom: 4,
+                  }}
+                >
+                  Email OTP 2FA Enabled
                 </Text>
-                <Text style={{ fontSize: 12, color: isDarkMode ? "#CBD5E1" : "#78350F", marginBottom: 10 }}>
-                  Store these one-time codes safely. They can be used to recover access if you lose your authenticator device.
+                <Text
+                  style={{
+                    fontSize: 12,
+                    color: isDarkMode ? "#CBD5E1" : "#047857",
+                  }}
+                >
+                  Your security preference is saved on this device and synced to your session ({maskEmail(resolvedEmail)}). Toggle the switch above anytime to disable it.
                 </Text>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                  {BACKUP_CODES.map((code) => (
-                    <View
-                      key={code}
-                      style={{
-                        backgroundColor: isDarkMode ? "#1C2541" : "#FFFFFF",
-                        paddingHorizontal: 8,
-                        paddingVertical: 4,
-                        borderRadius: 6,
-                        borderWidth: 1,
-                        borderColor: isDarkMode ? "#3A506B" : "#FCD34D",
-                      }}
-                    >
-                      <Text style={{ fontSize: 12, fontWeight: "700", color: isDarkMode ? "#F8FAFC" : "#1E293B", fontFamily: "monospace" }}>
-                        {code}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
               </View>
-            )}
+            ) : null}
 
             <TouchableOpacity
               style={[styles.qrCloseActionBtn, { marginTop: 16 }]}
               onPress={onClose}
+              disabled={isSaving}
               activeOpacity={0.85}
             >
               <Text style={styles.qrCloseActionText}>Done</Text>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LegalDocumentTab, PrivacyPolicyModal } from '@/src/components/PrivacyPolicyModal';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { useRegisterForm } from '../hooks/useRegisterForm';
 import { styles } from '../styles/RegisterScreen.styles';
@@ -22,6 +23,7 @@ export function RegisterScreen() {
   const params = useLocalSearchParams<{ identifier?: string; email?: string; phone?: string; mode?: string }>();
   const insets = useSafeAreaInsets();
   const topPadding = Math.max(insets.top, Platform.OS === 'android' ? 24 : 20) + 12;
+  const [legalModalTab, setLegalModalTab] = useState<LegalDocumentTab | null>(null);
 
   const {
     email,
@@ -49,6 +51,8 @@ export function RegisterScreen() {
     setIsPasswordVisible,
     isConfirmPasswordVisible,
     setIsConfirmPasswordVisible,
+    acceptedPrivacyPolicy,
+    toggleAcceptedPrivacyPolicy,
     isLoading,
     errorMessage,
     hasMinLength,
@@ -326,6 +330,42 @@ export function RegisterScreen() {
               </TouchableOpacity>
             </View>
 
+            {/* RA 10173 Privacy Policy & Terms Consent */}
+            <View style={[styles.checkboxRow, { alignItems: 'flex-start', marginTop: 14 }]}>
+              <TouchableOpacity
+                onPress={toggleAcceptedPrivacyPolicy}
+                activeOpacity={0.8}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: acceptedPrivacyPolicy }}
+                accessibilityLabel="Agree to RA 10173 Data Privacy Policy and Terms of Service"
+              >
+                <View style={[styles.checkbox, acceptedPrivacyPolicy && styles.checkboxChecked, { marginTop: 2 }]}>
+                  {acceptedPrivacyPolicy && <IconSymbol name="checkmark" size={12} color="#FFFFFF" />}
+                </View>
+              </TouchableOpacity>
+              <Text
+                style={[styles.checkboxLabel, { flex: 1, lineHeight: 19 }]}
+                onPress={toggleAcceptedPrivacyPolicy}
+              >
+                I have read and consent to the{' '}
+                <Text
+                  style={{ color: '#165B7E', fontWeight: '700', textDecorationLine: 'underline' }}
+                  onPress={() => setLegalModalTab('privacy')}
+                >
+                  RA 10173 Data Privacy Policy
+                </Text>{' '}
+                and{' '}
+                <Text
+                  style={{ color: '#165B7E', fontWeight: '700', textDecorationLine: 'underline' }}
+                  onPress={() => setLegalModalTab('terms')}
+                >
+                  Terms of Service
+                </Text>{' '}
+                of Civentral City.
+              </Text>
+            </View>
+
             {/* Error Message */}
             {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
@@ -333,7 +373,7 @@ export function RegisterScreen() {
             <TouchableOpacity
               style={[
                 styles.primaryButton,
-                (isLoading || strengthLevel !== 'strong') && styles.disabledButton,
+                (isLoading || strengthLevel !== 'strong' || !acceptedPrivacyPolicy) && styles.disabledButton,
               ]}
               onPress={handleVerifyAccount}
               disabled={isLoading}
@@ -405,6 +445,12 @@ export function RegisterScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      <PrivacyPolicyModal
+        visible={legalModalTab !== null}
+        initialTab={legalModalTab || 'privacy'}
+        onClose={() => setLegalModalTab(null)}
+      />
     </SafeAreaView>
   );
 }

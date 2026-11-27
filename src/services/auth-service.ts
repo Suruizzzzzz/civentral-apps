@@ -18,6 +18,7 @@ export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL || "https://api-citizen.civentral.tech/api/citizen";
 
 export const SECURE_SESSION_KEY = "civentral_citizen_session";
+const TWO_FACTOR_PREF_KEY_PREFIX = "civentral_citizen_2fa_";
 
 function parseJsonResponse(text: string): { json: any; errorText?: string } {
   if (!text) return { json: null, errorText: "Empty response from server." };
@@ -44,6 +45,7 @@ export class AuthService {
   private static currentUserId: number | null = null;
   private static currentUserData: any = null;
   private static authToken: string | null = null;
+  private static twoFactorEnabled: boolean = false;
 
   private static isHandlingUnauthorized: boolean = false;
   private static unauthorizedListener: (() => void) | null = null;
@@ -79,6 +81,7 @@ export class AuthService {
       this.currentUserId = null;
       this.currentUserData = null;
       this.authToken = null;
+      this.twoFactorEnabled = false;
     }
   }
 
@@ -122,6 +125,9 @@ export class AuthService {
       if (data.user.mobile_number || data.user.phone)
         this.currentUserPhone = data.user.mobile_number || data.user.phone;
       if (data.user.token) this.authToken = data.user.token;
+      if (typeof data.user.two_factor_enabled === "boolean") {
+        this.twoFactorEnabled = data.user.two_factor_enabled;
+      }
     }
   }
 
@@ -154,6 +160,62 @@ export class AuthService {
     this.currentUserId = null;
     this.currentUserData = null;
     this.authToken = null;
+    this.twoFactorEnabled = false;
+  }
+
+  static isTwoFactorEnabled(): boolean {
+    if (this.isGuestMode()) return false;
+    return this.twoFactorEnabled || Boolean(this.currentUserData?.two_factor_enabled);
+  }
+
+  static async loadTwoFactorPreference(userId?: number | null): Promise<boolean> {
+    const targetId = userId ?? this.currentUserId;
+    if (!targetId || this.isGuest) {
+      return false;
+    }
+    try {
+      const val = await SecureStore.getItemAsync(`${TWO_FACTOR_PREF_KEY_PREFIX}${targetId}`);
+      if (val === "true") {
+        this.twoFactorEnabled = true;
+        return true;
+      }
+      if (val === "false") {
+        this.twoFactorEnabled = false;
+        return false;
+      }
+    } catch {}
+    return Boolean(this.currentUserData?.two_factor_enabled ?? this.twoFactorEnabled);
+  }
+
+  static async setTwoFactorEnabled(enabled: boolean): Promise<boolean> {
+    if (this.isGuestMode() || !this.currentUserId) {
+      return false;
+    }
+
+    this.twoFactorEnabled = enabled;
+    this.currentUserData = {
+      ...(this.currentUserData || {}),
+      two_factor_enabled: enabled,
+    };
+
+    try {
+      await SecureStore.setItemAsync(
+        `${TWO_FACTOR_PREF_KEY_PREFIX}${this.currentUserId}`,
+        enabled ? "true" : "false",
+      );
+    } catch {}
+
+    if (this.authToken) {
+      await this.saveSession({
+        token: this.authToken,
+        citizen_user_id: this.currentUserId,
+        email: this.currentUserEmail,
+        user: this.currentUserData,
+        two_factor_enabled: enabled,
+      });
+    }
+
+    return true;
   }
 
   static async saveSession(session: {
@@ -162,16 +224,30 @@ export class AuthService {
     email?: string | null;
     user?: any;
     expires_at?: string | number | null;
+    two_factor_enabled?: boolean;
   }): Promise<boolean> {
     if (!session.token || !session.citizen_user_id) {
       return false;
     }
     try {
+      const persisted2FA =
+        typeof session.two_factor_enabled === "boolean"
+          ? session.two_factor_enabled
+          : Boolean(
+              session.user?.two_factor_enabled ??
+                this.currentUserData?.two_factor_enabled ??
+                this.twoFactorEnabled,
+            );
+      const userWithPref =
+        session.user || this.currentUserData
+          ? { ...(session.user || this.currentUserData), two_factor_enabled: persisted2FA }
+          : { two_factor_enabled: persisted2FA };
       const payload = JSON.stringify({
         token: session.token,
         citizen_user_id: Number(session.citizen_user_id),
         email: session.email || null,
-        user: session.user || this.currentUserData || null,
+        user: userWithPref,
+        two_factor_enabled: persisted2FA,
         expires_at: session.expires_at || null,
       });
       await SecureStore.setItemAsync(SECURE_SESSION_KEY, payload);
@@ -236,7 +312,14 @@ export class AuthService {
       this.authToken = stored.token;
       this.currentUserId = Number(stored.citizen_user_id);
       this.currentUserEmail = stored.email || null;
-      this.currentUserData = stored.user || null;
+      const pref2FA = await this.loadTwoFactorPreference(this.currentUserId);
+      const restored2FA = Boolean(
+        stored.two_factor_enabled || stored.user?.two_factor_enabled || pref2FA,
+      );
+      this.twoFactorEnabled = restored2FA;
+      this.currentUserData = stored.user
+        ? { ...stored.user, two_factor_enabled: restored2FA }
+        : { two_factor_enabled: restored2FA };
 
       // Attempt authoritative server verification with an 8s timeout
       // NEVER clear credentials if network is offline or times out; ONLY on explicit HTTP 401/403.
@@ -294,14 +377,17 @@ export class AuthService {
                 this.authToken = updatedToken;
                 this.currentUserId = validatedUserId;
                 this.currentUserEmail = validatedEmail;
-                this.currentUserData = updatedUser;
+                this.currentUserData = updatedUser
+                  ? { ...updatedUser, two_factor_enabled: restored2FA }
+                  : { two_factor_enabled: restored2FA };
 
                 await this.saveSession({
                   token: updatedToken,
                   citizen_user_id: validatedUserId,
                   email: validatedEmail,
-                  user: updatedUser,
+                  user: this.currentUserData,
                   expires_at: updatedExpiresAt,
+                  two_factor_enabled: restored2FA,
                 });
               }
             }
@@ -728,7 +814,7 @@ export class AuthService {
       };
 
       const response = await AuthService.postRequest(
-        ["/resend-otp.php"],
+        ["/resend-otp.php", "/auth/resend-otp"],
         payload,
       );
       if (!response) {
@@ -740,13 +826,22 @@ export class AuthService {
       if (!json) {
         return {
           status: "error",
-          message: errorText || "Failed to resend code.",
+          message: errorText || "Failed to send verification code.",
         };
       }
 
+      const resolvedStatus =
+        json.status === "error" || (!response.ok && json.status !== "success")
+          ? "error"
+          : json.status || "success";
+
       return {
-        status: json.status || "success",
-        message: json.message || "Verification code resent successfully.",
+        status: resolvedStatus,
+        message:
+          json.message ||
+          (resolvedStatus === "error"
+            ? "Failed to send verification code."
+            : "Verification code sent successfully."),
       };
     } catch (error: any) {
       return {

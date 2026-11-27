@@ -1,3 +1,4 @@
+import ApiClient from './api-client';
 import { API_BASE_URL } from './auth-service';
 
 export interface CitizenProfileData {
@@ -171,6 +172,46 @@ export class ProfileService {
   static async getVerificationStatus(citizenUserId?: number, email?: string) {
     const { CitizenVerificationService } = await import('./citizenVerificationService');
     return CitizenVerificationService.getVerificationStatus(citizenUserId, email);
+  }
+
+  /**
+   * Submit RA 10173 Right to Delete Data / PII anonymization request to Education Backend.
+   */
+  static async requestDataErasure(reason?: string): Promise<{
+    status: 'success' | 'error';
+    message: string;
+    data?: {
+      erasure_reference?: string;
+      records_anonymized?: number;
+      files_purged?: number;
+      retained_for_coa_audit?: boolean;
+    };
+  }> {
+    try {
+      const data = await ApiClient.post(
+        '/education/citizen/privacy/erase-request',
+        {
+          confirm_erasure: true,
+          reason: reason || 'Citizen RA 10173 erasure request',
+        },
+        { subsystem: 'education' },
+      );
+
+      return {
+        status: 'success',
+        message:
+          data?.message ||
+          'Your personal education records have been anonymized under RA 10173.',
+        data,
+      };
+    } catch (error: any) {
+      return {
+        status: 'error',
+        message:
+          error?.message ||
+          'Unable to complete your RA 10173 data erasure request. Please try again later.',
+      };
+    }
   }
 }
 

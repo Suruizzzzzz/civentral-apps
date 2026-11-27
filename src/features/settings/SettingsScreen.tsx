@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -20,6 +20,7 @@ import {
   LogoutConfirmModal,
   LogoutLoadingModal,
   PhoneVerificationModal,
+  PrivacyErasureModal,
   SuccessToastModal,
   TwoFactorAuthModal,
 } from "@/src/features/identity/profile/modals";
@@ -42,7 +43,29 @@ export function SettingsScreen() {
   const [pushNotificationsEnabled, setPushNotificationsEnabled] =
     useState(true);
   const [sosAlertsEnabled, setSosAlertsEnabled] = useState(true);
-  const [isTwoFactorEnabled, setIsTwoFactorEnabled] = useState(false);
+  const [isTwoFactorEnabled, setIsTwoFactorEnabled] = useState(() =>
+    AuthService.isTwoFactorEnabled(),
+  );
+
+  useEffect(() => {
+    let mounted = true;
+    const syncTwoFactor = async () => {
+      if (isGuestMode) {
+        if (mounted) setIsTwoFactorEnabled(false);
+        return;
+      }
+      const pref = await AuthService.loadTwoFactorPreference(
+        userProfile.citizen_user_id || undefined,
+      );
+      if (mounted) {
+        setIsTwoFactorEnabled(pref);
+      }
+    };
+    syncTwoFactor();
+    return () => {
+      mounted = false;
+    };
+  }, [isGuestMode, userProfile.citizen_user_id]);
 
   const [isLogoutModalVisible, setIsLogoutModalVisible] = useState(false);
   const [isChangePasswordModalVisible, setIsChangePasswordModalVisible] =
@@ -50,6 +73,8 @@ export function SettingsScreen() {
   const [isPhoneModalVisible, setIsPhoneModalVisible] = useState(false);
   const [isEmailModalVisible, setIsEmailModalVisible] = useState(false);
   const [isTwoFactorModalVisible, setIsTwoFactorModalVisible] = useState(false);
+  const [isPrivacyErasureModalVisible, setIsPrivacyErasureModalVisible] =
+    useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const [isSuccessToastVisible, setIsSuccessToastVisible] = useState(false);
@@ -87,6 +112,15 @@ export function SettingsScreen() {
     await useAuthStore.getState().logout();
     setIsLoggingOut(false);
     setIsLogoutModalVisible(false);
+    router.replace("/(auth)");
+  };
+
+  const handlePrivacyErasureSuccess = async () => {
+    setIsPrivacyErasureModalVisible(false);
+    setIsLoggingOut(true);
+    await AuthService.logout();
+    await useAuthStore.getState().logout();
+    setIsLoggingOut(false);
     router.replace("/(auth)");
   };
 
@@ -162,8 +196,10 @@ export function SettingsScreen() {
           onOpenTwoFactor={() => setIsTwoFactorModalVisible(true)}
           onOpenVerifyPhone={() => setIsPhoneModalVisible(true)}
           onOpenVerifyEmail={() => setIsEmailModalVisible(true)}
+          onOpenPrivacyErasure={() => setIsPrivacyErasureModalVisible(true)}
           onSignOut={handleSignOut}
           isGuestMode={isGuestMode}
+          isTwoFactorEnabled={isTwoFactorEnabled}
         />
       </ScrollView>
 
@@ -222,12 +258,15 @@ export function SettingsScreen() {
         visible={isTwoFactorModalVisible}
         onClose={() => setIsTwoFactorModalVisible(false)}
         isEnabled={isTwoFactorEnabled}
-        onToggle2FA={(enabled) => {
+        userEmail={userProfile.email}
+        isGuestMode={isGuestMode}
+        onToggle2FA={async (enabled) => {
+          await AuthService.setTwoFactorEnabled(enabled);
           setIsTwoFactorEnabled(enabled);
           showSuccessToast(
             enabled ? "2FA Enabled" : "2FA Disabled",
             enabled
-              ? "Two-factor authentication is now active on your account."
+              ? "Email OTP two-factor authentication is now active on your account."
               : "Two-factor authentication has been disabled.",
           );
         }}
@@ -239,6 +278,14 @@ export function SettingsScreen() {
         title={successToastTitle}
         message={successToastMessage}
         onClose={() => setIsSuccessToastVisible(false)}
+      />
+
+      <PrivacyErasureModal
+        visible={isPrivacyErasureModalVisible}
+        onClose={() => setIsPrivacyErasureModalVisible(false)}
+        onErasureSuccess={handlePrivacyErasureSuccess}
+        isDarkMode={isDarkMode}
+        isGuestMode={isGuestMode}
       />
 
       <LogoutLoadingModal visible={isLoggingOut} isDarkMode={isDarkMode} />

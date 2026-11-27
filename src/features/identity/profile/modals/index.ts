@@ -6,3 +6,4 @@ export * from "./TwoFactorAuthModal";
 export * from "./CitizenQrModal";
 export * from "./LogoutConfirmModal";
 export * from "./ProfileFeedbackModals";
+export * from "./PrivacyErasureModal";
