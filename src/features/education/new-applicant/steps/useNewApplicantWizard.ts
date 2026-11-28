@@ -1,7 +1,7 @@
 import { ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, ScrollView } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { validateFileSize } from '@/src/utils/fileValidation';
 import {
   compressImageIfNeeded,
@@ -11,6 +11,7 @@ import {
 } from '@/src/utils/imageCompression';
 import { AuthService } from '@/src/services/auth-service';
 import { CitizenVerificationService, CitizenVerificationStatusType } from '@/src/services/citizenVerificationService';
+import { isApprovedVerificationStatus } from '@/src/features/identity/verification/VerificationStatusGuards';
 import { FormDraftService } from '@/src/services/form-draft-service';
 import { ProfileService } from '@/src/services/profile-service';
 import {
@@ -128,7 +129,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
   const [isVerificationLoading, setIsVerificationLoading] = useState<boolean>(true);
   const [isNoticeDismissed, setIsNoticeDismissed] = useState<boolean>(false);
 
-  const isVerifiedCitizen = verificationStatus === 'Approved';
+  const isVerifiedCitizen = isApprovedVerificationStatus(verificationStatus);
 
   const handlePhoneChange = (text: string) => {
     const digits = text.replace(/\D/g, '');
@@ -366,6 +367,12 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadVerificationStatus();
+    }, [loadVerificationStatus])
+  );
 
   // Pre-fill initial applicant details from current session if unverified
   useEffect(() => {
@@ -989,6 +996,21 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
   const submitLockRef = useRef(false);
 
   const handleSubmitPress = () => {
+    if (!isVerifiedCitizen) {
+      Alert.alert(
+        'Verification Required',
+        'Verified resident status is required before applying for a scholarship.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Verify Account',
+            onPress: () => router.push('/(auth)/verify-citizen' as any),
+          },
+        ]
+      );
+      return;
+    }
+
     if (!isStep1Valid) {
       if (firstName.trim().length < 2) {
         Alert.alert('Incomplete Profile', 'Please enter your First Name in Step 1 before submitting.');
@@ -1035,6 +1057,22 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
   };
 
   const handleConfirmSubmit = async () => {
+    if (!isVerifiedCitizen) {
+      setShowConfirmModal(false);
+      Alert.alert(
+        'Verification Required',
+        'Verified resident status is required before applying for a scholarship.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Verify Account',
+            onPress: () => router.push('/(auth)/verify-citizen' as any),
+          },
+        ]
+      );
+      return;
+    }
+
     if (submitLockRef.current) return;
     submitLockRef.current = true;
     const selectedProgram = program;
@@ -1142,6 +1180,25 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
       } else {
         const errMsg = err?.message || 'Failed to submit scholarship application.';
         if (
+          err?.statusCode === 403 ||
+          err?.code === 'CITIZEN_NOT_VERIFIED' ||
+          errMsg.includes('CITIZEN_NOT_VERIFIED') ||
+          errMsg.includes('Verified resident status is required')
+        ) {
+          loadVerificationStatus();
+          setSubmitError('Verified resident status is required before applying for a scholarship.');
+          Alert.alert(
+            'Verification Required',
+            'Verified resident status is required before applying for a scholarship.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Verify Account',
+                onPress: () => router.push('/(auth)/verify-citizen' as any),
+              },
+            ]
+          );
+        } else if (
           errMsg.includes('ACTIVE_APPLICATION_EXISTS') ||
           errMsg.includes('already have an active application') ||
           errMsg.includes('Citizens may only have one active application')
@@ -1227,6 +1284,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
     docValidations,
     handlePickDocument,
     isVerifiedCitizen,
+    verificationStatus,
     citizenVerificationData,
     isVerificationLoading,
     isNoticeDismissed,

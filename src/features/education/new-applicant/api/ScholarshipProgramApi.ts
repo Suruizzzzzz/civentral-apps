@@ -542,7 +542,11 @@ export async function submitNewScholarshipApplication(
 
     if (!res.ok) {
       console.error('[ScholarshipApi] Backend submission error:', data?.message || res.status);
-      throw new Error(`[Backend ${res.status}] ${data?.message || 'Submission failed'}`);
+      const err: any = new Error(`[Backend ${res.status}] ${data?.message || 'Submission failed'}`);
+      err.statusCode = res.status;
+      err.code = data?.code;
+      err.verification_status = data?.verification_status;
+      throw err;
     }
 
     if (!data || !data.data) {

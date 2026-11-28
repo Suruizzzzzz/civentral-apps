@@ -1,10 +1,13 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useTheme } from '@/src/context/ThemeContext';
+import { AuthService } from '@/src/services/auth-service';
+import { CitizenVerificationService, CitizenVerificationStatusType } from '@/src/services/citizenVerificationService';
+import { isApprovedVerificationStatus } from '@/src/features/identity/verification/VerificationStatusGuards';
 import { fetchMatchingEducationLevels, fetchPublicMatchingQuestions, submitPreScreen, EvaluatedProgram, MatchingQuestion, PreScreenResponse } from './api/ScholarshipProgramApi';
 import { styles } from './styles/ScholarshipMatching.styles';
 
@@ -99,6 +102,32 @@ export function ScholarshipMatchingScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [preScreenResult, setPreScreenResult] = useState<PreScreenResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [verificationStatus, setVerificationStatus] = useState<CitizenVerificationStatusType | null>(null);
+  const [isLoadingVerification, setIsLoadingVerification] = useState(true);
+
+  const loadVerification = useCallback(async () => {
+    try {
+      setIsLoadingVerification(true);
+      const user = AuthService.getCurrentUser();
+      const res = await CitizenVerificationService.getVerificationStatus(
+        user?.citizen_user_id,
+        user?.email
+      );
+      setVerificationStatus(
+        res?.verification_status || (res?.is_verified ? 'Approved' : 'Not_Submitted')
+      );
+    } catch {
+      setVerificationStatus('Not_Submitted');
+    } finally {
+      setIsLoadingVerification(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadVerification();
+    }, [loadVerification])
+  );
 
   useEffect(() => {
     fetchMatchingEducationLevels(periodId ? { period_id: periodId } : undefined).then((levels) => {
@@ -1204,37 +1233,76 @@ export function ScholarshipMatchingScreen() {
                           </Text>
                         </TouchableOpacity>
 
-                        {/* Primary: Apply Now — only when Eligible or match_percentage >= 80 */}
+                        {/* Primary: Apply Now (when Verified) or Verify Account to Apply */}
                         {(program.eligibility_status === "Eligible" || (program.match_percentage != null && program.match_percentage >= 80)) && (
-                          <TouchableOpacity
-                            style={{
-                              flex: 2,
-                              flexDirection: "row",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              paddingVertical: 10,
-                              paddingHorizontal: 14,
-                              borderRadius: 8,
-                              backgroundColor: isDarkMode ? "#1D4ED8" : "#2563EB",
-                              gap: 6,
-                            }}
-                            onPress={() =>
-                              router.push({
-                                pathname: "/education/new-applicant/application" as any,
-                                params: {
-                                  program_id: String(program.program_id),
-                                  program_name: program.program_name,
-                                  ...(periodId ? { period_id: periodId } : {}),
-                                },
-                              })
-                            }
-                            activeOpacity={0.8}
-                          >
-                            <Text style={{ fontSize: 13, fontWeight: "800", color: "#FFFFFF" }}>
-                              Apply Now
-                            </Text>
-                            <IconSymbol name="arrow.right" size={14} color="#FFFFFF" />
-                          </TouchableOpacity>
+                          isLoadingVerification ? (
+                            <View
+                              style={{
+                                flex: 2,
+                                flexDirection: "row",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                paddingVertical: 10,
+                                paddingHorizontal: 14,
+                                borderRadius: 8,
+                                backgroundColor: isDarkMode ? "#1E293B" : "#CBD5E1",
+                                gap: 6,
+                              }}
+                            >
+                              <ActivityIndicator size="small" color={isDarkMode ? "#94A3B8" : "#475569"} />
+                            </View>
+                          ) : isApprovedVerificationStatus(verificationStatus) ? (
+                            <TouchableOpacity
+                              style={{
+                                flex: 2,
+                                flexDirection: "row",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                paddingVertical: 10,
+                                paddingHorizontal: 14,
+                                borderRadius: 8,
+                                backgroundColor: isDarkMode ? "#1D4ED8" : "#2563EB",
+                                gap: 6,
+                              }}
+                              onPress={() =>
+                                router.push({
+                                  pathname: "/education/new-applicant/application" as any,
+                                  params: {
+                                    program_id: String(program.program_id),
+                                    program_name: program.program_name,
+                                    ...(periodId ? { period_id: periodId } : {}),
+                                  },
+                                })
+                              }
+                              activeOpacity={0.8}
+                            >
+                              <Text style={{ fontSize: 13, fontWeight: "800", color: "#FFFFFF" }}>
+                                Apply Now
+                              </Text>
+                              <IconSymbol name="arrow.right" size={14} color="#FFFFFF" />
+                            </TouchableOpacity>
+                          ) : (
+                            <TouchableOpacity
+                              style={{
+                                flex: 2,
+                                flexDirection: "row",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                paddingVertical: 10,
+                                paddingHorizontal: 14,
+                                borderRadius: 8,
+                                backgroundColor: isDarkMode ? "#B45309" : "#D97706",
+                                gap: 6,
+                              }}
+                              onPress={() => router.push("/(auth)/verify-citizen" as any)}
+                              activeOpacity={0.8}
+                            >
+                              <IconSymbol name="checkmark.shield.fill" size={14} color="#FFFFFF" />
+                              <Text style={{ fontSize: 12.5, fontWeight: "800", color: "#FFFFFF" }}>
+                                Verify Account to Apply
+                              </Text>
+                            </TouchableOpacity>
+                          )
                         )}
                       </View>
                     </View>

@@ -132,11 +132,95 @@ export function NewApplicantApplicationScreen() {
             <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Retry</Text>
           </TouchableOpacity>
         </View>
-      ) : w.isLoading ? (
+      ) : w.isLoading || w.isVerificationLoading ? (
         <View style={{ gap: 16 }}>
           <Skeleton height={120} borderRadius={16} />
           <Skeleton height={220} borderRadius={16} />
           <Skeleton height={240} borderRadius={16} />
+        </View>
+      ) : w.program && !w.isVerifiedCitizen ? (
+        <View
+          style={[
+            styles.sectionCard,
+            {
+              borderColor: isDarkMode ? '#B45309' : '#F59E0B',
+              borderWidth: 1,
+              padding: 20,
+              alignItems: 'center',
+            },
+            isDarkMode && { backgroundColor: '#1E293B' },
+          ]}
+        >
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 28,
+              backgroundColor: isDarkMode ? '#451A03' : '#FEF3C7',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 14,
+            }}
+          >
+            <IconSymbol
+              name="checkmark.shield.fill"
+              size={28}
+              color={isDarkMode ? '#FBBF24' : '#D97706'}
+            />
+          </View>
+          <Text
+            style={[
+              styles.sectionTitle,
+              { textAlign: 'center', marginBottom: 8 },
+              isDarkMode && { color: '#F8FAFC' },
+            ]}
+          >
+            Resident Verification Required
+          </Text>
+          <Text
+            style={[
+              styles.sectionSubtitle,
+              { textAlign: 'center', marginBottom: 18 },
+              isDarkMode && { color: '#CBD5E1' },
+            ]}
+          >
+            {w.verificationStatus === 'Pending' || w.verificationStatus === 'Under_Review'
+              ? 'Your citizen verification is currently under review. Verified resident status is required before applying for a scholarship.'
+              : w.verificationStatus === 'Returned_For_Correction'
+                ? 'Your citizen verification requires corrections before you can submit a scholarship application.'
+                : w.verificationStatus === 'Rejected'
+                  ? 'Your previous verification request was rejected. Please submit valid verification documents to apply.'
+                  : 'Verified resident status is required before applying for a scholarship. Verify your account to unlock applications.'}
+          </Text>
+          <TouchableOpacity
+            style={{
+              width: '100%',
+              backgroundColor: isDarkMode ? '#B45309' : '#D97706',
+              paddingVertical: 13,
+              paddingHorizontal: 18,
+              borderRadius: 10,
+              alignItems: 'center',
+              marginBottom: 10,
+            }}
+            onPress={() => router.push('/(auth)/verify-citizen' as any)}
+            activeOpacity={0.85}
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>
+              Verify Account to Apply
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={{
+              paddingVertical: 8,
+              paddingHorizontal: 16,
+            }}
+            onPress={() => router.back()}
+            activeOpacity={0.7}
+          >
+            <Text style={{ color: isDarkMode ? '#94A3B8' : '#64748B', fontSize: 13, fontWeight: '600' }}>
+              Go Back
+            </Text>
+          </TouchableOpacity>
         </View>
       ) : w.program ? (
         <>
@@ -186,7 +270,7 @@ export function NewApplicantApplicationScreen() {
               insets={insets}
               onNext={w.handleNextFromStep1}
               onOpenSuffixModal={() => w.setShowSuffixModal(true)}
-              onNavigateVerifyCitizen={() => router.push('/profile/verify' as any)}
+              onNavigateVerifyCitizen={() => router.push('/(auth)/verify-citizen' as any)}
             />
           ) : null}
 

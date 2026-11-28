@@ -1,6 +1,6 @@
 import { formatDate } from "@/utils/dateUtils";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   RefreshControl,
@@ -14,6 +14,12 @@ import { Badge } from "@/src/components/ui/Badge";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
+import { AuthService } from "@/src/services/auth-service";
+import {
+  CitizenVerificationService,
+  CitizenVerificationStatusType,
+} from "@/src/services/citizenVerificationService";
+import { isApprovedVerificationStatus } from "@/src/features/identity/verification/VerificationStatusGuards";
 import {
   CitizenDashboardData,
   fetchCitizenDashboard,
@@ -27,9 +33,24 @@ import { styles } from "./styles/ScholarshipDetails.styles";
 
 interface ApplyCTAState {
   canApply: boolean;
+  requiresVerification?: boolean;
   buttonText: string;
   noticeText: string | null;
   isLoadingState?: boolean;
+}
+
+function getVerificationBlockedNotice(status: CitizenVerificationStatusType | null): string {
+  switch (status) {
+    case "Pending":
+    case "Under_Review":
+      return "Your citizen verification is currently under review. Verified resident status is required before applying for a scholarship.";
+    case "Returned_For_Correction":
+      return "Your citizen verification requires corrections. Complete verification before applying for a scholarship.";
+    case "Rejected":
+      return "Your citizen verification was rejected. Please submit a valid verification request before applying for a scholarship.";
+    default:
+      return "Verified resident status is required before applying for a scholarship. Verify your account to continue.";
+  }
 }
 
 function computeApplyCTAState(
@@ -38,8 +59,10 @@ function computeApplyCTAState(
   isLoading: boolean,
   isLoadingDashboard: boolean,
   dashboardError: boolean = false,
+  verificationStatus: CitizenVerificationStatusType | null = null,
+  isLoadingVerification: boolean = false,
 ): ApplyCTAState {
-  if (isLoading || isLoadingDashboard) {
+  if (isLoading || isLoadingDashboard || isLoadingVerification) {
     return {
       canApply: false,
       buttonText: "Checking Eligibility...",
@@ -178,6 +201,16 @@ function computeApplyCTAState(
     }
   }
 
+  // 5. Verified Resident Requirement Gate
+  if (!isApprovedVerificationStatus(verificationStatus)) {
+    return {
+      canApply: false,
+      requiresVerification: true,
+      buttonText: "Verify Account to Apply",
+      noticeText: getVerificationBlockedNotice(verificationStatus),
+    };
+  }
+
   // Open & Allowed!
   return {
     canApply: true,
@@ -205,16 +238,40 @@ export function ScholarshipDetailsScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingDashboard, setIsLoadingDashboard] = useState(true);
   const [dashboardError, setDashboardError] = useState(false);
+  const [verificationStatus, setVerificationStatus] =
+    useState<CitizenVerificationStatusType | null>(null);
+  const [isLoadingVerification, setIsLoadingVerification] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const loadVerification = useCallback(async () => {
+    try {
+      setIsLoadingVerification(true);
+      const user = AuthService.getCurrentUser();
+      const res = await CitizenVerificationService.getVerificationStatus(
+        user?.citizen_user_id,
+        user?.email,
+      );
+      setVerificationStatus(
+        res?.verification_status || (res?.is_verified ? "Approved" : "Not_Submitted"),
+      );
+    } catch {
+      setVerificationStatus("Not_Submitted");
+    } finally {
+      setIsLoadingVerification(false);
+    }
+  }, []);
 
   const loadDetails = async () => {
     if (!programId) {
       setError("No scholarship program selected.");
       setIsLoading(false);
       setIsLoadingDashboard(false);
+      setIsLoadingVerification(false);
       return;
     }
+
+    loadVerification();
 
     try {
       setError(null);
@@ -254,6 +311,12 @@ export function ScholarshipDetailsScreen() {
     loadDetails();
   }, [programId]);
 
+  useFocusEffect(
+    useCallback(() => {
+      loadVerification();
+    }, [loadVerification]),
+  );
+
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
     setIsLoadingDashboard(true);
@@ -266,7 +329,13 @@ export function ScholarshipDetailsScreen() {
     isLoading,
     isLoadingDashboard,
     dashboardError,
+    verificationStatus,
+    isLoadingVerification,
   );
+
+  const handleVerifyPress = () => {
+    router.push("/(auth)/verify-citizen" as any);
+  };
 
   const handleApplyPress = () => {
     if (!programId) return;
@@ -753,6 +822,21 @@ export function ScholarshipDetailsScreen() {
                   onPress={handleApplyPress}
                   activeOpacity={0.8}
                 >
+                  <Text style={styles.activeApplyText}>
+                    {ctaState.buttonText}
+                  </Text>
+                </TouchableOpacity>
+              ) : ctaState.requiresVerification ? (
+                <TouchableOpacity
+                  style={[
+                    styles.activeApplyBtn,
+                    { backgroundColor: "#D97706", flexDirection: "row", gap: 8 },
+                    isDarkMode && { backgroundColor: "#B45309" },
+                  ]}
+                  onPress={handleVerifyPress}
+                  activeOpacity={0.8}
+                >
+                  <IconSymbol name="checkmark.shield.fill" size={18} color="#FFFFFF" />
                   <Text style={styles.activeApplyText}>
                     {ctaState.buttonText}
                   </Text>
