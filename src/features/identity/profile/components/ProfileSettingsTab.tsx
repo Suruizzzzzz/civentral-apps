@@ -445,7 +445,7 @@ export function ProfileSettingsTab({
           onPress={() =>
             Alert.alert(
               "City Hall Support Hotline",
-              "Connecting to Civentral City Citizen Desk: (02) 8888-CIVENTRAL",
+              `Connecting to Civentral City Citizen Desk: ${process.env.EXPO_PUBLIC_HOTLINE_NUMBER || "(02) 8000-0000"}`,
             )
           }
           activeOpacity={0.7}

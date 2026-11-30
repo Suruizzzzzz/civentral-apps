@@ -3,6 +3,7 @@ import {
   CitizenDashboardData,
   fetchCitizenDashboard,
 } from '@/src/features/education/dashboard/api/scholarshipDashboardApi';
+import { checkAndNotifyStatusTransitions } from '@/src/services/status-notification-service';
 import { CACHE_KEYS, getCachedData, setCachedData } from '@/src/utils/offlineCache';
 
 export interface ScholarshipStoreState {
@@ -60,6 +61,7 @@ export const useScholarshipStore = create<ScholarshipStoreState>((set, get) => (
       const data = await fetchCitizenDashboard();
       if (data) {
         await setCachedData(CACHE_KEYS.SCHOLARSHIP_DASHBOARD, data);
+        void checkAndNotifyStatusTransitions({ dashboardData: data });
       }
       set({
         dashboardData: data,

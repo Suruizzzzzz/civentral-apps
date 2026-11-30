@@ -15,7 +15,7 @@ export interface AuthApiResponse {
 }
 
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || "https://api-citizen.civentral.tech/api/citizen";
+  process.env.EXPO_PUBLIC_API_BASE_URL || "http://localhost:8000/api/citizen";
 
 export const SECURE_SESSION_KEY = "civentral_citizen_session";
 const TWO_FACTOR_PREF_KEY_PREFIX = "civentral_citizen_2fa_";
@@ -258,6 +258,7 @@ export class AuthService {
   }
 
   static async clearSession(): Promise<void> {
+    const prevUserId = this.currentUserId;
     this.clearCurrentUser();
     try {
       await SecureStore.deleteItemAsync(SECURE_SESSION_KEY);
@@ -265,6 +266,9 @@ export class AuthService {
     await Promise.allSettled([
       clearAllCachedData(),
       FormDraftService.clearAllDrafts(),
+      import('./status-notification-service')
+        .then((m) => m.clearStatusNotificationSnapshots(prevUserId))
+        .catch(() => {}),
       FileSystem.deleteAsync(`${FileSystem.documentDirectory || ''}civentral_docs/`, {
         idempotent: true,
       }).catch(() => {}),

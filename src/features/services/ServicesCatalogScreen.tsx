@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Badge } from '@/src/components/ui/Badge';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -385,6 +386,7 @@ const SERVICES_CATALOG: ServiceCatalogItem[] = [
 
 export function ServicesCatalogScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { isDarkMode } = useTheme();
   const params = useLocalSearchParams<{ isGuest?: string }>();
 
@@ -436,7 +438,10 @@ export function ServicesCatalogScreen() {
   return (
     <View style={[styles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 96, 120) },
+        ]}
         showsVerticalScrollIndicator={false}>
         {/* Header Title */}
         <View style={styles.headerContainer}>

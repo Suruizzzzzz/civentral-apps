@@ -28,6 +28,7 @@ import {
   fetchCitizenGrantReleases,
 } from '../grant/api/grantReleaseApi';
 import { styles } from './styles/MyApplication.styles';
+import { checkAndNotifyStatusTransitions } from '@/src/services/status-notification-service';
 import { getStatusBadgeVariant, formatStatusLabel } from '@/src/utils/statusTheme';
 import { WithdrawApplicationModal } from './components/WithdrawApplicationModal';
 
@@ -63,6 +64,9 @@ export function MyApplicationScreen() {
       setDashboardData(dash);
       setGrantOverview(grantData);
       setGrantReleases(releases);
+      if (dash) {
+        void checkAndNotifyStatusTransitions({ dashboardData: dash });
+      }
     } catch (err: any) {
       console.error('[MyApplicationScreen] fetch error:', err);
       setError(err?.message || 'Unable to load scholarship application details.');
@@ -81,6 +85,9 @@ export function MyApplicationScreen() {
       const syncInterval = setInterval(async () => {
         try {
           const dash = await fetchCitizenDashboard();
+          if (dash) {
+            void checkAndNotifyStatusTransitions({ dashboardData: dash });
+          }
           if (dash?.application) {
             setDashboardData((prev) => {
               if (

@@ -78,7 +78,7 @@ export function generateCitizenCardHtml(params: CitizenCardHtmlParams): string {
   const dist = (district || 'DISTRICT 1').toUpperCase();
   const fullAddress = `${street}, ${brgy}, ${dist}`;
 
-  const emergency = emergency_contact || '(02) 8366-3101';
+  const emergency = emergency_contact || process.env.EXPO_PUBLIC_HOTLINE_NUMBER || '(02) 8000-0000';
   const photoUrl =
     resolveCardAssetUrl(photo_1x1_url) ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=0F4C81&color=fff&size=200`;
@@ -501,11 +501,11 @@ export function generateCitizenCardHtml(params: CitizenCardHtmlParams): string {
       <div style="margin-top:12px;border-top:1px solid #CBD5E1;padding-top:6px;display:flex;justify-content:space-between;align-items:flex-end;">
         <div>
           <div style="font-size:5.5px;color:#64748B;">MUNICIPALITY REGISTRATION CODE</div>
-          <div style="font-size:7.5px;font-weight:800;font-family:monospace;">CAL-2026-NCR</div>
+          <div style="font-size:7.5px;font-weight:800;font-family:monospace;">${process.env.EXPO_PUBLIC_MUNICIPALITY_CODE || 'CITY-2026'}</div>
         </div>
         <div style="text-align:right;">
           <div style="font-size:5.5px;color:#64748B;">HOTLINE INQUIRIES</div>
-          <div style="font-size:7.5px;font-weight:800;">(02) 8888-CIVENTRAL</div>
+          <div style="font-size:7.5px;font-weight:800;">${process.env.EXPO_PUBLIC_HOTLINE_NUMBER || '(02) 8000-0000'}</div>
         </div>
       </div>
     </div>

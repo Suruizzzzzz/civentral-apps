@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { modalBackdrop } from '@/src/styles';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
@@ -28,6 +29,7 @@ export function PhotoSourcePickerModal({
   onPickFromGallery,
   isDarkMode,
 }: PhotoSourcePickerModalProps) {
+  const insets = useSafeAreaInsets();
   return (
     <Modal
       visible={visible}
@@ -36,7 +38,13 @@ export function PhotoSourcePickerModal({
       onRequestClose={onClose}
     >
       <View style={[modalBackdrop, styles.pickerModalOverlay]}>
-        <View style={[styles.pickerModalContent, isDarkMode && { backgroundColor: '#1C2541' }]}>
+        <View
+          style={[
+            styles.pickerModalContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 12 },
+            isDarkMode && { backgroundColor: '#1C2541' },
+          ]}
+        >
           <View style={styles.pickerModalHeader}>
             <Text style={[styles.pickerModalTitle, isDarkMode && { color: '#FFFFFF' }]}>
               {target === 'id'

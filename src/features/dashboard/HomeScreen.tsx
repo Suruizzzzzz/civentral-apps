@@ -3,6 +3,7 @@ import { Badge } from "@/src/components/ui/Badge";
 import { useTheme } from "@/src/context/ThemeContext";
 import { getStatusColor } from "@/src/utils";
 import { AuthService } from "@/src/services/auth-service";
+import { checkAndNotifyStatusTransitions } from "@/src/services/status-notification-service";
 import {
     CitizenProfileData,
     ProfileService,
@@ -58,7 +59,7 @@ const INITIAL_ANNOUNCEMENTS: AnnouncementItem[] = [
     summary:
       "Civentral DRRM Command Center issued heavy rainfall alert for Barangay Central. Emergency response teams deployed.",
     fullBody:
-      "The Civentral Disaster Risk Reduction and Management (DRRM) Office has raised Alert Level 2 due to heavy monsoon rains. Emergency evacuation shelters at Barangay Covered Courts are open. For emergency rescue, tap the SOS button or call hotline (02) 8888-CIVENTRAL.",
+      `The Civentral Disaster Risk Reduction and Management (DRRM) Office has raised Alert Level 2 due to heavy monsoon rains. Emergency evacuation shelters at Barangay Covered Courts are open. For emergency rescue, tap the SOS button or call hotline ${process.env.EXPO_PUBLIC_HOTLINE_NUMBER || "(02) 8000-0000"}.`,
     department: "Civentral DRRM Command Center",
   },
   {
@@ -258,6 +259,7 @@ export function HomeScreen() {
       );
       if (verifRes && verifRes.verification_status) {
         setCachedData(CACHE_KEYS.VERIFICATION_DATA, verifRes);
+        void checkAndNotifyStatusTransitions({ verificationResult: verifRes });
         setVerificationData({
           status: verifRes.verification_status,
           citizen_id_number: verifRes.citizen_id_number,

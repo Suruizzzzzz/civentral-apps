@@ -458,7 +458,7 @@ export function VerificationReworkBanners({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#FECACA' }}>
           <IconSymbol name="phone.fill" size={14} color="#DC2626" />
           <Text style={{ fontSize: 11, fontWeight: '700', color: '#991B1B' }}>
-            Civic Inquiries & Appeals Hotline: (02) 8366-3101 | support@civentral.gov.ph
+            Civic Inquiries & Appeals Hotline: {process.env.EXPO_PUBLIC_HOTLINE_NUMBER || '(02) 8000-0000'} | support@civentral.gov.ph
           </Text>
         </View>
       </View>

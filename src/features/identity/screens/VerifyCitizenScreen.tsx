@@ -55,7 +55,13 @@ export function VerifyCitizenScreen() {
         style={styles.keyboardContainer}
       >
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingTop: topPadding }]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            {
+              paddingTop: topPadding,
+              paddingBottom: Math.max(insets.bottom, 16) + 24,
+            },
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >

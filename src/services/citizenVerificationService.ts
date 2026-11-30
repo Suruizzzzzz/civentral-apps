@@ -1,7 +1,7 @@
 
 export const CITIZEN_API_BASE_URL =
   process.env.EXPO_PUBLIC_CITIZEN_API_URL ||
-  'https://api-citizen.civentral.tech/api/citizen';
+  'http://localhost:8000/api/citizen';
 
 export type CitizenVerificationStatusType =
   | 'Not_Submitted'
@@ -68,7 +68,7 @@ export function getCandidateVerificationEndpoints(): string[] {
   const baseUrl = (
     process.env.EXPO_PUBLIC_CITIZEN_API_URL ||
     CITIZEN_API_BASE_URL ||
-    'https://api-citizen.civentral.tech/api/citizen'
+    'http://localhost:8000/api/citizen'
   ).replace(/\/+$/, '');
 
   return [`${baseUrl}/verify-citizen.php`];
@@ -81,7 +81,7 @@ export function getCandidateStatusEndpoints(queryParams: string): string[] {
   const baseUrl = (
     process.env.EXPO_PUBLIC_CITIZEN_API_URL ||
     CITIZEN_API_BASE_URL ||
-    'https://api-citizen.civentral.tech/api/citizen'
+    'http://localhost:8000/api/citizen'
   ).replace(/\/+$/, '');
 
   const q = queryParams ? (queryParams.startsWith('?') ? queryParams : `?${queryParams}`) : '';

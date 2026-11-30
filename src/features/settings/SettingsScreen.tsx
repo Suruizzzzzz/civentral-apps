@@ -11,6 +11,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/src/context/ThemeContext";
 import { AuthService } from "@/src/services/auth-service";
+import {
+  getStatusNotificationsEnabled,
+  setStatusNotificationsEnabled,
+} from "@/src/services/status-notification-service";
 import { useAuthStore } from "@/src/store";
 import { useProfileData } from "@/src/features/identity/profile/hooks";
 import { ProfileSettingsTab } from "@/src/features/identity/profile/components";
@@ -42,6 +46,21 @@ export function SettingsScreen() {
   );
   const [pushNotificationsEnabled, setPushNotificationsEnabled] =
     useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getStatusNotificationsEnabled().then((enabled) => {
+      if (active) setPushNotificationsEnabled(enabled);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleTogglePushNotifications = (enabled: boolean) => {
+    setPushNotificationsEnabled(enabled);
+    void setStatusNotificationsEnabled(enabled);
+  };
   const [sosAlertsEnabled, setSosAlertsEnabled] = useState(true);
   const [isTwoFactorEnabled, setIsTwoFactorEnabled] = useState(() =>
     AuthService.isTwoFactorEnabled(),
@@ -189,7 +208,7 @@ export function SettingsScreen() {
           biometricsEnabled={biometricsEnabled}
           setBiometricsEnabled={setBiometricsEnabled}
           pushNotificationsEnabled={pushNotificationsEnabled}
-          setPushNotificationsEnabled={setPushNotificationsEnabled}
+          setPushNotificationsEnabled={handleTogglePushNotifications}
           sosAlertsEnabled={sosAlertsEnabled}
           setSosAlertsEnabled={setSosAlertsEnabled}
           onOpenChangePassword={() => setIsChangePasswordModalVisible(true)}

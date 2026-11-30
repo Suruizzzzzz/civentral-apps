@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { AuthService } from '@/src/services/auth-service';
+import { clearStatusNotificationSnapshots } from '@/src/services/status-notification-service';
 import { CitizenUser } from '@/src/types/citizen';
 import { useScholarshipStore } from './useScholarshipStore';
 
@@ -122,9 +123,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    const currentCitizenId = get().citizenId;
     set({ isLoading: true });
     try {
       await AuthService.clearSession();
+      await clearStatusNotificationSnapshots(currentCitizenId);
       useScholarshipStore.getState().reset();
     } finally {
       set({

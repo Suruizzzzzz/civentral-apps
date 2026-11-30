@@ -23,8 +23,32 @@ import {
   invalidateDocumentCache,
 } from '@/src/features/education/dashboard/api/citizenDocumentApi';
 
+const CONFIGURED_API_HOSTS: string[] = [
+  process.env.EXPO_PUBLIC_API_BASE_URL,
+  process.env.EXPO_PUBLIC_CITIZEN_API_URL,
+  process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL,
+]
+  .filter((val): val is string => Boolean(val))
+  .flatMap((raw) => {
+    try {
+      const host = new URL(raw).hostname.toLowerCase();
+      const parts = host.split('.');
+      const rootDomain = parts.length >= 2 ? parts.slice(-2).join('.') : host;
+      return [host, rootDomain];
+    } catch {
+      return [];
+    }
+  });
+
+const ALLOWED_ROOT_DOMAINS = Array.from(new Set(CONFIGURED_API_HOSTS));
+
+const ALLOWED_HTTPS_ORIGINS = [
+  ...ALLOWED_ROOT_DOMAINS.map((d) => `https://${d}`),
+  ...ALLOWED_ROOT_DOMAINS.filter((d) => d.includes('.')).map((d) => `https://*.${d}`),
+];
+
 /**
- * Allows only local app URIs, data/blob URIs, or HTTPS URLs hosted on civentral.tech / cdnjs.cloudflare.com.
+ * Allows only local app URIs, data/blob URIs, or HTTPS URLs hosted on configured API domains / cdnjs.cloudflare.com.
  */
 function isAllowedDocumentUri(uri: string | null): boolean {
   if (!uri) return false;
@@ -36,9 +60,8 @@ function isAllowedDocumentUri(uri: string | null): boolean {
     if (parsed.protocol !== 'https:') return false;
     const host = parsed.hostname.toLowerCase();
     return (
-      host === 'civentral.tech' ||
-      host.endsWith('.civentral.tech') ||
-      host === 'cdnjs.cloudflare.com'
+      host === 'cdnjs.cloudflare.com' ||
+      ALLOWED_ROOT_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`))
     );
   } catch {
     return false;
@@ -645,7 +668,7 @@ function InAppDocumentViewerModalContent({
               />
             ) : (
               <SafeWebView
-                originWhitelist={['file://*', 'about:*', 'data:*', 'https://*.civentral.tech']}
+                originWhitelist={['file://*', 'about:*', 'data:*', ...ALLOWED_HTTPS_ORIGINS]}
                 source={{ uri: localUri }}
                 style={styles.webView}
                 allowFileAccess={true}

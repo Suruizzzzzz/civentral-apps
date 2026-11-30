@@ -22,6 +22,7 @@ import {
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { formatDate, formatCurrency, getStatusBadgeVariant } from '@/src/utils';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge } from '@/src/components/ui/Badge';
 import { OcrValidationBadge } from '@/src/components/common/OcrValidationBadge';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
@@ -82,6 +83,7 @@ function GrantScreenBackButton({ onPress, isDarkMode }: GrantScreenBackButtonPro
 
 export function GrantApplicationScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { isDarkMode } = useTheme();
 
   const [loading, setLoading] = useState(true);
@@ -367,7 +369,7 @@ export function GrantApplicationScreen() {
   if (loading) {
     return (
       <View style={[styles.container, isDarkMode && { backgroundColor: '#0F172A' }]}>
-        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 140 }]}>
+        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom + 124, 140) }]}>
           <GrantScreenBackButton onPress={handleGoBack} isDarkMode={isDarkMode} />
           <Skeleton height={140} borderRadius={16} />
           <View style={{ height: 16 }} />
@@ -610,7 +612,7 @@ export function GrantApplicationScreen() {
   return (
     <View style={[styles.container, isDarkMode && { backgroundColor: '#0F172A' }]}>
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: 140 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom + 124, 140) }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <GrantScreenBackButton onPress={handleGoBack} isDarkMode={isDarkMode} />

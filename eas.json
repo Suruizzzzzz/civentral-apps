@@ -12,20 +12,10 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
-      },
-      "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://civentral.tech/api/citizen",
-        "EXPO_PUBLIC_CITIZEN_API_URL": "https://api-citizen.civentral.tech/api/citizen",
-        "EXPO_PUBLIC_EDUCATION_API_BASE_URL": "https://api.civentral.tech/api/v1"
       }
     },
     "production": {
-      "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://civentral.tech/api/citizen",
-        "EXPO_PUBLIC_CITIZEN_API_URL": "https://api-citizen.civentral.tech/api/citizen",
-        "EXPO_PUBLIC_EDUCATION_API_BASE_URL": "https://api.civentral.tech/api/v1"
-      }
+      "autoIncrement": true
     }
   },
   "submit": {

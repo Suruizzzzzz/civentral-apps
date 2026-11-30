@@ -219,7 +219,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
                 : `Barangay ${vData.barangay}`
               : '',
             vData.district ? `District ${vData.district}` : '',
-            vData.city || process.env.EXPO_PUBLIC_CITY_NAME || 'Taguig City',
+            vData.city || process.env.EXPO_PUBLIC_CITY_NAME || 'Civentral City',
           ].filter(Boolean);
           const fullAddress = addressParts.length > 0 ? addressParts.join(', ') : (vData.street_address || vData.barangay || '');
           if (fullAddress) {

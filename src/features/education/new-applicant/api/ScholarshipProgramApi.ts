@@ -10,7 +10,7 @@ import { enforceHttpsUrl, fetchWithTimeoutAndRetry } from '@/src/services/api-cl
 
 export const EDUCATION_API_BASE_URL =
   process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL ||
-  'https://api.civentral.tech/api/v1';
+  'http://localhost:8000/api/v1';
 
 export interface ScholarshipCategory {
   category_id: number;

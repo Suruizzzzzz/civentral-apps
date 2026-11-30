@@ -12,13 +12,23 @@ import { fetch as expoFetch } from 'expo/fetch';
 import { AuthService, SECURE_SESSION_KEY } from './auth-service';
 
 export const EDUCATION_API_BASE_URL =
-  process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL || 'https://api.civentral.tech/api/v1';
+  process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL || 'http://localhost:8000/api/v1';
 
 export const CITIZEN_API_BASE_URL =
-  process.env.EXPO_PUBLIC_CITIZEN_API_URL || 'https://api-citizen.civentral.tech/api/citizen';
+  process.env.EXPO_PUBLIC_CITIZEN_API_URL || 'http://localhost:8000/api/citizen';
 
 export const CORE_API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || 'https://api-citizen.civentral.tech/api/citizen';
+  process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/citizen';
+
+if (
+  !process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL ||
+  !process.env.EXPO_PUBLIC_CITIZEN_API_URL ||
+  !process.env.EXPO_PUBLIC_API_BASE_URL
+) {
+  console.warn(
+    '[api-client] Missing one or more EXPO_PUBLIC_* API base URLs. Falling back to http://localhost:8000. Configure .env locally or EAS Environment Variables for cloud builds.'
+  );
+}
 
 const LOCAL_DEV_HOST_REGEX = /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?(\/|$)/i;
 

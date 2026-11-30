@@ -12,7 +12,7 @@ export interface CivicAlert {
 export class NotificationService {
   /**
    * Fetch Real Citizen Notifications from PHP Backend API
-   * Endpoint: https://civentral.tech/api/citizen/get-notifications.php
+   * Endpoint: ${API_BASE_URL}/get-notifications.php
    */
   static async getCivicAlerts(identifier?: string): Promise<CivicAlert[]> {
     try {

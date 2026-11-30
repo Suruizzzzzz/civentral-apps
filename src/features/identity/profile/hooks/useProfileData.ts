@@ -111,7 +111,7 @@ export function useProfileData(params: UseProfileDataParams) {
     return (
       verificationData?.citizen_id_number ||
       userProfile.citizenId ||
-      (isCitizenApproved ? 'CAL-2026-000006' : '')
+      (isCitizenApproved ? 'CIV-2026-000001' : '')
     );
   }, [verificationData, userProfile.citizenId, isCitizenApproved]);
 

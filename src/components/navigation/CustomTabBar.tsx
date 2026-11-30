@@ -3,6 +3,7 @@ import { useTheme } from "@/src/context/ThemeContext";
 import { BottomTabBarProps } from "expo-router/tabs";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export function CustomTabBar({
   state,
@@ -11,6 +12,8 @@ export function CustomTabBar({
   navigateToTab,
 }: BottomTabBarProps) {
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, 10);
 
   // Only display the 5 main tabs (Home, Services, SOS, Tracker, Profile)
   const validTabNames = ["index", "services", "sos", "tracker", "profile"];
@@ -22,6 +25,10 @@ export function CustomTabBar({
     <View
       style={[
         styles.container,
+        {
+          height: 60 + bottomInset,
+          paddingBottom: bottomInset,
+        },
         isDarkMode && { backgroundColor: "#1C2541", borderColor: "#3A506B" },
       ]}
     >
@@ -116,23 +123,25 @@ export function CustomTabBar({
 const styles = StyleSheet.create({
   container: {
     position: "absolute",
-    bottom: 24,
-    left: 16,
-    right: 16,
+    bottom: 0,
+    left: 0,
+    right: 0,
     flexDirection: "row",
     justifyContent: "space-around",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderRadius: 36,
-    height: 60,
-    paddingHorizontal: 8,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    height: 70,
+    paddingHorizontal: 12,
     borderWidth: 1,
+    borderBottomWidth: 0,
     borderColor: "#E2E8F0",
 
-    // Heavy Drop Shadow for Floating Pill Aesthetic
+    // Soft Top Elevation
     shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 10,
   },
@@ -151,10 +160,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     width: 64,
+    height: 60,
   },
   sosCircle: {
     position: "absolute",
-    top: -34,
+    top: -28,
     width: 64,
     height: 64,
     borderRadius: 32,

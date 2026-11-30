@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Badge } from '@/src/components/ui/Badge';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/context/ThemeContext';
 import { AuthService } from '@/src/services/auth-service';
 import { CivicAlert, NotificationService } from '@/src/services/notification-service';
@@ -15,6 +16,7 @@ import { CivicAlert, NotificationService } from '@/src/services/notification-ser
 export function NotificationsScreen() {
   const session = AuthService.getCurrentUser();
   const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [alerts, setAlerts] = useState<CivicAlert[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -83,7 +85,10 @@ export function NotificationsScreen() {
   return (
     <View style={[styles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 96, 120) },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor="#176B87" />

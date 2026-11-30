@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { modalBackdrop } from '@/src/styles';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
@@ -35,6 +36,7 @@ export function BarangayPickerModal({
   setBarangaySearchQuery,
   isDarkMode,
 }: BarangayPickerModalProps) {
+  const insets = useSafeAreaInsets();
   const dmText = isDarkMode ? '#FFFFFF' : '#0F172A';
 
   return (
@@ -45,7 +47,13 @@ export function BarangayPickerModal({
       onRequestClose={onClose}
     >
       <View style={[modalBackdrop, styles.modalOverlay]}>
-        <View style={[styles.modalContainer, isDarkMode && { backgroundColor: '#1C2541' }]}>
+        <View
+          style={[
+            styles.modalContainer,
+            { paddingBottom: Math.max(insets.bottom, 16) + 8 },
+            isDarkMode && { backgroundColor: '#1C2541' },
+          ]}
+        >
           <View style={[styles.modalHeader, isDarkMode && { borderBottomColor: '#3A506B' }]}>
             <View>
               <Text style={[styles.modalTitle, { color: dmText }]}>

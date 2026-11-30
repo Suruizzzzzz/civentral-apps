@@ -171,7 +171,7 @@ export function OfficialCitizenCard({
   street_address = '',
   barangay = 'Barangay 1',
   district = 'District 1',
-  citizen_id_number = 'CAL-2026-000004',
+  citizen_id_number = 'CIV-2026-000001',
   photo_1x1_url = null,
   signature_photo_url = null,
   qr_token = null,
@@ -182,7 +182,7 @@ export function OfficialCitizenCard({
   is_pwd = false,
   is_non_resident = false,
   blood_type = 'N/A',
-  emergency_contact = '(02) 8366-3101',
+  emergency_contact = process.env.EXPO_PUBLIC_HOTLINE_NUMBER || '(02) 8000-0000',
   showStatusBanner = true,
   showPrintActions = true,
   onPrint,
@@ -205,7 +205,7 @@ export function OfficialCitizenCard({
   }, [resolvedSignatureUri]);
 
   const effectiveQrToken = qr_token || qr_code_token || '';
-  const effectiveCitizenId = citizen_id_number || 'CAL-2026-000004';
+  const effectiveCitizenId = citizen_id_number || 'CIV-2026-000001';
 
   const classification = useMemo(() => {
     return resolveCitizenCategory(birth_date, is_pwd, is_non_resident);
@@ -745,7 +745,7 @@ export function OfficialCitizenCard({
               </View>
 
               <Text style={{ fontSize: 6.5, color: '#334155', marginTop: 3 }}>
-                In case of Emergency, contact: <Text style={{ fontWeight: '700', color: '#0F172A' }}>{emergency_contact || '(02) 8366-3101'}</Text>
+                In case of Emergency, contact: <Text style={{ fontWeight: '700', color: '#0F172A' }}>{emergency_contact || process.env.EXPO_PUBLIC_HOTLINE_NUMBER || '(02) 8000-0000'}</Text>
               </Text>
             </View>
 
