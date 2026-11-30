@@ -35,15 +35,21 @@ export interface CheckTransitionsOptions {
   dashboardData?: CitizenDashboardData | null;
 }
 
-// Configure foreground presentation for local/push notifications
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
+// Initialize notification handler (call from app layout useEffect to avoid top-level native module access)
+export function initNotificationHandler(): void {
+  try {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      }),
+    });
+  } catch (err) {
+    console.warn('[StatusNotifications] Failed to set notification handler:', err);
+  }
+}
 
 let inFlightCheck: Promise<void> | null = null;
 let channelInitialized = false;
@@ -373,14 +379,18 @@ export function checkAndNotifyStatusTransitions(
 
 // Top-level background task definition (must run at module scope for WorkManager / BGTaskScheduler)
 if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(STATUS_SYNC_TASK_NAME)) {
-  TaskManager.defineTask(STATUS_SYNC_TASK_NAME, async () => {
-    try {
-      await checkAndNotifyStatusTransitions();
-      return BackgroundTask.BackgroundTaskResult.Success;
-    } catch {
-      return BackgroundTask.BackgroundTaskResult.Failed;
-    }
-  });
+  try {
+    TaskManager.defineTask(STATUS_SYNC_TASK_NAME, async () => {
+      try {
+        await checkAndNotifyStatusTransitions();
+        return BackgroundTask.BackgroundTaskResult.Success;
+      } catch {
+        return BackgroundTask.BackgroundTaskResult.Failed;
+      }
+    });
+  } catch (err) {
+    console.warn('[StatusNotifications] Failed to define background task:', err);
+  }
 }
 
 export async function registerStatusBackgroundTask(): Promise<void> {

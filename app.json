@@ -55,6 +55,8 @@
       "expo-video",
       "expo-secure-store",
       "expo-asset",
+      "expo-document-picker",
+      "expo-font",
       [
         "expo-image-picker",
         {

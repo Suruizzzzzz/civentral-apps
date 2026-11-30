@@ -23,22 +23,28 @@ import {
   invalidateDocumentCache,
 } from '@/src/features/education/dashboard/api/citizenDocumentApi';
 
-const CONFIGURED_API_HOSTS: string[] = [
-  process.env.EXPO_PUBLIC_API_BASE_URL,
-  process.env.EXPO_PUBLIC_CITIZEN_API_URL,
-  process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL,
-]
-  .filter((val): val is string => Boolean(val))
-  .flatMap((raw) => {
-    try {
-      const host = new URL(raw).hostname.toLowerCase();
-      const parts = host.split('.');
-      const rootDomain = parts.length >= 2 ? parts.slice(-2).join('.') : host;
-      return [host, rootDomain];
-    } catch {
-      return [];
-    }
-  });
+// Safely parse configured API hosts at module scope — never throw on missing/malformed env vars
+let CONFIGURED_API_HOSTS: string[] = [];
+try {
+  CONFIGURED_API_HOSTS = [
+    process.env.EXPO_PUBLIC_API_BASE_URL,
+    process.env.EXPO_PUBLIC_CITIZEN_API_URL,
+    process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL,
+  ]
+    .filter((val): val is string => Boolean(val))
+    .flatMap((raw) => {
+      try {
+        const host = new URL(raw).hostname.toLowerCase();
+        const parts = host.split('.');
+        const rootDomain = parts.length >= 2 ? parts.slice(-2).join('.') : host;
+        return [host, rootDomain];
+      } catch {
+        return [];
+      }
+    });
+} catch {
+  CONFIGURED_API_HOSTS = [];
+}
 
 const ALLOWED_ROOT_DOMAINS = Array.from(new Set(CONFIGURED_API_HOSTS));
 

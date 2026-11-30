@@ -1,3 +1,4 @@
+import 'react-native-gesture-handler';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,13 +16,14 @@ import { AuthService } from '@/src/services/auth-service';
 import {
   checkAndNotifyStatusTransitions,
   ensureStatusNotificationChannel,
+  initNotificationHandler,
   registerStatusBackgroundTask,
   requestStatusNotificationPermissions,
 } from '@/src/services/status-notification-service';
 import { AnimatedSplashScreen } from '@/src/components/common/AnimatedSplashScreen';
 
 // Hold native splash screen at module scope until the app and session are ready
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export const unstable_settings = {
   initialRouteName: 'index',
@@ -53,6 +55,9 @@ function RootLayoutNav() {
 
   useEffect(() => {
     let mounted = true;
+
+    // Initialize notification handler first (safe to call multiple times)
+    initNotificationHandler();
 
     async function initStatusNotifications() {
       await ensureStatusNotificationChannel();
