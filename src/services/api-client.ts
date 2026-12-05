@@ -11,24 +11,50 @@ import * as SecureStore from 'expo-secure-store';
 import { fetch as expoFetch } from 'expo/fetch';
 import { AuthService, SECURE_SESSION_KEY } from './auth-service';
 
-export const EDUCATION_API_BASE_URL =
-  process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL || 'http://localhost:8000/api/v1';
+const IS_DEV_BUILD =
+  typeof __DEV__ !== 'undefined'
+    ? Boolean(__DEV__)
+    : process.env.NODE_ENV !== 'production';
 
-export const CITIZEN_API_BASE_URL =
-  process.env.EXPO_PUBLIC_CITIZEN_API_URL || 'http://localhost:8000/api/citizen';
+export function resolveConfiguredApiBaseUrl(
+  envName: string,
+  envValue: string | undefined,
+  devFallback: string
+): string {
+  const trimmed = typeof envValue === 'string' ? envValue.trim() : '';
+  if (trimmed !== '') {
+    return trimmed;
+  }
 
-export const CORE_API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/citizen';
+  if (IS_DEV_BUILD) {
+    console.warn(
+      `[api-client] Missing ${envName} in dev build. Falling back to ${devFallback}.`
+    );
+    return devFallback;
+  }
 
-if (
-  !process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL ||
-  !process.env.EXPO_PUBLIC_CITIZEN_API_URL ||
-  !process.env.EXPO_PUBLIC_API_BASE_URL
-) {
-  console.warn(
-    '[api-client] Missing one or more EXPO_PUBLIC_* API base URLs. Falling back to http://localhost:8000. Configure .env locally or EAS Environment Variables for cloud builds.'
+  throw new Error(
+    `[api-client] Missing required configuration ${envName} in non-dev build. Configure EAS Environment Variables or .env.`
   );
 }
+
+export const EDUCATION_API_BASE_URL = resolveConfiguredApiBaseUrl(
+  'EXPO_PUBLIC_EDUCATION_API_BASE_URL',
+  process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL,
+  'http://localhost:8000/api/v1'
+);
+
+export const CITIZEN_API_BASE_URL = resolveConfiguredApiBaseUrl(
+  'EXPO_PUBLIC_CITIZEN_API_URL',
+  process.env.EXPO_PUBLIC_CITIZEN_API_URL,
+  'http://localhost:8000/api/citizen'
+);
+
+export const CORE_API_BASE_URL = resolveConfiguredApiBaseUrl(
+  'EXPO_PUBLIC_API_BASE_URL',
+  process.env.EXPO_PUBLIC_API_BASE_URL,
+  'http://localhost:8000/api/citizen'
+);
 
 const LOCAL_DEV_HOST_REGEX = /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?(\/|$)/i;
 

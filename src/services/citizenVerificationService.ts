@@ -1,7 +1,10 @@
+import { resolveConfiguredApiBaseUrl } from './api-client';
 
-export const CITIZEN_API_BASE_URL =
-  process.env.EXPO_PUBLIC_CITIZEN_API_URL ||
-  'http://localhost:8000/api/citizen';
+export const CITIZEN_API_BASE_URL = resolveConfiguredApiBaseUrl(
+  'EXPO_PUBLIC_CITIZEN_API_URL',
+  process.env.EXPO_PUBLIC_CITIZEN_API_URL,
+  'http://localhost:8000/api/citizen'
+);
 
 export type CitizenVerificationStatusType =
   | 'Not_Submitted'
@@ -37,6 +40,11 @@ export interface CitizenVerificationPayload {
   selfie_photo_url?: string | null;
   photo_1x1_url?: string | null;
   signature_photo_url?: string | null;
+  citizen_category?: 'resident' | 'senior_citizen' | 'pwd' | 'solo_parent';
+  is_pwd?: boolean;
+  is_senior?: boolean;
+  is_solo_parent?: boolean;
+  sector_id_number?: string;
 }
 
 export interface CitizenVerificationResult {
@@ -65,9 +73,9 @@ export interface CitizenVerificationStatusResult {
  * Returns candidate verification submission endpoints ordered by environment priority
  */
 export function getCandidateVerificationEndpoints(): string[] {
-  const baseUrl = (
-    process.env.EXPO_PUBLIC_CITIZEN_API_URL ||
-    CITIZEN_API_BASE_URL ||
+  const baseUrl = resolveConfiguredApiBaseUrl(
+    'EXPO_PUBLIC_CITIZEN_API_URL',
+    process.env.EXPO_PUBLIC_CITIZEN_API_URL || CITIZEN_API_BASE_URL,
     'http://localhost:8000/api/citizen'
   ).replace(/\/+$/, '');
 
@@ -78,9 +86,9 @@ export function getCandidateVerificationEndpoints(): string[] {
  * Returns candidate verification status endpoints
  */
 export function getCandidateStatusEndpoints(queryParams: string): string[] {
-  const baseUrl = (
-    process.env.EXPO_PUBLIC_CITIZEN_API_URL ||
-    CITIZEN_API_BASE_URL ||
+  const baseUrl = resolveConfiguredApiBaseUrl(
+    'EXPO_PUBLIC_CITIZEN_API_URL',
+    process.env.EXPO_PUBLIC_CITIZEN_API_URL || CITIZEN_API_BASE_URL,
     'http://localhost:8000/api/citizen'
   ).replace(/\/+$/, '');
 

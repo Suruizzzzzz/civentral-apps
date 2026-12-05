@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { useTheme } from '@/src/context/ThemeContext';
+import { CivicApiService } from '@/src/services/api';
+import { AuthService } from '@/src/services/auth-service';
 
 /**
  * StandaloneTabBar — identical pill design to CustomTabBar,
@@ -29,6 +31,41 @@ export function StandaloneTabBar() {
 
   const activeColor = isDarkMode ? '#38BDF8' : '#176B87';
   const inactiveColor = isDarkMode ? '#64748B' : '#94A3B8';
+
+  // Badge counter state
+  const [trackerBadgeCount, setTrackerBadgeCount] = useState(0);
+
+  // Compute unseen/active transaction badge count
+  useEffect(() => {
+    let mounted = true;
+    async function computeBadgeCount() {
+      try {
+        const session = AuthService.getCurrentUser();
+        if (!session?.citizen_user_id && !session?.email) {
+          if (mounted) setTrackerBadgeCount(0);
+          return;
+        }
+
+        // Get current tracked items from API
+        const items = await CivicApiService.getTrackedItems();
+        if (!items || !mounted) {
+          if (mounted) setTrackerBadgeCount(0);
+          return;
+        }
+
+        // Filter for active (Under Review) transactions
+        const activeCount = items.filter(
+          (item) => (item.displayStatus || item.status) === 'Under Review'
+        ).length;
+
+        if (mounted) setTrackerBadgeCount(activeCount);
+      } catch {
+        if (mounted) setTrackerBadgeCount(0);
+      }
+    }
+    computeBadgeCount();
+    return () => { mounted = false; };
+  }, []);
 
   return (
     <View
@@ -72,7 +109,24 @@ export function StandaloneTabBar() {
             onPress={() => router.push(item.route as any)}
             activeOpacity={0.7}
             style={styles.tabItem}>
-            <IconSymbol name={item.icon as any} size={22} color={color} />
+            <View style={styles.iconWrapper}>
+              <IconSymbol name={item.icon as any} size={22} color={color} />
+              {item.label === 'Transaction' && trackerBadgeCount > 0 && (
+                <View style={[
+                  styles.badge,
+                  isDarkMode && styles.darkBadge,
+                  isActive && styles.badgeActive,
+                ]}>
+                  <Text style={[
+                    styles.badgeText,
+                    isDarkMode && styles.darkBadgeText,
+                    isActive && styles.badgeTextActive,
+                  ]}>
+                    {trackerBadgeCount > 9 ? '9+' : trackerBadgeCount}
+                  </Text>
+                </View>
+              )}
+            </View>
             <Text style={[styles.tabLabel, { color }]}>{item.label}</Text>
           </TouchableOpacity>
         );
@@ -137,6 +191,41 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.45,
     shadowRadius: 10,
     elevation: 12,
+  },
+  // Badge counter styles
+  iconWrapper: {
+    position: 'relative',
+    marginBottom: 2,
+  },
+  badge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#DC2626',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  darkBadge: {
+    backgroundColor: '#EF4444',
+  },
+  badgeActive: {
+    backgroundColor: '#FFFFFF',
+  },
+  badgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    lineHeight: 12,
+  },
+  darkBadgeText: {
+    color: '#FFFFFF',
+  },
+  badgeTextActive: {
+    color: '#176B87',
   },
 });
 

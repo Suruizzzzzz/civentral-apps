@@ -515,7 +515,7 @@ export function HomeScreen() {
 
             {/* 4 ROUNDED PILLAR CARDS */}
             <View style={styles.pillarGrid}>
-              {/* PILLAR 1: Active Requests */}
+              {/* PILLAR 1: Total Requests */}
               <TouchableOpacity
                 style={[
                   styles.pillarCard,
@@ -528,14 +528,40 @@ export function HomeScreen() {
                   <IconSymbol name="doc.text.fill" size={20} color="#FFFFFF" />
                 </View>
                 <Text style={[styles.pillarValue, { color: C.textPrimary }]}>
-                  {summaryCounts !== null ? summaryCounts.active_requests_count : (isSummaryError ? "--" : "...")}
+                  {summaryCounts !== null
+                    ? summaryCounts.active_requests_count +
+                      summaryCounts.ready_documents_count +
+                      summaryCounts.grant_release_count
+                    : isSummaryError
+                      ? "--"
+                      : "..."}
                 </Text>
                 <Text style={[styles.pillarLabel, { color: C.textSecondary }]}>
-                  Active{"\n"}Requests
+                  Total{"\n"}Requests
                 </Text>
               </TouchableOpacity>
 
-              {/* PILLAR 2: Ready Documents */}
+              {/* PILLAR 2: In Review */}
+              <TouchableOpacity
+                style={[
+                  styles.pillarCard,
+                  { backgroundColor: dm ? "#291D07" : "#FFFBEB" },
+                ]}
+                onPress={() => router.push("/(tabs)/tracker")}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.pillarIconBadge, { backgroundColor: "#D97706" }]}>
+                  <IconSymbol name="clock.fill" size={20} color="#FFFFFF" />
+                </View>
+                <Text style={[styles.pillarValue, { color: C.textPrimary }]}>
+                  {summaryCounts !== null ? summaryCounts.active_requests_count : (isSummaryError ? "--" : "...")}
+                </Text>
+                <Text style={[styles.pillarLabel, { color: C.textSecondary }]}>
+                  In{"\n"}Review
+                </Text>
+              </TouchableOpacity>
+
+              {/* PILLAR 3: Completed Services */}
               <TouchableOpacity
                 style={[
                   styles.pillarCard,
@@ -548,30 +574,14 @@ export function HomeScreen() {
                   <IconSymbol name="checkmark.circle.fill" size={20} color="#FFFFFF" />
                 </View>
                 <Text style={[styles.pillarValue, { color: C.textPrimary }]}>
-                  {summaryCounts !== null ? summaryCounts.ready_documents_count : (isSummaryError ? "--" : "...")}
+                  {summaryCounts !== null
+                    ? summaryCounts.ready_documents_count + summaryCounts.grant_release_count
+                    : isSummaryError
+                      ? "--"
+                      : "..."}
                 </Text>
                 <Text style={[styles.pillarLabel, { color: C.textSecondary }]}>
-                  Ready{"\n"}Documents
-                </Text>
-              </TouchableOpacity>
-
-              {/* PILLAR 3: Grant Release */}
-              <TouchableOpacity
-                style={[
-                  styles.pillarCard,
-                  { backgroundColor: dm ? "#291D07" : "#FFFBEB" },
-                ]}
-                onPress={() => router.push("/(tabs)/tracker")}
-                activeOpacity={0.8}
-              >
-                <View style={[styles.pillarIconBadge, { backgroundColor: "#EA580C" }]}>
-                  <IconSymbol name="wallet.pass.fill" size={20} color="#FFFFFF" />
-                </View>
-                <Text style={[styles.pillarValue, { color: C.textPrimary }]}>
-                  {summaryCounts !== null ? summaryCounts.grant_release_count : (isSummaryError ? "--" : "...")}
-                </Text>
-                <Text style={[styles.pillarLabel, { color: C.textSecondary }]}>
-                  Grant{"\n"}Release
+                  Completed{"\n"}Services
                 </Text>
               </TouchableOpacity>
 

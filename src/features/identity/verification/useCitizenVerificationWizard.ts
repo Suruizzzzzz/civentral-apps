@@ -10,6 +10,7 @@ import {
   CALOOCAN_DISTRICTS,
   CIVIL_STATUS_OPTIONS,
   CaloocanDistrict,
+  computeAgeFromBirthDate,
   PhilSysParsedData,
   SEX_OPTIONS,
   VALID_ID_TYPES,
@@ -38,7 +39,7 @@ export function useCitizenVerificationWizard() {
   const isGuest =
     AuthService.isGuestMode() || (!currentUser.email && !currentUser.citizen_user_id);
 
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
@@ -81,6 +82,15 @@ export function useCitizenVerificationWizard() {
   const [educationalAttainment, setEducationalAttainment] = useState('');
   const [isEducationDropdownOpen, setIsEducationDropdownOpen] = useState(false);
   const [isPrefilled, setIsPrefilled] = useState(false);
+
+  // Citizen Sector & Special ID Classification State
+  const [isPwd, setIsPwd] = useState(false);
+  const [isSoloParent, setIsSoloParent] = useState(false);
+  const [sectorIdNumber, setSectorIdNumber] = useState('');
+  const isSeniorCitizen = useMemo(() => {
+    const age = computeAgeFromBirthDate(birthDate);
+    return age !== null && age >= 60;
+  }, [birthDate]);
 
   // Status Guarding & Persistent State
   const [appStatus, setAppStatus] = useState<string | null>(null);
@@ -153,6 +163,9 @@ export function useCitizenVerificationWizard() {
           if (d.employment_status) setEmploymentStatus(d.employment_status);
           if (d.occupation) setOccupation(d.occupation);
           if (d.educational_attainment) setEducationalAttainment(d.educational_attainment);
+          if (typeof d.is_pwd === 'boolean') setIsPwd(d.is_pwd);
+          if (typeof d.is_solo_parent === 'boolean') setIsSoloParent(d.is_solo_parent);
+          if (d.sector_id_number) setSectorIdNumber(String(d.sector_id_number));
           if (d.district) {
             const matchedDistrict = CALOOCAN_DISTRICTS.find(
               (dist) => dist.shortName === d.district || dist.name === d.district
@@ -338,6 +351,8 @@ export function useCitizenVerificationWizard() {
         if (target === 'id') {
           setIdImageUri(uri);
           setHasUploadedId(true);
+        } else if (target === 'idBack') {
+          setIdBackImageUri(uri);
         } else if (target === 'selfie') {
           setSelfieImageUri(uri);
           setHasLivenessCheck(true);
@@ -379,6 +394,8 @@ export function useCitizenVerificationWizard() {
         if (photoPickerTarget === 'id') {
           setIdImageUri(uri);
           setHasUploadedId(true);
+        } else if (photoPickerTarget === 'idBack') {
+          setIdBackImageUri(uri);
         } else if (photoPickerTarget === 'selfie') {
           setSelfieImageUri(uri);
           setHasLivenessCheck(true);
@@ -399,6 +416,8 @@ export function useCitizenVerificationWizard() {
     if (target === 'id') {
       setIdImageUri(null);
       setHasUploadedId(false);
+    } else if (target === 'idBack') {
+      setIdBackImageUri(null);
     } else if (target === 'selfie') {
       setSelfieImageUri(null);
       setHasLivenessCheck(false);
@@ -501,6 +520,36 @@ export function useCitizenVerificationWizard() {
     setCurrentStep(3);
   };
 
+  const handleNextStep3 = () => {
+    setErrorMessage(null);
+    if (!idNumber.trim()) {
+      setErrorMessage(`Please enter your ${selectedIdType} number.`);
+      return;
+    }
+    if (!idImageUri) {
+      setErrorMessage('Please capture or upload the front photo of your valid ID.');
+      return;
+    }
+    if (!signatureUri) {
+      setErrorMessage('Please provide your Digital Applicant Signature before proceeding.');
+      return;
+    }
+    setCurrentStep(4);
+  };
+
+  const handleNextStep4 = (onReadyForReview: () => void) => {
+    setErrorMessage(null);
+    if (!selfieImageUri) {
+      setErrorMessage('Please capture a live facial liveness selfie before proceeding.');
+      return;
+    }
+    if (!photo1x1Uri) {
+      setErrorMessage('Please capture or upload your official 1x1 ID photo before proceeding.');
+      return;
+    }
+    onReadyForReview();
+  };
+
   const handleAutofillPhilSys = (data: PhilSysParsedData) => {
     if (data.firstName) setFirstName(data.firstName);
     if (data.middleName) setMiddleName(data.middleName);
@@ -566,6 +615,14 @@ export function useCitizenVerificationWizard() {
         resolveBlobToDataUri(signatureUri),
       ]);
 
+      const citizenCategory: 'resident' | 'senior_citizen' | 'pwd' | 'solo_parent' = isPwd
+        ? 'pwd'
+        : isSeniorCitizen
+          ? 'senior_citizen'
+          : isSoloParent
+            ? 'solo_parent'
+            : 'resident';
+
       const payload = {
         citizen_user_id: activeUser.citizen_user_id || undefined,
         email: activeUser.email || undefined,
@@ -581,6 +638,11 @@ export function useCitizenVerificationWizard() {
         employment_status: employmentStatus,
         occupation,
         educational_attainment: educationalAttainment,
+        citizen_category: citizenCategory,
+        is_pwd: isPwd,
+        is_senior: isSeniorCitizen,
+        is_solo_parent: isSoloParent,
+        sector_id_number: sectorIdNumber.trim() || undefined,
         district: activeDistrict.shortName,
         barangay,
         street_address: streetAddress.trim(),
@@ -653,7 +715,7 @@ export function useCitizenVerificationWizard() {
       }
 
       if (isSuccess) {
-        setCurrentStep(4);
+        setCurrentStep(5);
       } else {
         setErrorMessage(
           lastErrorMessage ||
@@ -729,6 +791,13 @@ export function useCitizenVerificationWizard() {
     isEducationDropdownOpen,
     setIsEducationDropdownOpen,
     isPrefilled,
+    isPwd,
+    setIsPwd,
+    isSoloParent,
+    setIsSoloParent,
+    isSeniorCitizen,
+    sectorIdNumber,
+    setSectorIdNumber,
     appStatus,
     appData,
     isLoadingStatus,
@@ -770,6 +839,8 @@ export function useCitizenVerificationWizard() {
     handleRemovePhoto,
     handleNextStep1,
     handleNextStep2,
+    handleNextStep3,
+    handleNextStep4,
     handleAutofillPhilSys,
     handleSubmitVerification,
     loadCitizenData,

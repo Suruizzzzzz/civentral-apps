@@ -64,8 +64,7 @@ export function computeScholarshipStages(
     submittedItem?.is_completed ||
     processTimeline.length > 0
   );
-  const stage1Current =
-    !stage1Completed && application?.application_status === "Draft";
+  const stage1Current = Boolean(!stage1Completed && application);
   const stage1Date = formatDate(
     submittedItem?.date || application?.submitted_at || scholar?.admitted_at
   );

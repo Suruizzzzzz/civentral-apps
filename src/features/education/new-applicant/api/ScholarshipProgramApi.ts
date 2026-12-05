@@ -6,11 +6,17 @@ import {
   handleEducationResponse,
   ApiValidationError,
 } from '@/src/services/education-auth-helper';
-import { enforceHttpsUrl, fetchWithTimeoutAndRetry } from '@/src/services/api-client';
+import {
+  enforceHttpsUrl,
+  fetchWithTimeoutAndRetry,
+  resolveConfiguredApiBaseUrl,
+} from '@/src/services/api-client';
 
-export const EDUCATION_API_BASE_URL =
-  process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL ||
-  'http://localhost:8000/api/v1';
+export const EDUCATION_API_BASE_URL = resolveConfiguredApiBaseUrl(
+  'EXPO_PUBLIC_EDUCATION_API_BASE_URL',
+  process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL,
+  'http://localhost:8000/api/v1'
+);
 
 export interface ScholarshipCategory {
   category_id: number;
@@ -249,49 +255,20 @@ export async function fetchScholarshipPrograms(
   }
   const queryString = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
 
-  // Support primary /education/programs and fallback /scholarship-programs routes
-  const candidateUrls = [
-    `${EDUCATION_API_BASE_URL}/scholarship-programs${queryString}`,
-    `${EDUCATION_API_BASE_URL}/education/programs${queryString}`,
-  ];
-
-  let lastRes: Response | null = null;
-  for (const url of candidateUrls) {
-    try {
-      const res = await fetchWithTimeoutAndRetry(url, { method: 'GET' }, { timeoutMs: 20000, maxRetries: 2 });
-      if (res.ok) {
-        const json = await res.json();
-        const list: ScholarshipProgram[] = Array.isArray(json.data)
-          ? json.data
-          : Array.isArray(json.data?.programs)
-            ? json.data.programs
-            : [];
-        return list.map(sanitizeScholarshipProgramContent);
-      }
-      lastRes = res;
-      if (res.status !== 404) {
-        break;
-      }
-    } catch (err) {
-      console.warn(`[ScholarshipProgramApi] fetch error from ${url}:`, err);
-    }
+  const url = `${EDUCATION_API_BASE_URL}/scholarship-programs${queryString}`;
+  try {
+    const res = await fetchWithTimeoutAndRetry(url, { method: 'GET' }, { timeoutMs: 20000, maxRetries: 2 });
+    const json = await res.json();
+    const list: ScholarshipProgram[] = Array.isArray(json.data)
+      ? json.data
+      : Array.isArray(json.data?.programs)
+        ? json.data.programs
+        : [];
+    return list.map(sanitizeScholarshipProgramContent);
+  } catch (err) {
+    console.warn(`[ScholarshipProgramApi] fetch error from ${url}:`, err);
+    return [];
   }
-
-  if (lastRes) {
-    try {
-      const json = await lastRes.json();
-      const list: ScholarshipProgram[] = Array.isArray(json.data)
-        ? json.data
-        : Array.isArray(json.data?.programs)
-          ? json.data.programs
-          : [];
-      return list.map(sanitizeScholarshipProgramContent);
-    } catch {
-      return [];
-    }
-  }
-
-  return [];
 }
 
 export async function getScholarshipProgramDetails(
@@ -309,25 +286,16 @@ export async function getScholarshipProgramDetails(
     ? `?period_id=${encodeURIComponent(String(periodId))}`
     : '';
 
-  const candidateUrls = [
-    `${EDUCATION_API_BASE_URL}/scholarship-programs/${programId}${query}`,
-    `${EDUCATION_API_BASE_URL}/education/programs/${programId}${query}`,
-  ];
-
-  for (const url of candidateUrls) {
-    try {
-      const res = await fetchWithTimeoutAndRetry(url, { method: 'GET' }, { timeoutMs: 20000, maxRetries: 2 });
-      if (res.ok) {
-        const json = await res.json();
-        const program: ScholarshipProgram | null = json.data || null;
-        return program ? sanitizeScholarshipProgramContent(program) : null;
-      }
-      if (res.status !== 404) {
-        break;
-      }
-    } catch (e) {
-      console.warn(`[ScholarshipProgramApi] GET Program Detail error from ${url}:`, e);
+  const url = `${EDUCATION_API_BASE_URL}/scholarship-programs/${programId}${query}`;
+  try {
+    const res = await fetchWithTimeoutAndRetry(url, { method: 'GET' }, { timeoutMs: 20000, maxRetries: 2 });
+    if (res.ok) {
+      const json = await res.json();
+      const program: ScholarshipProgram | null = json.data || null;
+      return program ? sanitizeScholarshipProgramContent(program) : null;
     }
+  } catch (e) {
+    console.warn(`[ScholarshipProgramApi] GET Program Detail error from ${url}:`, e);
   }
   return null;
 }

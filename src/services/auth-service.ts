@@ -3,6 +3,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { CitizenUser } from "@/types/citizen";
 import { clearAllCachedData } from "@/src/utils/offlineCache";
 import { FormDraftService } from "./form-draft-service";
+import { resolveConfiguredApiBaseUrl } from "./api-client";
 
 export interface AuthApiResponse {
   status: "success" | "otp_required" | "error";
@@ -14,8 +15,11 @@ export interface AuthApiResponse {
   data?: any;
 }
 
-export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || "http://localhost:8000/api/citizen";
+export const API_BASE_URL = resolveConfiguredApiBaseUrl(
+  "EXPO_PUBLIC_API_BASE_URL",
+  process.env.EXPO_PUBLIC_API_BASE_URL,
+  "http://localhost:8000/api/citizen"
+);
 
 export const SECURE_SESSION_KEY = "civentral_citizen_session";
 const TWO_FACTOR_PREF_KEY_PREFIX = "civentral_citizen_2fa_";
