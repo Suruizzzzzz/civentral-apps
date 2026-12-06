@@ -531,60 +531,128 @@ export class AuthService {
       }
 
       if (json.status === "success" || json.success === true) {
-        const userObj = json.user || json.data?.user || json.data;
-        const userEmail = json.email || userObj?.email || identifier;
-        const userId =
-          json.citizen_user_id ||
-          userObj?.citizen_user_id ||
-          userObj?.id ||
-          userObj?.user_id;
-        const token =
-          json.token || json.data?.token || json.session?.refresh_token || json.session?.token;
-        const expiresAt =
-          json.expires_at || json.session?.expires_at || json.data?.expires_at;
-
-        if (!token || !userId) {
-          return {
-            status: "error",
-            message: "Invalid session credentials received from server.",
-          };
-        }
-
-        const sessionSaved = await AuthService.saveSession({
-          token: token,
-          citizen_user_id: Number(userId),
-          email: userEmail,
-          expires_at: expiresAt,
-        });
-
-        if (!sessionSaved) {
-          return {
-            status: "error",
-            message: "Failed to securely save session credentials on device.",
-          };
-        }
-
-        AuthService.setCurrentUser({
-          email: userEmail,
-          citizen_user_id: Number(userId),
-          user: userObj,
-          token: token,
-        });
-
-        return {
-          status: "success",
-          message: json.message || "Login successful.",
-          token: token,
-          user: userObj,
-          citizen_user_id: Number(userId),
-          email: userEmail,
-          data: json.data,
-        };
+        return await AuthService.persistLoginResponse(json, identifier);
       }
 
       return {
         status: "error",
         message: json.message || "Invalid Email / Mobile Number or Password.",
+      };
+    } catch (error: any) {
+      return {
+        status: "error",
+        message:
+          error?.message || "Network error connecting to Civentral servers.",
+      };
+    }
+  }
+
+  private static async persistLoginResponse(
+    json: any,
+    fallbackEmail?: string,
+  ): Promise<AuthApiResponse> {
+    const userObj = json.user || json.data?.user || json.data;
+    const userEmail = json.email || userObj?.email || fallbackEmail;
+    const userId =
+      json.citizen_user_id ||
+      userObj?.citizen_user_id ||
+      userObj?.id ||
+      userObj?.user_id;
+    const token =
+      json.token ||
+      json.data?.token ||
+      json.session?.refresh_token ||
+      json.session?.token;
+    const expiresAt =
+      json.expires_at || json.session?.expires_at || json.data?.expires_at;
+
+    if (!token || !userId) {
+      return {
+        status: "error",
+        message: "Invalid session credentials received from server.",
+      };
+    }
+
+    const sessionSaved = await AuthService.saveSession({
+      token: token,
+      citizen_user_id: Number(userId),
+      email: userEmail,
+      user: userObj,
+      expires_at: expiresAt,
+    });
+
+    if (!sessionSaved) {
+      return {
+        status: "error",
+        message: "Failed to securely save session credentials on device.",
+      };
+    }
+
+    AuthService.setCurrentUser({
+      email: userEmail,
+      citizen_user_id: Number(userId),
+      user: userObj,
+      token: token,
+    });
+
+    return {
+      status: "success",
+      message: json.message || "Login successful.",
+      token: token,
+      user: userObj,
+      citizen_user_id: Number(userId),
+      email: userEmail,
+      data: json.data,
+    };
+  }
+
+  /**
+   * Citizen Google OAuth Sign-In to REST API Gateway
+   * Endpoint: POST /auth/google
+   */
+  static async loginWithGoogle(
+    idToken: string,
+    platform?: string,
+    deviceId?: string,
+  ): Promise<AuthApiResponse> {
+    try {
+      const payload: Record<string, string> = {
+        id_token: idToken,
+      };
+      if (platform) {
+        payload.platform = platform;
+      }
+      if (deviceId) {
+        payload.device_id = deviceId;
+      }
+
+      const response = await AuthService.postRequest(
+        ["/auth/google", "/google.php"],
+        payload,
+      );
+      if (!response) {
+        return {
+          status: "error",
+          message: "Unable to reach backend authentication gateway.",
+        };
+      }
+
+      const text = await response.text();
+      const { json, errorText } = parseJsonResponse(text);
+      if (!json) {
+        return {
+          status: "error",
+          message: errorText || "Server returned an invalid response format.",
+        };
+      }
+
+      if (json.status === "success" || json.success === true) {
+        return await AuthService.persistLoginResponse(json);
+      }
+
+      return {
+        status: "error",
+        message: json.message || "Google Sign-In failed. Please try again.",
       };
     } catch (error: any) {
       return {

@@ -14,6 +14,8 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LegalDocumentTab, PrivacyPolicyModal } from '@/src/components/PrivacyPolicyModal';
 import { AuthService } from '@/src/services/auth-service';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { useGoogleAuth } from '../hooks/useGoogleAuth';
 import { styles } from '../styles/AuthEntryScreen.styles';
 
 export type AuthMode = 'email' | 'phone';
@@ -35,6 +37,13 @@ export function AuthEntryScreen() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalDocumentTab | null>(null);
+  const {
+    signInWithGoogle,
+    isGoogleLoading,
+    isGoogleReady,
+  } = useGoogleAuth({
+    onError: (msg) => setErrorMessage(msg),
+  });
 
   // Input Validation & Account Check Action
   const handleContinue = async () => {
@@ -173,9 +182,9 @@ export function AuthEntryScreen() {
 
             {/* Primary Action Button (Continue) */}
             <TouchableOpacity
-              style={[styles.primaryButton, isLoading && styles.disabledButton]}
+              style={[styles.primaryButton, (isLoading || isGoogleLoading) && styles.disabledButton]}
               onPress={handleContinue}
-              disabled={isLoading}
+              disabled={isLoading || isGoogleLoading}
               activeOpacity={0.85}>
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" />
@@ -191,10 +200,22 @@ export function AuthEntryScreen() {
               <View style={styles.dividerLine} />
             </View>
 
+            {/* Google Sign-In Button */}
+            <GoogleSignInButton
+              onPress={() => {
+                setErrorMessage(null);
+                void signInWithGoogle();
+              }}
+              loading={isGoogleLoading}
+              disabled={isLoading || !isGoogleReady}
+              style={{ marginBottom: 12 }}
+            />
+
             {/* Secondary Action Button (Continue as Guest) */}
             <TouchableOpacity
-              style={styles.secondaryButton}
+              style={[styles.secondaryButton, (isLoading || isGoogleLoading) && styles.disabledButton]}
               onPress={handleContinueAsGuest}
+              disabled={isLoading || isGoogleLoading}
               activeOpacity={0.85}>
               <Text style={styles.secondaryButtonText}>Continue as Guest</Text>
             </TouchableOpacity>

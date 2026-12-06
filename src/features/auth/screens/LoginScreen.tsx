@@ -16,6 +16,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { AuthService } from '@/src/services/auth-service';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { useGoogleAuth } from '../hooks/useGoogleAuth';
 import { styles } from '../styles/LoginScreen.styles';
 
 export function LoginScreen() {
@@ -29,6 +31,27 @@ export function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const {
+    signInWithGoogle,
+    isGoogleLoading,
+    isGoogleReady,
+  } = useGoogleAuth({
+    onSuccess: (response) => {
+      setIsRedirecting(true);
+      setTimeout(() => {
+        router.replace({
+          pathname: '/(tabs)',
+          params: {
+            email: response.email || response.user?.email || email.trim(),
+            citizenUserId: response.citizen_user_id || response.user?.citizen_user_id,
+            isGuest: 'false',
+          },
+        } as any);
+      }, 1000);
+    },
+    onError: (msg) => setErrorMessage(msg),
+  });
 
   const handleSignIn = async () => {
     setErrorMessage(null);
@@ -183,19 +206,28 @@ export function LoginScreen() {
         {/* Bottom Fixed Sign In Button */}
         <View style={styles.bottomContainer}>
           <TouchableOpacity
-            style={[styles.signInButton, (isLoading || isRedirecting) && styles.disabledButton]}
+            style={[styles.signInButton, (isLoading || isRedirecting || isGoogleLoading) && styles.disabledButton]}
             onPress={handleSignIn}
-            disabled={isLoading || isRedirecting}
+            disabled={isLoading || isRedirecting || isGoogleLoading}
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel="Sign in"
-            accessibilityState={{ disabled: isLoading || isRedirecting, busy: isLoading || isRedirecting }}>
+            accessibilityState={{ disabled: isLoading || isRedirecting || isGoogleLoading, busy: isLoading || isRedirecting }}>
             {isLoading || isRedirecting ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <Text style={styles.signInButtonText}>Sign In</Text>
             )}
           </TouchableOpacity>
+          <GoogleSignInButton
+            onPress={() => {
+              setErrorMessage(null);
+              void signInWithGoogle();
+            }}
+            loading={isGoogleLoading}
+            disabled={isLoading || isRedirecting || !isGoogleReady}
+            style={{ marginTop: 12 }}
+          />
         </View>
 
         {/* SIMPLE GOVERNMENT PORTAL LOADING SCREEN */}
