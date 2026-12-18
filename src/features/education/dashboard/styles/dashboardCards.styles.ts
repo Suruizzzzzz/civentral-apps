@@ -1,0 +1,502 @@
+import { StyleSheet } from "react-native";
+import { commonEducationStyles } from "@/src/features/education/styles/common.styles";
+
+export const dashboardCardsStyles = StyleSheet.create({
+  container: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 140,
+    flexGrow: 1,
+  },
+
+  /* Back navigation */
+  backButton: {
+    ...commonEducationStyles.backButton,
+  },
+
+  backIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#F5F3FF",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#DDD6FE",
+  },
+
+  backText: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#6D28D9",
+  },
+
+  /* ============================================================== */
+  /* 1. TYPOGRAPHIC HEADER                                          */
+  /* ============================================================== */
+  dashboardHeaderBlock: {
+    marginTop: 2,
+    marginBottom: 16,
+  },
+
+  dashboardHeaderTitle: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#0F172A",
+    letterSpacing: -0.4,
+  },
+
+  dashboardHeaderSubtitle: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: "#64748B",
+    marginTop: 4,
+    lineHeight: 18,
+  },
+
+  /* ============================================================== */
+  /* A. HERO ACTIVE SCHOLAR PASS CARD                               */
+  /* ============================================================== */
+  scholarPassCard: {
+    backgroundColor: "#5B21B6",
+    borderRadius: 18,
+    padding: 20,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#6D28D9",
+    shadowColor: "#4C1D95",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+
+  scholarPassTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 12,
+  },
+
+  scholarPassEyebrow: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    color: "#DDD6FE",
+    letterSpacing: 1.1,
+    textTransform: "uppercase",
+  },
+
+  scholarPassTag: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+
+  scholarPassTagText: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#4C1D95",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+
+  scholarPassTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#FFFFFF",
+    letterSpacing: -0.3,
+    marginBottom: 4,
+  },
+
+  scholarPassSub: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: "#DDD6FE",
+    lineHeight: 18,
+  },
+
+  scholarPassStrip: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.18)",
+    marginTop: 16,
+    paddingTop: 14,
+  },
+
+  scholarPassStatCol: {
+    flex: 1,
+  },
+
+  scholarPassStatDivider: {
+    width: 1,
+    backgroundColor: "rgba(255, 255, 255, 0.18)",
+    marginHorizontal: 14,
+  },
+
+  scholarPassStatLabel: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#C4B5FD",
+    letterSpacing: 0.7,
+    textTransform: "uppercase",
+    marginBottom: 4,
+  },
+
+  scholarPassStatValue: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+
+  /* ============================================================== */
+  /* B. VERTICAL MILESTONE LEDGER CARD                              */
+  /* ============================================================== */
+  milestoneCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    padding: 16,
+    marginBottom: 14,
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+
+  milestoneHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 14,
+  },
+
+  milestoneTitle: {
+    fontSize: 14.5,
+    fontWeight: "700",
+    color: "#0F172A",
+    flex: 1,
+  },
+
+  milestoneDetailsLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 2,
+  },
+
+  milestoneDetailsLinkText: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#6D28D9",
+  },
+
+  ledgerList: {
+    paddingTop: 2,
+  },
+
+  ledgerRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+  },
+
+  ledgerRailCol: {
+    width: 24,
+    alignItems: "center",
+    marginRight: 10,
+  },
+
+  ledgerNode: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1.5,
+    borderColor: "#CBD5E1",
+  },
+
+  ledgerNodeCompleted: {
+    backgroundColor: "#7C3AED",
+    borderColor: "#7C3AED",
+  },
+
+  ledgerNodeCurrent: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 2,
+    borderColor: "#7C3AED",
+  },
+
+  ledgerNodeCurrentDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#7C3AED",
+  },
+
+  ledgerNodeStopped: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#DC2626",
+  },
+
+  ledgerRailLine: {
+    width: 1.5,
+    flex: 1,
+    minHeight: 16,
+    backgroundColor: "#E2E8F0",
+    marginVertical: 2,
+  },
+
+  ledgerRailLineCompleted: {
+    backgroundColor: "#7C3AED",
+  },
+
+  ledgerContentRow: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: 14,
+    gap: 8,
+  },
+
+  ledgerContentRowLast: {
+    paddingBottom: 0,
+  },
+
+  ledgerStepTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#0F172A",
+    flex: 1,
+  },
+
+  ledgerStepTitleCurrent: {
+    fontWeight: "700",
+    color: "#6D28D9",
+  },
+
+  ledgerStepTitleUpcoming: {
+    fontWeight: "500",
+    color: "#94A3B8",
+  },
+
+  ledgerStatusCompleted: {
+    fontSize: 11.5,
+    fontWeight: "600",
+    color: "#64748B",
+  },
+
+  ledgerStatusCurrentPill: {
+    backgroundColor: "#F3E8FF",
+    borderWidth: 1,
+    borderColor: "#DDD6FE",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+
+  ledgerStatusCurrentText: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    color: "#7C3AED",
+  },
+
+  ledgerStatusUpcoming: {
+    fontSize: 11.5,
+    fontWeight: "500",
+    color: "#94A3B8",
+  },
+
+  milestoneFooterRow: {
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+    marginTop: 14,
+    paddingTop: 10,
+  },
+
+  milestoneFootnote: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "#64748B",
+  },
+
+  /* ============================================================== */
+  /* C. OFFICIAL CERTIFICATES ONE-TAP CARD                          */
+  /* ============================================================== */
+  certificatesCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    padding: 16,
+    marginBottom: 14,
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+
+  certificatesHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 10,
+  },
+
+  certificatesTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#0F172A",
+  },
+
+  certificatesHistoryLink: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#6D28D9",
+  },
+
+  certRow: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
+    gap: 10,
+  },
+
+  certRowLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 2,
+  },
+
+  certRowIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    backgroundColor: "#F5F3FF",
+    borderWidth: 1,
+    borderColor: "#DDD6FE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  certRowTextCol: {
+    flex: 1,
+  },
+
+  certRowTitle: {
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: "#0F172A",
+  },
+
+  certRowSub: {
+    fontSize: 11.5,
+    fontWeight: "500",
+    color: "#64748B",
+    marginTop: 1,
+  },
+
+  certRowPdfIndicator: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+
+  certRowPdfText: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#6D28D9",
+  },
+
+  certEmptyRow: {
+    paddingVertical: 14,
+    alignItems: "flex-start",
+  },
+
+  certEmptyText: {
+    fontSize: 12.5,
+    color: "#64748B",
+  },
+
+  certViewAllBtn: {
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+    marginTop: 6,
+    paddingTop: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
+
+  certViewAllText: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#6D28D9",
+  },
+
+  /* OFFICIAL CERTIFICATES & RECORDS CARD */
+  certificatesActionCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    padding: 18,
+    marginBottom: 16,
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+
+  certificatesCardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+
+  certificatesCardTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#0F172A",
+  },
+
+  certificatesCardSub: {
+    fontSize: 12.5,
+    fontWeight: "500",
+    color: "#64748B",
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+
+  certificatesActionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#F3E8FF",
+    borderWidth: 1,
+    borderColor: "#E9D5FF",
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+  },
+
+  certificatesActionBtnText: {
+    color: "#7E22CE",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+});

@@ -106,7 +106,7 @@ export class FormDraftService {
         const path = this.getFilePath(formType, citizenUserId, scopeId);
         await FileSystem.writeAsStringAsync(path, json);
       }
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
 
     memoryDraftStore.set(this.getStoreKey(formType, citizenUserId, scopeId), json);
     return true;
@@ -134,7 +134,7 @@ export class FormDraftService {
     try {
       const aKey = getAsyncDraftKey(formType, citizenUserId, scopeId);
       rawJson = await AsyncStorage.getItem(aKey);
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
 
     // 2. Fallback to FileSystem
     if (!rawJson) {
@@ -147,7 +147,7 @@ export class FormDraftService {
             rawJson = await FileSystem.readAsStringAsync(path);
           }
         }
-      } catch {}
+      } catch (err) { console.warn("[HandledFallback]", err); }
     }
 
     // 3. Fallback to memory store
@@ -197,7 +197,7 @@ export class FormDraftService {
     try {
       const aKey = getAsyncDraftKey(formType, citizenUserId, scopeId);
       await AsyncStorage.removeItem(aKey);
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
 
     // 2. Delete file if present
     try {
@@ -209,7 +209,7 @@ export class FormDraftService {
           await FileSystem.deleteAsync(path, { idempotent: true });
         }
       }
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
 
     memoryDraftStore.delete(this.getStoreKey(formType, citizenUserId, scopeId));
     return true;
@@ -226,13 +226,13 @@ export class FormDraftService {
       if (draftKeys.length > 0) {
         await AsyncStorage.multiRemove(draftKeys);
       }
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
     try {
       const baseDir = getDraftsBaseDir();
       if (baseDir && FileSystem.deleteAsync) {
         await FileSystem.deleteAsync(baseDir, { idempotent: true });
       }
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
   }
 
   /**

@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import React, { useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Modal, Pressable, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
@@ -30,18 +30,59 @@ export function BrowseScholarshipsScreen() {
 
   const [categories, setCategories] = useState<ScholarshipCategory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [selectedPeriodId, setSelectedPeriodId] = useState<string | undefined>(routePeriodId);
+  const [selectedPeriodKey, setSelectedPeriodKey] = useState<string | undefined>(undefined);
   const [programs, setPrograms] = useState<ScholarshipProgram[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
+  const [dropdownAnchor, setDropdownAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  const periodTriggerRef = useRef<React.ComponentRef<typeof View>>(null);
+  const [dropdownAnim] = useState(() => new Animated.Value(0));
 
-  const loadData = React.useCallback(async (activePeriodId?: string) => {
+  const openPeriodDropdown = () => {
+    periodTriggerRef.current?.measureInWindow((x, y, width, height) => {
+      setDropdownAnchor({ x, y, width, height });
+      setIsPeriodModalOpen(true);
+      dropdownAnim.setValue(0);
+      Animated.timing(dropdownAnim, {
+        toValue: 1,
+        duration: 170,
+        useNativeDriver: true,
+      }).start();
+    });
+  };
+
+  const closePeriodDropdown = (afterClose?: () => void) => {
+    Animated.timing(dropdownAnim, {
+      toValue: 0,
+      duration: 150,
+      useNativeDriver: true,
+    }).start(() => {
+      setIsPeriodModalOpen(false);
+      afterClose?.();
+    });
+  };
+
+  const chevronRotate = dropdownAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '180deg'],
+  });
+
+  const dropdownTranslateY = dropdownAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-6, 0],
+  });
+
+  const dropdownScale = dropdownAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.98, 1],
+  });
+
+  const loadData = React.useCallback(async () => {
     try {
-      setIsLoading(true);
-      const effectivePeriodId = activePeriodId !== undefined ? activePeriodId : selectedPeriodId;
       const [catList, progList] = await Promise.all([
         fetchScholarshipCategories(),
-        fetchScholarshipPrograms(effectivePeriodId ? { period_id: effectivePeriodId } : undefined),
+        fetchScholarshipPrograms(),
       ]);
       setCategories(catList);
       setPrograms(progList);
@@ -51,26 +92,64 @@ export function BrowseScholarshipsScreen() {
       setIsLoading(false);
       setRefreshing(false);
     }
-  }, [selectedPeriodId]);
+  }, []);
 
   useEffect(() => {
-    if (routePeriodId !== undefined) {
-      setSelectedPeriodId(routePeriodId);
-      loadData(routePeriodId);
-    } else {
-      loadData();
+    let isMounted = true;
+    (async () => {
+      try {
+        const [catList, progList] = await Promise.all([
+          fetchScholarshipCategories(),
+          fetchScholarshipPrograms(),
+        ]);
+        if (isMounted) {
+          setCategories(catList);
+          setPrograms(progList);
+        }
+      } catch (err) {
+        console.error('[BrowseScholarshipsScreen] fetch error:', err);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    })();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const routeDerivedPeriodKey = useMemo(() => {
+    if (!routePeriodId || programs.length === 0) return undefined;
+    for (const prog of programs) {
+      const candidates = [
+        ...(prog.application_period ? [prog.application_period] : []),
+        ...(Array.isArray(prog.application_periods) ? prog.application_periods : []),
+      ];
+      const match = candidates.find((p) => String(p?.application_period_id || '') === routePeriodId);
+      if (match) {
+        const year = (match.academic_year || '').trim();
+        const term = (match.term || '').trim();
+        if (year || term) {
+          return `${year.toLowerCase()}|${term.toLowerCase()}`;
+        }
+      }
     }
-  }, [routePeriodId, loadData]);
+    return undefined;
+  }, [routePeriodId, programs]);
+
+  const activePeriodKey = selectedPeriodKey !== undefined ? selectedPeriodKey : routeDerivedPeriodKey;
 
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
-    loadData();
+    void loadData();
   }, [loadData]);
 
-  const handleSelectPeriod = (periodId?: string) => {
+  const handleSelectPeriod = (periodKey?: string) => {
     Haptics.selectionAsync();
-    setSelectedPeriodId(periodId);
-    loadData(periodId);
+    closePeriodDropdown(() => {
+      setSelectedPeriodKey(periodKey ?? '');
+    });
   };
 
   const handleSelectCategory = (catId: string) => {
@@ -79,36 +158,38 @@ export function BrowseScholarshipsScreen() {
   };
 
   const availablePeriods = useMemo(() => {
-    const periodMap = new Map<string, { id: string; label: string; status?: string }>();
+    const periodMap = new Map<string, { key: string; label: string; status?: string }>();
+    const addPeriod = (p: any) => {
+      if (!p) return;
+      const year = String(p.academic_year || '').trim();
+      const term = String(p.term || '').trim();
+      if (!year && !term) return;
+      const key = `${year.toLowerCase()}|${term.toLowerCase()}`;
+      if (!periodMap.has(key)) {
+        const label = [year ? `AY ${year}` : '', term].filter(Boolean).join(' • ');
+        periodMap.set(key, {
+          key,
+          label,
+          status: p.status,
+        });
+      }
+    };
+
     programs.forEach((prog) => {
-      if (prog.application_period && prog.application_period.application_period_id) {
-        const p = prog.application_period;
-        const id = String(p.application_period_id);
-        if (!periodMap.has(id)) {
-          periodMap.set(id, {
-            id,
-            label: `AY ${p.academic_year || ''} • ${p.term || ''}`.trim(),
-            status: p.status,
-          });
-        }
+      if (prog.application_period) {
+        addPeriod(prog.application_period);
       }
       if (Array.isArray(prog.application_periods)) {
-        prog.application_periods.forEach((p) => {
-          if (p && p.application_period_id) {
-            const id = String(p.application_period_id);
-            if (!periodMap.has(id)) {
-              periodMap.set(id, {
-                id,
-                label: `AY ${p.academic_year || ''} • ${p.term || ''}`.trim(),
-                status: p.status,
-              });
-            }
-          }
-        });
+        prog.application_periods.forEach(addPeriod);
       }
     });
     return Array.from(periodMap.values());
   }, [programs]);
+
+  const selectedPeriodLabel = useMemo(() => {
+    if (!activePeriodKey) return 'All Active Periods';
+    return availablePeriods.find((p) => p.key === activePeriodKey)?.label || 'All Active Periods';
+  }, [activePeriodKey, availablePeriods]);
 
   const filterPills = useMemo<CategoryPill[]>(() => {
     const pills: CategoryPill[] = [...BASE_CATEGORY_PILLS];
@@ -131,12 +212,26 @@ export function BrowseScholarshipsScreen() {
   }, [categories]);
 
   const filteredPrograms = useMemo(() => {
+    const periodFiltered = activePeriodKey
+      ? programs.filter((program) => {
+          const candidates = [
+            ...(program.application_period ? [program.application_period] : []),
+            ...(Array.isArray(program.application_periods) ? program.application_periods : []),
+          ];
+          return candidates.some((p) => {
+            const year = String(p?.academic_year || '').trim().toLowerCase();
+            const term = String(p?.term || '').trim().toLowerCase();
+            return `${year}|${term}` === activePeriodKey;
+          });
+        })
+      : programs;
+
     if (selectedCategory === 'All') {
-      return programs;
+      return periodFiltered;
     }
     const target = selectedCategory.toLowerCase();
 
-    return programs.filter((program) => {
+    return periodFiltered.filter((program) => {
       const categoryName = (program.category_name || (program as any).category?.category_name || '').toLowerCase();
       const categoryCode = ((program as any).category?.category_code || '').toLowerCase();
       const eduLevel = ((program as any).education_level || (program as any).level || '').toLowerCase();
@@ -188,9 +283,10 @@ export function BrowseScholarshipsScreen() {
         programName.includes(target)
       );
     });
-  }, [programs, selectedCategory]);
+  }, [programs, selectedCategory, activePeriodKey]);
 
   return (
+    <>
     <ScrollView
       contentContainerStyle={[
         styles.container,
@@ -243,78 +339,74 @@ export function BrowseScholarshipsScreen() {
         </Text>
       </View>
 
-      {/* ACTIVE ACADEMIC PERIOD SELECTOR HEADER */}
+      {/* ACADEMIC PERIOD DROPDOWN SELECTOR */}
       {availablePeriods.length > 0 && (
         <View style={{ marginBottom: 14 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, paddingHorizontal: 2 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <IconSymbol name="calendar" size={14} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-              <Text style={{ fontSize: 11, fontWeight: '700', color: isDarkMode ? '#94A3B8' : '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                Academic Period Scope
-              </Text>
-            </View>
-            {selectedPeriodId ? (
-              <TouchableOpacity onPress={() => handleSelectPeriod(undefined)} activeOpacity={0.7}>
-                <Text style={{ fontSize: 11, fontWeight: '600', color: isDarkMode ? '#38BDF8' : '#0284C7' }}>
-                  Show All / Active
-                </Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8, paddingHorizontal: 2 }}
+          <Text
+            style={{
+              fontSize: 11,
+              fontWeight: '700',
+              color: isDarkMode ? '#94A3B8' : '#64748B',
+              textTransform: 'uppercase',
+              letterSpacing: 0.5,
+              marginBottom: 6,
+              paddingHorizontal: 2,
+            }}
           >
+            Academic Period Scope
+          </Text>
+          <View ref={periodTriggerRef} collapsable={false}>
             <TouchableOpacity
-              style={[
-                styles.filterPill,
-                !selectedPeriodId ? styles.filterPillActive : styles.filterPillInactive,
-                isDarkMode && !selectedPeriodId ? {} : isDarkMode && styles.filterPillInactiveDark,
-                { paddingHorizontal: 12, paddingVertical: 6, height: 32 }
-              ]}
-              onPress={() => handleSelectPeriod(undefined)}
-              activeOpacity={0.7}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: isDarkMode ? '#0B1120' : '#FFFFFF',
+                borderWidth: 1,
+                borderColor: isPeriodModalOpen
+                  ? isDarkMode
+                    ? '#38BDF8'
+                    : '#0284C7'
+                  : isDarkMode
+                    ? '#3A506B'
+                    : '#E2E8F0',
+                borderRadius: 12,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                gap: 10,
+              }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                if (isPeriodModalOpen) {
+                  closePeriodDropdown();
+                  return;
+                }
+                openPeriodDropdown();
+              }}
+              activeOpacity={0.8}
             >
+              <IconSymbol name="calendar" size={16} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
               <Text
-                style={[
-                  styles.filterPillText,
-                  !selectedPeriodId ? styles.filterPillTextActive : styles.filterPillTextInactive,
-                  isDarkMode && !selectedPeriodId ? {} : isDarkMode && styles.filterPillTextInactiveDark,
-                  { fontSize: 12 }
-                ]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={{
+                  flex: 1,
+                  fontSize: 13.5,
+                  fontWeight: '700',
+                  color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                }}
               >
-                Active Academic Period
+                {selectedPeriodLabel}
               </Text>
+              <Animated.View style={{ transform: [{ rotate: chevronRotate }] }}>
+                <IconSymbol
+                  name="chevron.down"
+                  size={16}
+                  color={isDarkMode ? '#94A3B8' : '#64748B'}
+                />
+              </Animated.View>
             </TouchableOpacity>
-            {availablePeriods.map((period) => {
-              const isSelected = selectedPeriodId === period.id;
-              return (
-                <TouchableOpacity
-                  key={period.id}
-                  style={[
-                    styles.filterPill,
-                    isSelected ? styles.filterPillActive : styles.filterPillInactive,
-                    isDarkMode && !isSelected && styles.filterPillInactiveDark,
-                    { paddingHorizontal: 12, paddingVertical: 6, height: 32 }
-                  ]}
-                  onPress={() => handleSelectPeriod(period.id)}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.filterPillText,
-                      isSelected ? styles.filterPillTextActive : styles.filterPillTextInactive,
-                      isDarkMode && !isSelected && styles.filterPillTextInactiveDark,
-                      { fontSize: 12 }
-                    ]}
-                  >
-                    {period.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+          </View>
         </View>
       )}
 
@@ -420,13 +512,29 @@ export function BrowseScholarshipsScreen() {
 
                 <TouchableOpacity
                   style={[styles.actionButton, styles.applyButton]}
-                  onPress={() => router.push({
-                    pathname: '/education/new-applicant/scholarship-details' as any,
-                    params: {
-                      program_id: String(program.program_id),
-                      ...(selectedPeriodId ? { period_id: selectedPeriodId } : {}),
-                    }
-                  })}
+                  onPress={() => {
+                    const candidates = [
+                      ...(program.application_period ? [program.application_period] : []),
+                      ...(Array.isArray(program.application_periods) ? program.application_periods : []),
+                    ];
+                    const matchedPeriod = activePeriodKey
+                      ? candidates.find((p) => {
+                          const year = String(p?.academic_year || '').trim().toLowerCase();
+                          const term = String(p?.term || '').trim().toLowerCase();
+                          return `${year}|${term}` === activePeriodKey;
+                        })
+                      : undefined;
+                    const resolvedPeriodId = matchedPeriod?.application_period_id
+                      ? String(matchedPeriod.application_period_id)
+                      : undefined;
+                    router.push({
+                      pathname: '/education/new-applicant/scholarship-details' as any,
+                      params: {
+                        program_id: String(program.program_id),
+                        ...(resolvedPeriodId ? { period_id: resolvedPeriodId } : {}),
+                      }
+                    });
+                  }}
                   activeOpacity={0.7}
                 >
                   <Text style={[styles.actionText, { color: '#FFFFFF' }]}>View Program Details</Text>
@@ -438,5 +546,139 @@ export function BrowseScholarshipsScreen() {
         </View>
       )}
     </ScrollView>
+
+    <Modal
+      visible={isPeriodModalOpen && dropdownAnchor !== null}
+      transparent
+      animationType="none"
+      onRequestClose={() => closePeriodDropdown()}
+    >
+      <Pressable
+        style={{ flex: 1 }}
+        onPress={() => closePeriodDropdown()}
+      >
+        {dropdownAnchor ? (
+          <Animated.View
+            style={{
+              position: 'absolute',
+              top: dropdownAnchor.y + dropdownAnchor.height + 6,
+              left: dropdownAnchor.x,
+              width: dropdownAnchor.width,
+              opacity: dropdownAnim,
+              transform: [
+                { translateY: dropdownTranslateY },
+                { scale: dropdownScale },
+              ],
+            }}
+          >
+          <Pressable
+            style={{
+              backgroundColor: isDarkMode ? '#0B1120' : '#FFFFFF',
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+              paddingVertical: 6,
+              paddingHorizontal: 6,
+              shadowColor: '#0F172A',
+              shadowOffset: { width: 0, height: 6 },
+              shadowOpacity: isDarkMode ? 0.35 : 0.12,
+              shadowRadius: 12,
+              elevation: 8,
+            }}
+            onPress={() => {}}
+          >
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingVertical: 11,
+                paddingHorizontal: 10,
+                borderRadius: 8,
+                backgroundColor: !activePeriodKey
+                  ? isDarkMode
+                    ? '#1C2541'
+                    : '#EFF6FF'
+                  : 'transparent',
+              }}
+              onPress={() => handleSelectPeriod(undefined)}
+              activeOpacity={0.75}
+            >
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={{
+                  flex: 1,
+                  marginRight: 8,
+                  fontSize: 13.5,
+                  fontWeight: !activePeriodKey ? '700' : '500',
+                  color: !activePeriodKey
+                    ? isDarkMode
+                      ? '#38BDF8'
+                      : '#0284C7'
+                    : isDarkMode
+                      ? '#E2E8F0'
+                      : '#1E293B',
+                }}
+              >
+                All Active Periods
+              </Text>
+              {!activePeriodKey ? (
+                <IconSymbol name="checkmark" size={15} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+              ) : null}
+            </TouchableOpacity>
+
+            {availablePeriods.map((period) => {
+              const isSelected = activePeriodKey === period.key;
+              return (
+                <TouchableOpacity
+                  key={period.key}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 11,
+                    paddingHorizontal: 10,
+                    borderRadius: 8,
+                    backgroundColor: isSelected
+                      ? isDarkMode
+                        ? '#1C2541'
+                        : '#EFF6FF'
+                      : 'transparent',
+                  }}
+                  onPress={() => handleSelectPeriod(period.key)}
+                  activeOpacity={0.75}
+                >
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    style={{
+                      flex: 1,
+                      marginRight: 8,
+                      fontSize: 13.5,
+                      fontWeight: isSelected ? '700' : '500',
+                      color: isSelected
+                        ? isDarkMode
+                          ? '#38BDF8'
+                          : '#0284C7'
+                        : isDarkMode
+                          ? '#E2E8F0'
+                          : '#1E293B',
+                    }}
+                  >
+                    {period.label}
+                  </Text>
+                  {isSelected ? (
+                    <IconSymbol name="checkmark" size={15} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                  ) : null}
+                </TouchableOpacity>
+              );
+            })}
+          </Pressable>
+          </Animated.View>
+        ) : null}
+      </Pressable>
+    </Modal>
+    </>
   );
 }

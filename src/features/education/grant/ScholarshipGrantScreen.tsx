@@ -2,11 +2,12 @@ import { Badge } from "@/src/components/ui/Badge";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
+import { formatCurrency } from "@/src/utils";
 import { sanitizeErrorMessage } from "@/src/utils/errorUtils";
 import { getStatusBadgeVariant } from "@/src/utils/statusTheme";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   Alert,
   RefreshControl,
@@ -125,10 +126,6 @@ export default function ScholarshipGrantScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
   useFocusEffect(
     useCallback(() => {
       loadData();
@@ -194,21 +191,6 @@ export default function ScholarshipGrantScreen() {
     (application as any)?.status ||
     (application as any)?.application_status ||
     "Not Started";
-
-  // Compliance state calculation
-  const docs = application?.documents || [];
-  const isComplianceStatus = application?.grant_status === "For Compliance";
-  const complianceDocs = isComplianceStatus
-    ? docs.filter(
-        (d) =>
-          d.review_status === "Needs Replacement" ||
-          d.review_status === "Invalid",
-      )
-    : [];
-  const hasActionableCompliance = Boolean(
-    application && isComplianceStatus && complianceDocs.length > 0,
-  );
-  const complianceCount = complianceDocs.length;
 
   // Contextual description for Grant Application card
   const getApplicationCardDescription = () => {
@@ -331,14 +313,6 @@ export default function ScholarshipGrantScreen() {
     }
   };
 
-  const handleOpenCompliance = () => {
-    try {
-      router.push("/education/grant/compliance" as any);
-    } catch {
-      router.navigate("/education/grant/compliance" as any);
-    }
-  };
-
   const formatCompactTerm = (term?: string | null) => {
     if (!term) return "";
     const lower = term.trim().toLowerCase();
@@ -368,7 +342,7 @@ export default function ScholarshipGrantScreen() {
 
   const voucherMetaParts = [
     f2fItem?.component?.amount
-      ? `₱${f2fItem.component.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
+      ? formatCurrency(f2fItem.component.amount)
       : null,
     f2fSchedule?.claim_reference || null,
   ].filter(Boolean);
@@ -470,90 +444,7 @@ export default function ScholarshipGrantScreen() {
           </View>
         </TouchableOpacity>
 
-        {/* CARD 2: COMPLIANCE */}
-        <View
-          style={[
-            styles.hubCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
-          ]}
-        >
-          <View style={styles.hubCardTopRow}>
-            <View style={styles.hubCardTitleGroup}>
-              <View
-                style={[
-                  styles.hubIconBadge,
-                  !hasActionableCompliance && styles.hubIconBadgeClear,
-                  isDarkMode && (hasActionableCompliance
-                    ? { backgroundColor: "#431407", borderColor: "#7C2D12" }
-                    : { backgroundColor: "#064E3B", borderColor: "#065F46" }),
-                ]}
-              >
-                <Ionicons
-                  name={hasActionableCompliance ? "alert-circle-outline" : "shield-checkmark-outline"}
-                  size={20}
-                  color={
-                    hasActionableCompliance
-                      ? (isDarkMode ? "#FBBF24" : "#D97706")
-                      : (isDarkMode ? "#34D399" : "#059669")
-                  }
-                />
-              </View>
-              <Text
-                style={[styles.hubCardTitle, isDarkMode && { color: "#F8FAFC" }]}
-                numberOfLines={1}
-              >
-                Compliance
-              </Text>
-            </View>
-
-            {hasActionableCompliance ? (
-              <Badge
-                label={complianceCount > 0 ? `${complianceCount} Action Required` : "Action Required"}
-                variant="warning"
-              />
-            ) : (
-              <Badge label="No Action Needed" variant="success" />
-            )}
-          </View>
-
-          <Text
-            style={[
-              styles.hubCardDesc,
-              !hasActionableCompliance && { marginBottom: 0 },
-              isDarkMode && { color: "#CBD5E1" },
-            ]}
-            numberOfLines={2}
-          >
-            {hasActionableCompliance
-              ? `You have ${complianceCount > 0 ? complianceCount : 1} pending document correction${complianceCount > 1 ? "s" : ""} to submit.`
-              : "No pending compliance requirements."}
-          </Text>
-
-          {hasActionableCompliance ? (
-            <>
-              <View style={[styles.hubCardDivider, isDarkMode && { backgroundColor: "#293548" }]} />
-              <TouchableOpacity
-                style={styles.hubLinkRow}
-                onPress={handleOpenCompliance}
-                activeOpacity={0.7}
-              >
-                <Text
-                  style={[
-                    styles.hubLinkText,
-                    isDarkMode && { color: "#FB923C" },
-                  ]}
-                >
-                  Review Compliance →
-                </Text>
-              </TouchableOpacity>
-            </>
-          ) : null}
-        </View>
-
-        {/* CARD 3: DISBURSEMENT CLAIM VOUCHER */}
+        {/* CARD 2: DISBURSEMENT CLAIM VOUCHER */}
         <TouchableOpacity
           style={[
             styles.hubCard,
@@ -563,7 +454,8 @@ export default function ScholarshipGrantScreen() {
             },
           ]}
           onPress={handleOpenVoucher}
-          activeOpacity={0.85}
+          disabled={!hasF2FVoucher}
+          activeOpacity={hasF2FVoucher ? 0.85 : 1}
         >
           <View style={styles.hubCardTopRow}>
             <View style={styles.hubCardTitleGroup}>
@@ -589,13 +481,13 @@ export default function ScholarshipGrantScreen() {
             </View>
 
             {isVoucherClaimed ? (
-              <Badge label="CLAIMED / DISBURSED" variant="neutral" />
+              <Badge label="CLAIMED" variant="neutral" />
             ) : f2fSchedule?.claim_status === "Ready for Claim" ? (
               <Badge label="READY FOR CLAIM" variant="success" />
             ) : hasF2FVoucher ? (
               <Badge label="SCHEDULED" variant="warning" />
             ) : (
-              <Badge label="AVAILABLE UPON APPROVAL" variant="neutral" />
+              <Badge label="LOCKED" variant="neutral" />
             )}
           </View>
 
@@ -607,7 +499,7 @@ export default function ScholarshipGrantScreen() {
               ? isVoucherClaimed
                 ? "View your official disbursement voucher and payout receipt."
                 : "Present your digital QR voucher and student ID at the claim window."
-              : "Digital QR voucher generates automatically upon payroll approval."}
+              : "Digital QR voucher unlocks once payroll is approved."}
           </Text>
 
           <Text
@@ -622,11 +514,23 @@ export default function ScholarshipGrantScreen() {
           <View
             style={[
               styles.hubActionBtn,
-              styles.hubActionBtnAmber,
-              isDarkMode && { backgroundColor: "#D97706" },
+              hasF2FVoucher
+                ? [styles.hubActionBtnAmber, isDarkMode && { backgroundColor: "#D97706" }]
+                : [
+                    styles.hubActionBtnDisabled,
+                    isDarkMode && { backgroundColor: "#0F172A", borderColor: "#334155" },
+                  ],
             ]}
           >
-            <Text style={styles.hubActionBtnText}>Open Claim Voucher →</Text>
+            <Text
+              style={
+                hasF2FVoucher
+                  ? styles.hubActionBtnText
+                  : [styles.hubActionBtnTextDisabled, isDarkMode && { color: "#94A3B8" }]
+              }
+            >
+              {hasF2FVoucher ? "Open Claim Voucher →" : "Available Upon Payroll Approval"}
+            </Text>
           </View>
         </TouchableOpacity>
       </ScrollView>

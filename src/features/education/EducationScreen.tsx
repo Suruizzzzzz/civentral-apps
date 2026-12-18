@@ -8,6 +8,7 @@ import { Badge } from "@/src/components/ui/Badge";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { useTheme } from "@/src/context/ThemeContext";
 import { AuthService } from "@/src/services/auth-service";
+import { fetchUnifiedCompliance } from "./compliance/api/unifiedComplianceApi";
 import { ScholarshipConsentModal } from "./new-applicant/components/ScholarshipConsentModal";
 import { styles } from "./EducationScreen.styles";
 
@@ -17,10 +18,34 @@ export function EducationScreen() {
   const insets = useSafeAreaInsets();
   const isNavigatingRef = useRef(false);
   const [isConsentModalVisible, setIsConsentModalVisible] = useState(false);
+  const [complianceCount, setComplianceCount] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
       isNavigatingRef.current = false;
+      let isMounted = true;
+
+      const currentUser = AuthService.getCurrentUser();
+      if (currentUser.isGuest || !currentUser.citizen_user_id) {
+        setComplianceCount(0);
+        return;
+      }
+
+      fetchUnifiedCompliance()
+        .then((res) => {
+          if (isMounted) {
+            setComplianceCount(res.actionableCount);
+          }
+        })
+        .catch(() => {
+          if (isMounted) {
+            setComplianceCount(0);
+          }
+        });
+
+      return () => {
+        isMounted = false;
+      };
     }, [])
   );
 
@@ -70,6 +95,112 @@ export function EducationScreen() {
       router.push('/(tabs)/services' as any);
     }
   };
+
+  const hasComplianceAction = complianceCount > 0;
+  const complianceCard = (
+    <TouchableOpacity
+      key="compliance-card"
+      style={[
+        styles.hubCardButton,
+        hasComplianceAction && {
+          borderColor: isDarkMode ? "#D97706" : "#F59E0B",
+        },
+        isDarkMode && {
+          backgroundColor: "#1C2541",
+          borderColor: hasComplianceAction ? "#D97706" : "#3A506B",
+        },
+      ]}
+      onPress={() => safeNavigate("/education/compliance")}
+      activeOpacity={0.85}
+    >
+      <View style={styles.hubCardHeader}>
+        <View
+          style={[
+            styles.hubIconCircle,
+            {
+              backgroundColor: hasComplianceAction
+                ? isDarkMode
+                  ? "#451A03"
+                  : "#FEF3C7"
+                : isDarkMode
+                  ? "#052E16"
+                  : "#DCFCE7",
+            },
+          ]}
+        >
+          <IconSymbol
+            name={hasComplianceAction ? "exclamationmark.triangle.fill" : "checkmark.seal.fill"}
+            size={22}
+            color={
+              hasComplianceAction
+                ? isDarkMode
+                  ? "#FBBF24"
+                  : "#D97706"
+                : isDarkMode
+                  ? "#4ADE80"
+                  : "#15803D"
+            }
+          />
+        </View>
+        <Badge
+          label={hasComplianceAction ? `${complianceCount} Action Required` : "All Clear"}
+          variant={hasComplianceAction ? "warning" : "success"}
+        />
+      </View>
+      <Text
+        style={[
+          styles.hubCardTitle,
+          isDarkMode && { color: "#F8FAFC" },
+        ]}
+      >
+        Compliance
+      </Text>
+      <Text
+        style={[styles.hubCardSub, isDarkMode && { color: "#CBD5E1" }]}
+        numberOfLines={2}
+      >
+        {hasComplianceAction
+          ? "Upload replacement documents or resolve flagged requirements across your applications."
+          : "All applications, renewals, and grants are compliant with no pending document corrections."}
+      </Text>
+      <View
+        style={[
+          styles.hubCardFooter,
+          isDarkMode && { borderColor: "#293548" },
+        ]}
+      >
+        <Text
+          style={[
+            styles.hubCardActionText,
+            {
+              color: hasComplianceAction
+                ? isDarkMode
+                  ? "#FBBF24"
+                  : "#D97706"
+                : isDarkMode
+                  ? "#4ADE80"
+                  : "#15803D",
+            },
+          ]}
+        >
+          {hasComplianceAction ? "Resolve Compliance" : "View Compliance"}
+        </Text>
+        <IconSymbol
+          name="chevron.right"
+          size={14}
+          color={
+            hasComplianceAction
+              ? isDarkMode
+                ? "#FBBF24"
+                : "#D97706"
+              : isDarkMode
+                ? "#4ADE80"
+                : "#15803D"
+          }
+        />
+      </View>
+    </TouchableOpacity>
+  );
 
   return (
     <View
@@ -128,8 +259,9 @@ export function EducationScreen() {
             </Text>
           </View>
 
-          {/* THE 4 MAIN PORTAL CARDS */}
+          {/* THE PORTAL CARDS */}
           <View style={styles.fourButtonsGrid}>
+            {hasComplianceAction ? complianceCard : null}
             {/* CARD 1: SCHOLARSHIP DASHBOARD (PURPLE) */}
             <TouchableOpacity
               style={[
@@ -395,6 +527,7 @@ export function EducationScreen() {
                 />
               </View>
             </TouchableOpacity>
+            {!hasComplianceAction ? complianceCard : null}
           </View>
         </View>
       </ScrollView>

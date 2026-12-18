@@ -1,5 +1,4 @@
-import ApiClient from './api-client';
-import { API_BASE_URL } from './auth-service';
+import { ApiClient } from './api-client';
 
 export interface CitizenProfileData {
   citizen_user_id?: number;
@@ -35,45 +34,35 @@ export class ProfileService {
     message?: string;
   }> {
     try {
-      const queryParams = new URLSearchParams();
-      if (identifier) queryParams.append('email', identifier);
-      if (identifier) queryParams.append('identifier', identifier);
-      if (phone) queryParams.append('phone', phone);
-      if (phone) queryParams.append('mobile_number', phone);
-      if (citizenUserId) queryParams.append('citizen_user_id', citizenUserId.toString());
+      const params: Record<string, any> = {};
+      if (identifier) {
+        params.email = identifier;
+        params.identifier = identifier;
+      }
+      if (phone) {
+        params.phone = phone;
+        params.mobile_number = phone;
+      }
+      if (citizenUserId) {
+        params.citizen_user_id = citizenUserId.toString();
+      }
 
-      const endpoints = [
-        `${API_BASE_URL}/profile?${queryParams.toString()}`,
-        `${API_BASE_URL}/get-profile.php?${queryParams.toString()}`
-      ];
-
-      let response: Response | null = null;
-      for (const url of endpoints) {
+      let json: any = null;
+      for (const endpoint of ['/profile', '/get-profile.php']) {
         try {
-          const res = await fetch(url, {
-            method: 'GET',
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-            },
+          json = await ApiClient.get(endpoint, {
+            subsystem: 'citizen',
+            params,
+            unwrapEnvelope: false,
           });
-          if (res.ok) {
-            response = res;
-            break;
-          }
-        } catch {}
+          if (json) break;
+        } catch (err) {
+          console.warn('[HandledFallback]', err);
+        }
       }
 
-      if (!response) {
+      if (!json) {
         return { status: 'error', message: 'Unable to reach profile API endpoint' };
-      }
-
-      const text = await response.text();
-      let json: any;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        return { status: 'error', message: 'Unable to parse API response' };
       }
 
       if (json.status === 'success' && json.data) {
@@ -120,60 +109,33 @@ export class ProfileService {
     citizen_user_id?: number;
   }): Promise<{ status: 'success' | 'error'; message: string }> {
     try {
-      const endpoints = [`${API_BASE_URL}/profile/update`, `${API_BASE_URL}/update-profile.php`];
-      let response: Response | null = null;
+      const body = {
+        citizen_user_id: payload.citizen_user_id,
+        email: payload.email,
+        mobile_number: payload.phone,
+        phone: payload.phone,
+        address: payload.address,
+      };
+      let json: any = null;
       let lastErrorMessage = '';
 
-      for (const ep of endpoints) {
+      for (const endpoint of ['/profile/update', '/update-profile.php']) {
         try {
-          const res = await fetch(ep, {
-            method: 'POST',
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              citizen_user_id: payload.citizen_user_id,
-              email: payload.email,
-              mobile_number: payload.phone,
-              phone: payload.phone,
-              address: payload.address,
-            }),
+          json = await ApiClient.post(endpoint, body, {
+            subsystem: 'citizen',
+            unwrapEnvelope: false,
           });
-          if (res.ok) {
-            response = res;
-            break;
-          }
-
-          try {
-            const errText = await res.text();
-            const errJson = JSON.parse(errText);
-            if (errJson?.message) {
-              lastErrorMessage = String(errJson.message);
-            } else {
-              lastErrorMessage = `Server returned HTTP ${res.status}`;
-            }
-          } catch {
-            lastErrorMessage = `Server returned HTTP ${res.status}`;
-          }
+          if (json) break;
         } catch (epErr: any) {
           lastErrorMessage = epErr?.message || lastErrorMessage;
         }
       }
 
-      if (!response) {
+      if (!json) {
         return {
           status: 'error',
           message: lastErrorMessage || 'Unable to reach profile update service. Please check your connection and try again.',
         };
-      }
-
-      const text = await response.text();
-      let json: any;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        return { status: 'error', message: 'Unexpected response format from profile service.' };
       }
 
       if (json.status === 'success' || json.success === true) {

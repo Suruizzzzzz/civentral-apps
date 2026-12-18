@@ -1,7 +1,4 @@
-import { getEducationAuthHeaders, handleEducationResponse } from '@/src/services/education-auth-helper';
-import { fetchWithTimeoutAndRetry } from '@/src/services/api-client';
-import { EDUCATION_API_BASE_URL } from '../../new-applicant/api/ScholarshipProgramApi';
-import { CivicApiService, TrackedItem } from '@/src/services/api';
+import { ApiClient, CivicApiService, TrackedItem } from '@/src/services/api-client';
 
 export { TrackedItem };
 
@@ -124,32 +121,14 @@ export interface CitizenDashboardResponse {
 }
 
 export async function fetchCitizenDashboard(): Promise<CitizenDashboardData> {
-  const headers = await getEducationAuthHeaders({
-    'Content-Type': 'application/json',
+  const data = await ApiClient.get<CitizenDashboardData>('/education/citizen/scholarship-dashboard', {
+    subsystem: 'education',
+    timeoutMs: 20000,
   });
-
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/education/citizen/scholarship-dashboard`,
-    {
-      headers,
-    },
-    { timeoutMs: 20000, maxRetries: 2 }
-  );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+  if (!data) {
+    throw new Error('Unable to retrieve dashboard information.');
   }
-
-  if (!res.ok) {
-    throw new Error(`Failed to fetch dashboard overview (HTTP ${res.status})`);
-  }
-
-  const json: CitizenDashboardResponse = await res.json();
-  if (json.status !== 'success' || !json.data) {
-    throw new Error(json.message || 'Unable to retrieve dashboard information.');
-  }
-
-  return json.data;
+  return data;
 }
 
 export async function fetchCitizenTrackedItems(): Promise<TrackedItem[]> {
@@ -161,28 +140,12 @@ export async function withdrawCitizenApplication(
   applicationId: number,
   reason: string
 ): Promise<any> {
-  const headers = await getEducationAuthHeaders({
-    'Content-Type': 'application/json',
-  });
-
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/scholarship-applications/citizen/${applicationId}/withdraw`,
+  return await ApiClient.post(
+    `/scholarship-applications/citizen/${applicationId}/withdraw`,
+    { reason },
     {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ reason }),
-    },
-    { timeoutMs: 20000, maxRetries: 0 }
+      subsystem: 'education',
+      timeoutMs: 20000,
+    }
   );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
-  }
-
-  const json = await res.json();
-  if (!res.ok || json.status !== 'success') {
-    throw new Error(json.message || 'Unable to withdraw scholarship application.');
-  }
-
-  return json.data;
 }

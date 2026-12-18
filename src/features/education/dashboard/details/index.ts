@@ -4,6 +4,17 @@ export * from "./GrantPayoutTab";
 export * from "./RenewalHistoryTab";
 export * from "./ComplianceReplacementTab";
 export * from "./HeaderContextCard";
-export * from "./detailHelpers";
+export {
+  ProgressStage,
+  computeScholarshipFiveStages,
+  BadgeVariant,
+  BadgeConfig,
+  getApplicationBadgeConfig,
+  getGrantBadgeConfig,
+  getRenewalBadgeConfig,
+  resolveMatchedRelease,
+  RecordMetadataInput,
+  computeRecordMetadata,
+} from "./detailHelpers";
 export * from "./useScholarshipDocumentViewer";
 export * from "./useScholarshipDetailData";

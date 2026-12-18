@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -22,8 +22,8 @@ export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScre
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
 
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const [fadeAnim] = useState(() => new Animated.Value(1));
+  const [scaleAnim] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     let isCancelled = false;

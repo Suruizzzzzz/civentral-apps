@@ -1,6 +1,5 @@
-﻿import { getEducationAuthHeaders, handleEducationResponse } from '@/src/services/education-auth-helper';
-import { enforceHttpsUrl, fetchWithTimeoutAndRetry } from '@/src/services/api-client';
-import { EDUCATION_API_BASE_URL } from '../../new-applicant/api/ScholarshipProgramApi';
+import { getEducationAuthHeaders, handleEducationResponse } from '@/src/services/education-auth-helper';
+import { ApiClient, EDUCATION_API_BASE_URL, enforceHttpsUrl } from '@/src/services/api-client';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Alert, Platform } from 'react-native';
 
@@ -17,7 +16,7 @@ async function ensurePersistentDocDir(): Promise<string> {
     if (!info.exists) {
       await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
     }
-  } catch {}
+  } catch (err) { console.warn("[HandledFallback]", err); }
   return dir;
 }
 
@@ -173,57 +172,25 @@ export async function invalidateDocumentCache(filename: string): Promise<void> {
 }
 
 export async function fetchCitizenScholarshipDocuments(): Promise<CitizenScholarshipDocumentsData> {
-  const headers = await getEducationAuthHeaders({
-    'Content-Type': 'application/json',
+  const data = await ApiClient.get<CitizenScholarshipDocumentsData>('/education/citizen/scholarship-documents', {
+    subsystem: 'education',
+    timeoutMs: 20000,
   });
-
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/education/citizen/scholarship-documents`,
-    { headers },
-    { timeoutMs: 20000, maxRetries: 2 }
-  );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+  if (!data) {
+    throw new Error('Unable to retrieve citizen scholarship documents.');
   }
-
-  if (!res.ok) {
-    throw new Error(`Failed to fetch citizen documents (HTTP ${res.status})`);
-  }
-
-  const json: CitizenScholarshipDocumentsResponse = await res.json();
-  if (json.status !== 'success' || !json.data) {
-    throw new Error(json.message || 'Unable to retrieve citizen scholarship documents.');
-  }
-
-  return json.data;
+  return data;
 }
 
 export async function fetchCitizenOfficialDocuments(): Promise<CitizenOfficialDocumentsData> {
-  const headers = await getEducationAuthHeaders({
-    'Content-Type': 'application/json',
+  const data = await ApiClient.get<CitizenOfficialDocumentsData>('/education/citizen/scholarship-official-documents', {
+    subsystem: 'education',
+    timeoutMs: 20000,
   });
-
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/education/citizen/scholarship-official-documents`,
-    { headers },
-    { timeoutMs: 20000, maxRetries: 2 }
-  );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+  if (!data) {
+    throw new Error('Unable to retrieve official scholarship documents.');
   }
-
-  if (!res.ok) {
-    throw new Error(`Failed to fetch official documents (HTTP ${res.status})`);
-  }
-
-  const json: CitizenOfficialDocumentsResponse = await res.json();
-  if (json.status !== 'success' || !json.data) {
-    throw new Error(json.message || 'Unable to retrieve official scholarship documents.');
-  }
-
-  return json.data;
+  return data;
 }
 
 async function downloadOrViewCachedDocument({

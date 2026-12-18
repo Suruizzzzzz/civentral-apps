@@ -1,5 +1,4 @@
-import { getEducationAuthHeaders, handleEducationResponse } from "@/src/services/education-auth-helper";
-import { EDUCATION_API_BASE_URL } from "../../new-applicant/api/ScholarshipProgramApi";
+import { ApiClient } from "@/src/services/api-client";
 
 export type GrantComponentType = "Stipend" | "Tuition Grant";
 export type GrantReleaseMethod = "Face-to-Face" | "Institutional Payment";
@@ -63,28 +62,12 @@ export interface CitizenGrantReleaseResponse {
  * GET /api/v1/grants/citizen/releases
  */
 export async function fetchCitizenGrantReleases(): Promise<CitizenGrantReleaseItem[]> {
-  const headers = await getEducationAuthHeaders({
-    "Content-Type": "application/json",
+  const data = await ApiClient.get<CitizenGrantReleaseItem[]>("/grants/citizen/releases", {
+    subsystem: "education",
+    timeoutMs: 12000,
   });
 
-  const res = await fetch(`${EDUCATION_API_BASE_URL}/grants/citizen/releases`, {
-    headers,
-  });
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
-  }
-
-  if (!res.ok) {
-    throw new Error(`Failed to fetch grant release schedule (HTTP ${res.status})`);
-  }
-
-  const json: CitizenGrantReleaseResponse = await res.json();
-  if (json.status !== "success" || !json.data) {
-    throw new Error(json.message || "Unable to retrieve grant release schedule.");
-  }
-
-  return (json.data || []).map((item: any) => ({
+  return (data || []).map((item: any) => ({
     ...item,
     grant_release_id:
       item.grant_release_id ?? item.release_id ?? (typeof item.id === "number" ? item.id : undefined),

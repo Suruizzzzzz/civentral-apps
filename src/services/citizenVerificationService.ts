@@ -1,4 +1,4 @@
-import { resolveConfiguredApiBaseUrl } from './api-client';
+import { ApiClient, resolveConfiguredApiBaseUrl } from './api-client';
 
 export const CITIZEN_API_BASE_URL = resolveConfiguredApiBaseUrl(
   'EXPO_PUBLIC_CITIZEN_API_URL',
@@ -101,53 +101,49 @@ export class CitizenVerificationService {
    * Submit citizen identity verification payload to Citizen Admin backend
    */
   static async submitVerification(payload: CitizenVerificationPayload): Promise<CitizenVerificationResult> {
-    const candidateEndpoints = getCandidateVerificationEndpoints();
     let lastErrorMessage = '';
 
-    for (const endpoint of candidateEndpoints) {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 35000);
+    try {
+      const res: Response = await ApiClient.post('/verify-citizen.php', payload, {
+        subsystem: 'citizen',
+        timeoutMs: 35000,
+        rawResponse: true,
+      });
 
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify(payload),
-          signal: controller.signal,
-        });
-        clearTimeout(timer);
+      const data = await res.json().catch(() => null);
 
-        const data = await res.json().catch(() => null);
+      if (res.ok && data && (data.status === 'success' || data.success === true)) {
+        return {
+          status: 'success',
+          message: data.message || 'Application submitted successfully!',
+          data,
+        };
+      }
 
-        if (res.ok && data && (data.status === 'success' || data.success === true)) {
-          return {
-            status: 'success',
-            message: data.message || 'Application submitted successfully!',
-            data,
-          };
-        } else if (
-          res.status === 409 ||
-          (data &&
-            data.message &&
-            (data.message.includes('already have an active application') ||
-              data.message.includes('already verified')))
-        ) {
-          return {
-            status: 'error',
-            message: data?.message || 'You already have an active application under review.',
-            isConflict: true,
-            data,
-          };
-        } else if (data && data.message) {
-          lastErrorMessage = data.message;
-        }
-      } catch (err: any) {
-        if (err.name !== 'AbortError') {
-          console.warn(`[CitizenVerificationService] Endpoint ${endpoint} unreachable:`, err?.message);
-        }
+      if (
+        res.status === 409 ||
+        (data &&
+          data.message &&
+          (data.message.includes('already have an active application') ||
+            data.message.includes('already verified')))
+      ) {
+        return {
+          status: 'error',
+          message: data?.message || 'You already have an active application under review.',
+          isConflict: true,
+          data,
+        };
+      }
+
+      if (data && data.message) {
+        lastErrorMessage = data.message;
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        console.warn('[CitizenVerificationService] Verification endpoint unreachable:', err?.message);
+      }
+      if (err?.message) {
+        lastErrorMessage = err.message;
       }
     }
 
@@ -177,29 +173,22 @@ export class CitizenVerificationService {
         };
       }
 
-      const queryParams = new URLSearchParams();
+      const params: Record<string, any> = {};
       if (citizenUserId && citizenUserId > 0) {
-        queryParams.append('citizen_user_id', citizenUserId.toString());
+        params.citizen_user_id = citizenUserId.toString();
       }
       if (email && email.trim()) {
-        queryParams.append('email', email.trim());
+        params.email = email.trim();
       }
 
-      const endpoints = getCandidateStatusEndpoints(queryParams.toString());
+      const data = await ApiClient.get<CitizenVerificationStatusResult>('/verification-status.php', {
+        subsystem: 'citizen',
+        params,
+        unwrapEnvelope: false,
+      });
 
-      for (const ep of endpoints) {
-        try {
-          const res = await fetch(ep, {
-            method: 'GET',
-            headers: { Accept: 'application/json' },
-          });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.status === 'success') {
-              return data;
-            }
-          }
-        } catch {}
+      if (data && data.status === 'success') {
+        return data;
       }
 
       return {

@@ -35,7 +35,10 @@ export function EmailVerificationModal({
   const [isVerifying, setIsVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const syncKey = `${visible}:${currentEmail}`;
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
     if (visible) {
       setEmail(currentEmail);
       setOtpCode("");
@@ -43,7 +46,7 @@ export function EmailVerificationModal({
       setErrorMsg(null);
       setCountdown(60);
     }
-  }, [visible, currentEmail]);
+  }
 
   useEffect(() => {
     let timer: any = null;

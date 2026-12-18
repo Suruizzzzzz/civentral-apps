@@ -16,8 +16,6 @@ import { useTheme } from "@/src/context/ThemeContext";
 import {
   CitizenRenewalOverview,
   fetchCitizenRenewalOverview,
-  CitizenComplianceDetailsData,
-  fetchCitizenRenewalCompliance,
 } from "./api/renewalApi";
 import { styles } from "./styles/ScholarshipRenewal.styles";
 
@@ -30,17 +28,12 @@ export function ScholarshipRenewalScreen() {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<CitizenRenewalOverview | null>(null);
-  const [complianceDetails, setComplianceDetails] = useState<CitizenComplianceDetailsData | null>(null);
 
   const loadData = useCallback(async () => {
     try {
       setError(null);
-      const [overview, compliance] = await Promise.all([
-        fetchCitizenRenewalOverview(),
-        fetchCitizenRenewalCompliance().catch(() => null),
-      ]);
+      const overview = await fetchCitizenRenewalOverview();
       setData(overview);
-      setComplianceDetails(compliance);
     } catch (err: any) {
       console.error("[ScholarshipRenewalScreen] fetch error:", err);
       setError(
@@ -62,17 +55,6 @@ export function ScholarshipRenewalScreen() {
     setRefreshing(true);
     loadData();
   }, [loadData]);
-
-  const unresolvedComplianceCount = complianceDetails?.unresolved_compliance_requests?.length ?? 0;
-
-  // Gate compliance actionability strictly according to renewal state and actionability
-  const hasActionableCompliance = Boolean(
-    data &&
-    data.state !== "NOT_A_SCHOLAR" &&
-    data.state !== "SCHOLAR_INACTIVE" &&
-    data.renewal &&
-    data.renewal.citizen_action_required
-  );
 
   const formatCompactTerm = (term?: string | null) => {
     if (!term) return "";
@@ -344,118 +326,6 @@ export function ScholarshipRenewalScreen() {
                 <Text style={styles.primaryActionBtnText}>View Renewal Application →</Text>
               </TouchableOpacity>
             )}
-          </View>
-
-          {/* SECONDARY CARD 2: COMPLIANCE */}
-          <View
-            style={[
-              styles.card,
-              isDarkMode && {
-                backgroundColor: "#1C2541",
-                borderColor: "#3A506B",
-              },
-            ]}
-          >
-            {/* Top Row: 40x40 Icon Badge + Title + Status Pill */}
-            <View style={styles.cardHeaderRow}>
-              <View style={styles.cardTitleGroup}>
-                <View
-                  style={[
-                    styles.iconBadge,
-                    hasActionableCompliance && styles.iconBadgeWarning,
-                    isDarkMode && (hasActionableCompliance
-                      ? { backgroundColor: "#451A03", borderColor: "#92400E" }
-                      : { backgroundColor: "#064E3B", borderColor: "#065F46" }),
-                  ]}
-                >
-                  <Ionicons
-                    name={hasActionableCompliance ? "alert-circle-outline" : "shield-checkmark-outline"}
-                    size={20}
-                    color={
-                      hasActionableCompliance
-                        ? (isDarkMode ? "#FBBF24" : "#D97706")
-                        : (isDarkMode ? "#10B981" : "#059669")
-                    }
-                  />
-                </View>
-                <Text
-                  style={[styles.cardTitle, isDarkMode && { color: "#F8FAFC" }]}
-                  numberOfLines={1}
-                >
-                  Compliance
-                </Text>
-              </View>
-
-              {hasActionableCompliance ? (
-                <View
-                  style={[
-                    styles.warningBadge,
-                    isDarkMode && { backgroundColor: "#78350F", borderColor: "#92400E" },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.warningBadgeText,
-                      isDarkMode && { color: "#FDE68A" },
-                    ]}
-                  >
-                    {unresolvedComplianceCount > 0
-                      ? `${unresolvedComplianceCount} Action Required`
-                      : "Action Required"}
-                  </Text>
-                </View>
-              ) : (
-                <View
-                  style={[
-                    styles.successBadge,
-                    isDarkMode && { backgroundColor: "#064E3B", borderColor: "#065F46" },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.successBadgeText,
-                      isDarkMode && { color: "#34D399" },
-                    ]}
-                  >
-                    All Clear
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            {/* Body */}
-            <Text
-              style={[
-                styles.cardSub,
-                !hasActionableCompliance && { marginBottom: 0 },
-                isDarkMode && { color: "#CBD5E1" },
-              ]}
-              numberOfLines={2}
-            >
-              {hasActionableCompliance
-                ? `You have ${unresolvedComplianceCount > 0 ? unresolvedComplianceCount : 1} pending document correction${unresolvedComplianceCount > 1 ? "s" : ""} to submit.`
-                : "No pending document corrections required."}
-            </Text>
-
-            {hasActionableCompliance ? (
-              <>
-                <View style={[styles.cardDivider, isDarkMode && { backgroundColor: "#293548" }]} />
-                <TouchableOpacity
-                  style={styles.reviewLinkRow}
-                  onPress={() => router.push("/education/renewal/compliance" as any)}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.reviewLinkText,
-                      isDarkMode && { color: "#34D399" },
-                    ]}
-                  >
-                    Review Compliance →
-                  </Text>
-                </TouchableOpacity>
-              </>
-            ) : null}
           </View>
         </>
       ) : null}

@@ -1,9 +1,7 @@
-import { formatDateNullable as formatDate, getStatusColors } from '@/src/utils';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { getStatusColors } from '@/src/utils';
+import React from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   RefreshControl,
   ScrollView,
@@ -11,478 +9,55 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
-import { useTheme } from '@/src/context/ThemeContext';
-import { useScholarshipStore } from '@/src/store';
-import {
-  CitizenOfficialDocumentItem,
-  CitizenOfficialDocumentsData,
-  downloadOrViewCitizenInitialCertificate,
-  downloadOrViewCitizenRenewalCertificate,
-  downloadOrViewCitizenUndertaking,
-  fetchCitizenOfficialDocuments,
-} from './api/citizenDocumentApi';
-import {
-  CitizenDashboardData,
-  fetchCitizenTrackedItems,
-  TrackedItem,
-} from './api/scholarshipDashboardApi';
-import { CitizenGrantReleaseItem, fetchCitizenGrantReleases } from '../grant/api/grantReleaseApi';
-import { CACHE_KEYS, getCachedData, setCachedData } from '@/src/utils/offlineCache';
 import { styles } from './styles/ScholarshipHistory.styles';
+import {
+  CERT_FILTER_TABS,
+  HISTORY_FILTER_TABS,
+  HistoryRecord,
+  OfficialCertificateRecord,
+  useScholarshipHistory,
+} from './useScholarshipHistory';
 
-export interface OfficialCertificateRecord {
-  id: string;
-  rawId: number;
-  type: 'SCHOLARSHIP_CERTIFICATE' | 'RENEWAL_CERTIFICATE' | 'SWORN_UNDERTAKING';
-  typeLabel: 'Scholarship Certificate' | 'Renewal Certificate' | 'Oath-Taking Certificate';
-  filterCategory: 'Scholarship' | 'Oath-Taking' | 'Renewal';
-  title: string;
-  documentNumber: string;
-  status: string;
-  date: string;
-  period: string;
-  originalFilename: string;
-  mimeType: string;
-  applicationId?: number;
-  renewalId?: number;
-}
-
-export interface HistoryRecord {
-  id: string;
-  rawId?: number;
-  academicPeriod: string;
-  isCurrent: boolean;
-  recordType: 'Application' | 'Renewal' | 'Grant';
-  status: string;
-  date: string | null;
-  referenceCode: string | null;
-  programTitle: string;
-  categorySubtitle: string;
-  timestamp: number;
-}
-
-type ModeType = 'certificates' | 'history';
-type CertFilterCategory = 'all' | 'Scholarship' | 'Oath-Taking' | 'Renewal';
-type HistoryFilterCategory = 'all' | 'Application' | 'Grant' | 'Renewal';
-
-const CERT_FILTER_TABS: Array<{ key: CertFilterCategory; label: string }> = [
-  { key: 'all', label: 'All' },
-  { key: 'Scholarship', label: 'Scholarship' },
-  { key: 'Oath-Taking', label: 'Oath-Taking' },
-  { key: 'Renewal', label: 'Renewal' },
-];
-
-const HISTORY_FILTER_TABS: Array<{ key: HistoryFilterCategory; label: string }> = [
-  { key: 'all', label: 'All' },
-  { key: 'Application', label: 'Applications' },
-  { key: 'Grant', label: 'Grants' },
-  { key: 'Renewal', label: 'Renewals' },
-];
+export type { OfficialCertificateRecord, HistoryRecord };
 
 export function ScholarshipHistoryScreen() {
-  const router = useRouter();
-  const { isDarkMode } = useTheme();
-  const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ view?: string }>();
-
-  // Active top-level mode (History first/default unless ?view=certificates)
-  const initialMode: ModeType = params.view === 'certificates' ? 'certificates' : 'history';
-  const [activeMode, setActiveMode] = useState<ModeType>(initialMode);
-
-  // Sync mode if route param changes
-  useEffect(() => {
-    if (params.view === 'certificates') {
-      setActiveMode('certificates');
-    } else {
-      setActiveMode('history');
-    }
-  }, [params.view]);
-
-  const [isLoading, setIsLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isOffline, setIsOffline] = useState(false);
-
-  // Sub-filter states
-  const [certFilter, setCertFilter] = useState<CertFilterCategory>('all');
-  const [historyFilter, setHistoryFilter] = useState<HistoryFilterCategory>('all');
-
-  // Datasets
-  const [certificates, setCertificates] = useState<OfficialCertificateRecord[]>([]);
-  const [historyRecords, setHistoryRecords] = useState<HistoryRecord[]>([]);
-  const [actionLoadingKey, setActionLoadingKey] = useState<string | null>(null);
-
-  // Zustand scholarship dashboard data for fallback scholar info
-  const { dashboardData: storeDashboardData, fetchDashboard } = useScholarshipStore();
-  const [dashboardData, setDashboardData] = useState<CitizenDashboardData | null>(storeDashboardData);
-
-  // Document Viewer Modal State
-  const [viewerModalVisible, setViewerModalVisible] = useState(false);
-  const [viewerLocalUri, setViewerLocalUri] = useState<string | null>(null);
-  const [viewerFilename, setViewerFilename] = useState('');
-  const [viewerMimeType, setViewerMimeType] = useState('application/pdf');
-  const [viewerTitle, setViewerTitle] = useState('');
-  const [viewerRefNumber, setViewerRefNumber] = useState('');
-  const [viewerStatus, setViewerStatus] = useState('');
-  const [viewerDate, setViewerDate] = useState('');
-
-  /**
-   * Maps live API response to filtered admin-issued certificates strictly.
-   */
-  const mapOfficialDocsToCertificates = useCallback(
-    (docsData: CitizenOfficialDocumentsData, dashData: any): OfficialCertificateRecord[] => {
-      const list: OfficialCertificateRecord[] = [];
-      const initialDocs = docsData?.initial_documents || [];
-      const renewalDocs = docsData?.renewal_documents || [];
-
-      const defaultPeriod = dashData?.academic_period
-        ? `AY ${dashData.academic_period.academic_year || ''} • ${dashData.academic_period.term || ''}`
-        : 'AY 2026–2027';
-
-      // 1. Initial documents: Scholarship Certificate & Sworn Undertaking
-      for (const doc of initialDocs) {
-        if (doc.type === 'SCHOLARSHIP_CERTIFICATE') {
-          list.push({
-            id: `init-cert-${doc.id}`,
-            rawId: doc.id,
-            type: 'SCHOLARSHIP_CERTIFICATE',
-            typeLabel: 'Scholarship Certificate',
-            filterCategory: 'Scholarship',
-            title: doc.title || 'Scholarship Certificate of Award',
-            documentNumber: doc.document_number || `CERT-${doc.id}`,
-            status: doc.status || 'Issued',
-            date: doc.date ? formatDate(doc.date) || doc.date : 'Available',
-            period: doc.period || defaultPeriod,
-            originalFilename: doc.original_filename || `Scholarship_Certificate_${doc.id}.pdf`,
-            mimeType: doc.mime_type || 'application/pdf',
-            applicationId: doc.id,
-          });
-        } else if (doc.type === 'SWORN_UNDERTAKING') {
-          list.push({
-            id: `init-undertaking-${doc.id}`,
-            rawId: doc.id,
-            type: 'SWORN_UNDERTAKING',
-            typeLabel: 'Oath-Taking Certificate',
-            filterCategory: 'Oath-Taking',
-            title: doc.title || 'Oath-Taking Certificate & Sworn Undertaking',
-            documentNumber: doc.document_number || `UND-${doc.id}`,
-            status: doc.status || 'Signed',
-            date: doc.date ? formatDate(doc.date) || doc.date : 'Available',
-            period: doc.period || defaultPeriod,
-            originalFilename: doc.original_filename || `Oath_Taking_Certificate_${doc.id}.pdf`,
-            mimeType: doc.mime_type || 'application/pdf',
-            applicationId: doc.id,
-          });
-        }
-      }
-
-      // 2. Renewal documents: Renewal Certificate
-      for (const doc of renewalDocs) {
-        if (doc.type === 'RENEWAL_CERTIFICATE') {
-          list.push({
-            id: `renewal-cert-${doc.id}`,
-            rawId: doc.id,
-            type: 'RENEWAL_CERTIFICATE',
-            typeLabel: 'Renewal Certificate',
-            filterCategory: 'Renewal',
-            title: doc.title || 'Certificate of Renewal Eligibility',
-            documentNumber: doc.document_number || `REN-CERT-${doc.id}`,
-            status: doc.status || 'Issued',
-            date: doc.date ? formatDate(doc.date) || doc.date : 'Available',
-            period: doc.period || defaultPeriod,
-            originalFilename: doc.original_filename || `Renewal_Certificate_${doc.id}.pdf`,
-            mimeType: doc.mime_type || 'application/pdf',
-            renewalId: doc.id,
-          });
-        }
-      }
-
-      // 3. Fallback: If scholar has an admitted scholarship record but no initial docs array yet
-      if (list.length === 0 && dashData?.scholar && dashData.scholar.scholar_status === 'Approved') {
-        const scholarCode = dashData.scholar.scholar_code || 'SCH-001';
-        const appId = dashData?.application?.application_id || 1;
-        list.push({
-          id: `fallback-cert-${appId}`,
-          rawId: appId,
-          type: 'SCHOLARSHIP_CERTIFICATE',
-          typeLabel: 'Scholarship Certificate',
-          filterCategory: 'Scholarship',
-          title: 'Scholarship Certificate of Award',
-          documentNumber: `CERT-${scholarCode}`,
-          status: 'Issued',
-          date: dashData.scholar.admitted_at ? formatDate(dashData.scholar.admitted_at) || 'Issued' : 'Issued',
-          period: defaultPeriod,
-          originalFilename: `Certificate_${scholarCode}.pdf`,
-          mimeType: 'application/pdf',
-          applicationId: appId,
-        });
-      }
-
-      return list;
-    },
-    []
-  );
-
-  /**
-   * Maps live tracked items, grant releases, and active records to clean historical directory records.
-   */
-  const mapHistoryRecords = useCallback(
-    (tracked: TrackedItem[], releases: CitizenGrantReleaseItem[], dashData: any): HistoryRecord[] => {
-      const list: HistoryRecord[] = [];
-      const seenCodes = new Set<string>();
-      const seenGrantPeriods = new Set<string>();
-
-      const curPeriod = dashData?.academic_period
-        ? `AY ${dashData.academic_period.academic_year || ''} • ${dashData.academic_period.term || ''}`
-        : 'AY 2026–2027';
-
-      // 1. Map tracked items
-      for (const item of tracked) {
-        const code = item.code || item.details?.application_code || item.details?.renewal_code || item.id;
-        let recordType: 'Application' | 'Renewal' | 'Grant' = 'Application';
-        if (item.type === 'Scholarship Renewal') recordType = 'Renewal';
-        else if (item.type === 'Scholarship Grant') recordType = 'Grant';
-
-        const itemPeriod = item.details?.academic_period || curPeriod;
-
-        if (recordType === 'Grant') {
-          if (seenGrantPeriods.has(itemPeriod)) continue;
-          seenGrantPeriods.add(itemPeriod);
-        }
-
-        if (code && seenCodes.has(code)) continue;
-        if (code) seenCodes.add(code);
-
-        const rawTime = new Date(item.updatedAt || item.createdAt).getTime();
-
-        let programTitle = dashData?.scholarship?.program_name || 'Academic Scholarship Program';
-        let categorySubtitle = dashData?.scholarship?.category_name || 'Educational Assistance';
-        if (recordType === 'Grant') {
-          programTitle = 'Scholarship Financial Assistance & Grant';
-          categorySubtitle = 'Grant Disbursement Release';
-        } else if (recordType === 'Renewal') {
-          programTitle = dashData?.scholarship?.program_name || 'Scholarship Renewal Application';
-          categorySubtitle = 'Continuation & Eligibility Renewal';
-        }
-
-        const rawStatus = item.displayStatus || item.status || 'Completed';
-        let recordStatus = rawStatus;
-        if (rawStatus.trim().toLowerCase() === 'rejected' || rawStatus.trim().toLowerCase() === 'disapproved') {
-          recordStatus = 'Disapproved';
-        }
-
-        list.push({
-          id: `tracked-${item.id}`,
-          rawId: item.raw_id,
-          academicPeriod: itemPeriod,
-          isCurrent: Boolean((item.details as any)?.is_current),
-          recordType,
-          status: recordStatus,
-          date: formatDate(item.updatedAt || item.createdAt),
-          referenceCode: code || null,
-          programTitle,
-          categorySubtitle,
-          timestamp: isNaN(rawTime) ? 0 : rawTime,
-        });
-      }
-
-      // 2. Map grant releases
-      for (const rel of releases) {
-        const rawRelPeriod = rel.academic_term
-          ? `${rel.academic_year ? `AY ${rel.academic_year} • ` : ''}${rel.academic_term}`
-          : rel.academic_year ? `AY ${rel.academic_year}` : curPeriod;
-
-        if (seenGrantPeriods.has(rawRelPeriod)) continue;
-        seenGrantPeriods.add(rawRelPeriod);
-
-        const relCode = rel.release_code || (rel.grant_release_id ? `REL-${rel.grant_release_id}` : `GRA-${list.length + 1}`);
-        if (seenCodes.has(relCode)) continue;
-        seenCodes.add(relCode);
-
-        const releasedDate = rel.components?.[0]?.released_at || null;
-        const relTime = releasedDate ? new Date(releasedDate).getTime() : 0;
-
-        list.push({
-          id: `grant-rel-${rel.release_code || rel.grant_release_id || list.length + 1}`,
-          rawId: rel.grant_release_id,
-          academicPeriod: rawRelPeriod,
-          isCurrent: false,
-          recordType: 'Grant',
-          status: rel.release_status || 'Approved for Payroll',
-          date: releasedDate ? formatDate(releasedDate) : null,
-          referenceCode: rel.release_code || null,
-          programTitle: rel.program_name || 'Scholarship Financial Assistance & Grant',
-          categorySubtitle: rel.authorized_amount ? `Authorized Amount: ₱${rel.authorized_amount.toLocaleString()}` : 'Grant Disbursement Release',
-          timestamp: isNaN(relTime) ? 0 : relTime,
-        });
-      }
-
-      // 3. Fallback: If scholar has active admission record
-      if (dashData?.scholar && !seenCodes.has(dashData.scholar.scholar_code)) {
-        list.unshift({
-          id: `scholar-${dashData.scholar.scholar_id}`,
-          rawId: dashData?.application?.application_id || dashData.scholar.scholar_id,
-          academicPeriod: curPeriod,
-          isCurrent: true,
-          recordType: 'Application',
-          status: dashData.scholar.scholar_status || dashData?.application?.application_status || 'Approved',
-          date: dashData.scholar.admitted_at ? formatDate(dashData.scholar.admitted_at) : null,
-          referenceCode: dashData.scholar.scholar_code || dashData?.application?.application_code || null,
-          programTitle: dashData?.scholarship?.program_name || 'Academic Scholarship Program',
-          categorySubtitle: dashData?.scholarship?.category_name || 'Educational Assistance',
-          timestamp: Date.now(),
-        });
-      }
-
-      // Sort by newest timestamp
-      return list.sort((a, b) => b.timestamp - a.timestamp);
-    },
-    []
-  );
-
-  /**
-   * Load data with offline fallback and cache restoration for both datasets.
-   */
-  const loadData = useCallback(
-    async (force = false) => {
-      try {
-        setError(null);
-
-        // Pre-load cached data immediately for instant render
-        if (!force) {
-          const [cachedCerts, cachedHistory] = await Promise.all([
-            getCachedData<OfficialCertificateRecord[]>(CACHE_KEYS.OFFICIAL_CERTIFICATES),
-            getCachedData<HistoryRecord[]>(CACHE_KEYS.SCHOLARSHIP_HISTORY),
-          ]);
-          if (cachedCerts?.data && cachedCerts.data.length > 0) {
-            setCertificates(cachedCerts.data);
-          }
-          if (cachedHistory?.data && cachedHistory.data.length > 0) {
-            setHistoryRecords(cachedHistory.data);
-          }
-          if (cachedCerts?.data || cachedHistory?.data) {
-            setIsLoading(false);
-          }
-        }
-
-        const [docsRes, dashRes, trackedRes, releasesRes] = await Promise.all([
-          fetchCitizenOfficialDocuments().catch((err) => {
-            console.warn('[ScholarshipHistory] fetchCitizenOfficialDocuments failed:', err);
-            return null;
-          }),
-          fetchDashboard(force).catch(() => null),
-          fetchCitizenTrackedItems().catch(() => [] as TrackedItem[]),
-          fetchCitizenGrantReleases().catch(() => [] as CitizenGrantReleaseItem[]),
-        ]);
-
-        const effectiveDashboard = dashRes || storeDashboardData;
-        if (effectiveDashboard) {
-          setDashboardData(effectiveDashboard);
-        }
-
-        // Process certificates
-        if (docsRes) {
-          const mappedCerts = mapOfficialDocsToCertificates(docsRes, effectiveDashboard);
-          setCertificates(mappedCerts);
-          setCachedData(CACHE_KEYS.OFFICIAL_CERTIFICATES, mappedCerts);
-        }
-
-        // Process history records
-        const mappedHistory = mapHistoryRecords(trackedRes, releasesRes, effectiveDashboard);
-        if (mappedHistory.length > 0) {
-          setHistoryRecords(mappedHistory);
-          setCachedData(CACHE_KEYS.SCHOLARSHIP_HISTORY, mappedHistory);
-        }
-        setIsOffline(!docsRes && !dashRes && (Boolean(mappedHistory.length > 0) || Boolean(storeDashboardData)));
-      } catch (err: any) {
-        console.error('[ScholarshipHistory] loadData error:', err);
-        const [cachedCerts, cachedHistory] = await Promise.all([
-          getCachedData<OfficialCertificateRecord[]>(CACHE_KEYS.OFFICIAL_CERTIFICATES),
-          getCachedData<HistoryRecord[]>(CACHE_KEYS.SCHOLARSHIP_HISTORY),
-        ]);
-        if (cachedCerts?.data) setCertificates(cachedCerts.data);
-        if (cachedHistory?.data) setHistoryRecords(cachedHistory.data);
-        if (cachedCerts?.data || cachedHistory?.data) {
-          setIsOffline(true);
-        } else {
-          setError(err?.message || 'Unable to load scholarship records. Please check your connection.');
-        }
-      } finally {
-        setIsLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [fetchDashboard, mapHistoryRecords, mapOfficialDocsToCertificates, storeDashboardData]
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      loadData(false);
-    }, [loadData])
-  );
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    loadData(true);
-  }, [loadData]);
-
-  /**
-   * Triggers download/viewing of official PDF certificate.
-   */
-  const handleViewCertificate = async (cert: OfficialCertificateRecord) => {
-    setActionLoadingKey(cert.id);
-    try {
-      let result;
-      const appId = cert.applicationId || 1;
-      const renId = cert.renewalId || 1;
-      const docNum = cert.documentNumber;
-
-      if (cert.type === 'SCHOLARSHIP_CERTIFICATE') {
-        result = await downloadOrViewCitizenInitialCertificate(appId, docNum, 'view');
-      } else if (cert.type === 'RENEWAL_CERTIFICATE') {
-        result = await downloadOrViewCitizenRenewalCertificate(renId, docNum, 'view');
-      } else if (cert.type === 'SWORN_UNDERTAKING') {
-        result = await downloadOrViewCitizenUndertaking(appId, docNum, 'view');
-      }
-
-      if (result?.localUri) {
-        setViewerLocalUri(result.localUri);
-        setViewerFilename(result.filename);
-        setViewerMimeType(result.mimeType || 'application/pdf');
-        setViewerTitle(cert.title);
-        setViewerRefNumber(cert.documentNumber);
-        setViewerStatus(cert.status);
-        setViewerDate(cert.date);
-        setViewerModalVisible(true);
-      } else {
-        Alert.alert('Notice', 'Unable to load certificate preview. Please try again.');
-      }
-    } catch (err: any) {
-      console.error('[handleViewCertificate] error:', err);
-      Alert.alert(
-        'Unable to Open Certificate',
-        err?.message || 'Could not load official certificate. Please check your connection.'
-      );
-    } finally {
-      setActionLoadingKey(null);
-    }
-  };
-
-  // Filtered lists
-  const filteredCertificates = useMemo(() => {
-    if (certFilter === 'all') return certificates;
-    return certificates.filter((c) => c.filterCategory === certFilter);
-  }, [certificates, certFilter]);
-
-  const filteredHistory = useMemo(() => {
-    if (historyFilter === 'all') return historyRecords;
-    return historyRecords.filter((h) => h.recordType === historyFilter);
-  }, [historyRecords, historyFilter]);
+  const {
+    router,
+    isDarkMode,
+    insets,
+    activeMode,
+    setActiveMode,
+    isLoading,
+    setIsLoading,
+    refreshing,
+    error,
+    isOffline,
+    certFilter,
+    setCertFilter,
+    historyFilter,
+    setHistoryFilter,
+    certificates,
+    historyRecords,
+    actionLoadingKey,
+    viewerModalVisible,
+    setViewerModalVisible,
+    viewerLocalUri,
+    viewerFilename,
+    viewerMimeType,
+    viewerTitle,
+    viewerRefNumber,
+    viewerStatus,
+    viewerDate,
+    loadData,
+    onRefresh,
+    handleViewCertificate,
+    filteredCertificates,
+    filteredHistory,
+  } = useScholarshipHistory();
 
   return (
     <View style={[styles.safeArea, isDarkMode && { backgroundColor: '#0B132B' }]}>
@@ -1247,3 +822,4 @@ export function ScholarshipHistoryScreen() {
     </View>
   );
 }
+

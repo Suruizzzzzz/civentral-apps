@@ -242,7 +242,12 @@ export function ProfileOverviewTab({
           district={verificationData?.district || "District 1"}
           citizen_id_number={verificationData?.citizen_id_number || userProfile.citizenId}
           photo_1x1_url={verificationData?.photo_1x1_url}
-          signature_photo_url={verificationData?.signature_photo_url}
+          signature_photo_url={
+            verificationData?.signature_photo_url ||
+            verificationData?.signature_url ||
+            verificationData?.signature_path ||
+            (userProfile as any)?.signature_photo_url
+          }
           qr_token={verificationData?.qr_code_token}
           reviewed_at={verificationData?.reviewed_at}
           submitted_at={verificationData?.submitted_at}

@@ -22,113 +22,133 @@ export function computeAgeFromBirthDate(birthDateStr?: string | null): number | 
   return Math.abs(new Date(diff).getUTCFullYear() - 1970);
 }
 
+export type CitizenCategoryKey =
+  | 'non_resident'
+  | 'pwd'
+  | 'senior_citizen'
+  | 'solo_parent'
+  | 'youth_minor'
+  | 'resident';
+
+export interface CitizenClassificationInput {
+  birthDate?: string | null;
+  isPwd?: boolean;
+  isNonResident?: boolean;
+  isSoloParent?: boolean;
+  categoryKey?: CitizenCategoryKey;
+}
+
+export const CITIZEN_CATEGORY_THEMES: Record<CitizenCategoryKey, CitizenCategory> = {
+  non_resident: {
+    title: 'NON-RESIDENT',
+    type: 'NON-RESIDENT',
+    stops: ['#0F172A', '#334155', '#475569', '#64748B'],
+    accentColor: '#475569',
+    badgeBg: '#F1F5F9',
+    badgeText: '#334155',
+    color: '#475569',
+    gradient: 'from-slate-700 to-slate-500',
+    hex: '#475569',
+    lightHex: '#64748B',
+    darkHex: '#0F172A',
+  },
+  pwd: {
+    title: 'PWD',
+    type: 'PWD',
+    stops: ['#7C2D12', '#C2410C', '#EA580C', '#F97316'],
+    accentColor: '#EA580C',
+    badgeBg: '#FFF7ED',
+    badgeText: '#C2410C',
+    color: '#EA580C',
+    gradient: 'from-orange-700 to-orange-500',
+    hex: '#EA580C',
+    lightHex: '#F97316',
+    darkHex: '#7C2D12',
+  },
+  senior_citizen: {
+    title: 'SENIOR CITIZEN',
+    type: 'SENIOR CITIZEN',
+    stops: ['#172554', '#1E3A8A', '#2563EB', '#1D4ED8'],
+    accentColor: '#2563EB',
+    badgeBg: '#EFF6FF',
+    badgeText: '#1D4ED8',
+    color: '#2563EB',
+    gradient: 'from-blue-900 to-blue-600',
+    hex: '#2563EB',
+    lightHex: '#3B82F6',
+    darkHex: '#1E3A8A',
+  },
+  solo_parent: {
+    title: 'SOLO PARENT',
+    type: 'SOLO PARENT',
+    stops: ['#4C1D95', '#6D28D9', '#7C3AED', '#8B5CF6'],
+    accentColor: '#7C3AED',
+    badgeBg: '#F5F3FF',
+    badgeText: '#6D28D9',
+    color: '#7C3AED',
+    gradient: 'from-violet-800 to-violet-500',
+    hex: '#7C3AED',
+    lightHex: '#8B5CF6',
+    darkHex: '#4C1D95',
+  },
+  youth_minor: {
+    title: 'YOUTH / MINOR',
+    type: 'YOUTH / MINOR',
+    stops: ['#064E3B', '#047857', '#059669', '#10B981'],
+    accentColor: '#059669',
+    badgeBg: '#ECFDF5',
+    badgeText: '#047857',
+    color: '#059669',
+    gradient: 'from-emerald-900 to-emerald-600',
+    hex: '#059669',
+    lightHex: '#10B981',
+    darkHex: '#064E3B',
+  },
+  resident: {
+    title: 'RESIDENT',
+    type: 'RESIDENT',
+    stops: ['#7F1D1D', '#991B1B', '#B91C1C', '#DC2626'],
+    accentColor: '#B91C1C',
+    badgeBg: '#FEF2F2',
+    badgeText: '#991B1B',
+    color: '#B91C1C',
+    gradient: 'from-red-900 to-red-600',
+    hex: '#B91C1C',
+    lightHex: '#EF4444',
+    darkHex: '#7F1D1D',
+  },
+};
+
+export function resolveCitizenCategoryKey(input: CitizenClassificationInput): CitizenCategoryKey {
+  if (input.categoryKey && CITIZEN_CATEGORY_THEMES[input.categoryKey]) {
+    return input.categoryKey;
+  }
+  if (input.isNonResident) return 'non_resident';
+  if (input.isPwd) return 'pwd';
+  const age = computeAgeFromBirthDate(input.birthDate) ?? 30;
+  if (age >= 60) return 'senior_citizen';
+  if (input.isSoloParent) return 'solo_parent';
+  if (age <= 17) return 'youth_minor';
+  return 'resident';
+}
+
 export function resolveCitizenCategory(
-  birthDateStr?: string | null,
+  inputOrBirthDate?: CitizenClassificationInput | string | null,
   isPwd = false,
   isNonResident = false,
   isSoloParent = false
 ): CitizenCategory {
-  if (isNonResident) {
-    return {
-      title: 'NON-RESIDENT',
-      type: 'NON-RESIDENT',
-      stops: ['#0F172A', '#334155', '#475569', '#64748B'],
-      accentColor: '#475569',
-      badgeBg: '#F1F5F9',
-      badgeText: '#334155',
-      color: '#475569',
-      gradient: 'from-slate-700 to-slate-500',
-      hex: '#475569',
-      lightHex: '#64748B',
-      darkHex: '#0F172A',
-    };
-  }
-  if (isPwd) {
-    return {
-      title: 'PWD',
-      type: 'PWD',
-      stops: ['#7C2D12', '#C2410C', '#EA580C', '#F97316'],
-      accentColor: '#EA580C',
-      badgeBg: '#FFF7ED',
-      badgeText: '#C2410C',
-      color: '#EA580C',
-      gradient: 'from-orange-700 to-orange-500',
-      hex: '#EA580C',
-      lightHex: '#F97316',
-      darkHex: '#7C2D12',
-    };
-  }
+  const input: CitizenClassificationInput =
+    inputOrBirthDate && typeof inputOrBirthDate === 'object'
+      ? inputOrBirthDate
+      : {
+          birthDate: inputOrBirthDate ?? null,
+          isPwd,
+          isNonResident,
+          isSoloParent,
+        };
 
-  let age = 30; // fallback adult
-  if (birthDateStr) {
-    const bDate = new Date(birthDateStr);
-    if (!isNaN(bDate.getTime())) {
-      const diff = Date.now() - bDate.getTime();
-      age = Math.abs(new Date(diff).getUTCFullYear() - 1970);
-    }
-  }
-
-  if (age >= 60) {
-    return {
-      title: 'SENIOR CITIZEN',
-      type: 'SENIOR CITIZEN',
-      stops: ['#172554', '#1E3A8A', '#2563EB', '#1D4ED8'],
-      accentColor: '#2563EB',
-      badgeBg: '#EFF6FF',
-      badgeText: '#1E40AF',
-      color: '#2563EB',
-      gradient: 'from-blue-900 to-blue-600',
-      hex: '#2563EB',
-      lightHex: '#2563EB',
-      darkHex: '#172554',
-    };
-  }
-
-  if (isSoloParent) {
-    return {
-      title: 'SOLO PARENT',
-      type: 'SOLO PARENT',
-      stops: ['#4C1D95', '#6D28D9', '#7C3AED', '#8B5CF6'],
-      accentColor: '#7C3AED',
-      badgeBg: '#F5F3FF',
-      badgeText: '#6D28D9',
-      color: '#7C3AED',
-      gradient: 'from-violet-800 to-violet-500',
-      hex: '#7C3AED',
-      lightHex: '#8B5CF6',
-      darkHex: '#4C1D95',
-    };
-  }
-
-  if (age < 18) {
-    return {
-      title: 'MINOR / RESIDENT',
-      type: 'MINOR / RESIDENT',
-      stops: ['#881337', '#991B1B', '#DC2626', '#B91C1C'],
-      accentColor: '#DC2626',
-      badgeBg: '#FEF2F2',
-      badgeText: '#991B1B',
-      color: '#DC2626',
-      gradient: 'from-red-800 to-red-600',
-      hex: '#DC2626',
-      lightHex: '#DC2626',
-      darkHex: '#881337',
-    };
-  }
-
-  return {
-    title: 'RESIDENT',
-    type: 'RESIDENT',
-    stops: ['#881337', '#991B1B', '#DC2626', '#B91C1C'],
-    accentColor: '#DC2626',
-    badgeBg: '#FEF2F2',
-    badgeText: '#991B1B',
-    color: '#DC2626',
-    gradient: 'from-red-800 to-red-600',
-    hex: '#DC2626',
-    lightHex: '#DC2626',
-    darkHex: '#881337',
-  };
+  return CITIZEN_CATEGORY_THEMES[resolveCitizenCategoryKey(input)];
 }
 
 export const getCitizenClassification = resolveCitizenCategory;

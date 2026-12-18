@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -22,7 +22,7 @@ export function NotificationsScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const fetchAlerts = async () => {
+  const fetchAlerts = useCallback(async () => {
     const data = await NotificationService.getCivicAlerts(session.email || '');
     if (!data || data.length === 0) {
       setAlerts([
@@ -54,7 +54,7 @@ export function NotificationsScreen() {
     } else {
       setAlerts(data);
     }
-  };
+  }, [session.email]);
 
   useEffect(() => {
     async function load() {
@@ -63,7 +63,7 @@ export function NotificationsScreen() {
       setIsLoading(false);
     }
     load();
-  }, []);
+  }, [fetchAlerts]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);

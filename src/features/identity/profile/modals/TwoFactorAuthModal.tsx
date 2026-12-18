@@ -54,7 +54,10 @@ export function TwoFactorAuthModal({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const syncKey = `${visible}:${isEnabled}`;
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
     if (visible) {
       setEnabledState(isEnabled);
       setAuthCode("");
@@ -62,7 +65,7 @@ export function TwoFactorAuthModal({
       setStatusMsg(null);
       setErrorMsg(null);
     }
-  }, [visible, isEnabled]);
+  }
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;

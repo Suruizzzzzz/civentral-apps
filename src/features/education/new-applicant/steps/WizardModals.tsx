@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   Image,
   Modal,
   ScrollView,
@@ -14,112 +13,6 @@ import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { PartnerSchoolLookupItem } from '../api/ScholarshipProgramApi';
 import { CourseSuggestion } from '../constants/courseSuggestions';
 import { styles } from '../styles/NewApplicantApplication.styles';
-
-export interface ConfirmSubmitModalProps {
-  visible: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  isSubmitting: boolean;
-  isDarkMode: boolean;
-  isVerifiedCitizen: boolean;
-  citizenVerificationData?: any;
-  programName?: string;
-}
-
-export function ConfirmSubmitModal({
-  visible,
-  onClose,
-  onConfirm,
-  isSubmitting,
-  isDarkMode,
-  isVerifiedCitizen,
-  citizenVerificationData,
-  programName,
-}: ConfirmSubmitModalProps) {
-  return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={() => {
-        if (!isSubmitting) onClose();
-      }}
-    >
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-        <View style={[styles.sectionCard, { width: '100%', padding: 20 }, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-          <Text style={[styles.sectionTitle, { fontSize: 18, marginBottom: 8 }, isDarkMode && { color: '#F8FAFC' }]}>
-            Confirm Application Submission
-          </Text>
-          {isVerifiedCitizen ? (
-            <View
-              style={{
-                backgroundColor: isDarkMode ? '#052E16' : '#DCFCE7',
-                borderColor: isDarkMode ? '#15803D' : '#86EFAC',
-                borderWidth: 1,
-                borderRadius: 10,
-                padding: 10,
-                marginBottom: 12,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-              }}
-            >
-              <IconSymbol name="checkmark.seal.fill" size={20} color={isDarkMode ? '#4ADE80' : '#15803D'} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: isDarkMode ? '#86EFAC' : '#15803D' }}>
-                  Fast-Track Verified Citizen
-                </Text>
-                <Text style={{ fontSize: 11, color: isDarkMode ? '#BBF7D0' : '#166534', marginTop: 2 }}>
-                  Citizen ID: {citizenVerificationData?.citizen_id_number || 'Approved'} •• Verified Profile
-                </Text>
-              </View>
-            </View>
-          ) : null}
-          <Text style={[styles.docInstructions, { fontSize: 13, marginBottom: 16 }, isDarkMode && { color: '#CBD5E1' }]}>
-            {`Are you sure you want to submit your application for "${programName || 'Scholarship'}"? Please verify that all uploaded documents are accurate and complete.`}
-          </Text>
-
-          <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end' }}>
-            <TouchableOpacity
-              style={{
-                paddingVertical: 10,
-                paddingHorizontal: 16,
-                borderRadius: 8,
-                backgroundColor: isDarkMode ? '#334155' : '#E2E8F0',
-                opacity: isSubmitting ? 0.5 : 1,
-              }}
-              onPress={onClose}
-              disabled={isSubmitting}
-            >
-              <Text style={{ fontWeight: '600', color: isDarkMode ? '#F8FAFC' : '#475569' }}>Cancel</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={{
-                paddingVertical: 10,
-                paddingHorizontal: 18,
-                borderRadius: 8,
-                backgroundColor: '#0284C7',
-                opacity: isSubmitting ? 0.7 : 1,
-                minWidth: 140,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-              onPress={onConfirm}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
-              ) : (
-                <Text style={{ fontWeight: '700', color: '#FFFFFF' }}>Confirm & Submit</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
 
 export interface FullVideoGuideModalProps {
   visible: boolean;

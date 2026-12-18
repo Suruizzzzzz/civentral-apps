@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { sanitizeErrorMessage } from "@/src/utils/errorUtils";
 import { useScholarshipStore } from "@/src/store";
@@ -40,11 +40,13 @@ export function useScholarshipDetailData() {
   const [officialDocuments, setOfficialDocuments] = useState<CitizenOfficialDocumentsData | null>(null);
 
   // Sync state if store updates
-  useEffect(() => {
+  const [prevStoreData, setPrevStoreData] = useState(storeDashboardData);
+  if (storeDashboardData !== prevStoreData) {
+    setPrevStoreData(storeDashboardData);
     if (storeDashboardData) {
       setDashboardData(storeDashboardData);
     }
-  }, [storeDashboardData]);
+  }
 
   // Grant Overview & Releases State
   const [grantOverview, setGrantOverview] = useState<CitizenGrantOverviewData | null>(null);

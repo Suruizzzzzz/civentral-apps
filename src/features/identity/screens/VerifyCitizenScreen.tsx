@@ -42,11 +42,14 @@ export function VerifyCitizenScreen() {
   const dmBg = isDarkMode ? '#0B132B' : '#F8FAFC';
   const dmText = isDarkMode ? '#FFFFFF' : '#0F172A';
 
+  const isVerifiedCardView = Boolean(
+    isApprovedVerificationStatus(w.appStatus) && w.appData
+  );
   const isGuarded =
     w.isGuest ||
     w.isLoadingStatus ||
     ((w.appStatus === 'Pending' || w.appStatus === 'Under_Review') && w.appData) ||
-    (isApprovedVerificationStatus(w.appStatus) && w.appData);
+    isVerifiedCardView;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: dmBg }]}>
@@ -69,14 +72,16 @@ export function VerifyCitizenScreen() {
           <View style={styles.headerRow}>
             <TouchableOpacity
               style={[styles.backButton, isDarkMode && { backgroundColor: '#1C2541' }]}
-              onPress={() => router.replace('/(tabs)' as any)}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
               activeOpacity={0.75}
               accessibilityRole="button"
-              accessibilityLabel="Back to Dashboard"
+              accessibilityLabel="Back"
             >
               <IconSymbol name="chevron.left" size={20} color={isDarkMode ? '#FFFFFF' : '#0F172A'} />
             </TouchableOpacity>
-            <Text style={[styles.headerTitle, { color: dmText }]}>Verify Citizenship</Text>
+            <Text style={[styles.headerTitle, { color: dmText }]}>
+              {isVerifiedCardView ? 'Civentral Citizen Card' : 'Verify Citizenship'}
+            </Text>
             <View style={styles.headerRightPlaceholder} />
           </View>
 

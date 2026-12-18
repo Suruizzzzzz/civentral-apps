@@ -23,10 +23,10 @@ export const CIVIC_DOMAINS: CivicDomainMetadata[] = [
     id: 'health',
     title: 'Health & Sanitation',
     shortName: 'Health',
-    description: 'Health Center Appointments, Immunization Logs, Sanitation Permits & Wastewater Clearance',
+    description: 'Health Appointment, Sanitation Permit, Waste Water Services & Report Health',
     icon: 'cross.case.fill',
     color: '#10B981',
-    subCategories: ['Health Center', 'Immunization Tracker', 'Sanitation Permits', 'Wastewater Clearance'],
+    subCategories: ['Health Appointment', 'Sanitation Permit', 'Waste Water Services', 'Report Health'],
   },
   {
     id: 'education',

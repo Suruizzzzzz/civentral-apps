@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Modal,
   ScrollView,
@@ -23,12 +23,14 @@ export function PrivacyPolicyModal({
   initialTab = 'privacy',
 }: PrivacyPolicyModalProps) {
   const [activeTab, setActiveTab] = useState<LegalDocumentTab>(initialTab);
-
-  useEffect(() => {
+  const openKey = `${visible}:${initialTab}`;
+  const [prevOpenKey, setPrevOpenKey] = useState(openKey);
+  if (openKey !== prevOpenKey) {
+    setPrevOpenKey(openKey);
     if (visible) {
       setActiveTab(initialTab);
     }
-  }, [visible, initialTab]);
+  }
 
   return (
     <Modal

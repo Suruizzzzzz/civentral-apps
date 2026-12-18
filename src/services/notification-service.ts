@@ -31,7 +31,7 @@ export class NotificationService {
             response = res;
             break;
           }
-        } catch {}
+        } catch (err) { console.warn("[HandledFallback]", err); }
       }
 
       if (!response) return [];

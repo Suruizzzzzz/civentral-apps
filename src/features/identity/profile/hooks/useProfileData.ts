@@ -141,11 +141,13 @@ export function useProfileData(params: UseProfileDataParams) {
     phone: userProfile.phone,
     citizenUserId: userProfile.citizen_user_id,
   });
-  profileSnapshotRef.current = {
-    email: userProfile.email,
-    phone: userProfile.phone,
-    citizenUserId: userProfile.citizen_user_id,
-  };
+  useEffect(() => {
+    profileSnapshotRef.current = {
+      email: userProfile.email,
+      phone: userProfile.phone,
+      citizenUserId: userProfile.citizen_user_id,
+    };
+  }, [userProfile.email, userProfile.phone, userProfile.citizen_user_id]);
 
   const fetchProfileFromApi = useCallback(async () => {
     if (isGuestMode) return;
@@ -229,7 +231,7 @@ export function useProfileData(params: UseProfileDataParams) {
           }));
         }
       }
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
   }, [isGuestMode, activeEmail, activePhone, activeUserId]);
 
   const { isNetworkOffline } = useNetworkRecovery(
@@ -270,7 +272,7 @@ export function useProfileData(params: UseProfileDataParams) {
             setVerificationStatus(normalizedCachedVerif.verification_status);
           }
         }
-      } catch {}
+      } catch (err) { console.warn("[HandledFallback]", err); }
 
       if (isCancelled) return;
 

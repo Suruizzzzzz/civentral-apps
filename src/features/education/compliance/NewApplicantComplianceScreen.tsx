@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import {
   ActivityIndicator,
+  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -15,6 +16,8 @@ import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
 import { useTheme } from '@/src/context/ThemeContext';
+import { sanitizeErrorMessage } from '@/src/utils';
+import { isIdPhotoRequirement } from '@/src/utils/idPhotoPicker';
 import { useComplianceForm } from './hooks/useComplianceForm';
 
 export function NewApplicantComplianceScreen() {
@@ -111,7 +114,7 @@ export function NewApplicantComplianceScreen() {
             Unable to load compliance requests.
           </Text>
           <Text style={{ color: isDarkMode ? '#94A3B8' : '#64748B', fontSize: 13, marginBottom: 12 }}>
-            {error}
+            {sanitizeErrorMessage(error, 'Unable to load application compliance requests.')}
           </Text>
           <TouchableOpacity
             style={{
@@ -303,12 +306,16 @@ export function NewApplicantComplianceScreen() {
                   <Text style={[styles.sectionSubtitle, isDarkMode && { color: '#F8FAFC' }]}>
                     {isVideoRequirement(item)
                       ? 'Upload Video Replacement'
-                      : 'Upload Document Replacement'}
+                      : isIdPhotoRequirement(item)
+                        ? 'Upload 1x1 ID Photo Replacement'
+                        : 'Upload Document Replacement'}
                   </Text>
                   <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginBottom: 8, marginTop: 2 }}>
                     {isVideoRequirement(item)
                       ? 'MP4, MOV, WEBM up to 60MB'
-                      : 'PDF, PNG, JPG up to 10MB'}
+                      : isIdPhotoRequirement(item)
+                        ? 'PNG, JPG up to 5MB (1:1 square)'
+                        : 'PDF, PNG, JPG up to 10MB'}
                   </Text>
 
                   <TouchableOpacity
@@ -325,7 +332,9 @@ export function NewApplicantComplianceScreen() {
                       name={
                         isVideoRequirement(item)
                           ? 'video.fill'
-                          : 'arrow.up.circle.fill'
+                          : isIdPhotoRequirement(item)
+                            ? 'person.crop.square'
+                            : 'arrow.up.circle.fill'
                       }
                       size={18}
                       color={isDarkMode ? '#38BDF8' : '#0284C7'}
@@ -334,18 +343,35 @@ export function NewApplicantComplianceScreen() {
                       {pickedFile
                         ? 'Change Selected File'
                         : isVideoRequirement(item)
-                        ? 'Select Replacement Video (MP4, MOV, WEBM up to 60MB)'
-                        : 'Select Replacement File (PDF, PNG, JPG up to 10MB)'}
+                          ? 'Select Replacement Video (MP4, MOV, WEBM up to 60MB)'
+                          : isIdPhotoRequirement(item)
+                            ? 'Select 1x1 ID Photo (PNG, JPG up to 5MB)'
+                            : 'Select Replacement File (PDF, PNG, JPG up to 10MB)'}
                     </Text>
                   </TouchableOpacity>
 
                   {pickedFile ? (
                     <View style={[styles.fileMetaBox, isDarkMode && { backgroundColor: '#064E3B' }]}>
-                      <IconSymbol
-                        name={isVideoRequirement(item) ? 'video.fill' : 'doc.text.fill'}
-                        size={16}
-                        color="#16A34A"
-                      />
+                      {isIdPhotoRequirement(item) && pickedFile.uri ? (
+                        <Image
+                          source={{ uri: pickedFile.uri }}
+                          style={{
+                            width: 48,
+                            height: 48,
+                            borderRadius: 6,
+                            borderWidth: 1,
+                            borderColor: isDarkMode ? '#34D399' : '#16A34A',
+                            backgroundColor: '#FFFFFF',
+                          }}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <IconSymbol
+                          name={isVideoRequirement(item) ? 'video.fill' : 'doc.text.fill'}
+                          size={16}
+                          color="#16A34A"
+                        />
+                      )}
                       <Text style={[styles.fileMetaName, isDarkMode && { color: '#A7F3D0' }]} numberOfLines={1}>
                         {pickedFile.name}
                       </Text>

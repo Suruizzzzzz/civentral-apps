@@ -1,3 +1,4 @@
+import { ErrorBoundary } from "@/src/components/common/ErrorBoundary";
 import { HeaderBar } from "@/src/components/common/HeaderBar";
 import { StandaloneTabBar } from "@/src/components/navigation/StandaloneTabBar";
 import { styles } from "@/src/features/education/styles/layout.styles";
@@ -15,7 +16,9 @@ export default function EducationLayout() {
         onNotificationPress={() => router.push("/(tabs)/notifications" as any)}
       />
       <View style={styles.content}>
-        <Stack screenOptions={{ headerShown: false }} />
+        <ErrorBoundary title="Education Portal Error">
+          <Stack screenOptions={{ headerShown: false }} />
+        </ErrorBoundary>
       </View>
       <StandaloneTabBar />
     </View>

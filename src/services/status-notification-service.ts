@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
@@ -26,6 +27,8 @@ export interface StatusSnapshot {
   verificationStatus: string | null;
   scholarApplicationStatus: string | null;
   scholarState: string | null;
+  docReviewDone?: boolean;
+  sscEvaluationDone?: boolean;
   grantStatus: string | null;
   renewalStatus: string | null;
 }
@@ -63,8 +66,8 @@ export async function ensureStatusNotificationChannel(): Promise<void> {
     await Notifications.setNotificationChannelAsync(STATUS_CHANNEL_ID, {
       name: 'Citizen & Scholarship Status',
       description: 'Alerts when your Citizen ID or Scholarship application is approved.',
-      importance: Notifications.AndroidImportance.HIGH,
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      importance: AndroidImportance.HIGH,
+      lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#176B87',
       enableVibrate: true,
@@ -168,6 +171,42 @@ function isCitizenVerifApproved(res?: CitizenVerificationStatusResult | null): b
   );
 }
 
+function isDocumentReviewCompleted(dash?: CitizenDashboardData | null, status?: string | null, state?: string | null): boolean {
+  const timeline = dash?.process_timeline || [];
+  const reviewItem = timeline.find((i) => {
+    const k = (i.key || '').toLowerCase();
+    const t = (i.title || '').toLowerCase();
+    return k === 'review' || k === 'under_review' || t.includes('review');
+  });
+  if (reviewItem?.is_completed) return true;
+
+  const normStatus = (status || '').trim().toLowerCase();
+  if (
+    ['ready for ssc', 'for evaluation', 'ssc evaluation', 'ssc evaluated', 'recommended', 'for final approval', 'endorsed'].includes(
+      normStatus
+    )
+  ) {
+    return true;
+  }
+  return isScholarshipAppApproved(status, state);
+}
+
+function isSscEvaluationCompleted(dash?: CitizenDashboardData | null, status?: string | null, state?: string | null): boolean {
+  const timeline = dash?.process_timeline || [];
+  const sscItem = timeline.find((i) => {
+    const k = (i.key || '').toLowerCase();
+    const t = (i.title || '').toLowerCase();
+    return k.includes('ssc') || t.includes('ssc');
+  });
+  if (sscItem?.is_completed) return true;
+
+  const normStatus = (status || '').trim().toLowerCase();
+  if (['ssc evaluated', 'recommended', 'for final approval', 'endorsed'].includes(normStatus)) {
+    return true;
+  }
+  return isScholarshipAppApproved(status, state);
+}
+
 function isScholarshipAppApproved(status?: string | null, state?: string | null): boolean {
   const normStatus = (status || '').trim().toLowerCase();
   const statusApproved =
@@ -194,7 +233,7 @@ function isRenewalApproved(renewalStatus?: string | null): boolean {
 async function presentStatusNotification(
   title: string,
   body: string,
-  route: '/(tabs)/profile' | '/education/dashboard'
+  route: '/(tabs)/profile' | '/education/dashboard' | '/education/grant'
 ): Promise<void> {
   try {
     if (Platform.OS === 'web') return;
@@ -233,7 +272,7 @@ async function runStatusTransitionCheck(options?: CheckTransitionsOptions): Prom
     if (rawSnap) {
       prevSnapshot = JSON.parse(rawSnap) as StatusSnapshot;
     }
-  } catch {}
+  } catch (err) { console.warn("[HandledFallback]", err); }
 
   const hasExplicitVerif = options?.verificationResult !== undefined;
   const hasExplicitDash = options?.dashboardData !== undefined;
@@ -282,6 +321,14 @@ async function runStatusTransitionCheck(options?: CheckTransitionsOptions): Prom
     ? dashRes.state || null
     : prevSnapshot?.scholarState || null;
 
+  const nextDocReviewDone = dashRes
+    ? isDocumentReviewCompleted(dashRes, nextAppStatus, nextScholarState)
+    : prevSnapshot?.docReviewDone ?? isDocumentReviewCompleted(null, prevSnapshot?.scholarApplicationStatus, prevSnapshot?.scholarState);
+
+  const nextSscDone = dashRes
+    ? isSscEvaluationCompleted(dashRes, nextAppStatus, nextScholarState)
+    : prevSnapshot?.sscEvaluationDone ?? isSscEvaluationCompleted(null, prevSnapshot?.scholarApplicationStatus, prevSnapshot?.scholarState);
+
   const nextGrantStatus = dashRes
     ? dashRes.grant?.grant_status || dashRes.grant?.status || null
     : prevSnapshot?.grantStatus || null;
@@ -294,6 +341,8 @@ async function runStatusTransitionCheck(options?: CheckTransitionsOptions): Prom
     verificationStatus: nextVerificationStatus,
     scholarApplicationStatus: nextAppStatus,
     scholarState: nextScholarState,
+    docReviewDone: nextDocReviewDone,
+    sscEvaluationDone: nextSscDone,
     grantStatus: nextGrantStatus,
     renewalStatus: nextRenewalStatus,
   };
@@ -301,7 +350,7 @@ async function runStatusTransitionCheck(options?: CheckTransitionsOptions): Prom
   // Persist snapshot first (seed-on-first-run: if prevSnapshot is null, do not emit notifications)
   try {
     await AsyncStorage.setItem(snapKey, JSON.stringify(nextSnapshot));
-  } catch {}
+  } catch (err) { console.warn("[HandledFallback]", err); }
 
   if (!prevSnapshot) {
     return;
@@ -320,13 +369,23 @@ async function runStatusTransitionCheck(options?: CheckTransitionsOptions): Prom
     }
   }
 
-  // 2. Scholarship Approval transitions
+  // 2. Scholarship Milestone & Approval transitions
   if (dashRes) {
     const wasAppApproved = isScholarshipAppApproved(
       prevSnapshot.scholarApplicationStatus,
       prevSnapshot.scholarState
     );
     const nowAppApproved = isScholarshipAppApproved(nextAppStatus, nextScholarState);
+
+    const wasDocReviewDone =
+      prevSnapshot.docReviewDone ??
+      isDocumentReviewCompleted(null, prevSnapshot.scholarApplicationStatus, prevSnapshot.scholarState);
+    const nowDocReviewDone = nextDocReviewDone;
+
+    const wasSscDone =
+      prevSnapshot.sscEvaluationDone ??
+      isSscEvaluationCompleted(null, prevSnapshot.scholarApplicationStatus, prevSnapshot.scholarState);
+    const nowSscDone = nextSscDone;
 
     const wasGrantApproved = isGrantApproved(prevSnapshot.grantStatus);
     const nowGrantApproved = isGrantApproved(nextGrantStatus);
@@ -335,10 +394,21 @@ async function runStatusTransitionCheck(options?: CheckTransitionsOptions): Prom
     const nowRenewalApproved = isRenewalApproved(nextRenewalStatus);
 
     if (!wasAppApproved && nowAppApproved) {
-      const programName = dashRes.scholarship?.program_name || 'Scholarship';
       await presentStatusNotification(
-        'Scholarship Application Approved',
-        `Congratulations! Your ${programName} application has been approved.`,
+        'Scholarship Approved — Next Step',
+        'Congratulations! Your scholarship is approved. Go to Scholarship Grant and submit your enrollment requirements (COR/SOA) to receive your grant.',
+        '/education/grant'
+      );
+    } else if (!wasSscDone && nowSscDone) {
+      await presentStatusNotification(
+        'SSC Evaluation Complete',
+        'SSC evaluation is complete. Check your updated scholarship status.',
+        '/education/dashboard'
+      );
+    } else if (!wasDocReviewDone && nowDocReviewDone) {
+      await presentStatusNotification(
+        'Document Review Complete',
+        'Your submitted documents have been reviewed. Open the app to check your application status.',
         '/education/dashboard'
       );
     } else if (!wasGrantApproved && nowGrantApproved) {

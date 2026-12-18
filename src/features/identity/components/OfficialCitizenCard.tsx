@@ -1,151 +1,22 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Alert,
   Image,
   Platform,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Asset } from 'expo-asset';
-import { File } from 'expo-file-system';
-import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
 import QRCode from 'react-native-qrcode-svg';
 import Svg, { Defs, LinearGradient as SvgGradient, Stop as SvgStop, Path as SvgPath } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { useTheme } from '@/src/context/ThemeContext';
-import {
-  generateCitizenCardHtml,
-  resolveCardAssetUrl,
-} from '@/src/utils/citizenCardHtmlTemplate';
+import { resolveCardAssetUrl } from '@/src/utils/citizenCardHtmlTemplate';
+import { CitizenCategory, resolveCitizenCategory } from '../verification/types';
+import { useCitizenCardExport } from './useCitizenCardExport';
 
-export { resolveCardAssetUrl };
-
-export interface CitizenCategory {
-  title: string;
-  type: string;
-  stops: [string, string, string, string];
-  accentColor: string;
-  badgeBg: string;
-  badgeText: string;
-  color: string;
-  gradient: string;
-  hex: string;
-  lightHex: string;
-  darkHex: string;
-}
-
-export function resolveCitizenCategory(
-  birthDateStr?: string | null,
-  isPwd = false,
-  isNonResident = false,
-  isSoloParent = false
-): CitizenCategory {
-  if (isNonResident) {
-    return {
-      title: 'NON-RESIDENT',
-      type: 'NON-RESIDENT',
-      stops: ['#0F172A', '#334155', '#475569', '#64748B'],
-      accentColor: '#475569',
-      badgeBg: '#F1F5F9',
-      badgeText: '#334155',
-      color: '#475569',
-      gradient: 'from-slate-700 to-slate-500',
-      hex: '#475569',
-      lightHex: '#64748B',
-      darkHex: '#0F172A',
-    };
-  }
-  if (isPwd) {
-    return {
-      title: 'PWD',
-      type: 'PWD',
-      stops: ['#7C2D12', '#C2410C', '#EA580C', '#F97316'],
-      accentColor: '#EA580C',
-      badgeBg: '#FFF7ED',
-      badgeText: '#C2410C',
-      color: '#EA580C',
-      gradient: 'from-orange-700 to-orange-500',
-      hex: '#EA580C',
-      lightHex: '#F97316',
-      darkHex: '#7C2D12',
-    };
-  }
-
-  let age = 30; // fallback adult
-  if (birthDateStr) {
-    const bDate = new Date(birthDateStr);
-    if (!isNaN(bDate.getTime())) {
-      const diff = Date.now() - bDate.getTime();
-      age = Math.abs(new Date(diff).getUTCFullYear() - 1970);
-    }
-  }
-
-  if (age >= 60) {
-    return {
-      title: 'SENIOR CITIZEN',
-      type: 'SENIOR CITIZEN',
-      stops: ['#172554', '#1E3A8A', '#2563EB', '#1D4ED8'],
-      accentColor: '#2563EB',
-      badgeBg: '#EFF6FF',
-      badgeText: '#1D4ED8',
-      color: '#2563EB',
-      gradient: 'from-blue-900 to-blue-600',
-      hex: '#2563EB',
-      lightHex: '#3B82F6',
-      darkHex: '#1E3A8A',
-    };
-  }
-
-  if (isSoloParent) {
-    return {
-      title: 'SOLO PARENT',
-      type: 'SOLO PARENT',
-      stops: ['#4C1D95', '#6D28D9', '#7C3AED', '#8B5CF6'],
-      accentColor: '#7C3AED',
-      badgeBg: '#F5F3FF',
-      badgeText: '#6D28D9',
-      color: '#7C3AED',
-      gradient: 'from-violet-800 to-violet-500',
-      hex: '#7C3AED',
-      lightHex: '#8B5CF6',
-      darkHex: '#4C1D95',
-    };
-  }
-
-  if (age <= 17) {
-    return {
-      title: 'YOUTH / MINOR',
-      type: 'YOUTH / MINOR',
-      stops: ['#064E3B', '#047857', '#059669', '#10B981'],
-      accentColor: '#059669',
-      badgeBg: '#ECFDF5',
-      badgeText: '#047857',
-      color: '#059669',
-      gradient: 'from-emerald-900 to-emerald-600',
-      hex: '#059669',
-      lightHex: '#10B981',
-      darkHex: '#064E3B',
-    };
-  }
-
-  // Default: Regular Adult Resident (Ruby Red official design)
-  return {
-    title: 'RESIDENT',
-    type: 'RESIDENT',
-    stops: ['#7F1D1D', '#991B1B', '#B91C1C', '#DC2626'],
-    accentColor: '#B91C1C',
-    badgeBg: '#FEF2F2',
-    badgeText: '#991B1B',
-    color: '#B91C1C',
-    gradient: 'from-red-900 to-red-600',
-    hex: '#B91C1C',
-    lightHex: '#EF4444',
-    darkHex: '#7F1D1D',
-  };
-}
+export { resolveCardAssetUrl, resolveCitizenCategory };
+export type { CitizenCategory };
 
 export interface OfficialCitizenCardProps {
   first_name?: string;
@@ -210,26 +81,20 @@ export function OfficialCitizenCard({
   onShare,
 }: OfficialCitizenCardProps) {
   const { isDarkMode } = useTheme();
-  const [photoError, setPhotoError] = useState(false);
-  const [signatureError, setSignatureError] = useState(false);
-  const [isPrinting, setIsPrinting] = useState(false);
+  const [failedPhotoUri, setFailedPhotoUri] = useState<string | null>(null);
+  const [failedSignatureUri, setFailedSignatureUri] = useState<string | null>(null);
 
   const resolvedPhotoUri = useMemo(() => resolveCardAssetUrl(photo_1x1_url), [photo_1x1_url]);
   const resolvedSignatureUri = useMemo(() => resolveCardAssetUrl(signature_photo_url), [signature_photo_url]);
 
-  useEffect(() => {
-    setPhotoError(false);
-  }, [resolvedPhotoUri]);
-
-  useEffect(() => {
-    setSignatureError(false);
-  }, [resolvedSignatureUri]);
+  const photoError = Boolean(resolvedPhotoUri && failedPhotoUri === resolvedPhotoUri);
+  const signatureError = Boolean(resolvedSignatureUri && failedSignatureUri === resolvedSignatureUri);
 
   const effectiveQrToken = qr_token || qr_code_token || '';
-  const effectiveCitizenId = citizen_id_number || 'CIV-2026-000001';
+  const effectiveCitizenId = (citizen_id_number || 'CIV-2026-000001').replace(/^CAL-/i, 'CIV-');
 
   const classification = useMemo(() => {
-    return resolveCitizenCategory(birth_date, is_pwd, is_non_resident, is_solo_parent);
+    return resolveCitizenCategory({ birthDate: birth_date, isPwd: is_pwd, isNonResident: is_non_resident, isSoloParent: is_solo_parent });
   }, [birth_date, is_pwd, is_non_resident, is_solo_parent]);
 
   const formatCardDate = (dateStr?: string | null, addYears = 0): string => {
@@ -273,99 +138,28 @@ export function OfficialCitizenCard({
     return formatted || 'CITIZEN CARDHOLDER';
   };
 
-  const getBase64Logo = async (): Promise<string> => {
-    try {
-      const asset = Asset.fromModule(require('@/assets/images/logo.png'));
-      if (!asset.localUri) {
-        await asset.downloadAsync();
-      }
-      const uri = asset.localUri || asset.uri;
-      if (uri && /^file:\/\//i.test(uri)) {
-        const logoFile = new File(uri);
-        const base64 = logoFile.exists ? await logoFile.base64() : '';
-        if (base64) {
-          return `data:image/png;base64,${base64}`;
-        }
-      }
-    } catch (err) {
-      console.warn('Failed to load local logo as base64 for print:', err);
-    }
-    return 'https://ui-avatars.com/api/?name=CV&background=0F4C81&color=fff&size=64';
-  };
-
-  const generateCardHtml = (logoDataUri?: string): string => {
-    return generateCitizenCardHtml({
-      logoDataUri,
-      effectiveCitizenId,
-      fullName: formatFullName(),
-      birth_date,
-      sex,
-      civil_status,
-      blood_type,
-      reviewed_at,
-      submitted_at,
-      valid_until,
-      street_address,
-      barangay,
-      district,
-      emergency_contact,
-      photo_1x1_url,
-      signature_photo_url,
-      effectiveQrToken,
-      classification,
-    });
-  };
-
-  const handlePrintCard = async () => {
-    if (onPrint) {
-      onPrint();
-      return;
-    }
-    try {
-      setIsPrinting(true);
-      const logoUri = await getBase64Logo();
-      const html = generateCardHtml(logoUri);
-      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.print) {
-        window.print();
-        return;
-      }
-      await Print.printAsync({ html });
-    } catch (err: any) {
-      console.warn('Print error:', err);
-      Alert.alert('Print Error', 'Could not open native print dialog. Please try again.');
-    } finally {
-      setIsPrinting(false);
-    }
-  };
-
-  const handleSharePdf = async () => {
-    if (onShare) {
-      onShare();
-      return;
-    }
-    try {
-      setIsPrinting(true);
-      const logoUri = await getBase64Logo();
-      const html = generateCardHtml(logoUri);
-      const { uri } = await Print.printToFileAsync({ html });
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(uri, {
-          UTI: '.pdf',
-          mimeType: 'application/pdf',
-          dialogTitle: `Civentral_Citizen_Card_${effectiveCitizenId}.pdf`,
-        });
-      } else {
-        Alert.alert('PDF Created', `Saved to temporary storage:\n${uri}`);
-      }
-    } catch (err: any) {
-      console.warn('Share PDF error:', err);
-      Alert.alert('PDF Export Error', 'Could not generate or share PDF document.');
-    } finally {
-      setIsPrinting(false);
-    }
-  };
-
   const fullName = formatFullName();
+  const { isPrinting, handlePrintCard, handleSharePdf } = useCitizenCardExport({
+    effectiveCitizenId,
+    fullName,
+    birth_date,
+    sex,
+    civil_status,
+    blood_type,
+    reviewed_at,
+    submitted_at,
+    valid_until,
+    street_address,
+    barangay,
+    district,
+    emergency_contact,
+    photo_1x1_url,
+    signature_photo_url,
+    effectiveQrToken,
+    classification,
+    onPrint,
+    onShare,
+  });
   const numericSeed = effectiveCitizenId.replace(/\D/g, '') || '000004';
   const barcodeNum = '0100' + numericSeed.padStart(10, '0');
   const fullAddress = `${street_address ? `${street_address}, ` : ''}${barangay || 'Barangay 1'}, ${district || 'District 1'}`.toUpperCase();
@@ -603,7 +397,7 @@ export function OfficialCitizenCard({
                       source={{ uri: resolvedPhotoUri }}
                       style={{ width: '100%', height: '100%' }}
                       resizeMode="cover"
-                      onError={() => setPhotoError(true)}
+                      onError={() => setFailedPhotoUri(resolvedPhotoUri)}
                     />
                   ) : (
                     <IconSymbol name="person.crop.circle.fill" size={44} color="#94A3B8" />
@@ -630,7 +424,12 @@ export function OfficialCitizenCard({
                       source={{ uri: resolvedSignatureUri }}
                       style={{ width: '92%', height: '88%' }}
                       resizeMode="contain"
-                      onError={() => setSignatureError(true)}
+                      onError={() => {
+                        if (__DEV__) {
+                          console.warn('[OfficialCitizenCard] Failed to load signature image:', resolvedSignatureUri);
+                        }
+                        setFailedSignatureUri(resolvedSignatureUri);
+                      }}
                     />
                   ) : (
                     <Text style={{ fontSize: 7.5, color: '#94A3B8', fontStyle: 'italic' }}>Signature</Text>

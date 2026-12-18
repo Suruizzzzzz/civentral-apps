@@ -1,6 +1,5 @@
 import { Platform } from 'react-native';
-import { getEducationAuthHeaders, handleEducationResponse } from '@/src/services/education-auth-helper';
-import { EDUCATION_API_BASE_URL } from '../../new-applicant/api/ScholarshipProgramApi';
+import { ApiClient } from '@/src/services/api-client';
 
 export interface TargetDocumentItem {
   application_document_id: number;
@@ -62,28 +61,13 @@ export interface ApplicationComplianceResponse {
 }
 
 export async function fetchApplicationCompliance(): Promise<ApplicationComplianceData> {
-  const headers = await getEducationAuthHeaders({
-    'Content-Type': 'application/json',
+  const data = await ApiClient.get<ApplicationComplianceData>('/education/citizen/application-compliance', {
+    subsystem: 'education',
   });
-
-  const res = await fetch(`${EDUCATION_API_BASE_URL}/education/citizen/application-compliance`, {
-    headers,
-  });
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+  if (!data) {
+    throw new Error('Unable to retrieve application compliance.');
   }
-
-  if (!res.ok) {
-    throw new Error(`Failed to fetch application compliance (HTTP ${res.status})`);
-  }
-
-  const json: ApplicationComplianceResponse = await res.json();
-  if (json.status !== 'success' || !json.data) {
-    throw new Error(json.message || 'Unable to retrieve application compliance.');
-  }
-
-  return json.data;
+  return data;
 }
 
 export async function submitApplicationComplianceReplacement(
@@ -106,52 +90,13 @@ export async function submitApplicationComplianceReplacement(
     type: file.type || 'application/octet-stream',
   } as any);
 
-  const headers = await getEducationAuthHeaders({
-    Accept: 'application/json',
-  });
-
-  const res = await fetch(`${EDUCATION_API_BASE_URL}/education/citizen/application-compliance/submit`, {
-    method: 'POST',
-    headers,
-    body: formData,
-  });
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
-  }
-
-  if (res.status === 429) {
-    const errText = await res.text().catch(() => '');
-    let parsedMsg = 'You have submitted too many times in a short period. Please wait a minute before trying again.';
-    try {
-      if (errText) {
-        const errJson = JSON.parse(errText);
-        if (errJson.message) parsedMsg = errJson.message;
-      }
-    } catch {}
-    const err = new Error(parsedMsg) as any;
-    err.status = 429;
-    throw err;
-  }
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    let parsedMsg = `Unable to submit replacement document (HTTP ${res.status}).`;
-    try {
-      if (errText) {
-        const errJson = JSON.parse(errText);
-        if (errJson.message) parsedMsg = errJson.message;
-      }
-    } catch {}
-    const err = new Error(parsedMsg) as any;
-    err.status = res.status;
-    throw err;
-  }
-
-  const json: ApplicationComplianceResponse = await res.json();
-  if (json.status !== 'success' || !json.data) {
-    throw new Error(json.message || 'Unable to complete document replacement submission.');
-  }
-
-  return json.data;
+  return await ApiClient.post<ApplicationComplianceData>(
+    '/education/citizen/application-compliance/submit',
+    formData,
+    {
+      subsystem: 'education',
+      headers: { Accept: 'application/json' },
+      timeoutMs: 35000,
+    }
+  );
 }

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Modal, PanResponder, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, AppState, Modal, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { AuthService } from '@/src/services/auth-service';
@@ -38,8 +38,8 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isWarningVisible, setIsWarningVisible] = useState(false);
 
-  // Absolute Expiration Timestamp (Date.now() + 30 mins)
-  const expirationTimestampRef = useRef<number>(Date.now() + TOTAL_INACTIVITY_MS);
+  // Absolute Expiration Timestamp (initialized on mount via resetTimer)
+  const expirationTimestampRef = useRef<number>(0);
   const isWarningModalOpenRef = useRef<boolean>(false);
   const isLoggingOutRef = useRef<boolean>(false);
   const masterIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -77,6 +77,9 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
     }
 
     const now = Date.now();
+    if (expirationTimestampRef.current === 0) {
+      expirationTimestampRef.current = now + timeoutMs;
+    }
     const remainingMs = Math.max(0, expirationTimestampRef.current - now);
     const remainingSecs = Math.ceil(remainingMs / 1000);
 
@@ -101,7 +104,7 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
       if (masterIntervalRef.current) clearInterval(masterIntervalRef.current);
       handleSessionTimeout();
     }
-  }, [handleSessionTimeout]);
+  }, [handleSessionTimeout, timeoutMs]);
 
   // Reset session timer back to 30 minutes (only if warning modal is not active)
   const resetTimer = useCallback(() => {
@@ -158,26 +161,15 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
 
   // Initialize timer on component mount
   useEffect(() => {
-    resetTimer();
+    void Promise.resolve().then(() => resetTimer());
   }, [resetTimer]);
 
-  // Capture background touch gestures across the app to reset idle timer when warning modal is not active
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponderCapture: () => {
-        if (!isWarningModalOpenRef.current) {
-          resetTimer();
-        }
-        return false;
-      },
-      onMoveShouldSetPanResponderCapture: () => {
-        if (!isWarningModalOpenRef.current) {
-          resetTimer();
-        }
-        return false;
-      },
-    })
-  ).current;
+  const handleTouchActivityCapture = () => {
+    if (!isWarningModalOpenRef.current) {
+      resetTimer();
+    }
+    return false;
+  };
 
   const formatTime = (secs: number) => {
     const mins = Math.floor(secs / 60);
@@ -193,7 +185,10 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
         remainingSeconds,
         isWarningVisible,
       }}>
-      <View style={styles.container} {...panResponder.panHandlers}>
+      <View
+        style={styles.container}
+        onStartShouldSetResponderCapture={handleTouchActivityCapture}
+        onMoveShouldSetResponderCapture={handleTouchActivityCapture}>
         {children}
 
         {/* HIGH-END 15-MINUTE INACTIVITY WARNING MODAL */}

@@ -6,9 +6,10 @@
  * and structured HTTP 422 error parsing across municipal subsystems.
  */
 
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { fetch as expoFetch } from 'expo/fetch';
+import { DomainApplication, CivicDomainCategory } from '@/types/domain';
 import { AuthService, SECURE_SESSION_KEY } from './auth-service';
 
 const IS_DEV_BUILD =
@@ -56,14 +57,15 @@ export const CORE_API_BASE_URL = resolveConfiguredApiBaseUrl(
   'http://localhost:8000/api/citizen'
 );
 
-const LOCAL_DEV_HOST_REGEX = /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?(\/|$)/i;
+const LOCAL_DEV_HOST_REGEX =
+  /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?(\/|$)/i;
 
 /**
- * Upgrades cleartext http:// URLs to https:// unless targeting local dev loopback hosts.
+ * Upgrades cleartext http:// URLs to https:// unless targeting local dev loopback/LAN hosts in dev builds.
  */
 export function enforceHttpsUrl(url: string): string {
   if (!url) return url;
-  if (/^http:\/\//i.test(url) && !LOCAL_DEV_HOST_REGEX.test(url)) {
+  if (/^http:\/\//i.test(url) && !(IS_DEV_BUILD && LOCAL_DEV_HOST_REGEX.test(url))) {
     return url.replace(/^http:\/\//i, 'https://');
   }
   return url;
@@ -114,7 +116,7 @@ export class ApiValidationError extends Error {
 
   public getAllErrors(): string[] {
     const list: string[] = [];
-    for (const [_, msgs] of Object.entries(this.errors)) {
+    for (const [, msgs] of Object.entries(this.errors)) {
       if (Array.isArray(msgs)) {
         msgs.forEach((m) => list.push(m));
       }
@@ -190,7 +192,7 @@ export async function getAuthHeaders(
           token = parsed.token;
         }
       }
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
   }
 
   const headers: Record<string, string> = { ...extraHeaders };
@@ -225,6 +227,98 @@ export function unpackApiResponse<T = any>(json: any): T {
 }
 
 /**
+ * Sends a React Native FormData payload via XMLHttpRequest so { uri, name, type }
+ * file descriptors stream natively on Android/iOS without hitting expo/fetch's
+ * Unsupported FormDataPart implementation error.
+ */
+function uploadFormDataWithXhr(
+  url: string,
+  method: string,
+  formData: FormData,
+  headersInit: HeadersInit | undefined,
+  timeoutMs: number,
+  signal: AbortSignal
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.timeout = timeoutMs;
+
+    if (headersInit) {
+      const entries =
+        headersInit instanceof Headers
+          ? Array.from(headersInit.entries())
+          : Array.isArray(headersInit)
+            ? headersInit
+            : Object.entries(headersInit);
+      for (const [k, v] of entries) {
+        if (k.toLowerCase() !== 'content-type' && v !== undefined && v !== null) {
+          xhr.setRequestHeader(k, String(v));
+        }
+      }
+    }
+
+    const onAbort = () => {
+      xhr.abort();
+      const abortErr = new Error('Aborted');
+      abortErr.name = 'AbortError';
+      reject(abortErr);
+    };
+
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+
+    const cleanup = () => {
+      signal.removeEventListener('abort', onAbort);
+    };
+
+    xhr.onload = () => {
+      cleanup();
+      const rawHeaders = xhr.getAllResponseHeaders() || '';
+      const headerMap = new Map<string, string>();
+      rawHeaders.split(/\r?\n/).forEach((line) => {
+        const idx = line.indexOf(':');
+        if (idx > 0) {
+          headerMap.set(line.slice(0, idx).trim().toLowerCase(), line.slice(idx + 1).trim());
+        }
+      });
+      const bodyText = typeof xhr.responseText === 'string' ? xhr.responseText : '';
+      const status = xhr.status || 200;
+      const makeResponse = (): Response =>
+        ({
+          ok: status >= 200 && status < 300,
+          status,
+          statusText: xhr.statusText || '',
+          headers: {
+            get: (name: string) => headerMap.get(name.toLowerCase()) ?? null,
+          } as unknown as Headers,
+          text: async () => bodyText,
+          json: async () => JSON.parse(bodyText),
+          clone: () => makeResponse(),
+        }) as Response;
+      resolve(makeResponse());
+    };
+
+    xhr.onerror = () => {
+      cleanup();
+      reject(new Error(`Network request failed: ${method} ${url}`));
+    };
+
+    xhr.ontimeout = () => {
+      cleanup();
+      const timeoutErr = new Error(`Request timed out after ${timeoutMs / 1000}s: ${method} ${url}`);
+      timeoutErr.name = 'AbortError';
+      reject(timeoutErr);
+    };
+
+    xhr.send(formData as any);
+  });
+}
+
+/**
  * Shared fetch wrapper with AbortController timeout and optional exponential-backoff
  * retry (enabled automatically for idempotent GET requests on network/timeout drops).
  */
@@ -256,15 +350,28 @@ export async function fetchWithTimeoutAndRetry(
     }
 
     try {
-      const fetchFn = (typeof fetch !== 'undefined' ? fetch : expoFetch) as (
-        input: string,
-        init?: RequestInit
-      ) => Promise<Response>;
-      const response = await fetchFn(safeUrl, {
-        ...init,
-        body: init.body ?? undefined,
-        signal: controller.signal,
-      });
+      const isFormDataBody = typeof FormData !== 'undefined' && init.body instanceof FormData;
+      let response: Response;
+      if (isFormDataBody && Platform.OS !== 'web' && typeof XMLHttpRequest !== 'undefined') {
+        response = await uploadFormDataWithXhr(
+          safeUrl,
+          method,
+          init.body as FormData,
+          init.headers,
+          timeoutMs,
+          controller.signal
+        );
+      } else {
+        const fetchFn = (typeof fetch !== 'undefined' ? fetch : expoFetch) as (
+          input: string,
+          init?: RequestInit
+        ) => Promise<Response>;
+        response = await fetchFn(safeUrl, {
+          ...init,
+          body: init.body ?? undefined,
+          signal: controller.signal,
+        });
+      }
 
       // Retry transient 502/503/504 only on idempotent GET
       if (
@@ -357,8 +464,12 @@ async function executeRequest<T = any>(
   }
 
   if (response.status === 401) {
-    await AuthService.handleUnauthorizedAccess();
-    throw new Error('Session expired or unauthorized. Please sign in again.');
+    const subsystem = options.subsystem ?? 'education';
+    if (subsystem !== 'education') {
+      await AuthService.handleUnauthorizedAccess();
+      throw new Error('Session expired or unauthorized. Please sign in again.');
+    }
+    throw new Error('Education service authorization failed. Please retry or verify your session.');
   }
 
   if (response.status === 429) {
@@ -371,7 +482,7 @@ async function executeRequest<T = any>(
         const json = JSON.parse(text);
         if (json?.message) message = json.message;
       }
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
 
     if (message === 'Too many requests. Please wait and try again.' && retryHeader) {
       message = `Too many requests. Please wait ${retryHeader} seconds and try again.`;
@@ -441,5 +552,125 @@ export const ApiClient = {
   getAuthHeaders,
   unpackApiResponse,
 };
+
+export interface SummaryCounts {
+  active_requests_count: number;
+  ready_documents_count: number;
+  grant_release_count: number;
+}
+
+export type TransactionType =
+  | 'Scholarship Application'
+  | 'Scholarship Renewal'
+  | 'Scholarship Grant'
+  | 'Health Permit'
+  | 'Business License'
+  | 'Housing Application'
+  | 'Emergency Assistance'
+  | 'Identity Document'
+  | 'Social Service'
+  | 'Transport Permit'
+  | 'Treasury Transaction'
+  | 'Facility Request'
+  | 'Civic Request';
+
+export interface TrackedItem {
+  id: string;
+  raw_id?: number;
+  code: string;
+  type: TransactionType;
+  serviceTitle: string;
+  domainId: string;
+  domain?: CivicDomainCategory; // Whole-civic domain for department pills
+  category?: string; // Sub-category for finer granularity
+  status: string;
+  displayStatus: string;
+  createdAt: string;
+  updatedAt: string;
+  details?: {
+    program_name?: string;
+    program_code?: string;
+    application_code?: string;
+    renewal_code?: string;
+    release_code?: string;
+    academic_period?: string;
+    total_amount?: number;
+    components?: {
+      component_id: number;
+      component_type: string;
+      amount: number;
+      status: string;
+    }[];
+    // Additional fields for whole-civic support
+    department?: string;
+    office?: string;
+    reference_number?: string;
+    priority?: 'low' | 'normal' | 'high' | 'urgent';
+    estimated_completion?: string;
+  };
+}
+
+export class CivicApiService {
+  /**
+   * Fetch Citizen Summary Counts from Education Backend API
+   * Endpoint: /api/v1/education/citizen/summary-counts
+   * Returns SummaryCounts object on success, or null on network/API error.
+   */
+  static async getCitizenSummaryCounts(): Promise<SummaryCounts | null> {
+    try {
+      const json = await ApiClient.get<any>('/education/citizen/summary-counts', {
+        subsystem: 'education',
+        timeoutMs: 12000,
+        unwrapEnvelope: false,
+      });
+
+      if (json?.status === 'success' && json.data) {
+        return {
+          active_requests_count: Number(json.data.active_requests_count || 0),
+          ready_documents_count: Number(json.data.ready_documents_count || 0),
+          grant_release_count: Number(json.data.grant_release_count || 0),
+        };
+      }
+      return null;
+    } catch (err: any) {
+      if (err?.message && err.message.includes('Session expired')) {
+        throw err;
+      }
+      return null;
+    }
+  }
+
+  /**
+   * Fetch Real Tracked Education Items from Backend API
+   * Endpoint: /api/v1/education/citizen/tracked-items
+   * Returns TrackedItem[] on success, or null on network/API error.
+   */
+  static async getTrackedItems(): Promise<TrackedItem[] | null> {
+    try {
+      const json = await ApiClient.get<any>('/education/citizen/tracked-items', {
+        subsystem: 'education',
+        timeoutMs: 12000,
+        unwrapEnvelope: false,
+      });
+
+      if (json?.status === 'success' && Array.isArray(json.data)) {
+        return json.data;
+      }
+      return [];
+    } catch (err: any) {
+      if (err?.message && err.message.includes('Session expired')) {
+        throw err;
+      }
+      return null;
+    }
+  }
+
+  /**
+   * @deprecated Legacy application fetcher shim. Citizen applications are tracked via getTrackedItems().
+   */
+  static async getApplications(_identifier?: string): Promise<DomainApplication[]> {
+    return [];
+  }
+}
 
 export default ApiClient;

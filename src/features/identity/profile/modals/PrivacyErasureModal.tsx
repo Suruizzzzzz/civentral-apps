@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -31,13 +31,15 @@ export function PrivacyErasureModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [prevVisible, setPrevVisible] = useState(visible);
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
     if (visible) {
       setConfirmed(false);
       setIsSubmitting(false);
       setErrorMsg(null);
     }
-  }, [visible]);
+  }
 
   const handleConfirmErasure = async () => {
     if (isGuestMode || !confirmed || isSubmitting) return;

@@ -33,7 +33,7 @@ export function VerifyEmailScreen() {
   const citizenUserId = params.citizen_user_id || '';
 
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
-  const inputRefs = useRef<Array<ComponentRef<typeof TextInput> | null>>([]);
+  const inputRefs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -59,7 +59,7 @@ export function VerifyEmailScreen() {
   const handleResend = async () => {
     try {
       await AuthService.resendOtp(targetIdentifier, 'Registration');
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
     Alert.alert('Code Resent', `A new 6-digit verification code was sent to ${targetIdentifier}.`);
   };
 

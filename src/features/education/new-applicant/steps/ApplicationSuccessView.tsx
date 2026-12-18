@@ -36,17 +36,17 @@ export function ApplicationSuccessView({
         </Text>
 
         <View style={[styles.metaBox, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
-          <View style={styles.metaRow}>
+          <View style={[styles.metaRow, styles.metaRowDivider, isDarkMode && styles.darkMetaRowDivider]}>
             <Text style={[styles.metaLabel, isDarkMode && { color: '#94A3B8' }]}>Application Code</Text>
             <Text style={[styles.metaValue, { color: '#0284C7' }]}>{submitResult.application_code}</Text>
           </View>
 
-          <View style={styles.metaRow}>
+          <View style={[styles.metaRow, styles.metaRowDivider, isDarkMode && styles.darkMetaRowDivider]}>
             <Text style={[styles.metaLabel, isDarkMode && { color: '#94A3B8' }]}>Program</Text>
             <Text style={[styles.metaValue, isDarkMode && { color: '#F8FAFC' }]}>{submitResult.program_name}</Text>
           </View>
 
-          <View style={styles.metaRow}>
+          <View style={[styles.metaRow, styles.metaRowDivider, isDarkMode && styles.darkMetaRowDivider]}>
             <Text style={[styles.metaLabel, isDarkMode && { color: '#94A3B8' }]}>Status</Text>
             <Badge variant="info" label={submitResult.application_status} />
           </View>
@@ -60,7 +60,7 @@ export function ApplicationSuccessView({
         </View>
 
         <TouchableOpacity
-          style={[styles.submitButton, { width: '100%' }]}
+          style={[styles.submitButton, styles.successTrackButton]}
           onPress={onTrackApplication}
           activeOpacity={0.8}
         >

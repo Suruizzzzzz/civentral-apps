@@ -13,7 +13,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
-import { formatDate } from "@/src/utils";
+import { formatDate, sanitizeErrorMessage } from "@/src/utils";
 import { styles } from "./styles/CitizenScholarshipDetail.styles";
 
 import {
@@ -301,7 +301,7 @@ export function CitizenScholarshipDetailScreen() {
               marginBottom: 12,
             }}
           >
-            {error}
+            {sanitizeErrorMessage(error, "Unable to load scholarship details.")}
           </Text>
           <TouchableOpacity
             style={{

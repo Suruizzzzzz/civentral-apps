@@ -10,6 +10,7 @@ import { Badge } from '@/src/components/ui/Badge';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { OcrValidationBadge } from '@/src/components/common/OcrValidationBadge';
 import { ClarityResult } from '@/src/utils/imageCompression';
+import { isIdPhotoRequirement } from '@/src/utils/idPhotoPicker';
 import { ScholarshipRequiredDocument } from '../api/ScholarshipProgramApi';
 import { styles } from '../styles/NewApplicantApplication.styles';
 
@@ -42,6 +43,10 @@ export interface Step5DocumentUploadsProps {
   isDarkMode: boolean;
   stepNumber?: number;
   totalSteps?: number;
+  insets?: { bottom: number; top: number; left: number; right: number };
+  isStep3Valid?: boolean;
+  onBack?: () => void;
+  onNext?: () => void;
 }
 
 export function Step5DocumentUploads({
@@ -54,7 +59,11 @@ export function Step5DocumentUploads({
   videoDeclarationGuideImg,
   isDarkMode,
   stepNumber = 3,
-  totalSteps = 3,
+  totalSteps = 4,
+  insets,
+  isStep3Valid = true,
+  onBack,
+  onNext,
 }: Step5DocumentUploadsProps) {
   return (
     <View style={[styles.sectionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
@@ -80,6 +89,7 @@ export function Step5DocumentUploads({
         const isVideoDoc =
           doc.document_code?.toUpperCase().includes('VIDEO') ||
           doc.document_name?.toUpperCase().includes('VIDEO');
+        const isIdPhotoDoc = isIdPhotoRequirement(doc);
 
         const fieldError =
           fieldErrors[key] ||
@@ -182,23 +192,42 @@ export function Step5DocumentUploads({
               onPress={() => onPickDocument(doc)}
               activeOpacity={0.75}
             >
-              <IconSymbol
-                name={
-                  selectedFile
-                    ? 'checkmark.circle.fill'
-                    : isVideoDoc
-                      ? 'video.fill'
-                      : 'doc.badge.plus'
-                }
-                size={18}
-                color={selectedFile ? '#16A34A' : '#0284C7'}
-              />
+              {isIdPhotoDoc && selectedFile?.uri ? (
+                <Image
+                  source={{ uri: selectedFile.uri }}
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 6,
+                    borderWidth: 1,
+                    borderColor: isDarkMode ? '#38BDF8' : '#16A34A',
+                    backgroundColor: '#FFFFFF',
+                  }}
+                  resizeMode="cover"
+                />
+              ) : (
+                <IconSymbol
+                  name={
+                    selectedFile
+                      ? 'checkmark.circle.fill'
+                      : isVideoDoc
+                        ? 'video.fill'
+                        : isIdPhotoDoc
+                          ? 'person.crop.square'
+                          : 'doc.badge.plus'
+                  }
+                  size={18}
+                  color={selectedFile ? '#16A34A' : '#0284C7'}
+                />
+              )}
               <Text style={[styles.uploadText, selectedFile && styles.fileNameText]}>
                 {selectedFile
                   ? selectedFile.name
-                  : (doc.document_code?.toUpperCase().includes('VIDEO') || doc.document_name?.toUpperCase().includes('VIDEO'))
+                  : isVideoDoc
                     ? `Select ${doc.document_name} (MP4, MOV, WEBM up to 60MB)`
-                    : `Select ${doc.document_name} (PDF, PNG, JPG up to 5MB)`}
+                    : isIdPhotoDoc
+                      ? 'Select 1x1 ID Photo (PNG, JPG up to 5MB)'
+                      : `Select ${doc.document_name} (PDF, PNG, JPG up to 5MB)`}
               </Text>
             </TouchableOpacity>
 
@@ -214,6 +243,31 @@ export function Step5DocumentUploads({
           </View>
         );
       })}
+
+      {onBack && onNext ? (
+        <View style={[styles.wizardNavRow, { paddingBottom: Math.max(16, (insets?.bottom ?? 0) + 8) }]}>
+          <TouchableOpacity
+            style={[styles.wizardBackBtn, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}
+            onPress={onBack}
+            activeOpacity={0.8}
+          >
+            <IconSymbol name="chevron.left" size={14} color={isDarkMode ? '#F8FAFC' : '#475569'} />
+            <Text style={[styles.wizardBackBtnText, isDarkMode && { color: '#F8FAFC' }]}>Back</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.wizardNextBtn,
+              !isStep3Valid && styles.wizardNextBtnDisabled,
+            ]}
+            onPress={onNext}
+            disabled={!isStep3Valid}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.wizardNextBtnText}>Next: Final Verification →</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </View>
   );
 }

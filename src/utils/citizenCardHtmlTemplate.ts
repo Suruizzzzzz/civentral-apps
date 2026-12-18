@@ -1,4 +1,38 @@
 import { CITIZEN_API_BASE_URL, enforceHttpsUrl } from '@/src/services/api-client';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const QRCodeLib = require('qrcode');
+
+export function buildLocalAvatarSvgDataUri(name: string, size = 128, bg = '#0F4C81', fg = '#ffffff'): string {
+  const parts = String(name || 'CV').trim().split(/\s+/).filter(Boolean);
+  const initials = (
+    parts.length >= 2
+      ? parts[0][0] + parts[parts.length - 1][0]
+      : (parts[0] || 'CV').slice(0, 2)
+  )
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '') || 'CV';
+  const fontSize = Math.round(size * 0.42);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="${bg}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="${fg}" font-family="sans-serif" font-size="${fontSize}" font-weight="700">${initials}</text></svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+export function buildOfflineQrSvgDataUri(payload: string, size = 180): string {
+  const qr = QRCodeLib.create(payload, { errorCorrectionLevel: 'M' });
+  const modCount: number = qr.modules.size;
+  const data: Uint8Array | number[] = qr.modules.data;
+  const cell = Math.max(1, Math.floor(size / (modCount + 4)));
+  const margin = Math.floor((size - modCount * cell) / 2);
+  let rects = '';
+  for (let r = 0; r < modCount; r++) {
+    for (let c = 0; c < modCount; c++) {
+      if (data[r * modCount + c]) {
+        rects += `<rect x="${margin + c * cell}" y="${margin + r * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`;
+      }
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#ffffff"/>${rects}</svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
 
 export interface CitizenCardHtmlParams {
   logoDataUri?: string;
@@ -60,8 +94,7 @@ export function generateCitizenCardHtml(params: CitizenCardHtmlParams): string {
     classification,
   } = params;
 
-  const resolvedLogoUri =
-    logoDataUri || 'https://ui-avatars.com/api/?name=CV&background=0F4C81&color=fff&size=64';
+  const resolvedLogoUri = logoDataUri || buildLocalAvatarSvgDataUri('CV', 64);
   const numericSeed = effectiveCitizenId.replace(/\D/g, '') || '000004';
   const barcodeNum = '0100' + numericSeed.padStart(10, '0');
 
@@ -80,11 +113,10 @@ export function generateCitizenCardHtml(params: CitizenCardHtmlParams): string {
 
   const emergency = emergency_contact || process.env.EXPO_PUBLIC_HOTLINE_NUMBER || '(02) 8000-0000';
   const photoUrl =
-    resolveCardAssetUrl(photo_1x1_url) ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=0F4C81&color=fff&size=200`;
+    resolveCardAssetUrl(photo_1x1_url) || buildLocalAvatarSvgDataUri(fullName, 200);
   const signatureUrl = resolveCardAssetUrl(signature_photo_url) || '';
   const qrPayload = `CIVENTRAL:ID:${effectiveCitizenId}|TOKEN:${effectiveQrToken}`;
-  const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrPayload)}`;
+  const qrImgUrl = buildOfflineQrSvgDataUri(qrPayload, 180);
 
   const stops = classification.stops;
 

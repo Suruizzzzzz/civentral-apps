@@ -46,3 +46,6 @@ app-example
 
 # graphify output
 graphify-out/
+
+# local handoff helper
+READY_FOR_PUSH_HANDOFF.md

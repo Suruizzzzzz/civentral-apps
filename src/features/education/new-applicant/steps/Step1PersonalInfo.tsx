@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { formatDate } from '@/src/utils/dateUtils';
 import { styles } from '../styles/NewApplicantApplication.styles';
@@ -69,6 +68,18 @@ export function Step1PersonalInfo({
   onOpenSuffixModal,
   onNavigateVerifyCitizen,
 }: Step1PersonalInfoProps) {
+  const normalizedCitizenId = citizenVerificationData?.citizen_id_number
+    ? String(citizenVerificationData.citizen_id_number).replace(/^CAL-/i, 'CIV-')
+    : null;
+
+  const lockedFieldStyle = [
+    styles.lockedInputContainer,
+    {
+      backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
+      borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+    },
+  ];
+
   return (
     <View style={[styles.sectionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
       <View style={styles.stepHeaderRow}>
@@ -77,7 +88,7 @@ export function Step1PersonalInfo({
         </Text>
         <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#0369A1' }]}>
           <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BAE6FD' }]}>
-            Step 1 of 3
+            Step 1 of 4
           </Text>
         </View>
       </View>
@@ -86,31 +97,35 @@ export function Step1PersonalInfo({
       </Text>
 
       {isVerifiedCitizen ? (
-        <>
-          {/* VERIFIED CITIZEN FAST-TRACK CARD */}
-          <View style={[styles.fastTrackCard, isDarkMode && { backgroundColor: '#064E3B20', borderColor: '#059669' }]}>
-            <View style={styles.fastTrackHeader}>
-              <View style={[styles.fastTrackBadge, isDarkMode && { backgroundColor: '#064E3B', borderColor: '#059669' }]}>
-                <IconSymbol name="checkmark.seal.fill" size={14} color={isDarkMode ? '#34D399' : '#15803D'} />
-                <Text style={[styles.fastTrackBadgeText, isDarkMode && { color: '#A7F3D0' }]}>
-                  Verified Citizen Profile (Fast-Track)
-                </Text>
-              </View>
-              {citizenVerificationData?.citizen_id_number ? (
-                <View style={[styles.fastTrackIdBadge, isDarkMode && { backgroundColor: '#064E3B', borderColor: '#059669' }]}>
-                  <Text style={[styles.fastTrackIdLabel, isDarkMode && { color: '#A7F3D0' }]}>ID:</Text>
-                  <Text style={[styles.fastTrackIdNumber, isDarkMode && { color: '#6EE7B7' }]}>
-                    {citizenVerificationData.citizen_id_number}
-                  </Text>
-                </View>
-              ) : null}
+        <View
+          style={{
+            backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
+            borderWidth: 1,
+            borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+            borderRadius: 12,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            marginBottom: 16,
+            gap: 4,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <IconSymbol name="checkmark.circle.fill" size={16} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+              <Text style={{ fontSize: 13, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
+                Verified Resident
+              </Text>
             </View>
-
-            <Text style={[styles.fastTrackNote, isDarkMode && { color: '#34D399' }, { marginTop: 0 }]}>
-              Personal identification and municipal residency are pre-verified via your Citizen ID and locked for application integrity.
-            </Text>
+            {normalizedCitizenId ? (
+              <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#94A3B8' : '#475569' }}>
+                {normalizedCitizenId}
+              </Text>
+            ) : null}
           </View>
-        </>
+          <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', lineHeight: 17 }}>
+            Synced from your verified Citizen Registry profile and locked for accuracy.
+          </Text>
+        </View>
       ) : (
         <>
           {/* UNVERIFIED NOTICE */}
@@ -151,12 +166,7 @@ export function Step1PersonalInfo({
           Email Address
         </Text>
         {isVerifiedCitizen ? (
-          <View
-            style={[
-              styles.lockedInputContainer,
-              isDarkMode && { backgroundColor: '#1E293B80', borderColor: '#334155' },
-            ]}
-          >
+          <View style={lockedFieldStyle}>
             <TextInput
               style={[
                 styles.lockedTextInput,
@@ -165,7 +175,6 @@ export function Step1PersonalInfo({
               value={email}
               editable={false}
             />
-            <Ionicons name="lock-closed-outline" size={16} color={isDarkMode ? '#64748B' : '#94A3B8'} />
           </View>
         ) : (
           <TextInput
@@ -192,10 +201,7 @@ export function Step1PersonalInfo({
         <View
           style={[
             styles.phoneInputContainer,
-            isVerifiedCitizen && [
-              styles.lockedInputContainer,
-              isDarkMode && { backgroundColor: '#1E293B80', borderColor: '#334155' },
-            ],
+            isVerifiedCitizen && lockedFieldStyle,
             isDarkMode && !isVerifiedCitizen && { backgroundColor: '#0F172A', borderColor: '#334155' },
           ]}
         >
@@ -224,11 +230,6 @@ export function Step1PersonalInfo({
             autoCapitalize="none"
             editable={!isVerifiedCitizen && !isSubmitting}
           />
-          {isVerifiedCitizen ? (
-            <View style={{ paddingRight: 12 }}>
-              <Ionicons name="lock-closed-outline" size={16} color={isDarkMode ? '#64748B' : '#94A3B8'} />
-            </View>
-          ) : null}
         </View>
       </View>
 
@@ -240,12 +241,7 @@ export function Step1PersonalInfo({
               First Name *
             </Text>
             {isVerifiedCitizen ? (
-              <View
-                style={[
-                  styles.lockedInputContainer,
-                  isDarkMode && { backgroundColor: '#1E293B80', borderColor: '#334155' },
-                ]}
-              >
+              <View style={lockedFieldStyle}>
                 <TextInput
                   style={[
                     styles.lockedTextInput,
@@ -254,7 +250,6 @@ export function Step1PersonalInfo({
                   value={firstName}
                   editable={false}
                 />
-                <Ionicons name="lock-closed-outline" size={16} color={isDarkMode ? '#64748B' : '#94A3B8'} />
               </View>
             ) : (
               <TextInput
@@ -277,12 +272,7 @@ export function Step1PersonalInfo({
               Suffix
             </Text>
             {isVerifiedCitizen ? (
-              <View
-                style={[
-                  styles.lockedInputContainer,
-                  isDarkMode && { backgroundColor: '#1E293B80', borderColor: '#334155' },
-                ]}
-              >
+              <View style={lockedFieldStyle}>
                 <TextInput
                   style={[
                     styles.lockedTextInput,
@@ -291,7 +281,6 @@ export function Step1PersonalInfo({
                   value={suffix || 'None'}
                   editable={false}
                 />
-                <Ionicons name="lock-closed-outline" size={16} color={isDarkMode ? '#64748B' : '#94A3B8'} />
               </View>
             ) : (
               <TouchableOpacity
@@ -330,12 +319,7 @@ export function Step1PersonalInfo({
           Middle Name
         </Text>
         {isVerifiedCitizen ? (
-          <View
-            style={[
-              styles.lockedInputContainer,
-              isDarkMode && { backgroundColor: '#1E293B80', borderColor: '#334155' },
-            ]}
-          >
+          <View style={lockedFieldStyle}>
             <TextInput
               style={[
                 styles.lockedTextInput,
@@ -344,7 +328,6 @@ export function Step1PersonalInfo({
               value={middleName || 'No Middle Name'}
               editable={false}
             />
-            <Ionicons name="lock-closed-outline" size={16} color={isDarkMode ? '#64748B' : '#94A3B8'} />
           </View>
         ) : (
           <>
@@ -395,12 +378,7 @@ export function Step1PersonalInfo({
           Last Name *
         </Text>
         {isVerifiedCitizen ? (
-          <View
-            style={[
-              styles.lockedInputContainer,
-              isDarkMode && { backgroundColor: '#1E293B80', borderColor: '#334155' },
-            ]}
-          >
+          <View style={lockedFieldStyle}>
             <TextInput
               style={[
                 styles.lockedTextInput,
@@ -409,7 +387,6 @@ export function Step1PersonalInfo({
               value={lastName}
               editable={false}
             />
-            <Ionicons name="lock-closed-outline" size={16} color={isDarkMode ? '#64748B' : '#94A3B8'} />
           </View>
         ) : (
           <TextInput
@@ -435,13 +412,10 @@ export function Step1PersonalInfo({
             <Text style={[styles.demographicLabel, isDarkMode && { color: '#94A3B8' }]}>
               Sex / Gender
             </Text>
-            <View style={[styles.demographicBox, isDarkMode && { backgroundColor: '#1E293B80', borderColor: '#334155' }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={[styles.demographicValue, isDarkMode && { color: '#F8FAFC' }]}>
-                  {citizenVerificationData?.gender || citizenVerificationData?.sex || 'N/A'}
-                </Text>
-                <Ionicons name="lock-closed-outline" size={15} color={isDarkMode ? '#64748B' : '#94A3B8'} />
-              </View>
+            <View style={[styles.demographicBox, isDarkMode ? { backgroundColor: '#0F172A', borderColor: '#334155' } : { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }]}>
+              <Text style={[styles.demographicValue, isDarkMode && { color: '#F8FAFC' }]}>
+                {citizenVerificationData?.gender || citizenVerificationData?.sex || 'N/A'}
+              </Text>
             </View>
           </View>
 
@@ -449,17 +423,14 @@ export function Step1PersonalInfo({
             <Text style={[styles.demographicLabel, isDarkMode && { color: '#94A3B8' }]}>
               Date of Birth
             </Text>
-            <View style={[styles.demographicBox, isDarkMode && { backgroundColor: '#1E293B80', borderColor: '#334155' }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={[styles.demographicValue, isDarkMode && { color: '#F8FAFC' }]}>
-                  {(() => {
-                    const dob = citizenVerificationData?.birthdate || citizenVerificationData?.birth_date;
-                    const formatted = formatDate(dob);
-                    return formatted === '—' ? 'N/A' : formatted;
-                  })()}
-                </Text>
-                <Ionicons name="lock-closed-outline" size={15} color={isDarkMode ? '#64748B' : '#94A3B8'} />
-              </View>
+            <View style={[styles.demographicBox, isDarkMode ? { backgroundColor: '#0F172A', borderColor: '#334155' } : { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }]}>
+              <Text style={[styles.demographicValue, isDarkMode && { color: '#F8FAFC' }]}>
+                {(() => {
+                  const dob = citizenVerificationData?.birthdate || citizenVerificationData?.birth_date;
+                  const formatted = formatDate(dob);
+                  return formatted === '—' ? 'N/A' : formatted;
+                })()}
+              </Text>
             </View>
           </View>
         </View>
@@ -474,7 +445,10 @@ export function Step1PersonalInfo({
           <View
             style={[
               styles.lockedAddressContainer,
-              isDarkMode && { backgroundColor: '#1E293B80', borderColor: '#334155' },
+              {
+                backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
+                borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+              },
             ]}
           >
             <TextInput
@@ -487,9 +461,6 @@ export function Step1PersonalInfo({
               editable={false}
               multiline={true}
             />
-            <View style={{ paddingTop: 2 }}>
-              <Ionicons name="lock-closed-outline" size={16} color={isDarkMode ? '#64748B' : '#94A3B8'} />
-            </View>
           </View>
         ) : (
           <TextInput
@@ -515,13 +486,13 @@ export function Step1PersonalInfo({
       </View>
 
       {/* STEP 1 NAVIGATION BUTTON */}
-      <View style={[styles.wizardNavRow, { paddingBottom: Math.max(32, insets.bottom + 16) }]}>
+      <View style={[styles.wizardNavRow, { paddingBottom: Math.max(24, insets.bottom + 12) }]}>
         <TouchableOpacity
-          style={styles.wizardNextBtnFull}
+          style={[styles.wizardNextBtnFull, { minHeight: 48, borderRadius: 12 }]}
           onPress={onNext}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
         >
-          <Text style={styles.wizardNextBtnText}>Next: Academic Info →</Text>
+          <Text style={styles.wizardNextBtnText}>Next: Academic Details →</Text>
         </TouchableOpacity>
       </View>
     </View>

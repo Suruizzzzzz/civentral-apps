@@ -19,7 +19,6 @@ import {
   Step3AcademicBackground,
   Step5DocumentUploads,
   Step6VideoDeclaration,
-  ConfirmSubmitModal,
   FullVideoGuideModal,
   SchoolModal,
   CourseModal,
@@ -48,7 +47,7 @@ export function NewApplicantApplicationScreen() {
 
   const { isDarkMode } = useTheme();
   const insets = useSafeAreaInsets();
-  const w = useNewApplicantWizard(params, router);
+  const { scrollViewRef, ...w } = useNewApplicantWizard(params, router);
 
   if (w.submitResult) {
     return (
@@ -67,7 +66,7 @@ export function NewApplicantApplicationScreen() {
 
   return (
     <ScrollView
-      ref={w.scrollViewRef}
+      ref={scrollViewRef}
       contentContainerStyle={[
         styles.container,
         { paddingBottom: Math.max(insets.bottom + 124, 136) },
@@ -106,7 +105,9 @@ export function NewApplicantApplicationScreen() {
             ? 'Back to Details'
             : w.currentStep === 2
               ? 'Back to Personal'
-              : 'Back to Academic'}
+              : w.currentStep === 3
+                ? 'Back to Academic'
+                : 'Back to Documents'}
         </Text>
       </TouchableOpacity>
 
@@ -282,6 +283,7 @@ export function NewApplicantApplicationScreen() {
               setIsManualSchool={w.setIsManualSchool}
               institutionName={w.institutionName}
               setInstitutionName={w.setInstitutionName}
+              partnerSchools={w.partnerSchools}
               selectedPartnerSchool={w.selectedPartnerSchool}
               setSelectedPartnerSchoolId={w.setSelectedPartnerSchoolId}
               isSeniorHighProgram={w.isSeniorHighProgram}
@@ -289,6 +291,8 @@ export function NewApplicantApplicationScreen() {
               setIsManualCourse={w.setIsManualCourse}
               courseProgram={w.courseProgram}
               setCourseProgram={w.setCourseProgram}
+              availableProgramCourses={w.availableProgramCourses}
+              onSelectCourseOption={w.handleSelectCourse}
               clearFieldError={w.clearFieldError}
               isCourseSuggestionSelected={w.isCourseSuggestionSelected}
               availableYearLevels={w.availableYearLevels}
@@ -298,73 +302,71 @@ export function NewApplicantApplicationScreen() {
               setIsYearDropdownOpen={w.setIsYearDropdownOpen}
               isSubmitting={w.isSubmitting}
               insets={insets}
-              onOpenSchoolModal={() => {
-                w.setSchoolSearchQuery('');
-                w.setShowSchoolModal(true);
-              }}
-              onOpenCourseModal={() => {
-                w.setCourseSearchQuery('');
-                w.setShowCourseModal(true);
-              }}
               onBack={w.handleBackToStep1}
               onNext={w.handleNextFromStep2}
+              stepNumber={2}
+              totalSteps={4}
             />
           ) : null}
 
-          {/* STEP 3: REQUIRED DOCUMENTS & FINAL SUBMISSION */}
+          {/* STEP 3: REQUIRED DOCUMENTS */}
           {w.currentStep === 3 ? (
-            <>
-              <Step5DocumentUploads
-                requiredDocsList={w.requiredDocsList}
-                files={w.files}
-                docValidations={w.docValidations}
-                fieldErrors={w.fieldErrors}
-                onPickDocument={w.handlePickDocument}
-                onOpenFullGuideModal={() => w.setShowFullGuideModal(true)}
-                videoDeclarationGuideImg={videoDeclarationGuideImg}
-                isDarkMode={isDarkMode}
-              />
+            <Step5DocumentUploads
+              requiredDocsList={w.requiredDocsList}
+              files={w.files}
+              docValidations={w.docValidations}
+              fieldErrors={w.fieldErrors}
+              onPickDocument={w.handlePickDocument}
+              onOpenFullGuideModal={() => w.setShowFullGuideModal(true)}
+              videoDeclarationGuideImg={videoDeclarationGuideImg}
+              isDarkMode={isDarkMode}
+              stepNumber={3}
+              totalSteps={4}
+              insets={insets}
+              isStep3Valid={w.isStep3Valid}
+              onBack={w.handleBackToStep2}
+              onNext={w.handleNextFromStep3}
+            />
+          ) : null}
 
-              <Step6VideoDeclaration
-                firstName={w.firstName}
-                middleName={w.middleName}
-                lastName={w.lastName}
-                suffix={w.suffix}
-                verifiedFullName={w.verifiedFullName}
-                email={w.email}
-                phoneDigits={w.phoneDigits}
-                formatPhoneNumber={formatPhoneNumber}
-                isVerifiedCitizen={w.isVerifiedCitizen}
-                citizenVerificationData={w.citizenVerificationData}
-                residentialAddress={w.residentialAddress}
-                institutionName={w.institutionName}
-                selectedPartnerSchool={w.selectedPartnerSchool}
-                courseProgram={w.courseProgram}
-                yearLevel={w.yearLevel}
-                isFormValid={w.isFormValid}
-                isSubmitting={w.isSubmitting}
-                isDarkMode={isDarkMode}
-                insets={insets}
-                onEditDetails={() => w.handleGoToStep(1)}
-                onBack={w.handleBackToStep2}
-                onSubmitPress={w.handleSubmitPress}
-              />
-            </>
+          {/* STEP 4: FINAL VERIFICATION */}
+          {w.currentStep === 4 ? (
+            <Step6VideoDeclaration
+              programName={w.program?.program_name}
+              firstName={w.firstName}
+              middleName={w.middleName}
+              lastName={w.lastName}
+              suffix={w.suffix}
+              verifiedFullName={w.verifiedFullName}
+              email={w.email}
+              phoneDigits={w.phoneDigits}
+              formatPhoneNumber={formatPhoneNumber}
+              isVerifiedCitizen={w.isVerifiedCitizen}
+              citizenVerificationData={w.citizenVerificationData}
+              residentialAddress={w.residentialAddress}
+              institutionName={w.institutionName}
+              selectedPartnerSchool={w.selectedPartnerSchool}
+              courseProgram={w.courseProgram}
+              yearLevel={w.yearLevel}
+              requiredDocsList={w.requiredDocsList}
+              files={w.files}
+              isDeclarationChecked={w.isDeclarationChecked}
+              setIsDeclarationChecked={w.setIsDeclarationChecked}
+              isFormValid={w.isFormValid}
+              isSubmitting={w.isSubmitting}
+              isSlowConnection={w.isSlowConnection}
+              submitError={w.submitError}
+              isDarkMode={isDarkMode}
+              insets={insets}
+              onEditDetails={() => w.handleGoToStep(1)}
+              onEditAcademic={() => w.handleGoToStep(2)}
+              onEditDocuments={() => w.handleGoToStep(3)}
+              onBack={w.handleBackToStep3}
+              onSubmitPress={w.handleSubmitPress}
+            />
           ) : null}
         </>
       ) : null}
-
-      {/* CONFIRMATION MODAL */}
-      <ConfirmSubmitModal
-        visible={w.showConfirmModal}
-        onClose={() => !w.isSubmitting && w.setShowConfirmModal(false)}
-        onConfirm={w.handleConfirmSubmit}
-        isSubmitting={w.isSubmitting}
-        isDarkMode={isDarkMode}
-        isVerifiedCitizen={w.isVerifiedCitizen}
-        citizenVerificationData={w.citizenVerificationData}
-        programName={w.program?.program_name}
-      />
 
       {/* FULL VIDEO GUIDE MODAL */}
       <FullVideoGuideModal

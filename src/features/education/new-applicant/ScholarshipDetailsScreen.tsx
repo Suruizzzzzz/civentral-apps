@@ -1,3 +1,4 @@
+import { formatCurrency } from "@/src/utils";
 import { formatDate } from "@/utils/dateUtils";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
@@ -262,7 +263,7 @@ export function ScholarshipDetailsScreen() {
     }
   }, []);
 
-  const loadDetails = async () => {
+  const loadDetails = useCallback(async () => {
     if (!programId) {
       setError("No scholarship program selected.");
       setIsLoading(false);
@@ -305,11 +306,11 @@ export function ScholarshipDetailsScreen() {
       setIsLoadingDashboard(false);
       setRefreshing(false);
     }
-  };
+  }, [programId, periodId, loadVerification]);
 
   useEffect(() => {
-    loadDetails();
-  }, [programId]);
+    void Promise.resolve().then(() => loadDetails());
+  }, [loadDetails]);
 
   useFocusEffect(
     useCallback(() => {
@@ -321,7 +322,7 @@ export function ScholarshipDetailsScreen() {
     setRefreshing(true);
     setIsLoadingDashboard(true);
     loadDetails();
-  }, [programId]);
+  }, [loadDetails]);
 
   const ctaState = computeApplyCTAState(
     program,
@@ -787,7 +788,7 @@ export function ScholarshipDetailsScreen() {
                         isDarkMode && { color: "#94A3B8" },
                       ]}
                     >
-                      ₱{b.amount.toLocaleString()} ({b.amount_basis})
+                      {formatCurrency(b.amount)} ({b.amount_basis})
                     </Text>
                   </View>
                 </View>

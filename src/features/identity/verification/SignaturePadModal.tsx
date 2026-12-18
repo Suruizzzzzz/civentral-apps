@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
+  GestureResponderEvent,
   Modal,
-  PanResponder,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -28,32 +28,28 @@ export function SignaturePadModal({
   const [paths, setPaths] = useState<string[]>([]);
   const currentPathRef = useRef<string>('');
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (evt) => {
-        const { locationX, locationY } = evt.nativeEvent;
-        const startPoint = `M ${locationX.toFixed(1)} ${locationY.toFixed(1)}`;
-        currentPathRef.current = startPoint;
-        setPaths((prev) => [...prev, startPoint]);
-      },
-      onPanResponderMove: (evt) => {
-        const { locationX, locationY } = evt.nativeEvent;
-        if (!currentPathRef.current) return;
-        const newSegment = `${currentPathRef.current} L ${locationX.toFixed(1)} ${locationY.toFixed(1)}`;
-        currentPathRef.current = newSegment;
-        setPaths((prev) => {
-          const next = [...prev];
-          next[next.length - 1] = newSegment;
-          return next;
-        });
-      },
-      onPanResponderRelease: () => {
-        currentPathRef.current = '';
-      },
-    })
-  ).current;
+  const handleResponderGrant = (evt: GestureResponderEvent) => {
+    const { locationX, locationY } = evt.nativeEvent;
+    const startPoint = `M ${locationX.toFixed(1)} ${locationY.toFixed(1)}`;
+    currentPathRef.current = startPoint;
+    setPaths((prev) => [...prev, startPoint]);
+  };
+
+  const handleResponderMove = (evt: GestureResponderEvent) => {
+    const { locationX, locationY } = evt.nativeEvent;
+    if (!currentPathRef.current) return;
+    const newSegment = `${currentPathRef.current} L ${locationX.toFixed(1)} ${locationY.toFixed(1)}`;
+    currentPathRef.current = newSegment;
+    setPaths((prev) => {
+      const next = [...prev];
+      next[next.length - 1] = newSegment;
+      return next;
+    });
+  };
+
+  const handleResponderRelease = () => {
+    currentPathRef.current = '';
+  };
 
   const handleClear = () => {
     currentPathRef.current = '';
@@ -104,7 +100,11 @@ export function SignaturePadModal({
               localStyles.canvasContainer,
               isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' },
             ]}
-            {...panResponder.panHandlers}
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderGrant={handleResponderGrant}
+            onResponderMove={handleResponderMove}
+            onResponderRelease={handleResponderRelease}
           >
             <Svg style={StyleSheet.absoluteFill}>
               {paths.map((p, idx) => (

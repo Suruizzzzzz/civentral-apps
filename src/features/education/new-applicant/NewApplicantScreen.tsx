@@ -1,9 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useState } from "react";
 import {
-  Image,
   RefreshControl,
   ScrollView,
   Text,
@@ -16,14 +15,10 @@ import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
 
-import { fetchApplicationCompliance, ApplicationComplianceData } from "../compliance/api/newApplicantComplianceApi";
 import { styles } from "./styles/NewApplicant.styles";
 
 const videoLight = require("@/assets/images/video-light-robot.mp4");
 const videoDark = require("@/assets/images/video-dark-robot.mp4");
-
-const complianceLight = require("@/assets/images/compliance-light.png");
-const complianceDark = require("@/assets/images/compliance-dark.png");
 
 export function NewApplicantScreen() {
   const router = useRouter();
@@ -39,38 +34,13 @@ export function NewApplicantScreen() {
     }
   );
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [complianceData, setComplianceData] = useState<ApplicationComplianceData | null>(null);
-
-  const loadData = React.useCallback(async () => {
-    try {
-      const comp = await fetchApplicationCompliance().catch(() => null);
-      setComplianceData(comp);
-    } catch (err) {
-      console.warn("[NewApplicantScreen] loadData error:", err);
-    } finally {
-      setIsLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useFocusEffect(
-    React.useCallback(() => {
-      loadData();
-    }, [loadData])
-  );
 
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
-    loadData();
-  }, [loadData]);
-
-  const appAllRequests = complianceData?.compliance_requests || [];
-  const actionableRequests = appAllRequests.filter(
-    (item) => item.status === "Pending" || item.status === "Overdue"
-  );
-  const actionableCount = actionableRequests.length;
+    setTimeout(() => setRefreshing(false), 300);
+  }, []);
 
   return (
     <ScrollView
@@ -400,162 +370,6 @@ export function NewApplicantScreen() {
                 Explore Programs →
               </Text>
             </TouchableOpacity>
-          </View>
-
-          {/* CARD 3: COMPLIANCE */}
-          <View
-            style={[
-              styles.card,
-              isDarkMode && {
-                backgroundColor: "#071D37",
-                borderColor: "#0F3866",
-              },
-            ]}
-          >
-            <View style={styles.cardMainRow}>
-              <Image
-                source={isDarkMode ? complianceDark : complianceLight}
-                style={styles.artworkImage}
-                resizeMode="contain"
-              />
-
-              <View style={styles.cardContent}>
-                <View style={styles.badgeRow}>
-                  {actionableCount > 0 ? (
-                    <View
-                      style={[
-                        styles.warningBadge,
-                        isDarkMode && { backgroundColor: "#78350F" },
-                      ]}
-                    >
-                      <IconSymbol
-                        name="exclamationmark.triangle.fill"
-                        size={11}
-                        color={isDarkMode ? "#FDE68A" : "#B45309"}
-                      />
-                      <Text
-                        style={[
-                          styles.warningBadgeText,
-                          isDarkMode && { color: "#FDE68A" },
-                        ]}
-                      >
-                        {actionableCount} Action Required
-                      </Text>
-                    </View>
-                  ) : (
-                    <View
-                      style={[
-                        styles.neutralBadge,
-                        isDarkMode && { backgroundColor: "#064E3B" },
-                      ]}
-                    >
-                      <IconSymbol
-                        name="checkmark.circle.fill"
-                        size={11}
-                        color={isDarkMode ? "#34D399" : "#16A34A"}
-                      />
-                      <Text
-                        style={[
-                          styles.neutralBadgeText,
-                          isDarkMode && { color: "#34D399" },
-                        ]}
-                      >
-                        All Clear
-                      </Text>
-                    </View>
-                  )}
-                </View>
-
-                <Text
-                  style={[styles.cardTitle, isDarkMode && { color: "#F8FAFC" }]}
-                >
-                  Compliance
-                </Text>
-                <Text
-                  style={[styles.cardSub, isDarkMode && { color: "#CBD5E1" }]}
-                >
-                  {actionableCount > 0
-                    ? `Action required: You have ${actionableCount} document replacement request${actionableCount > 1 ? 's' : ''} to complete.`
-                    : "Your application has no outstanding requirements. Review and submit document corrections if requested for your scholarship application."}
-                </Text>
-              </View>
-            </View>
-
-            <View
-              style={[
-                styles.cardBottomRow,
-                isDarkMode && { borderTopColor: "#0E2C52" },
-              ]}
-            >
-              <View style={styles.pillGroup}>
-                <View
-                  style={[
-                    styles.infoPill,
-                    isDarkMode && { backgroundColor: "#0B2749" },
-                  ]}
-                >
-                  <IconSymbol
-                    name="doc.text.fill"
-                    size={13}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
-                  />
-                  <Text
-                    style={[
-                      styles.infoPillText,
-                      isDarkMode && { color: "#CBD5E1" },
-                    ]}
-                  >
-                    Document corrections
-                  </Text>
-                </View>
-
-                <View
-                  style={[
-                    styles.infoPill,
-                    isDarkMode && { backgroundColor: "#0B2749" },
-                  ]}
-                >
-                  <IconSymbol
-                    name={actionableCount > 0 ? "clock.fill" : "checkmark.circle.fill"}
-                    size={13}
-                    color={actionableCount > 0 ? (isDarkMode ? "#FDE68A" : "#B45309") : (isDarkMode ? "#34D399" : "#16A34A")}
-                  />
-                  <Text
-                    style={[
-                      styles.infoPillText,
-                      isDarkMode && { color: "#CBD5E1" },
-                    ]}
-                  >
-                    {actionableCount > 0
-                      ? `${actionableCount} Action required`
-                      : "No pending action"}
-                  </Text>
-                </View>
-              </View>
-
-              <TouchableOpacity
-                style={[
-                  styles.secondaryActionBtn,
-                  isDarkMode && { borderColor: "#38BDF8" },
-                ]}
-                onPress={() => router.push('/education/new-applicant/compliance' as any)}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.secondaryActionBtnText,
-                    isDarkMode && { color: "#38BDF8" },
-                  ]}
-                >
-                  View Compliance
-                </Text>
-                <IconSymbol
-                  name="chevron.right"
-                  size={14}
-                  color={isDarkMode ? "#38BDF8" : "#0284C7"}
-                />
-              </TouchableOpacity>
-            </View>
           </View>
         </>
       )}

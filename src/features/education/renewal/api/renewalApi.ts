@@ -1,8 +1,7 @@
 import type * as DocumentPicker from "expo-document-picker";
 import { Platform } from "react-native";
-import { getEducationAuthHeaders, handleEducationResponse, ApiValidationError } from "@/src/services/education-auth-helper";
-import { fetchWithTimeoutAndRetry } from "@/src/services/api-client";
-import { DocumentValidationResult, EDUCATION_API_BASE_URL } from "../../new-applicant/api/ScholarshipProgramApi";
+import { ApiClient, ApiValidationError } from "@/src/services/api-client";
+import { DocumentValidationResult } from "../../new-applicant/api/ScholarshipProgramApi";
 import { sanitizeErrorMessage } from "@/src/utils/errorUtils";
 
 export type RenewalState =
@@ -169,157 +168,73 @@ export interface SubmitComplianceResponseResult {
 }
 
 export async function fetchCitizenRenewalOverview(): Promise<CitizenRenewalOverviewData> {
-  const headers = await getEducationAuthHeaders({
-    "Content-Type": "application/json",
-  });
-
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/scholarship-renewals/citizen/overview`,
-    {
-      headers,
-    },
-    { timeoutMs: 20000, maxRetries: 2 }
-  );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+  try {
+    const data = await ApiClient.get<CitizenRenewalOverviewData>("/scholarship-renewals/citizen/overview", {
+      subsystem: "education",
+      timeoutMs: 20000,
+    });
+    if (!data) {
+      throw new Error("Unable to retrieve renewal overview.");
+    }
+    return data;
+  } catch (err: any) {
+    throw new Error(sanitizeErrorMessage(err?.message, "Unable to retrieve renewal overview."));
   }
-
-  if (!res.ok) {
-    throw new Error(`Failed to fetch renewal overview (HTTP ${res.status})`);
-  }
-
-  const json: CitizenRenewalOverviewResponse = await res.json();
-  if (json.status !== "success" || !json.data) {
-    throw new Error(sanitizeErrorMessage(json.message, "Unable to retrieve renewal overview."));
-  }
-
-  return json.data;
 }
 
 export async function submitCitizenRenewal(
   formData: FormData,
 ): Promise<SubmitRenewalResult> {
-  const headers = await getEducationAuthHeaders();
-
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/scholarship-renewals/citizen/submit`,
-    {
-      method: "POST",
-      headers,
-      body: formData,
-    },
-    { timeoutMs: 35000, maxRetries: 0 }
-  );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+  try {
+    return await ApiClient.post<SubmitRenewalResult>("/scholarship-renewals/citizen/submit", formData, {
+      subsystem: "education",
+      timeoutMs: 35000,
+    });
+  } catch (err: any) {
+    if (err instanceof ApiValidationError) throw err;
+    throw new Error(sanitizeErrorMessage(err?.message, "Submission failed."));
   }
-
-  const json = await res.json();
-
-  if (!res.ok || json.status === "error") {
-    if (res.status === 422 || json.errors) {
-      throw new ApiValidationError(json.message || 'Validation failed', json.errors || {}, 422);
-    }
-    const errorMsg = sanitizeErrorMessage(json.message, `Submission failed with HTTP ${res.status}`);
-    const err = new Error(errorMsg) as any;
-    err.status = res.status;
-    throw err;
-  }
-
-  return json.data;
 }
 
 export async function fetchCitizenRenewalCompliance(): Promise<CitizenComplianceDetailsData> {
-  const headers = await getEducationAuthHeaders({
-    "Content-Type": "application/json",
-  });
-
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/scholarship-renewals/citizen/compliance`,
-    {
-      headers,
-    },
-    { timeoutMs: 20000, maxRetries: 2 }
-  );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+  try {
+    const data = await ApiClient.get<CitizenComplianceDetailsData>("/scholarship-renewals/citizen/compliance", {
+      subsystem: "education",
+      timeoutMs: 20000,
+    });
+    if (!data) {
+      throw new Error("Unable to retrieve compliance details.");
+    }
+    return data;
+  } catch (err: any) {
+    throw new Error(sanitizeErrorMessage(err?.message, "Unable to retrieve compliance details."));
   }
-
-  if (!res.ok) {
-    const json = await res.json().catch(() => ({}));
-    throw new Error(
-      sanitizeErrorMessage(json.message, `Failed to fetch compliance details (HTTP ${res.status})`),
-    );
-  }
-
-  const json: CitizenComplianceDetailsResponse = await res.json();
-  if (json.status !== "success" || !json.data) {
-    throw new Error(sanitizeErrorMessage(json.message, "Unable to retrieve compliance details."));
-  }
-
-  return json.data;
 }
 
 export async function submitCitizenComplianceResponse(
   formData: FormData,
 ): Promise<SubmitComplianceResponseResult> {
-  const headers = await getEducationAuthHeaders({
-    Accept: "application/json",
-  });
-
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/scholarship-renewals/citizen/compliance-response`,
-    {
-      method: "POST",
-      headers,
-      body: formData,
-    },
-    { timeoutMs: 35000, maxRetries: 0 }
-  );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
-  }
-
-  const json = await res.json().catch(() => ({}));
-
-  if (res.status === 429) {
-    const errorMsg =
-      json.message ||
-      "You have submitted too many times in a short period. Please wait a minute before trying again.";
-    const err = new Error(errorMsg) as any;
-    err.status = 429;
-    throw err;
-  }
-
-  if (!res.ok || json.status === "error") {
-    const errorMsg = sanitizeErrorMessage(
-      json.message,
-      `Compliance submission failed with HTTP ${res.status}`
+  try {
+    return await ApiClient.post<SubmitComplianceResponseResult>(
+      "/scholarship-renewals/citizen/compliance-response",
+      formData,
+      {
+        subsystem: "education",
+        headers: { Accept: "application/json" },
+        timeoutMs: 35000,
+      }
     );
-    const err = new Error(errorMsg) as any;
-    err.status = res.status;
-    throw err;
+  } catch (err: any) {
+    if (err instanceof ApiValidationError) throw err;
+    throw new Error(sanitizeErrorMessage(err?.message, "Compliance submission failed."));
   }
-
-  return json.data;
 }
-
 
 export async function validateCitizenRenewalDocument(
   fileAsset: DocumentPicker.DocumentPickerAsset,
   documentType: string
 ): Promise<DocumentValidationResult | null> {
-  const postUrl = `${EDUCATION_API_BASE_URL}/scholarship-renewals/citizen/validate-document`;
-
   try {
-    const headers = await getEducationAuthHeaders({
-      Accept: "application/json",
-    });
-
     const file = fileAsset as any;
     const rawUri: string = file.uri || '';
     const cleanUri =
@@ -345,18 +260,19 @@ export async function validateCitizenRenewalDocument(
     formData.append('document_type', documentType);
     formData.append('file', cleanFile as any);
 
-    const res = await fetchWithTimeoutAndRetry(
-      postUrl,
+    const res: Response = await ApiClient.post(
+      "/scholarship-renewals/citizen/validate-document",
+      formData,
       {
-        method: 'POST',
-        headers,
-        body: formData,
-      },
-      { timeoutMs: 35000, maxRetries: 0 }
+        subsystem: "education",
+        headers: { Accept: "application/json" },
+        rawResponse: true,
+        timeoutMs: 35000,
+      }
     );
 
     if (res.status === 401 || res.status === 429) {
-      await handleEducationResponse(res);
+      return null;
     }
 
     const rawText = await res.text();
@@ -370,7 +286,7 @@ export async function validateCitizenRenewalDocument(
         if (jsonMatch) {
           try {
             json = JSON.parse(jsonMatch[0]);
-          } catch {}
+          } catch (err) { console.warn("[HandledFallback]", err); }
         }
       }
     }

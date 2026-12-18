@@ -59,7 +59,7 @@ check(grantApiContent.includes('sanitizeErrorMessage'), '4.2 grantApi.ts uses sa
 
 // 5. Screen alerts & banners sanitization
 const screens = [
-  'src/features/education/renewal/RenewalApplicationScreen.tsx',
+  'src/features/education/renewal/useRenewalApplication.ts',
   'src/features/education/grant/ScholarshipGrantScreen.tsx',
   'src/features/education/dashboard/CitizenScholarshipDetailScreen.tsx',
   'src/features/education/compliance/NewApplicantComplianceScreen.tsx'

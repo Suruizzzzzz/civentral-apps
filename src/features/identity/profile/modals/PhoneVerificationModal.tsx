@@ -35,7 +35,10 @@ export function PhoneVerificationModal({
   const [isVerifying, setIsVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const syncKey = `${visible}:${currentPhone}`;
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
     if (visible) {
       setPhoneNumber(currentPhone);
       setOtpCode("");
@@ -43,7 +46,7 @@ export function PhoneVerificationModal({
       setErrorMsg(null);
       setCountdown(60);
     }
-  }, [visible, currentPhone]);
+  }
 
   useEffect(() => {
     let timer: any = null;

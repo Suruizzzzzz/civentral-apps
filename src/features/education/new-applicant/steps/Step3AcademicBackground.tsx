@@ -8,6 +8,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { PartnerSchoolLookupItem } from '../api/ScholarshipProgramApi';
+import { CourseSuggestion } from '../constants/courseSuggestions';
+import { SearchableAnchoredDropdown } from './SearchableAnchoredDropdown';
 import { styles } from '../styles/NewApplicantApplication.styles';
 
 export interface Step3AcademicBackgroundProps {
@@ -25,6 +27,9 @@ export interface Step3AcademicBackgroundProps {
   setCourseProgram: (val: string) => void;
   clearFieldError: (field: string) => void;
   isCourseSuggestionSelected: boolean;
+  partnerSchools?: PartnerSchoolLookupItem[];
+  availableProgramCourses?: CourseSuggestion[];
+  onSelectCourseOption?: (course: CourseSuggestion) => void;
   availableYearLevels: string[];
   yearLevel: string;
   setYearLevel: (val: string) => void;
@@ -36,8 +41,8 @@ export interface Step3AcademicBackgroundProps {
   setGradingScale?: (val: 'point' | 'percentage') => void;
   isSubmitting: boolean;
   insets: { bottom: number; top: number; left: number; right: number };
-  onOpenSchoolModal: () => void;
-  onOpenCourseModal: () => void;
+  onOpenSchoolModal?: () => void;
+  onOpenCourseModal?: () => void;
   onBack: () => void;
   onNext: () => void;
   stepNumber?: number;
@@ -59,24 +64,42 @@ export function Step3AcademicBackground({
   setCourseProgram,
   clearFieldError,
   isCourseSuggestionSelected,
+  partnerSchools = [],
+  availableProgramCourses = [],
+  onSelectCourseOption,
   availableYearLevels,
   yearLevel,
   setYearLevel,
-  isYearDropdownOpen,
-  setIsYearDropdownOpen,
   gwa,
   setGwa,
   gradingScale = 'point',
   setGradingScale,
   isSubmitting,
   insets,
-  onOpenSchoolModal,
-  onOpenCourseModal,
   onBack,
   onNext,
   stepNumber = 2,
-  totalSteps = 3,
+  totalSteps = 4,
 }: Step3AcademicBackgroundProps) {
+  const schoolOptions = partnerSchools.map((s) => ({
+    value: s.institution_name,
+    label: s.institution_name,
+    subtitle: [s.institution_code, s.institution_type].filter(Boolean).join(' • '),
+  }));
+
+  const courseOptions = availableProgramCourses.map((c) => {
+    const val = c.code ? `${c.name} (${c.code})` : c.name;
+    return {
+      value: val,
+      label: val,
+      subtitle: c.category || undefined,
+    };
+  });
+
+  const yearOptions = availableYearLevels.map((lvl) => ({
+    value: lvl,
+    label: lvl,
+  }));
   return (
     <View style={[styles.sectionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
       <View style={styles.stepHeaderRow}>
@@ -103,7 +126,6 @@ export function Step3AcademicBackground({
             <TouchableOpacity
               onPress={() => {
                 setIsManualSchool(false);
-                onOpenSchoolModal();
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
@@ -146,37 +168,21 @@ export function Step3AcademicBackground({
           </>
         ) : (
           <>
-            <TouchableOpacity
-              style={[
-                styles.textInput,
-                {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  minHeight: 44,
-                },
-                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' },
-              ]}
-              onPress={onOpenSchoolModal}
-              activeOpacity={0.7}
+            <SearchableAnchoredDropdown
+              options={schoolOptions}
+              selectedValue={institutionName}
+              placeholder="Select registered partner school..."
+              searchPlaceholder="Search partner school..."
+              emptyText="No partner schools found"
               disabled={isSubmitting}
-            >
-              <Text
-                style={{
-                  fontSize: 14,
-                  fontWeight: institutionName ? '600' : '400',
-                  color: institutionName
-                    ? (isDarkMode ? '#F8FAFC' : '#0F172A')
-                    : (isDarkMode ? '#64748B' : '#94A3B8'),
-                  flex: 1,
-                  paddingRight: 8,
-                }}
-                numberOfLines={1}
-              >
-                {institutionName || 'Select registered partner school...'}
-              </Text>
-              <Ionicons name="chevron-down" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
-            </TouchableOpacity>
+              isDarkMode={isDarkMode}
+              onSelect={(opt) => {
+                const matched = partnerSchools.find((s) => s.institution_name === opt.value);
+                setInstitutionName(opt.value);
+                setSelectedPartnerSchoolId(matched ? matched.institution_id : null);
+                setIsManualSchool(false);
+              }}
+            />
 
             {selectedPartnerSchool ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 5 }}>
@@ -204,7 +210,6 @@ export function Step3AcademicBackground({
             <TouchableOpacity
               onPress={() => {
                 setIsManualCourse(false);
-                onOpenCourseModal();
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
@@ -257,37 +262,28 @@ export function Step3AcademicBackground({
           </>
         ) : (
           <>
-            <TouchableOpacity
-              style={[
-                styles.textInput,
-                {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  minHeight: 44,
-                },
-                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' },
-              ]}
-              onPress={onOpenCourseModal}
-              activeOpacity={0.7}
+            <SearchableAnchoredDropdown
+              options={courseOptions}
+              selectedValue={courseProgram}
+              placeholder={isSeniorHighProgram ? 'Select Senior High strand...' : 'Select course / program...'}
+              searchPlaceholder={isSeniorHighProgram ? 'Search strand / track...' : 'Search course / program...'}
+              emptyText="No matching courses found"
               disabled={isSubmitting}
-            >
-              <Text
-                style={{
-                  fontSize: 14,
-                  fontWeight: courseProgram ? '600' : '400',
-                  color: courseProgram
-                    ? (isDarkMode ? '#F8FAFC' : '#0F172A')
-                    : (isDarkMode ? '#64748B' : '#94A3B8'),
-                  flex: 1,
-                  paddingRight: 8,
-                }}
-                numberOfLines={1}
-              >
-                {courseProgram || (isSeniorHighProgram ? 'Select Senior High strand...' : 'Select course / program...')}
-              </Text>
-              <Ionicons name="chevron-down" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
-            </TouchableOpacity>
+              isDarkMode={isDarkMode}
+              onSelect={(opt) => {
+                const matched = availableProgramCourses.find(
+                  (c) => (c.code ? `${c.name} (${c.code})` : c.name) === opt.value
+                );
+                if (matched && onSelectCourseOption) {
+                  onSelectCourseOption(matched);
+                } else {
+                  setCourseProgram(opt.value);
+                  setIsManualCourse(false);
+                }
+                clearFieldError('course_program');
+                clearFieldError('courseProgram');
+              }}
+            />
 
             {isCourseSuggestionSelected ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 5 }}>
@@ -313,122 +309,17 @@ export function Step3AcademicBackground({
           Grade / Year Level *
         </Text>
         {availableYearLevels.length > 0 ? (
-          <>
-            <TouchableOpacity
-              style={[
-                styles.textInput,
-                {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  minHeight: 44,
-                },
-                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' },
-              ]}
-              onPress={() => {
-                setIsYearDropdownOpen((prev) => !prev);
-              }}
-              activeOpacity={0.7}
-              disabled={isSubmitting}
-            >
-              <Text
-                style={{
-                  fontSize: 14,
-                  fontWeight: yearLevel ? '600' : '400',
-                  color: yearLevel
-                    ? (isDarkMode ? '#F8FAFC' : '#0F172A')
-                    : (isDarkMode ? '#64748B' : '#94A3B8'),
-                }}
-              >
-                {yearLevel || 'Select year level'}
-              </Text>
-              <Ionicons
-                name={isYearDropdownOpen ? 'chevron-up' : 'chevron-down'}
-                size={18}
-                color={isDarkMode ? '#94A3B8' : '#64748B'}
-              />
-            </TouchableOpacity>
-
-            {isYearDropdownOpen ? (
-              <View
-                style={{
-                  marginTop: 6,
-                  borderRadius: 8,
-                  borderWidth: 1,
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                  backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
-                  overflow: 'hidden',
-                }}
-              >
-                <View
-                  style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9',
-                    borderBottomWidth: 1,
-                    borderBottomColor: isDarkMode ? '#334155' : '#E2E8F0',
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 10,
-                      fontWeight: '700',
-                      color: isDarkMode ? '#94A3B8' : '#64748B',
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.8,
-                    }}
-                  >
-                    Select Year Level
-                  </Text>
-                </View>
-
-                {availableYearLevels.map((lvl, idx) => {
-                  const isSelected = yearLevel === lvl;
-                  return (
-                    <TouchableOpacity
-                      key={lvl}
-                      style={{
-                        paddingHorizontal: 14,
-                        paddingVertical: 11,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        backgroundColor: isSelected
-                          ? (isDarkMode ? '#1E293B' : '#F0F9FF')
-                          : (isDarkMode ? '#0F172A' : '#FFFFFF'),
-                        borderBottomWidth: idx < availableYearLevels.length - 1 ? 1 : 0,
-                        borderBottomColor: isDarkMode ? '#1E293B' : '#F1F5F9',
-                      }}
-                      onPress={() => {
-                        setYearLevel(lvl);
-                        setIsYearDropdownOpen(false);
-                      }}
-                      activeOpacity={0.7}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 14,
-                          fontWeight: isSelected ? '700' : '500',
-                          color: isSelected
-                            ? (isDarkMode ? '#38BDF8' : '#0284C7')
-                            : (isDarkMode ? '#F8FAFC' : '#1E293B'),
-                        }}
-                      >
-                        {lvl}
-                      </Text>
-                      {isSelected ? (
-                        <IconSymbol
-                          name="checkmark"
-                          size={15}
-                          color={isDarkMode ? '#38BDF8' : '#0284C7'}
-                        />
-                      ) : null}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            ) : null}
-          </>
+          <SearchableAnchoredDropdown
+            options={yearOptions}
+            selectedValue={yearLevel}
+            placeholder="Select year level"
+            searchPlaceholder="Search year level..."
+            disabled={isSubmitting}
+            isDarkMode={isDarkMode}
+            onSelect={(opt) => {
+              setYearLevel(opt.value);
+            }}
+          />
         ) : (
           <TextInput
             style={[

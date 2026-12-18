@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { Animated, ViewStyle } from "react-native";
 import { useTheme } from "@/src/context/ThemeContext";
 
@@ -16,7 +16,7 @@ export function Skeleton({
   style,
 }: SkeletonProps) {
   const { isDarkMode } = useTheme();
-  const opacity = useRef(new Animated.Value(0.35)).current;
+  const [opacity] = useState(() => new Animated.Value(0.35));
 
   useEffect(() => {
     const animation = Animated.loop(

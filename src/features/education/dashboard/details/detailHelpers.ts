@@ -86,7 +86,9 @@ export function computeScholarshipStages(
     !stage2Completed &&
     !isApplicationDisapproved &&
     (Boolean(reviewItem?.is_current) ||
-      application?.application_status === "Under Review");
+      ["Submitted", "For Review", "Under Review"].includes(
+        application?.application_status || ""
+      ));
   const stage2Date = formatDate(
     reviewItem?.date || (stage2Completed ? application?.submitted_at : null)
   );

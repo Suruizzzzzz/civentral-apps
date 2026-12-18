@@ -1,7 +1,5 @@
-﻿import type * as DocumentPicker from "expo-document-picker";
-import { getEducationAuthHeaders, handleEducationResponse, ApiValidationError } from "@/src/services/education-auth-helper";
-import { fetchWithTimeoutAndRetry } from "@/src/services/api-client";
-import { EDUCATION_API_BASE_URL } from "../../new-applicant/api/ScholarshipProgramApi";
+import type * as DocumentPicker from "expo-document-picker";
+import { ApiClient, ApiValidationError } from "@/src/services/api-client";
 import { sanitizeErrorMessage } from "@/src/utils/errorUtils";
 
 export interface ScholarInfo {
@@ -106,94 +104,57 @@ export interface CitizenGrantOverviewData {
 }
 
 export async function fetchCitizenGrantOverview(): Promise<CitizenGrantOverviewData> {
-  const headers = await getEducationAuthHeaders({
-    "Content-Type": "application/json",
-  });
-
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/grants/citizen/overview`,
-    { headers },
-    { timeoutMs: 20000, maxRetries: 2 }
-  );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+  try {
+    const data = await ApiClient.get<CitizenGrantOverviewData>("/grants/citizen/overview", {
+      subsystem: "education",
+      timeoutMs: 20000,
+    });
+    if (!data) {
+      throw new Error("Unable to retrieve grant overview.");
+    }
+    return data;
+  } catch (err: any) {
+    throw new Error(sanitizeErrorMessage(err?.message, "Unable to retrieve grant overview."));
   }
-
-  if (!res.ok) {
-    throw new Error(`Failed to fetch grant overview (HTTP ${res.status})`);
-  }
-
-  const json = await res.json();
-  if (json.status !== "success" || !json.data) {
-    throw new Error(sanitizeErrorMessage(json.message, "Unable to retrieve grant overview."));
-  }
-
-  return json.data;
 }
 
 export async function fetchPartnerSchoolsLookup(
   programId?: number,
   search?: string,
 ): Promise<PartnerSchoolInfo[]> {
-  const headers = await getEducationAuthHeaders({
-    "Content-Type": "application/json",
-  });
+  try {
+    const params: Record<string, any> = {};
+    if (programId) params.program_id = programId;
+    if (search) params.search = search;
 
-  const params = new URLSearchParams();
-  if (programId) params.append("program_id", String(programId));
-  if (search) params.append("search", search);
-
-  const url = `${EDUCATION_API_BASE_URL}/grants/lookups/partner-schools?${params.toString()}`;
-  const res = await fetchWithTimeoutAndRetry(url, { headers }, { timeoutMs: 20000, maxRetries: 2 });
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+    const data = await ApiClient.get<PartnerSchoolInfo[]>("/grants/lookups/partner-schools", {
+      subsystem: "education",
+      params,
+      timeoutMs: 20000,
+    });
+    return data || [];
+  } catch (err: any) {
+    throw new Error(sanitizeErrorMessage(err?.message, "Failed to fetch partner schools."));
   }
-
-  if (!res.ok) {
-    throw new Error(`Failed to fetch partner schools (HTTP ${res.status})`);
-  }
-
-  const json = await res.json();
-  return json.data || [];
 }
 
 export async function createGrantApplication(
   institutionId?: number,
 ): Promise<GrantApplicationDetail> {
-  const headers = await getEducationAuthHeaders({
-    "Content-Type": "application/json",
-  });
-
   const bodyData: Record<string, any> = {};
   if (institutionId) {
     bodyData["institution_id"] = institutionId;
   }
 
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/grants/applications`,
-    {
-      method: "POST",
-      headers,
-      body: JSON.stringify(bodyData),
-    },
-    { timeoutMs: 20000, maxRetries: 0 }
-  );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+  try {
+    return await ApiClient.post<GrantApplicationDetail>("/grants/applications", bodyData, {
+      subsystem: "education",
+      timeoutMs: 20000,
+    });
+  } catch (err: any) {
+    if (err instanceof ApiValidationError) throw err;
+    throw new Error(sanitizeErrorMessage(err?.message, "Application creation failed."));
   }
-
-  const json = await res.json();
-  if (!res.ok || json.status === "error") {
-    if (res.status === 422 || json.errors) {
-      throw new ApiValidationError(json.message || 'Validation failed', json.errors || {}, 422);
-    }
-    throw new Error(sanitizeErrorMessage(json.message, `Application creation failed (HTTP ${res.status})`));
-  }
-
-  return json.data;
 }
 
 export async function uploadGrantDocument(
@@ -203,13 +164,9 @@ export async function uploadGrantDocument(
   fileName: string,
   mimeType: string,
 ): Promise<GrantApplicationDetail> {
-  const headers = await getEducationAuthHeaders({
-    Accept: "application/json",
-  });
-  
   const formData = new FormData();
   formData.append("document_type", documentType);
-  
+
   const isPng = (mimeType || '').toLowerCase().includes('png');
   const isPdf = (mimeType || '').toLowerCase().includes('pdf');
   const fallbackExt = isPdf ? 'pdf' : (isPng ? 'png' : 'jpg');
@@ -223,18 +180,19 @@ export async function uploadGrantDocument(
     type: mimeType || (isPdf ? 'application/pdf' : (isPng ? 'image/png' : 'image/jpeg')),
   } as any);
 
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/grants/applications/${applicationId}/documents`,
+  const res: Response = await ApiClient.post(
+    `/grants/applications/${applicationId}/documents`,
+    formData,
     {
-      method: "POST",
-      headers,
-      body: formData,
-    },
-    { timeoutMs: 35000, maxRetries: 0 }
+      subsystem: "education",
+      headers: { Accept: "application/json" },
+      rawResponse: true,
+      timeoutMs: 35000,
+    }
   );
 
-  if (res.status === 401 || res.status === 429) {
-    await handleEducationResponse(res);
+  if (res.status === 401) {
+    throw new Error("Education service authorization failed. Please retry or verify your session.");
   }
 
   const rawText = await res.text();
@@ -248,7 +206,7 @@ export async function uploadGrantDocument(
       if (jsonMatch) {
         try {
           json = JSON.parse(jsonMatch[0]);
-        } catch {}
+        } catch (err) { console.warn("[HandledFallback]", err); }
       }
     }
   }
@@ -267,33 +225,21 @@ export async function uploadGrantDocument(
 export async function submitGrantApplication(
   applicationId: number,
 ): Promise<GrantApplicationDetail> {
-  const headers = await getEducationAuthHeaders({
-    "Content-Type": "application/json",
-  });
-
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/grants/applications/${applicationId}/submit`,
-    {
-      method: "POST",
-      headers,
-    },
-    { timeoutMs: 20000, maxRetries: 0 }
-  );
-
-  if (res.status === 401) {
-    await handleEducationResponse(res);
+  try {
+    return await ApiClient.post<GrantApplicationDetail>(
+      `/grants/applications/${applicationId}/submit`,
+      undefined,
+      {
+        subsystem: "education",
+        timeoutMs: 20000,
+      }
+    );
+  } catch (err: any) {
+    if (err instanceof ApiValidationError) throw err;
+    throw new Error(sanitizeErrorMessage(err?.message, "Grant submission failed."));
   }
-
-  const json = await res.json();
-  if (!res.ok || json.status === "error") {
-    if (res.status === 422 || json.errors) {
-      throw new ApiValidationError(json.message || 'Validation failed', json.errors || {}, 422);
-    }
-    throw new Error(sanitizeErrorMessage(json.message, `Grant submission failed (HTTP ${res.status})`));
-  }
-
-  return json.data;
 }
+
 export interface DocumentValidationResult {
   result: "MATCH" | "MISMATCH" | "INCONCLUSIVE";
   expected_document_code: string;
@@ -306,13 +252,7 @@ export async function validateCitizenGrantDocument(
   fileAsset: DocumentPicker.DocumentPickerAsset,
   documentType: "COR" | "SOA"
 ): Promise<DocumentValidationResult | null> {
-  const postUrl = `${EDUCATION_API_BASE_URL}/grants/citizen/validate-document`;
-
   try {
-    const headers = await getEducationAuthHeaders({
-      Accept: "application/json",
-    });
-
     const formData = new FormData();
     formData.append("document_type", documentType);
 
@@ -330,18 +270,15 @@ export async function validateCitizenGrantDocument(
       type: fileAsset.mimeType || (isPdf ? 'application/pdf' : (isPng ? 'image/png' : 'image/jpeg')),
     } as any);
 
-    const res = await fetchWithTimeoutAndRetry(
-      postUrl,
-      {
-        method: "POST",
-        headers,
-        body: formData,
-      },
-      { timeoutMs: 35000, maxRetries: 0 }
-    );
+    const res: Response = await ApiClient.post("/grants/citizen/validate-document", formData, {
+      subsystem: "education",
+      headers: { Accept: "application/json" },
+      rawResponse: true,
+      timeoutMs: 35000,
+    });
 
     if (res.status === 401 || res.status === 429) {
-      await handleEducationResponse(res);
+      return null;
     }
 
     const rawText = await res.text();
@@ -355,7 +292,7 @@ export async function validateCitizenGrantDocument(
         if (jsonMatch) {
           try {
             json = JSON.parse(jsonMatch[0]);
-          } catch {}
+          } catch (err) { console.warn("[HandledFallback]", err); }
         }
       }
     }

@@ -84,7 +84,12 @@ export function VerificationReviewStep({
   const dmText = isDarkMode ? '#FFFFFF' : '#0F172A';
 
   const fullName = [firstName.trim(), middleName.trim(), lastName.trim(), suffix.trim()].filter(Boolean).join(' ');
-  const category = resolveCitizenCategory(birthDate, isPwd, false, isSoloParent);
+  const category = resolveCitizenCategory({
+    birthDate,
+    isPwd,
+    isNonResident: false,
+    isSoloParent,
+  });
   const classificationLabel =
     category.title === 'RESIDENT' ? 'Regular Citizen' : category.title;
 

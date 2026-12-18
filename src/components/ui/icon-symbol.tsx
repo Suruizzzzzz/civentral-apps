@@ -20,6 +20,7 @@ const MAPPING: IconMapping = {
   'chevron.up': 'keyboard-arrow-up',
   'doc.plaintext': 'description',
   'shield.fill': 'shield',
+  'checkmark.shield.fill': 'verified-user',
   'person.text.rectangle.fill': 'badge',
   'heart.text.square.fill': 'volunteer-activism',
   'cross.case.fill': 'medical-services',

@@ -12,6 +12,7 @@ import {
   isImageFile,
   validateDocumentClarity,
 } from '@/src/utils/imageCompression';
+import { isIdPhotoRequirement, pickSquareIdPhoto } from '@/src/utils/idPhotoPicker';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { AuthService } from '@/src/services/auth-service';
 import { FormDraftService } from '@/src/services/form-draft-service';
@@ -95,10 +96,6 @@ export function useComplianceForm() {
                 const exists = await FormDraftService.verifyFileExists(file.uri);
                 if (exists) {
                   restored[compId] = file;
-                } else {
-                  console.log(
-                    `[useComplianceForm] Draft file for compId ${compId} (${file.name}) no longer exists in cache.`
-                  );
                 }
               }
             }
@@ -162,13 +159,29 @@ export function useComplianceForm() {
 
   const handlePickDocument = async (item: ApplicationComplianceItem) => {
     const isVideo = isVideoRequirement(item);
+    const isIdPhoto = isIdPhotoRequirement(item);
     const allowedTypes = isVideo
       ? ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-msvideo', 'video/*']
       : ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
     const maxLimitMb = isVideo ? MAX_VIDEO_SIZE_MB : DEFAULT_MAX_DOC_SIZE_MB;
-    const docLabel = isVideo ? 'video replacement' : 'replacement';
+    const docLabel = isVideo ? 'video replacement' : isIdPhoto ? '1x1 ID Photo' : 'replacement';
 
     try {
+      if (isIdPhoto) {
+        const photo = await pickSquareIdPhoto(item.target_document?.document_name || '1x1 ID Photo');
+        if (!photo) return;
+        setSelectedFiles((prev) => ({
+          ...prev,
+          [item.compliance_id]: {
+            uri: photo.uri,
+            name: photo.name,
+            size: photo.size,
+            mimeType: photo.mimeType,
+          },
+        }));
+        return;
+      }
+
       const result = await DocumentPicker.getDocumentAsync({
         type: allowedTypes,
         copyToCacheDirectory: true,

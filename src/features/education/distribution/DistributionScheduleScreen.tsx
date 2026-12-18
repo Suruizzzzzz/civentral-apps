@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   Dimensions,
   Modal,
@@ -14,7 +14,7 @@ import { Badge } from "@/src/components/ui/Badge";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
-import { formatCurrency, getStatusBadgeVariant } from "@/src/utils";
+import { formatCurrency, formatDateDisplay, getStatusBadgeVariant } from "@/src/utils";
 import {
   CitizenGrantReleaseItem,
   fetchCitizenGrantReleases,
@@ -52,10 +52,6 @@ export function DistributionScheduleScreen() {
       setRefreshing(false);
     }
   }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
 
   // Screen focus auto-refresh (Phase 4D Post-link refresh support)
   useFocusEffect(
@@ -353,12 +349,7 @@ export function DistributionScheduleScreen() {
                                   color: isDarkMode ? "#F8FAFC" : "#1E293B",
                                 }}
                               >
-                                {new Date(f2f.release_date).toLocaleDateString("en-US", {
-                                  weekday: "short",
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                })}
+                                {formatDateDisplay(f2f.release_date, "")}
                                 {f2f.start_time
                                   ? ` (${f2f.start_time}${f2f.end_time ? ` – ${f2f.end_time}` : ""})`
                                   : ""}

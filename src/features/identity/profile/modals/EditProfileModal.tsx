@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -34,13 +34,16 @@ export function EditProfileModal({
   const [editEmail, setEditEmail] = useState(initialEmail);
   const [editAddress, setEditAddress] = useState(initialAddress);
 
-  useEffect(() => {
+  const syncKey = `${visible}:${initialPhone}:${initialEmail}:${initialAddress}`;
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
     if (visible) {
       setEditPhone(initialPhone);
       setEditEmail(initialEmail);
       setEditAddress(initialAddress);
     }
-  }, [visible, initialPhone, initialEmail, initialAddress]);
+  }
 
   const handleSave = () => {
     onSave({

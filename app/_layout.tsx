@@ -1,5 +1,5 @@
 import 'react-native-gesture-handler';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
@@ -21,6 +21,7 @@ import {
   requestStatusNotificationPermissions,
 } from '@/src/services/status-notification-service';
 import { AnimatedSplashScreen } from '@/src/components/common/AnimatedSplashScreen';
+import { ErrorBoundary } from '@/src/components/common/ErrorBoundary';
 
 // Hold native splash screen at module scope until the app and session are ready
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -43,15 +44,18 @@ function RootLayoutNav() {
     };
   }, [router]);
 
-  const handleNotificationResponse = (response: Notifications.NotificationResponse | null | undefined) => {
-    if (!response) return;
-    const id = response.notification.request.identifier;
-    const route = response.notification.request.content.data?.route;
-    if (typeof route === 'string' && handledNotificationIdRef.current !== id) {
-      handledNotificationIdRef.current = id;
-      router.push(route as any);
-    }
-  };
+  const handleNotificationResponse = useCallback(
+    (response: Notifications.NotificationResponse | null | undefined) => {
+      if (!response) return;
+      const id = response.notification.request.identifier;
+      const route = response.notification.request.content.data?.route;
+      if (typeof route === 'string' && handledNotificationIdRef.current !== id) {
+        handledNotificationIdRef.current = id;
+        router.push(route as any);
+      }
+    },
+    [router]
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -83,11 +87,11 @@ function RootLayoutNav() {
       appStateSub.remove();
       responseSub.remove();
     };
-  }, [router]);
+  }, [handleNotificationResponse]);
 
   useEffect(() => {
     handleNotificationResponse(lastNotificationResponse);
-  }, [lastNotificationResponse]);
+  }, [handleNotificationResponse, lastNotificationResponse]);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -154,7 +158,9 @@ export default function RootLayout() {
         <SessionTimeoutProvider>
           <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
             <View style={{ flex: 1 }}>
-              <RootLayoutNav />
+              <ErrorBoundary title="Application Error">
+                <RootLayoutNav />
+              </ErrorBoundary>
               <StatusBar style="auto" />
               {!splashAnimationDone && (
                 <AnimatedSplashScreen

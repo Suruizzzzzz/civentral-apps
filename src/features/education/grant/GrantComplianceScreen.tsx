@@ -71,7 +71,7 @@ export default function GrantComplianceScreen() {
         setApplication(data.application);
       }
     } catch (err: any) {
-      console.log('[GrantComplianceScreen] load error:', err);
+      console.warn('[GrantComplianceScreen] load error:', err);
       Alert.alert('Error', sanitizeErrorMessage(err?.message, 'Failed to load grant compliance status.'));
     } finally {
       setLoading(false);

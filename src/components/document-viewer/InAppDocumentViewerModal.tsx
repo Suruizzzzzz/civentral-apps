@@ -18,6 +18,7 @@ import * as Sharing from 'expo-sharing';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { useTheme } from '@/src/context/ThemeContext';
 import { styles } from './InAppDocumentViewer.styles';
+import { PDFJS_LIB_BASE64, PDFJS_WORKER_BASE64 } from './pdfjs/pdfjsInline';
 import {
   handlePermanentDownload,
   invalidateDocumentCache,
@@ -109,14 +110,14 @@ function InAppDocumentViewerModalContent({
   const { isDarkMode } = useTheme();
   const insets = useSafeAreaInsets();
 
-  const webViewRef = useRef<WebView<{}>>(null);
+  const webViewRef = useRef<WebView<Record<string, unknown>>>(null);
   const SafeWebView = WebView as unknown as React.ComponentType<
-    WebViewProps & { ref?: React.Ref<WebView<{}>> }
+    WebViewProps & { ref?: React.Ref<WebView<Record<string, unknown>>> }
   >;
   const isWebViewReadyRef = useRef(false);
 
   const [pdfBase64, setPdfBase64] = useState<string | null>(null);
-  const [isLoadingPdf, setIsLoadingPdf] = useState(false);
+  const [, setIsLoadingPdf] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isOfflinePdfFallback, setIsOfflinePdfFallback] = useState(false);
@@ -149,59 +150,64 @@ function InAppDocumentViewerModalContent({
 
   // Load PDF base64 on Android when modal opens
   useEffect(() => {
-    if (!visible || !localUri) {
-      setPdfBase64(null);
-      setIsLoadingPdf(false);
-      setLoadError(null);
-      setIsOfflinePdfFallback(false);
-      setPageProgress(null);
-      isWebViewReadyRef.current = false;
-      return;
-    }
+    let isMounted = true;
 
-    if (!isUriAllowed) {
-      setPdfBase64(null);
-      setIsLoadingPdf(false);
-      setIsOfflinePdfFallback(false);
-      setLoadError('Blocked untrusted document source URL.');
-      return;
-    }
+    void Promise.resolve().then(() => {
+      if (!isMounted) return;
 
-    if (isPdf && Platform.OS === 'android') {
-      let isMounted = true;
-      setIsLoadingPdf(true);
-      setLoadError(null);
-      setIsOfflinePdfFallback(false);
-      setPageProgress(null);
-      isWebViewReadyRef.current = false;
+      if (!visible || !localUri) {
+        setPdfBase64(null);
+        setIsLoadingPdf(false);
+        setLoadError(null);
+        setIsOfflinePdfFallback(false);
+        setPageProgress(null);
+        isWebViewReadyRef.current = false;
+        return;
+      }
 
-      FileSystem.readAsStringAsync(localUri, {
-        encoding: FileSystem.EncodingType.Base64,
-      })
-        .then((b64) => {
-          if (isMounted) {
-            setPdfBase64(b64);
-            if (isWebViewReadyRef.current) {
-              sendPdfToWebView(b64);
-            }
-          }
+      if (!isUriAllowed) {
+        setPdfBase64(null);
+        setIsLoadingPdf(false);
+        setIsOfflinePdfFallback(false);
+        setLoadError('Blocked untrusted document source URL.');
+        return;
+      }
+
+      if (isPdf && Platform.OS === 'android') {
+        setIsLoadingPdf(true);
+        setLoadError(null);
+        setIsOfflinePdfFallback(false);
+        setPageProgress(null);
+        isWebViewReadyRef.current = false;
+
+        FileSystem.readAsStringAsync(localUri, {
+          encoding: FileSystem.EncodingType.Base64,
         })
-        .catch((err) => {
-          if (isMounted) {
-            console.error('[InAppDocumentViewerModal] Base64 read error:', err);
-            setLoadError('Unable to prepare PDF preview. You can still download the document directly.');
-            setIsLoadingPdf(false);
-          }
-        });
+          .then((b64) => {
+            if (isMounted) {
+              setPdfBase64(b64);
+              if (isWebViewReadyRef.current) {
+                sendPdfToWebView(b64);
+              }
+            }
+          })
+          .catch((err) => {
+            if (isMounted) {
+              console.error('[InAppDocumentViewerModal] Base64 read error:', err);
+              setLoadError('Unable to prepare PDF preview. You can still download the document directly.');
+              setIsLoadingPdf(false);
+            }
+          });
+      } else {
+        setIsLoadingPdf(false);
+        setLoadError(null);
+      }
+    });
 
-      return () => {
-        isMounted = false;
-      };
-    } else {
-      setIsLoadingPdf(false);
-      setLoadError(null);
-    }
-  }, [visible, localUri, isPdf]);
+    return () => {
+      isMounted = false;
+    };
+  }, [visible, localUri, isPdf, isUriAllowed]);
 
   const handleWebViewMessage = async (event: any) => {
     try {
@@ -343,7 +349,7 @@ function InAppDocumentViewerModalContent({
       100% { transform: rotate(360deg); }
     }
   </style>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="data:application/javascript;base64,${PDFJS_LIB_BASE64}"></script>
 </head>
 <body>
   <div id="status-msg">
@@ -362,7 +368,7 @@ function InAppDocumentViewerModalContent({
           if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
             window.ReactNativeWebView.postMessage(JSON.stringify(obj));
           }
-        } catch(e) {}
+        } catch(e) { /* ReactNativeWebView bridge unavailable */ }
       }
 
       function handleMessage(event) {
@@ -394,16 +400,62 @@ function InAppDocumentViewerModalContent({
       }
       setTimeout(notifyReady, 400);
 
-      async function renderPdf(base64Data) {
+      function showDecodingStatus() {
         statusMsg.style.display = "block";
-        statusMsg.innerHTML = '<div class="spinner"></div><div>Decoding PDF document...</div>';
+        statusMsg.replaceChildren();
+        var spinner = document.createElement("div");
+        spinner.className = "spinner";
+        var label = document.createElement("div");
+        label.textContent = "Decoding PDF document...";
+        statusMsg.appendChild(spinner);
+        statusMsg.appendChild(label);
+      }
+
+      function showStatusError(prefix, message) {
+        statusMsg.style.display = "block";
+        statusMsg.replaceChildren();
+        var errBox = document.createElement("div");
+        errBox.style.color = "#F87171";
+        errBox.style.padding = "20px";
+        errBox.textContent = prefix + (message || "Invalid structure");
+        statusMsg.appendChild(errBox);
+      }
+
+      async function renderPdfPage(pdf, pageNum, totalPages) {
+        try {
+          var page = await pdf.getPage(pageNum);
+          var viewport = page.getViewport({ scale: 2.0 });
+
+          var canvas = document.createElement("canvas");
+          canvas.className = "pdf-page-canvas";
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
+
+          var ctx = canvas.getContext("2d");
+          container.appendChild(canvas);
+          await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+          postToRN({ type: "PAGE_RENDERED", page: pageNum, total: totalPages });
+        } catch (pageErr) {
+          console.error("Error rendering page " + pageNum, pageErr);
+        }
+      }
+
+      async function renderPdf(base64Data) {
+        showDecodingStatus();
 
         try {
           if (typeof pdfjsLib === "undefined") {
             throw new Error("PDF.js rendering engine could not be loaded");
           }
 
-          pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          var workerBytesStr = atob("${PDFJS_WORKER_BASE64}");
+          var workerBytes = new Uint8Array(workerBytesStr.length);
+          for (var w = 0; w < workerBytesStr.length; w++) {
+            workerBytes[w] = workerBytesStr.charCodeAt(w);
+          }
+          var workerBlob = new Blob([workerBytes], { type: "application/javascript" });
+          pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(workerBlob);
 
           var rawData = atob(base64Data);
           var uint8Array = new Uint8Array(rawData.length);
@@ -411,66 +463,28 @@ function InAppDocumentViewerModalContent({
             uint8Array[i] = rawData.charCodeAt(i);
           }
 
-          var loadingTask = pdfjsLib.getDocument({ data: uint8Array });
-          loadingTask.promise.then(async function(pdf) {
-            statusMsg.style.display = "none";
-            container.innerHTML = "";
-            var totalPages = pdf.numPages;
+          var pdf = await pdfjsLib.getDocument({ data: uint8Array }).promise;
+          statusMsg.style.display = "none";
+          container.replaceChildren();
+          var totalPages = pdf.numPages;
 
-            postToRN({
-              type: "PDF_LOADED",
-              pages: totalPages
-            });
+          postToRN({ type: "PDF_LOADED", pages: totalPages });
 
-            for (var pageNum = 1; pageNum <= totalPages; pageNum++) {
-              try {
-                var page = await pdf.getPage(pageNum);
-                var viewport = page.getViewport({ scale: 2.0 });
+          for (var pageNum = 1; pageNum <= totalPages; pageNum++) {
+            await renderPdfPage(pdf, pageNum, totalPages);
+          }
 
-                var canvas = document.createElement("canvas");
-                canvas.className = "pdf-page-canvas";
-                canvas.height = viewport.height;
-                canvas.width = viewport.width;
-
-                var ctx = canvas.getContext("2d");
-                var renderContext = {
-                  canvasContext: ctx,
-                  viewport: viewport
-                };
-
-                container.appendChild(canvas);
-                await page.render(renderContext).promise;
-
-                postToRN({
-                  type: "PAGE_RENDERED",
-                  page: pageNum,
-                  total: totalPages
-                });
-              } catch (pageErr) {
-                console.error("Error rendering page " + pageNum, pageErr);
-              }
-            }
-
-            postToRN({
-              type: "PDF_RENDER_COMPLETE",
-              pages: totalPages
-            });
-          }).catch(function(err) {
-            statusMsg.style.display = "block";
-            statusMsg.innerHTML = '<div style="color: #F87171; padding: 20px;">Unable to parse PDF pages: ' + (err.message || "Invalid structure") + '</div>';
-            postToRN({
-              type: "PDF_ERROR",
-              message: err.message,
-              name: err.name
-            });
-          });
+          postToRN({ type: "PDF_RENDER_COMPLETE", pages: totalPages });
         } catch (err) {
-          statusMsg.style.display = "block";
-          statusMsg.innerHTML = '<div style="color: #F87171; padding: 20px;">Initialization error: ' + err.message + '</div>';
+          var isInitErr = err && String(err.message || "").indexOf("PDF.js") !== -1;
+          showStatusError(
+            isInitErr ? "Initialization error: " : "Unable to parse PDF pages: ",
+            err && err.message
+          );
           postToRN({
             type: "PDF_ERROR",
-            message: err.message,
-            name: err.name
+            message: err && err.message,
+            name: err && err.name
           });
         }
       }
@@ -661,7 +675,7 @@ function InAppDocumentViewerModalContent({
             Platform.OS === 'android' ? (
               <SafeWebView
                 ref={webViewRef}
-                originWhitelist={['about:*', 'data:*', 'https://cdnjs.cloudflare.com']}
+                originWhitelist={['about:*', 'data:*', 'blob:*']}
                 source={{ html: renderPdfAndroidHtml() }}
                 style={styles.webView}
                 allowFileAccess={true}

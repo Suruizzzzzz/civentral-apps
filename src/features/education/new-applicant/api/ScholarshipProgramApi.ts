@@ -468,10 +468,10 @@ export async function submitNewScholarshipApplication(
     formData.append('program_id', String(finalId));
   }
 
-  console.log('[ScholarshipApi] Submitting application for program:', finalId);
-
   // Append program_id to URL query string as a secondary defense safety net
   const postUrl = `${EDUCATION_API_BASE_URL}/scholarship-applications/citizen/submit?program_id=${finalId}`;
+  if (__DEV__) {
+  }
 
   const headers = await getEducationAuthHeaders({
     Accept: 'application/json',
@@ -488,7 +488,7 @@ export async function submitNewScholarshipApplication(
         headers,
         body: formData,
       },
-      { timeoutMs: 35000, maxRetries: 0 }
+      { timeoutMs: 90000, maxRetries: 0 }
     );
 
     if (res.status === 401 || res.status === 429) {
@@ -500,6 +500,17 @@ export async function submitNewScholarshipApplication(
     try {
       data = JSON.parse(responseText);
     } catch {
+      if (__DEV__) {
+        console.warn(
+          `[ScholarshipApi] Non-JSON response (${res.status}) from ${postUrl}:`,
+          responseText.slice(0, 300)
+        );
+      }
+      if (res.status === 403) {
+        throw new Error(
+          'Submission was blocked by the server (HTTP 403). Please verify your connection/backend URL or try a smaller file.'
+        );
+      }
       throw new Error(`Server returned non-JSON response (${res.status}).`);
     }
     if (res.status === 422 || (data && data.errors && res.status >= 400)) {
@@ -615,7 +626,7 @@ export async function validateCitizenDocument(
         headers,
         body: formData,
       },
-      { timeoutMs: 35000, maxRetries: 0 }
+      { timeoutMs: 90000, maxRetries: 0 }
     );
 
     if (res.status === 401 || res.status === 429) {
@@ -633,14 +644,14 @@ export async function validateCitizenDocument(
         if (jsonMatch) {
           try {
             json = JSON.parse(jsonMatch[0]);
-          } catch {}
+          } catch (err) { console.warn("[HandledFallback]", err); }
         }
       }
     }
 
     if (!res.ok) {
       const err = json?.message || rawText;
-      console.log('[Document Validation HTTP Error]:', res.status, err);
+      console.warn('[Document Validation HTTP Error]:', res.status, err);
       console.warn(`[OCR Validation Failed] HTTP ${res.status}:`, err);
       return null;
     }

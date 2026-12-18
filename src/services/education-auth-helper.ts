@@ -1,5 +1,4 @@
 import { Alert } from 'react-native';
-import { AuthService } from '@/src/services/auth-service';
 import {
   ApiClient,
   ApiValidationError,
@@ -45,15 +44,14 @@ export function unpackEducationResponse<T = any>(json: any): T {
 
 /**
  * Handles HTTP responses for PROTECTED Education API requests.
- * - If res.status is 401, clears session and triggers single-flight unauthorized handler.
+ * - If res.status is 401, throws an error WITHOUT wiping the primary Citizen auth session.
  * - If res.status is 429, alerts user with backend message/Retry-After and throws error.
  * - If res.status is 422, extracts field-level validation errors and throws ApiValidationError.
  * - HTTP 403 is NOT treated as 401 (preserves session).
  */
 export async function handleEducationResponse(res: Response): Promise<Response> {
   if (res.status === 401) {
-    await AuthService.handleUnauthorizedAccess();
-    throw new Error('Session expired or unauthorized. Please sign in again.');
+    throw new Error('Education service authorization failed. Please retry or verify your session.');
   }
 
   if (res.status === 429) {
@@ -68,7 +66,7 @@ export async function handleEducationResponse(res: Response): Promise<Response> 
           message = json.message;
         }
       }
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
 
     if (message === 'Too many requests. Please wait and try again.' && retryHeader) {
       message = `Too many requests. Please wait ${retryHeader} seconds and try again.`;
@@ -93,7 +91,7 @@ export async function handleEducationResponse(res: Response): Promise<Response> 
           errors = json.errors;
         }
       }
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
 
     throw new ApiValidationError(message, errors, 422);
   }

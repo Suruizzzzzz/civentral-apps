@@ -28,7 +28,7 @@ export function VerifyPhoneScreen() {
   const email = params.email || '';
 
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
-  const inputRefs = useRef<Array<ComponentRef<typeof TextInput> | null>>([]);
+  const inputRefs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -54,7 +54,7 @@ export function VerifyPhoneScreen() {
   const handleResend = async () => {
     try {
       await AuthService.resendOtp(targetPhone, 'Registration');
-    } catch {}
+    } catch (err) { console.warn("[HandledFallback]", err); }
     Alert.alert('Code Resent', `A new 6-digit SMS verification code was sent to ${targetPhone}.`);
   };
 

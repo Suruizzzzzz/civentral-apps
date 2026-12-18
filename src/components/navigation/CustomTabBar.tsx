@@ -4,9 +4,10 @@ import { BottomTabBarProps } from "expo-router/tabs";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CivicApiService, TrackedItem } from "@/src/services/api";
-import { AuthService } from "@/src/services/auth-service";
+import {
+  getUnseenTrackerBadgeCount,
+  subscribeTrackerBadgeChange,
+} from "@/src/utils/trackerBadge";
 
 export function CustomTabBar({
   state,
@@ -27,37 +28,33 @@ export function CustomTabBar({
     validTabNames.includes(r.name),
   );
 
-  // Compute unseen/active transaction badge count
+  const focusedRouteName = state.routes[state.index]?.name;
+  const isTrackerFocused = focusedRouteName === "tracker";
+
+  // Compute unseen/actionable transaction badge count
   useEffect(() => {
     let mounted = true;
     async function computeBadgeCount() {
+      if (isTrackerFocused) {
+        if (mounted) setTrackerBadgeCount(0);
+        return;
+      }
       try {
-        const session = AuthService.getCurrentUser();
-        if (!session?.citizen_user_id && !session?.email) {
-          if (mounted) setTrackerBadgeCount(0);
-          return;
-        }
-
-        // Get current tracked items from API
-        const items = await CivicApiService.getTrackedItems();
-        if (!items || !mounted) {
-          if (mounted) setTrackerBadgeCount(0);
-          return;
-        }
-
-        // Filter for active (Under Review) transactions
-        const activeCount = items.filter(
-          (item) => (item.displayStatus || item.status) === 'Under Review'
-        ).length;
-
-        if (mounted) setTrackerBadgeCount(activeCount);
+        const unseenCount = await getUnseenTrackerBadgeCount();
+        if (mounted) setTrackerBadgeCount(unseenCount);
       } catch {
         if (mounted) setTrackerBadgeCount(0);
       }
     }
     computeBadgeCount();
-    return () => { mounted = false; };
-  }, []);
+    const unsubscribe = subscribeTrackerBadgeChange(() => {
+      void computeBadgeCount();
+    });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, [isTrackerFocused, state.index]);
 
   return (
     <View
