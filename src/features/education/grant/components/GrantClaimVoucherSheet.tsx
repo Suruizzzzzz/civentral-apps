@@ -1,0 +1,591 @@
+import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { formatCurrency, formatDateDisplay } from '@/src/utils';
+import React from 'react';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
+import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+export interface GrantClaimVoucherData {
+  qrValue: string;
+  claimRef?: string | null;
+  releaseCode?: string | null;
+  claimStatus?: string | null;
+  isReleased?: boolean;
+  amount?: number | null;
+  venueName?: string | null;
+  venueAddress?: string | null;
+  releaseDate?: string | null;
+  timeWindow?: string | null;
+}
+
+export interface GrantClaimVoucherSheetProps {
+  visible: boolean;
+  voucher: GrantClaimVoucherData | null;
+  isDarkMode: boolean;
+  onClose: () => void;
+}
+
+export function formatGrantTimeWindow(
+  startTime?: string | null,
+  endTime?: string | null
+): string {
+  if (!startTime && !endTime) return 'Time TBA';
+  const formatT = (t?: string | null) => {
+    if (!t) return '';
+    const parts = t.split(':');
+    if (parts.length >= 2) {
+      const h = parseInt(parts[0], 10);
+      const m = parts[1];
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${h12}:${m} ${ampm}`;
+    }
+    return t;
+  };
+  const startFormatted = formatT(startTime);
+  const endFormatted = formatT(endTime);
+  if (startFormatted && endFormatted) return `${startFormatted} – ${endFormatted}`;
+  return startFormatted || endFormatted || 'Designated Release Window';
+}
+
+export function GrantClaimVoucherSheet({
+  visible,
+  voucher,
+  isDarkMode,
+  onClose,
+}: GrantClaimVoucherSheetProps) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isWide = width >= 768;
+  const reducedMotion = useReducedMotion();
+
+  if (!visible || !voucher) {
+    return null;
+  }
+
+  const isReleased = Boolean(
+    voucher.isReleased || voucher.claimStatus === 'Released'
+  );
+  const statusLabel = isReleased
+    ? 'Claimed / Released'
+    : voucher.claimStatus || 'Ready for Claim';
+
+  const sheetEntering = reducedMotion
+    ? undefined
+    : isWide
+    ? FadeIn.duration(200)
+    : SlideInDown.duration(260);
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="none"
+      onRequestClose={onClose}
+    >
+      <View
+        style={[styles.overlay, isWide && styles.overlayWide]}
+        accessibilityViewIsModal={true}
+      >
+        <Animated.View
+          entering={reducedMotion ? undefined : FadeIn.duration(180)}
+          style={styles.backdrop}
+        >
+          <Pressable
+            style={{ flex: 1 }}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close claim voucher"
+          />
+        </Animated.View>
+
+        <Animated.View
+          entering={sheetEntering}
+          style={[
+            styles.sheetCard,
+            isWide && styles.sheetCardWide,
+            isDarkMode && styles.darkSheetCard,
+          ]}
+        >
+          {!isWide && (
+            <View style={styles.handleRow}>
+              <View style={[styles.handle, isDarkMode && styles.darkHandle]} />
+            </View>
+          )}
+
+          {/* Header */}
+          <View style={[styles.header, isDarkMode && styles.darkBorderBottom]}>
+            <View style={styles.headerTopRow}>
+              <View style={styles.badgesRow}>
+                <View
+                  style={[
+                    styles.statusBadge,
+                    { backgroundColor: isReleased ? '#DCFCE7' : '#FEF3C7' },
+                    isDarkMode && {
+                      backgroundColor: isReleased
+                        ? 'rgba(16, 185, 129, 0.15)'
+                        : 'rgba(245, 158, 11, 0.16)',
+                      borderWidth: 1,
+                      borderColor: isReleased
+                        ? 'rgba(16, 185, 129, 0.30)'
+                        : 'rgba(245, 158, 11, 0.32)',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.statusBadgeText,
+                      { color: isReleased ? '#15803D' : '#B45309' },
+                      isDarkMode && {
+                        color: isReleased ? '#34D399' : '#FBBF24',
+                      },
+                    ]}
+                  >
+                    {statusLabel}
+                  </Text>
+                </View>
+
+                {voucher.releaseCode ? (
+                  <View
+                    style={[
+                      styles.codeBadge,
+                      isDarkMode && { backgroundColor: '#232A36' },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.codeBadgeText,
+                        isDarkMode && { color: '#94A3B8' },
+                      ]}
+                    >
+                      {voucher.releaseCode}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <TouchableOpacity
+                style={[styles.closeBtn, isDarkMode && styles.darkCloseBtn]}
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Close claim voucher"
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <IconSymbol
+                  name="xmark"
+                  size={15}
+                  color={isDarkMode ? '#CBD5E1' : '#475569'}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={[styles.title, isDarkMode && { color: '#F8FAFC' }]}>
+              Grant Claim Pass
+            </Text>
+            <Text style={[styles.subtitle, isDarkMode && { color: '#94A3B8' }]}>
+              Present this QR code and valid ID at the disbursement counter
+            </Text>
+          </View>
+
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollBody}
+          >
+            {/* QR Container (always white for scanner readability) */}
+            <View style={styles.qrFrame}>
+              <QRCode
+                value={voucher.qrValue}
+                size={Math.min(width - 120, 210)}
+                quietZone={8}
+              />
+            </View>
+
+            {/* Claim Reference Chip */}
+            {voucher.claimRef ? (
+              <View
+                style={[
+                  styles.refCard,
+                  isDarkMode && styles.darkInnerCard,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.refLabel,
+                    isDarkMode && { color: '#94A3B8' },
+                  ]}
+                >
+                  CLAIM REFERENCE CODE
+                </Text>
+                <Text
+                  selectable
+                  style={[
+                    styles.refValue,
+                    isDarkMode && { color: '#FB923C' },
+                  ]}
+                >
+                  {voucher.claimRef}
+                </Text>
+              </View>
+            ) : null}
+
+            {/* Details Card */}
+            {(voucher.amount ||
+              voucher.releaseDate ||
+              voucher.timeWindow ||
+              voucher.venueName ||
+              voucher.venueAddress) && (
+              <View
+                style={[
+                  styles.detailsCard,
+                  isDarkMode && styles.darkInnerCard,
+                ]}
+              >
+                {voucher.amount ? (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Entitlement</Text>
+                    <Text
+                      style={[
+                        styles.detailAmount,
+                        isDarkMode && { color: '#34D399' },
+                      ]}
+                    >
+                      {formatCurrency(voucher.amount)}
+                    </Text>
+                  </View>
+                ) : null}
+                {voucher.releaseDate ? (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Release Date</Text>
+                    <Text
+                      style={[
+                        styles.detailValue,
+                        isDarkMode && { color: '#F8FAFC' },
+                      ]}
+                    >
+                      {formatDateDisplay(voucher.releaseDate)}
+                    </Text>
+                  </View>
+                ) : null}
+                {voucher.timeWindow ? (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Time Window</Text>
+                    <Text
+                      style={[
+                        styles.detailValue,
+                        isDarkMode && { color: '#F8FAFC' },
+                      ]}
+                    >
+                      {voucher.timeWindow}
+                    </Text>
+                  </View>
+                ) : null}
+                {voucher.venueName ? (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Venue</Text>
+                    <Text
+                      style={[
+                        styles.detailValue,
+                        isDarkMode && { color: '#F8FAFC' },
+                      ]}
+                    >
+                      {voucher.venueName}
+                    </Text>
+                  </View>
+                ) : null}
+                {voucher.venueAddress ? (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>Address</Text>
+                    <Text
+                      style={[
+                        styles.detailValue,
+                        isDarkMode && { color: '#CBD5E1' },
+                      ]}
+                    >
+                      {voucher.venueAddress}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            )}
+
+            <View style={styles.hintRow}>
+              <IconSymbol name="sun.max.fill" size={13} color="#F59E0B" />
+              <Text
+                style={[
+                  styles.hintText,
+                  isDarkMode && { color: '#94A3B8' },
+                ]}
+              >
+                Increase screen brightness for counter scanning
+              </Text>
+            </View>
+          </ScrollView>
+
+          {/* Footer */}
+          <View
+            style={[
+              styles.footer,
+              isDarkMode && styles.darkFooter,
+              { paddingBottom: Math.max(insets.bottom + 12, 18) },
+            ]}
+          >
+            <TouchableOpacity
+              style={[
+                styles.doneBtn,
+                isDarkMode && { backgroundColor: '#0284C7' },
+              ]}
+              onPress={onClose}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Done"
+            >
+              <Text style={styles.doneBtnText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  overlayWide: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.56)',
+  },
+  sheetCard: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '88%',
+    width: '100%',
+    overflow: 'hidden',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 16,
+  },
+  sheetCardWide: {
+    borderRadius: 20,
+    maxWidth: 480,
+    maxHeight: '86%',
+    shadowOffset: { width: 0, height: 10 },
+  },
+  darkSheetCard: {
+    backgroundColor: '#111827',
+    borderColor: '#1F2937',
+    borderWidth: 1,
+  },
+  handleRow: {
+    alignItems: 'center',
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#CBD5E1',
+  },
+  darkHandle: {
+    backgroundColor: '#374151',
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  darkBorderBottom: {
+    borderBottomColor: '#1F2937',
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 8,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  statusBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  codeBadge: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  codeBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  darkCloseBtn: {
+    backgroundColor: '#1F2937',
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  subtitle: {
+    fontSize: 12.5,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  scrollBody: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 16,
+    alignItems: 'center',
+    gap: 12,
+  },
+  qrFrame: {
+    backgroundColor: '#FFFFFF',
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  refCard: {
+    width: '100%',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+  },
+  darkInnerCard: {
+    backgroundColor: '#1A202C',
+    borderColor: '#2A3241',
+  },
+  refLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    color: '#64748B',
+  },
+  refValue: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#EA580C',
+    fontFamily: 'monospace',
+    letterSpacing: 1.4,
+    marginTop: 3,
+  },
+  detailsCard: {
+    width: '100%',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 12,
+    gap: 8,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  detailLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  detailAmount: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  detailValue: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0F172A',
+    textAlign: 'right',
+    flex: 1,
+  },
+  hintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 2,
+  },
+  hintText: {
+    fontSize: 11.5,
+    color: '#64748B',
+  },
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  darkFooter: {
+    backgroundColor: '#111827',
+    borderTopColor: '#1F2937',
+  },
+  doneBtn: {
+    backgroundColor: '#0F172A',
+    borderRadius: 12,
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+});

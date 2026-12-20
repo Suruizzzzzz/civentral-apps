@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Platform,
   RefreshControl,
@@ -14,6 +14,11 @@ import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
 import { formatDate, sanitizeErrorMessage } from "@/src/utils";
+import {
+  formatGrantTimeWindow,
+  GrantClaimVoucherData,
+  GrantClaimVoucherSheet,
+} from "../grant/components/GrantClaimVoucherSheet";
 import { styles } from "./styles/CitizenScholarshipDetail.styles";
 
 import {
@@ -231,9 +236,15 @@ export function CitizenScholarshipDetailScreen() {
     .filter(Boolean)
     .join(" • ");
 
-  const hasF2FVoucher =
-    activeRecordType === "Grant" &&
-    matchedRelease?.components?.some((c) => c.release_method === "Face-to-Face" && c.f2f_schedule);
+  const [activeVoucher, setActiveVoucher] = useState<GrantClaimVoucherData | null>(null);
+
+  const f2fComponent =
+    activeRecordType === "Grant"
+      ? matchedRelease?.components?.find(
+          (c) => c.release_method === "Face-to-Face" && c.f2f_schedule
+        )
+      : undefined;
+  const hasF2FVoucher = Boolean(f2fComponent);
 
   return (
     <ScrollView
@@ -449,18 +460,35 @@ export function CitizenScholarshipDetailScreen() {
                 styles.specActionBtn,
                 isDarkMode && { backgroundColor: "#8B5CF6" },
               ]}
-              onPress={() =>
-                router.push({
-                  pathname: "/education/grant/voucher",
-                  params: {
-                    release_code: matchedRelease?.release_code,
-                    grant_release_id: matchedRelease?.grant_release_id
-                      ? String(matchedRelease.grant_release_id)
-                      : undefined,
-                  },
-                } as any)
-              }
+              onPress={() => {
+                if (!f2fComponent?.f2f_schedule || !matchedRelease) return;
+                const sched = f2fComponent.f2f_schedule;
+                const qrVal =
+                  sched.qr_claim_payload ||
+                  sched.claim_reference ||
+                  matchedRelease.release_code;
+                setActiveVoucher({
+                  qrValue: String(qrVal),
+                  claimRef: sched.claim_reference || null,
+                  releaseCode: matchedRelease.release_code || null,
+                  claimStatus:
+                    sched.claim_status || f2fComponent.component_status || null,
+                  isReleased:
+                    sched.claim_status === "Released" ||
+                    f2fComponent.component_status === "Released",
+                  amount: f2fComponent.amount ?? null,
+                  venueName: sched.venue_name || null,
+                  venueAddress: sched.complete_address || null,
+                  releaseDate: sched.release_date || null,
+                  timeWindow: formatGrantTimeWindow(
+                    sched.start_time,
+                    sched.end_time
+                  ),
+                });
+              }}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="View Claim Voucher"
             >
               <Text style={styles.specActionBtnText}>
                 View Claim Voucher
@@ -469,6 +497,13 @@ export function CitizenScholarshipDetailScreen() {
           ) : null}
         </>
       )}
+
+      <GrantClaimVoucherSheet
+        visible={activeVoucher !== null}
+        voucher={activeVoucher}
+        isDarkMode={isDarkMode}
+        onClose={() => setActiveVoucher(null)}
+      />
     </ScrollView>
   );
 }

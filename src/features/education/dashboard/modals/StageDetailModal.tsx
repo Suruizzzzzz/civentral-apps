@@ -1,11 +1,6 @@
 import React from 'react';
-import {
-  Modal,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
@@ -59,25 +54,32 @@ export function StageDetailModal({
   isDarkMode,
 }: StageDetailModalProps) {
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
   const statusConfig = stage ? getStageStatusConfig(stage, isDarkMode) : null;
 
   return (
     <Modal
       visible={stage !== null}
       transparent
-      animationType="slide"
+      animationType="none"
       onRequestClose={onClose}
     >
-      <View style={styles.progressModalOverlay}>
-        <TouchableOpacity
+      <View style={styles.progressModalOverlay} accessibilityViewIsModal={true}>
+        <Animated.View
+          entering={reducedMotion ? undefined : FadeIn.duration(180)}
           style={StyleSheet.absoluteFill}
-          activeOpacity={1}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss stage detail modal"
-        />
+        >
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss stage detail modal"
+          />
+        </Animated.View>
         {stage && statusConfig ? (
-          <View
+          <Animated.View
+            entering={reducedMotion ? undefined : SlideInDown.duration(260)}
             style={[
               styles.progressModalSheet,
               { paddingBottom: Math.max(insets.bottom + 12, 28) },
@@ -291,7 +293,7 @@ export function StageDetailModal({
                 ) : null}
               </View>
             </View>
-          </View>
+          </Animated.View>
         ) : null}
       </View>
     </Modal>

@@ -1,4 +1,4 @@
-import { resolveConfiguredApiBaseUrl } from "./api-client";
+import { enforceHttpsUrl, resolveConfiguredApiBaseUrl } from "./api-client";
 
 export interface AuthApiResponse {
   status: "success" | "otp_required" | "error";
@@ -10,10 +10,12 @@ export interface AuthApiResponse {
   data?: any;
 }
 
-export const API_BASE_URL = resolveConfiguredApiBaseUrl(
-  "EXPO_PUBLIC_API_BASE_URL",
-  process.env.EXPO_PUBLIC_API_BASE_URL,
-  "http://localhost:8000/api/citizen",
+export const API_BASE_URL = enforceHttpsUrl(
+  resolveConfiguredApiBaseUrl(
+    "EXPO_PUBLIC_API_BASE_URL",
+    process.env.EXPO_PUBLIC_API_BASE_URL,
+    "http://localhost:8000/api/citizen",
+  ),
 );
 
 export function parseJsonResponse(text: string): { json: any; errorText?: string } {
@@ -37,14 +39,19 @@ export function parseJsonResponse(text: string): { json: any; errorText?: string
 export async function postAuthRequest(
   routes: string[],
   body: any,
+  authToken?: string | null,
 ): Promise<Response | null> {
   let lastResponse: Response | null = null;
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (authToken && authToken.trim()) {
+    headers.Authorization = `Bearer ${authToken.trim()}`;
+  }
   for (const route of routes) {
     try {
       const url = `${API_BASE_URL}${route.startsWith("/") ? route : "/" + route}`;
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(body),
       });
 
@@ -559,6 +566,7 @@ export class AuthCoreApi {
       const response = await postAuthRequest(
         ["/change-password.php", "/profile/password"],
         payload,
+        authToken,
       );
       if (!response) {
         return {

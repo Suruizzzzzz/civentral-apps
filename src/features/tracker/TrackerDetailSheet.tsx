@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { EdgeInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
@@ -41,17 +42,25 @@ export function TrackerDetailSheet({
   getProgressBarColor,
   router,
 }: TrackerDetailSheetProps) {
+  const reducedMotion = useReducedMotion();
+
   return (
       <Modal
         visible={selectedApp !== null}
         transparent
-        animationType="slide"
+        animationType="none"
         onRequestClose={() => setSelectedApp(null)}>
-        <View style={styles.sheetOverlay}>
-          <Pressable style={styles.sheetBackdrop} onPress={() => setSelectedApp(null)} />
+        <View style={styles.sheetOverlay} accessibilityViewIsModal={true}>
+          <Animated.View
+            entering={reducedMotion ? undefined : FadeIn.duration(180)}
+            style={styles.sheetBackdrop}
+          >
+            <Pressable style={{ flex: 1 }} onPress={() => setSelectedApp(null)} />
+          </Animated.View>
 
           {selectedApp && selectedWorkflow ? (
-            <View
+            <Animated.View
+              entering={reducedMotion ? undefined : SlideInDown.duration(260)}
               style={[
                 styles.sheetCard,
                 isDarkMode && styles.darkSheetCard,
@@ -297,7 +306,7 @@ export function TrackerDetailSheet({
                   </TouchableOpacity>
                 )}
               </View>
-            </View>
+            </Animated.View>
           ) : null}
         </View>
       </Modal>

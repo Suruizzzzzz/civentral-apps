@@ -1,10 +1,20 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { CitizenVerificationStatusType } from '@/src/services/citizenVerificationService';
 import { isApprovedVerificationStatus } from '@/src/features/identity/verification/VerificationStatusGuards';
-import { EvaluatedProgram, PreScreenResponse } from './api/ScholarshipProgramApi';
+import {
+  CitizenDashboardData,
+  fetchCitizenDashboard,
+} from '../dashboard/api/scholarshipDashboardApi';
+import {
+  EvaluatedProgram,
+  getScholarshipProgramDetails,
+  PreScreenResponse,
+  ScholarshipProgram,
+} from './api/ScholarshipProgramApi';
+import { ScholarshipDetailsSheet } from './components/ScholarshipDetailsSheet';
 import { styles } from './styles/ScholarshipMatching.styles';
 
 export interface MatchingResultsViewProps {
@@ -28,6 +38,70 @@ export function MatchingResultsView({
   router,
   handleRetake,
 }: MatchingResultsViewProps) {
+  const [selectedSummaryProgram, setSelectedSummaryProgram] = useState<ScholarshipProgram | null>(null);
+  const [detailProgram, setDetailProgram] = useState<ScholarshipProgram | null>(null);
+  const [isLoadingSheetDetails, setIsLoadingSheetDetails] = useState(false);
+  const [dashboardData, setDashboardData] = useState<CitizenDashboardData | null>(null);
+  const [isLoadingDashboard, setIsLoadingDashboard] = useState(false);
+  const [dashboardError, setDashboardError] = useState(false);
+  const detailsCacheRef = useRef<Record<string, ScholarshipProgram>>({});
+  const sheetRequestSeqRef = useRef(0);
+
+  const openDetailsSheet = (evaluated: EvaluatedProgram) => {
+    const summary: ScholarshipProgram = {
+      program_id: evaluated.program_id,
+      program_code: evaluated.program_code || '',
+      program_name: evaluated.program_name,
+      category_id: 0,
+      category_name: evaluated.category_name || selectedLevel || 'Scholarship',
+      description: '',
+      program_status: 'Active',
+      matching_status: 'Active',
+    };
+    const cacheKey = `${evaluated.program_id}:${periodId || 'default'}`;
+    const reqSeq = ++sheetRequestSeqRef.current;
+
+    setSelectedSummaryProgram(summary);
+    const cachedDetail = detailsCacheRef.current[cacheKey];
+    setDetailProgram(cachedDetail || null);
+    setIsLoadingSheetDetails(!cachedDetail);
+
+    if (!cachedDetail) {
+      getScholarshipProgramDetails(
+        evaluated.program_id,
+        periodId ? { period_id: periodId } : undefined
+      )
+        .then((data) => {
+          if (data) {
+            detailsCacheRef.current[cacheKey] = data;
+            if (sheetRequestSeqRef.current === reqSeq) {
+              setDetailProgram(data);
+            }
+          }
+        })
+        .catch((err) => {
+          console.warn('[MatchingResultsView] detail fetch error:', err);
+        })
+        .finally(() => {
+          if (sheetRequestSeqRef.current === reqSeq) {
+            setIsLoadingSheetDetails(false);
+          }
+        });
+    }
+
+    if (dashboardData === null && !isLoadingDashboard) {
+      setIsLoadingDashboard(true);
+      setDashboardError(false);
+      fetchCitizenDashboard()
+        .then((dash) => setDashboardData(dash))
+        .catch((err) => {
+          console.warn('[MatchingResultsView] dashboard fetch error:', err);
+          setDashboardError(true);
+        })
+        .finally(() => setIsLoadingDashboard(false));
+    }
+  };
+
   return (
     <View>
           {/* STEP 3: MATCH RESULTS */}
@@ -680,16 +754,10 @@ export function MatchingResultsView({
                             borderColor: isDarkMode ? "#334155" : "#CBD5E1",
                             backgroundColor: isDarkMode ? "#0F172A" : "#F8FAFC",
                           }}
-                          onPress={() =>
-                            router.push({
-                              pathname: "/education/new-applicant/scholarship-details" as any,
-                              params: {
-                                program_id: String(program.program_id),
-                                ...(periodId ? { period_id: periodId } : {}),
-                              },
-                            })
-                          }
+                          onPress={() => openDetailsSheet(program)}
                           activeOpacity={0.75}
+                          accessibilityRole="button"
+                          accessibilityLabel={`View details for ${program.program_name}`}
                         >
                           <Text style={{ fontSize: 12, fontWeight: "700", color: isDarkMode ? "#94A3B8" : "#475569" }}>
                             View Details
@@ -800,6 +868,34 @@ export function MatchingResultsView({
               </TouchableOpacity>
             </View>
           )}
+
+      <ScholarshipDetailsSheet
+        visible={selectedSummaryProgram !== null}
+        summaryProgram={selectedSummaryProgram}
+        detailProgram={detailProgram}
+        isLoadingDetails={isLoadingSheetDetails}
+        dashboardData={dashboardData}
+        isLoadingDashboard={isLoadingDashboard}
+        dashboardError={dashboardError}
+        verificationStatus={verificationStatus}
+        isLoadingVerification={isLoadingVerification}
+        isDarkMode={isDarkMode}
+        onClose={() => setSelectedSummaryProgram(null)}
+        onApplyPress={(prog, resolvedPeriodId) => {
+          setSelectedSummaryProgram(null);
+          router.push({
+            pathname: '/education/new-applicant/application' as any,
+            params: {
+              program_id: String(prog.program_id),
+              ...(resolvedPeriodId || periodId ? { period_id: resolvedPeriodId || periodId } : {}),
+            },
+          });
+        }}
+        onVerifyPress={() => {
+          setSelectedSummaryProgram(null);
+          router.push('/(auth)/verify-citizen' as any);
+        }}
+      />
     </View>
   );
 }

@@ -18,6 +18,35 @@ export const CACHE_KEYS = {
   SCHOLARSHIP_HISTORY: 'civentral_cache_scholarship_history',
 } as const;
 
+const STRIPPED_CACHE_KEYS = new Set<string>([
+  CACHE_KEYS.CITIZEN_PROFILE,
+  CACHE_KEYS.VERIFICATION_DATA,
+]);
+
+function stripFieldsRecursive(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(stripFieldsRecursive);
+  }
+  if (typeof value !== 'object' || value === null) {
+    return value;
+  }
+  const clone: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (k === 'valid_id_number' || k === 'qr_code_token') {
+      continue;
+    }
+    clone[k] = stripFieldsRecursive(v);
+  }
+  return clone;
+}
+
+function stripSensitiveCacheFields<T>(key: string, data: T): T {
+  if (!STRIPPED_CACHE_KEYS.has(key) || typeof data !== 'object' || data === null) {
+    return data;
+  }
+  return stripFieldsRecursive(data) as T;
+}
+
 /**
  * Stores payload in AsyncStorage with timestamp metadata.
  */
@@ -26,8 +55,9 @@ export async function setCachedData<T>(key: string, data: T): Promise<boolean> {
     return false;
   }
   try {
+    const sanitized = stripSensitiveCacheFields(key, data);
     const entry: CacheEntry<T> = {
-      data,
+      data: sanitized,
       timestamp: Date.now(),
     };
     await AsyncStorage.setItem(key, JSON.stringify(entry));

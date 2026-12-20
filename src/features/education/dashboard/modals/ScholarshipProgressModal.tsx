@@ -1,12 +1,6 @@
 import React from 'react';
-import {
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -54,6 +48,7 @@ export function ScholarshipProgressModal({
 }: ScholarshipProgressModalProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const reducedMotion = useReducedMotion();
 
   const stageList: ProgressStage[] =
     stages && stages.length > 0
@@ -73,18 +68,24 @@ export function ScholarshipProgressModal({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="none"
       onRequestClose={onClose}
     >
-      <View style={styles.progressModalOverlay}>
-        <TouchableOpacity
+      <View style={styles.progressModalOverlay} accessibilityViewIsModal={true}>
+        <Animated.View
+          entering={reducedMotion ? undefined : FadeIn.duration(180)}
           style={StyleSheet.absoluteFill}
-          activeOpacity={1}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss modal backdrop"
-        />
-        <View
+        >
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss modal backdrop"
+          />
+        </Animated.View>
+        <Animated.View
+          entering={reducedMotion ? undefined : SlideInDown.duration(260)}
           style={[
             styles.progressModalSheet,
             { paddingBottom: Math.max(insets.bottom, 24) },
@@ -362,7 +363,7 @@ export function ScholarshipProgressModal({
               )}
             </View>
           </ScrollView>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

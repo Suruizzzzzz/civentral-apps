@@ -303,10 +303,10 @@ export function MyApplicationGrantSection({
 
                   <TouchableOpacity
                     style={styles.distributionActionBtn}
-                    onPress={() => router.push('/education/distribution' as any)}
+                    onPress={() => router.push('/education/grant' as any)}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.distributionActionBtnText}>View Distribution Schedule</Text>
+                    <Text style={styles.distributionActionBtnText}>View Release Schedule</Text>
                     <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
                   </TouchableOpacity>
                 </View>

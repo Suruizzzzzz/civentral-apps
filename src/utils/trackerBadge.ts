@@ -92,3 +92,17 @@ export async function markTrackerItemsSeen(items: TrackedItem[]): Promise<void> 
     notifyBadgeListeners();
   }
 }
+
+export async function clearTrackerBadgeCache(): Promise<void> {
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    const badgeKeys = keys.filter((k) => k.startsWith(SEEN_STORAGE_PREFIX));
+    if (badgeKeys.length > 0) {
+      await AsyncStorage.multiRemove(badgeKeys);
+    }
+  } catch {
+    // Non-blocking
+  } finally {
+    notifyBadgeListeners();
+  }
+}

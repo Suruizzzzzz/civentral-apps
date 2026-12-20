@@ -10,7 +10,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/src/hooks/use-color-scheme';
-import { ThemeProvider as AppThemeProvider } from '@/src/context/ThemeContext';
+import { useTheme, ThemeProvider as AppThemeProvider } from '@/src/context/ThemeContext';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SessionTimeoutProvider } from '@/src/context/SessionTimeoutContext';
 import { AuthService } from '@/src/services/auth-service';
 import {
@@ -32,6 +33,8 @@ export const unstable_settings = {
 
 function RootLayoutNav() {
   const router = useRouter();
+  const { isDarkMode } = useTheme();
+  const reducedMotion = useReducedMotion();
   const lastNotificationResponse = Notifications.useLastNotificationResponse();
   const handledNotificationIdRef = useRef<string | null>(null);
 
@@ -94,17 +97,26 @@ function RootLayoutNav() {
   }, [handleNotificationResponse, lastNotificationResponse]);
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="(auth)" />
-      <Stack.Screen name="(tabs)" />
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: reducedMotion ? 'none' : 'slide_from_right',
+        animationDuration: reducedMotion ? 0 : 220,
+        gestureEnabled: true,
+        contentStyle: {
+          backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
+        },
+      }}
+    >
+      <Stack.Screen name="index" options={{ animation: 'none', gestureEnabled: false }} />
+      <Stack.Screen name="(auth)" options={{ animation: reducedMotion ? 'none' : 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="(tabs)" options={{ animation: reducedMotion ? 'none' : 'fade', gestureEnabled: false }} />
       <Stack.Screen name="education" />
       <Stack.Screen name="health" />
       <Stack.Screen name="business" />
       <Stack.Screen name="housing" />
       <Stack.Screen name="emergency" />
       <Stack.Screen name="settings" />
-      <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
     </Stack>
   );
 }

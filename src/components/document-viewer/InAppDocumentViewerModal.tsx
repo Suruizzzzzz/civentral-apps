@@ -63,7 +63,15 @@ const ALLOWED_HTTPS_ORIGINS = [
  */
 function isAllowedDocumentUri(uri: string | null): boolean {
   if (!uri) return false;
-  if (/^(file:\/\/|content:\/\/|data:|blob:)/i.test(uri)) {
+  if (/^file:\/\//i.test(uri)) {
+    const docDir = FileSystem.documentDirectory;
+    const cacheDir = FileSystem.cacheDirectory;
+    return Boolean((docDir && uri.startsWith(docDir)) || (cacheDir && uri.startsWith(cacheDir)));
+  }
+  if (/^(content:\/\/|blob:)/i.test(uri)) {
+    return true;
+  }
+  if (/^data:(application\/pdf|image\/)/i.test(uri)) {
     return true;
   }
   try {
@@ -779,11 +787,11 @@ function InAppDocumentViewerModalContent({
                 originWhitelist={['about:*', 'data:*', 'blob:*']}
                 source={{ html: renderPdfAndroidHtml() }}
                 style={styles.webView}
-                allowFileAccess={true}
+                allowFileAccess={false}
                 allowFileAccessFromFileURLs={false}
                 allowUniversalAccessFromFileURLs={false}
                 javaScriptEnabled={true}
-                domStorageEnabled={true}
+                domStorageEnabled={false}
                 scalesPageToFit={true}
                 onMessage={handleWebViewMessage}
               />

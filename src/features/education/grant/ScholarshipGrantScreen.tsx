@@ -26,6 +26,11 @@ import {
   CitizenGrantReleaseItem,
   fetchCitizenGrantReleases,
 } from "./api/grantReleaseApi";
+import {
+  formatGrantTimeWindow,
+  GrantClaimVoucherData,
+  GrantClaimVoucherSheet,
+} from "./components/GrantClaimVoucherSheet";
 import { styles } from "./styles/ScholarshipGrant.styles";
 
 interface GrantHubBackButtonProps {
@@ -71,6 +76,7 @@ export default function ScholarshipGrantScreen() {
     null,
   );
   const [releases, setReleases] = useState<CitizenGrantReleaseItem[]>([]);
+  const [activeVoucher, setActiveVoucher] = useState<GrantClaimVoucherData | null>(null);
 
   const handleGoBack = () => {
     if (router.canGoBack()) {
@@ -289,20 +295,23 @@ export default function ScholarshipGrantScreen() {
     f2fItem?.component.component_status === "Released";
 
   const handleOpenVoucher = () => {
-    const navParams = f2fItem
-      ? {
-          release_code: f2fItem.release.release_code,
-          grant_release_id: f2fItem.release.grant_release_id
-            ? String(f2fItem.release.grant_release_id)
-            : undefined,
-          component_id: String(f2fItem.component.component_id),
-        }
-      : undefined;
-    try {
-      router.push({ pathname: "/education/grant/voucher", params: navParams } as any);
-    } catch {
-      router.navigate({ pathname: "/education/grant/voucher", params: navParams } as any);
-    }
+    if (!f2fItem) return;
+    const sched = f2fItem.component.f2f_schedule;
+    const qrVal = sched?.qr_claim_payload || sched?.claim_reference || f2fItem.release.release_code;
+    setActiveVoucher({
+      qrValue: String(qrVal),
+      claimRef: sched?.claim_reference || null,
+      releaseCode: f2fItem.release.release_code || null,
+      claimStatus: sched?.claim_status || f2fItem.component.component_status || null,
+      isReleased: isVoucherClaimed,
+      amount: f2fItem.component.amount ?? null,
+      venueName: sched?.venue_name || null,
+      venueAddress: sched?.complete_address || null,
+      releaseDate: sched?.release_date || null,
+      timeWindow: sched
+        ? formatGrantTimeWindow(sched.start_time, sched.end_time)
+        : null,
+    });
   };
 
   const handleOpenApplication = () => {
@@ -533,7 +542,135 @@ export default function ScholarshipGrantScreen() {
             </Text>
           </View>
         </TouchableOpacity>
+
+        {/* RELEASE SCHEDULE SECTION (CONSOLIDATED FROM DISTRIBUTION) */}
+        {currentPeriodReleases.length > 0 ? (
+          <View
+            style={[
+              styles.hubCard,
+              isDarkMode && { backgroundColor: "#1E293B", borderColor: "#334155" },
+            ]}
+          >
+            <View style={styles.hubCardTopRow}>
+              <View style={styles.hubCardTitleGroup}>
+                <IconSymbol
+                  name="calendar"
+                  size={18}
+                  color={isDarkMode ? "#38BDF8" : "#0284C7"}
+                />
+                <Text style={[styles.hubCardTitle, isDarkMode && { color: "#F8FAFC" }]}>
+                  Release Schedule
+                </Text>
+              </View>
+              <Badge
+                label={`${currentPeriodReleases.length} RELEASE${currentPeriodReleases.length > 1 ? "S" : ""}`}
+                variant="info"
+              />
+            </View>
+
+            <View style={{ gap: 10, marginTop: 4 }}>
+              {currentPeriodReleases.map((rel) => (
+                <View
+                  key={rel.release_code}
+                  style={{
+                    backgroundColor: isDarkMode ? "#0F172A" : "#F8FAFC",
+                    borderWidth: 1,
+                    borderColor: isDarkMode ? "#334155" : "#E2E8F0",
+                    borderRadius: 12,
+                    padding: 12,
+                    gap: 8,
+                  }}
+                >
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                    <Text style={{ fontSize: 12, fontWeight: "700", color: isDarkMode ? "#94A3B8" : "#64748B" }}>
+                      {rel.release_code}
+                    </Text>
+                    <Badge
+                      label={rel.release_status}
+                      variant={getStatusBadgeVariant(rel.release_status)}
+                    />
+                  </View>
+
+                  {rel.components.map((comp) => {
+                    const sched = comp.f2f_schedule;
+                    const inst = comp.institutional_payment;
+                    return (
+                      <View
+                        key={comp.component_id}
+                        style={{
+                          paddingTop: 8,
+                          borderTopWidth: 1,
+                          borderTopColor: isDarkMode ? "#1E293B" : "#E2E8F0",
+                          gap: 4,
+                        }}
+                      >
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                          <Text style={{ fontSize: 13, fontWeight: "700", color: isDarkMode ? "#F8FAFC" : "#0F172A" }}>
+                            {comp.component_type} • {comp.release_method}
+                          </Text>
+                          <Text style={{ fontSize: 13, fontWeight: "800", color: isDarkMode ? "#34D399" : "#059669" }}>
+                            {formatCurrency(comp.amount)}
+                          </Text>
+                        </View>
+
+                        {sched ? (
+                          <Text style={{ fontSize: 12, color: isDarkMode ? "#CBD5E1" : "#475569" }}>
+                            {[
+                              sched.release_date ? sched.release_date : null,
+                              formatGrantTimeWindow(sched.start_time, sched.end_time),
+                              sched.venue_name,
+                            ]
+                              .filter(Boolean)
+                              .join(" • ")}
+                          </Text>
+                        ) : inst ? (
+                          <Text style={{ fontSize: 12, color: isDarkMode ? "#CBD5E1" : "#475569" }}>
+                            {inst.partner_school_name} ({inst.institutional_status})
+                          </Text>
+                        ) : null}
+
+                        {comp.release_method === "Face-to-Face" && sched ? (
+                          <TouchableOpacity
+                            style={{ marginTop: 4, alignSelf: "flex-start" }}
+                            onPress={() => {
+                              const qrVal = sched.qr_claim_payload || sched.claim_reference || rel.release_code;
+                              setActiveVoucher({
+                                qrValue: String(qrVal),
+                                claimRef: sched.claim_reference || null,
+                                releaseCode: rel.release_code,
+                                claimStatus: sched.claim_status || comp.component_status,
+                                isReleased: sched.claim_status === "Released" || comp.component_status === "Released",
+                                amount: comp.amount ?? null,
+                                venueName: sched.venue_name || null,
+                                venueAddress: sched.complete_address || null,
+                                releaseDate: sched.release_date || null,
+                                timeWindow: formatGrantTimeWindow(sched.start_time, sched.end_time),
+                              });
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel={`View QR voucher for ${rel.release_code}`}
+                          >
+                            <Text style={{ fontSize: 12, fontWeight: "700", color: isDarkMode ? "#38BDF8" : "#0284C7" }}>
+                              Open QR Voucher →
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
       </ScrollView>
+
+      <GrantClaimVoucherSheet
+        visible={activeVoucher !== null}
+        voucher={activeVoucher}
+        isDarkMode={isDarkMode}
+        onClose={() => setActiveVoucher(null)}
+      />
     </View>
   );
 }

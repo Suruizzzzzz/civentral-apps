@@ -1,12 +1,34 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, LayoutAnimation, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TouchableOpacity, UIManager, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { PressableScale } from '@/src/components/ui/PressableScale';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useTheme } from '@/src/context/ThemeContext';
-import { fetchScholarshipCategories, fetchScholarshipPrograms, ScholarshipCategory, ScholarshipProgram } from './api/ScholarshipProgramApi';
+import { AuthService } from '@/src/services/auth-service';
+import {
+  CitizenVerificationService,
+  CitizenVerificationStatusType,
+} from '@/src/services/citizenVerificationService';
+import {
+  CitizenDashboardData,
+  fetchCitizenDashboard,
+} from '../dashboard/api/scholarshipDashboardApi';
+import {
+  fetchScholarshipCategories,
+  fetchScholarshipPrograms,
+  getScholarshipProgramDetails,
+  ScholarshipCategory,
+  ScholarshipProgram,
+} from './api/ScholarshipProgramApi';
+import { ScholarshipDetailsSheet } from './components/ScholarshipDetailsSheet';
 import { styles } from './styles/BrowseScholarships.styles';
 
 interface CategoryPill {
@@ -27,6 +49,7 @@ export function BrowseScholarshipsScreen() {
   const params = useLocalSearchParams<{ period_id?: string; category_id?: string; [key: string]: any }>();
   const routePeriodId = params.period_id ? String(params.period_id).trim() : undefined;
   const { isDarkMode } = useTheme();
+  const reducedMotion = useReducedMotion();
 
   const [categories, setCategories] = useState<ScholarshipCategory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -38,6 +61,17 @@ export function BrowseScholarshipsScreen() {
   const [dropdownAnchor, setDropdownAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const periodTriggerRef = useRef<React.ComponentRef<typeof View>>(null);
   const [dropdownAnim] = useState(() => new Animated.Value(0));
+
+  const [selectedSummaryProgram, setSelectedSummaryProgram] = useState<ScholarshipProgram | null>(null);
+  const [detailProgram, setDetailProgram] = useState<ScholarshipProgram | null>(null);
+  const [isLoadingSheetDetails, setIsLoadingSheetDetails] = useState(false);
+  const [dashboardData, setDashboardData] = useState<CitizenDashboardData | null>(null);
+  const [isLoadingDashboard, setIsLoadingDashboard] = useState(false);
+  const [dashboardError, setDashboardError] = useState(false);
+  const [verificationStatus, setVerificationStatus] = useState<CitizenVerificationStatusType | null>(null);
+  const [isLoadingVerification, setIsLoadingVerification] = useState(false);
+  const detailsCacheRef = useRef<Record<string, ScholarshipProgram>>({});
+  const sheetRequestSeqRef = useRef(0);
 
   const openPeriodDropdown = () => {
     periodTriggerRef.current?.measureInWindow((x, y, width, height) => {
@@ -148,14 +182,102 @@ export function BrowseScholarshipsScreen() {
   const handleSelectPeriod = (periodKey?: string) => {
     Haptics.selectionAsync();
     closePeriodDropdown(() => {
+      if (!reducedMotion) {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      }
       setSelectedPeriodKey(periodKey ?? '');
     });
   };
 
   const handleSelectCategory = (catId: string) => {
     Haptics.selectionAsync();
+    if (!reducedMotion) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
     setSelectedCategory(catId);
   };
+
+  const openDetailsSheet = React.useCallback(
+    async (program: ScholarshipProgram) => {
+      Haptics.selectionAsync();
+      const candidates = [
+        ...(program.application_period ? [program.application_period] : []),
+        ...(Array.isArray(program.application_periods) ? program.application_periods : []),
+      ];
+      const matchedPeriod = activePeriodKey
+        ? candidates.find((p) => {
+            const year = String(p?.academic_year || '').trim().toLowerCase();
+            const term = String(p?.term || '').trim().toLowerCase();
+            return `${year}|${term}` === activePeriodKey;
+          })
+        : undefined;
+      const resolvedPeriodId = matchedPeriod?.application_period_id
+        ? String(matchedPeriod.application_period_id)
+        : undefined;
+      const cacheKey = `${program.program_id}:${resolvedPeriodId || 'default'}`;
+
+      const reqSeq = ++sheetRequestSeqRef.current;
+      setSelectedSummaryProgram(
+        matchedPeriod ? { ...program, application_period: matchedPeriod } : program
+      );
+
+      const cachedDetail = detailsCacheRef.current[cacheKey];
+      setDetailProgram(cachedDetail || null);
+      setIsLoadingSheetDetails(!cachedDetail);
+
+      if (!cachedDetail) {
+        getScholarshipProgramDetails(
+          program.program_id,
+          resolvedPeriodId ? { period_id: resolvedPeriodId } : undefined
+        )
+          .then((data) => {
+            if (data) {
+              detailsCacheRef.current[cacheKey] = data;
+              if (sheetRequestSeqRef.current === reqSeq) {
+                setDetailProgram(data);
+              }
+            }
+          })
+          .catch((err) => {
+            console.warn('[BrowseScholarshipsScreen] detail fetch error:', err);
+          })
+          .finally(() => {
+            if (sheetRequestSeqRef.current === reqSeq) {
+              setIsLoadingSheetDetails(false);
+            }
+          });
+      }
+
+      if (dashboardData === null && !isLoadingDashboard) {
+        setIsLoadingDashboard(true);
+        setDashboardError(false);
+        fetchCitizenDashboard()
+          .then((dash) => setDashboardData(dash))
+          .catch((err) => {
+            console.warn('[BrowseScholarshipsScreen] dashboard fetch error:', err);
+            setDashboardError(true);
+          })
+          .finally(() => setIsLoadingDashboard(false));
+      }
+
+      if (verificationStatus === null && !isLoadingVerification) {
+        setIsLoadingVerification(true);
+        const user = AuthService.getCurrentUser();
+        CitizenVerificationService.getVerificationStatus(
+          user?.citizen_user_id,
+          user?.email
+        )
+          .then((res) => {
+            setVerificationStatus(
+              res?.verification_status || (res?.is_verified ? 'Approved' : 'Not_Submitted')
+            );
+          })
+          .catch(() => setVerificationStatus('Not_Submitted'))
+          .finally(() => setIsLoadingVerification(false));
+      }
+    },
+    [activePeriodKey, dashboardData, isLoadingDashboard, verificationStatus, isLoadingVerification]
+  );
 
   const availablePeriods = useMemo(() => {
     const periodMap = new Map<string, { key: string; label: string; status?: string }>();
@@ -476,8 +598,17 @@ export function BrowseScholarshipsScreen() {
               <View key={program.program_id} style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
                 <View style={styles.cardTop}>
                   <View style={styles.titleArea}>
-                    <View style={styles.categoryBadge}>
-                      <Text style={styles.categoryText}>
+                    <View
+                      style={[
+                        styles.categoryBadge,
+                        isDarkMode && {
+                          backgroundColor: 'rgba(56, 189, 248, 0.14)',
+                          borderWidth: 1,
+                          borderColor: 'rgba(56, 189, 248, 0.28)',
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.categoryText, isDarkMode && { color: '#7DD3FC' }]}>
                         {program.category_name || (program as any).category?.category_name || 'General'}
                       </Text>
                     </View>
@@ -485,8 +616,24 @@ export function BrowseScholarshipsScreen() {
                       {program.program_name}
                     </Text>
                   </View>
-                  <View style={[styles.statusBadge, { backgroundColor: isOpen ? '#DCFCE7' : '#F1F5F9' }]}>
-                    <Text style={[styles.statusText, { color: isOpen ? '#15803D' : '#475569' }]}>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      { backgroundColor: isOpen ? '#DCFCE7' : '#F1F5F9' },
+                      isDarkMode && {
+                        backgroundColor: isOpen ? 'rgba(16, 185, 129, 0.15)' : '#232A36',
+                        borderWidth: 1,
+                        borderColor: isOpen ? 'rgba(16, 185, 129, 0.30)' : '#374151',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        { color: isOpen ? '#15803D' : '#475569' },
+                        isDarkMode && { color: isOpen ? '#34D399' : '#9CA3AF' },
+                      ]}
+                    >
                       {statusLabel}
                     </Text>
                   </View>
@@ -510,36 +657,15 @@ export function BrowseScholarshipsScreen() {
                   </Text>
                 ) : null}
 
-                <TouchableOpacity
+                <PressableScale
                   style={[styles.actionButton, styles.applyButton]}
-                  onPress={() => {
-                    const candidates = [
-                      ...(program.application_period ? [program.application_period] : []),
-                      ...(Array.isArray(program.application_periods) ? program.application_periods : []),
-                    ];
-                    const matchedPeriod = activePeriodKey
-                      ? candidates.find((p) => {
-                          const year = String(p?.academic_year || '').trim().toLowerCase();
-                          const term = String(p?.term || '').trim().toLowerCase();
-                          return `${year}|${term}` === activePeriodKey;
-                        })
-                      : undefined;
-                    const resolvedPeriodId = matchedPeriod?.application_period_id
-                      ? String(matchedPeriod.application_period_id)
-                      : undefined;
-                    router.push({
-                      pathname: '/education/new-applicant/scholarship-details' as any,
-                      params: {
-                        program_id: String(program.program_id),
-                        ...(resolvedPeriodId ? { period_id: resolvedPeriodId } : {}),
-                      }
-                    });
-                  }}
-                  activeOpacity={0.7}
+                  onPress={() => void openDetailsSheet(program)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View program details for ${program.program_name}`}
                 >
                   <Text style={[styles.actionText, { color: '#FFFFFF' }]}>View Program Details</Text>
                   <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
-                </TouchableOpacity>
+                </PressableScale>
               </View>
             );
           })}
@@ -679,6 +805,34 @@ export function BrowseScholarshipsScreen() {
         ) : null}
       </Pressable>
     </Modal>
+
+    <ScholarshipDetailsSheet
+      visible={selectedSummaryProgram !== null}
+      summaryProgram={selectedSummaryProgram}
+      detailProgram={detailProgram}
+      isLoadingDetails={isLoadingSheetDetails}
+      dashboardData={dashboardData}
+      isLoadingDashboard={isLoadingDashboard}
+      dashboardError={dashboardError}
+      verificationStatus={verificationStatus}
+      isLoadingVerification={isLoadingVerification}
+      isDarkMode={isDarkMode}
+      onClose={() => setSelectedSummaryProgram(null)}
+      onApplyPress={(program, periodId) => {
+        setSelectedSummaryProgram(null);
+        router.push({
+          pathname: '/education/new-applicant/application' as any,
+          params: {
+            program_id: String(program.program_id),
+            ...(periodId ? { period_id: periodId } : {}),
+          },
+        });
+      }}
+      onVerifyPress={() => {
+        setSelectedSummaryProgram(null);
+        router.push('/(auth)/verify-citizen' as any);
+      }}
+    />
     </>
   );
 }

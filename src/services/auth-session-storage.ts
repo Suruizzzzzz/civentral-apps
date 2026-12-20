@@ -48,7 +48,6 @@ export const AuthSessionStorage = {
         token: session.token,
         citizen_user_id: Number(session.citizen_user_id),
         email: session.email || null,
-        user: session.user,
         two_factor_enabled: Boolean(session.two_factor_enabled),
         expires_at: session.expires_at || null,
       });
@@ -74,6 +73,9 @@ export const AuthSessionStorage = {
       FormDraftService.clearAllDrafts(),
       import("./status-notification-service")
         .then((m) => m.clearStatusNotificationSnapshots(prevUserId))
+        .catch(() => {}),
+      import("../utils/trackerBadge")
+        .then((m) => m.clearTrackerBadgeCache())
         .catch(() => {}),
       FileSystem.deleteAsync(`${FileSystem.documentDirectory || ""}civentral_docs/`, {
         idempotent: true,

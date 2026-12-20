@@ -411,12 +411,16 @@ export async function handlePermanentDownload(tempCacheUri: string, filename: st
       }
     } catch (safErr: any) {
       console.warn('[handlePermanentDownload] SAF error, falling back to document directory:', safErr);
-      const targetDocUri = `${FileSystem.documentDirectory}${filename}`;
+      const docsDir = `${FileSystem.documentDirectory}civentral_docs/`;
+      await FileSystem.makeDirectoryAsync(docsDir, { intermediates: true });
+      const targetDocUri = `${docsDir}${filename}`;
       await FileSystem.copyAsync({ from: tempCacheUri, to: targetDocUri });
       Alert.alert('Download Complete', 'Document downloaded successfully.');
     }
   } else {
-    const targetDocUri = `${FileSystem.documentDirectory}${filename}`;
+    const docsDir = `${FileSystem.documentDirectory}civentral_docs/`;
+    await FileSystem.makeDirectoryAsync(docsDir, { intermediates: true });
+    const targetDocUri = `${docsDir}${filename}`;
     await FileSystem.copyAsync({ from: tempCacheUri, to: targetDocUri });
     Alert.alert('Download Complete', 'Document downloaded successfully.');
   }
