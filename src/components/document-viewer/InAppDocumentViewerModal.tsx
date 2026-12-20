@@ -1,12 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Easing,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -109,6 +113,12 @@ function InAppDocumentViewerModalContent({
 }: InAppDocumentViewerModalProps) {
   const { isDarkMode } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+
+  const backdropAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(windowHeight)).current;
+  const contentFadeAnim = useRef(new Animated.Value(0)).current;
+  const isClosingRef = useRef(false);
 
   const webViewRef = useRef<WebView<Record<string, unknown>>>(null);
   const SafeWebView = WebView as unknown as React.ComponentType<
@@ -122,6 +132,7 @@ function InAppDocumentViewerModalContent({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isOfflinePdfFallback, setIsOfflinePdfFallback] = useState(false);
   const [pageProgress, setPageProgress] = useState<{ current: number; total: number } | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const isUriAllowed = isAllowedDocumentUri(localUri);
 
@@ -263,15 +274,70 @@ function InAppDocumentViewerModalContent({
     }
   };
 
-  const handleClose = () => {
+  // Animate sheet in smoothly on mount
+  useEffect(() => {
+    if (!visible) return;
+    isClosingRef.current = false;
+    backdropAnim.setValue(0);
+    slideAnim.setValue(windowHeight);
+    contentFadeAnim.setValue(0);
+
+    Animated.parallel([
+      Animated.timing(backdropAnim, {
+        toValue: 1,
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 280,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [visible, windowHeight, backdropAnim, slideAnim, contentFadeAnim]);
+
+  useEffect(() => {
+    if (localUri) {
+      Animated.timing(contentFadeAnim, {
+        toValue: 1,
+        duration: 220,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [localUri, contentFadeAnim]);
+
+  const handleClose = useCallback(() => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
     Haptics.selectionAsync();
-    setPdfBase64(null);
-    setLoadError(null);
-    setIsOfflinePdfFallback(false);
-    setPageProgress(null);
-    isWebViewReadyRef.current = false;
-    onClose();
-  };
+
+    Animated.parallel([
+      Animated.timing(backdropAnim, {
+        toValue: 0,
+        duration: 180,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: windowHeight,
+        duration: 210,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setPdfBase64(null);
+      setLoadError(null);
+      setIsOfflinePdfFallback(false);
+      setPageProgress(null);
+      setIsFullscreen(false);
+      isWebViewReadyRef.current = false;
+      isClosingRef.current = false;
+      onClose();
+    });
+  }, [backdropAnim, slideAnim, windowHeight, onClose]);
 
   const handleShareExternally = async () => {
     if (!localUri) return;
@@ -304,26 +370,29 @@ function InAppDocumentViewerModalContent({
       padding: 0;
       background-color: ${bgColor};
       width: 100%;
-      min-height: 100%;
+      min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
     }
     #container {
       width: 100%;
       max-width: 100%;
+      flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 16px 10px;
+      justify-content: center;
+      padding: 16px 12px;
     }
     .pdf-page-canvas {
       width: 100% !important;
       max-width: 850px;
       height: auto !important;
       display: block;
-      margin: 8px auto 20px auto;
+      margin: 8px auto;
       border-radius: 8px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
       background-color: #FFFFFF;
@@ -497,35 +566,67 @@ function InAppDocumentViewerModalContent({
   return (
     <Modal
       visible={visible}
-      animationType="slide"
-      presentationStyle="fullScreen"
+      transparent
+      animationType="none"
+      statusBarTranslucent
       onRequestClose={handleClose}
     >
-      <View
-        style={[
-          styles.modalContainer,
-          isDarkMode ? styles.darkBg : styles.lightBg,
-          { paddingTop: Math.max(insets.top, 14) },
-        ]}
-      >
-        {/* EXECUTIVE CLEAN HEADER */}
-        <View
+      <View style={styles.modalOverlay}>
+        <Animated.View style={[styles.backdrop, { opacity: backdropAnim }]}>
+          <Pressable
+            style={{ flex: 1 }}
+            onPress={handleClose}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss document viewer"
+          />
+        </Animated.View>
+
+        <Animated.View
           style={[
-            styles.headerContainer,
-            isDarkMode ? styles.darkBorder : styles.lightBorder,
+            styles.modalContainer,
+            isFullscreen && styles.modalContainerFullscreen,
+            isFullscreen && { paddingTop: Math.max(insets.top, 12) },
+            isDarkMode ? styles.darkBg : styles.lightBg,
+            { transform: [{ translateY: slideAnim }] },
           ]}
         >
-          <View style={styles.headerInfoCol}>
-            {/* Title Row */}
-            <Text
-              style={[
-                styles.documentTitle,
-                isDarkMode ? styles.darkText : styles.lightText,
-              ]}
-              numberOfLines={1}
-            >
-              {documentTitle || cleanFilename}
-            </Text>
+          {/* Drag Handle */}
+          {!isFullscreen ? (
+            <View style={styles.sheetHandleRow}>
+              <View
+                style={[
+                  styles.sheetHandle,
+                  isDarkMode && styles.sheetHandleDark,
+                ]}
+              />
+            </View>
+          ) : null}
+
+          {/* EXECUTIVE CLEAN HEADER */}
+          <View
+            style={[
+              styles.headerContainer,
+              isDarkMode ? styles.darkBorder : styles.lightBorder,
+            ]}
+          >
+            <View style={styles.headerInfoCol}>
+              {/* Title Row */}
+              <View style={styles.titleRow}>
+                <IconSymbol
+                  name="doc.text.fill"
+                  size={17}
+                  color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                />
+                <Text
+                  style={[
+                    styles.documentTitle,
+                    isDarkMode ? styles.darkText : styles.lightText,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {documentTitle || cleanFilename}
+                </Text>
+              </View>
 
             {/* Subtitle Row (Reference & Date) */}
             {(referenceNumber || date) ? (
@@ -621,7 +722,7 @@ function InAppDocumentViewerModalContent({
         </View>
 
         {/* POLISHED VIEWPORT CANVAS */}
-        <View style={styles.viewportContainer}>
+        <Animated.View style={[styles.viewportContainer, { opacity: localUri ? contentFadeAnim : 1 }]}>
           {loadError ? (
             <View style={styles.errorBox}>
               <IconSymbol name="exclamationmark.triangle.fill" size={36} color="#EF4444" />
@@ -729,9 +830,36 @@ function InAppDocumentViewerModalContent({
               </TouchableOpacity>
             </View>
           )}
-        </View>
+        </Animated.View>
 
-        {/* STREAMLINED FULL-WIDTH FOOTER */}
+        {/* SUBTLE ZOOM & FULLSCREEN AFFORDANCE BAR */}
+        {localUri && !loadError && !isOfflinePdfFallback && (isPdf || isImage) ? (
+          <View style={styles.viewerToolbarBar}>
+            <View style={styles.zoomHintPill}>
+              <IconSymbol name="magnifyingglass" size={12} color="#94A3B8" />
+              <Text style={styles.zoomHintText}>Pinch to zoom</Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.fullscreenToggleBtn}
+              onPress={() => setIsFullscreen((prev) => !prev)}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={isFullscreen ? 'Exit fullscreen preview' : 'Enter fullscreen preview'}
+            >
+              <IconSymbol
+                name={isFullscreen ? 'arrow.down.right.and.arrow.up.left' : 'arrow.up.left.and.arrow.down.right'}
+                size={13}
+                color="#DDD6FE"
+              />
+              <Text style={styles.fullscreenToggleText}>
+                {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        {/* STREAMLINED FOOTER */}
         <View
           style={[
             styles.footerContainer,
@@ -739,24 +867,54 @@ function InAppDocumentViewerModalContent({
             { paddingBottom: Math.max(insets.bottom, 16) },
           ]}
         >
-          <TouchableOpacity
-            style={[styles.fullDownloadBtn, isDownloading && styles.btnDisabled]}
-            onPress={handleDownloadPress}
-            disabled={isDownloading || !localUri}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="Download Document to Device"
-          >
-            {isDownloading ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <IconSymbol name="arrow.down.circle.fill" size={18} color="#FFFFFF" />
-            )}
-            <Text style={styles.fullDownloadBtnText}>
-              {isDownloading ? 'Saving to Device...' : 'Download Document'}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.footerActionsRow}>
+            <TouchableOpacity
+              style={[
+                styles.shareOutlineBtn,
+                isDarkMode ? styles.shareOutlineBtnDark : styles.shareOutlineBtnLight,
+                !localUri && styles.btnDisabled,
+              ]}
+              onPress={handleShareExternally}
+              disabled={!localUri}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Share or open document externally"
+            >
+              <IconSymbol
+                name="square.and.arrow.up"
+                size={16}
+                color={isDarkMode ? '#DDD6FE' : '#6D28D9'}
+              />
+              <Text
+                style={[
+                  styles.shareOutlineBtnText,
+                  isDarkMode ? styles.shareOutlineBtnTextDark : styles.shareOutlineBtnTextLight,
+                ]}
+              >
+                Share
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.fullDownloadBtn, (isDownloading || !localUri) && styles.btnDisabled]}
+              onPress={handleDownloadPress}
+              disabled={isDownloading || !localUri}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Download PDF to device"
+            >
+              {isDownloading ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <IconSymbol name="arrow.down.circle.fill" size={18} color="#FFFFFF" />
+              )}
+              <Text style={styles.fullDownloadBtnText}>
+                {isDownloading ? 'Saving...' : 'Download PDF'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
+        </Animated.View>
       </View>
     </Modal>
   );

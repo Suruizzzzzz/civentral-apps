@@ -6,6 +6,7 @@ import {
   View,
 } from 'react-native';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { DialogCard } from '@/src/components/ui/DialogCard';
 
 export interface DocumentActionFeedbackModalProps {
   visible: boolean;
@@ -46,7 +47,7 @@ export function DocumentActionFeedbackModal({
           padding: 24,
         }}
       >
-        <View
+        <DialogCard
           style={{
             backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
             borderRadius: 16,
@@ -106,7 +107,7 @@ export function DocumentActionFeedbackModal({
               Close
             </Text>
           </TouchableOpacity>
-        </View>
+        </DialogCard>
       </View>
     </Modal>
   );

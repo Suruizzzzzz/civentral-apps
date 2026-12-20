@@ -8,6 +8,11 @@ import {
 } from 'react-native';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
+import {
+  AnimatedChevron,
+  AnimatedDropdownMenu,
+  triggerSelectionHaptic,
+} from './AnimatedDropdown';
 import { VerificationDemographicSection } from './VerificationDemographicSection';
 import {
   CIVIL_STATUS_OPTIONS,
@@ -349,6 +354,7 @@ export function VerificationPersonalStep({
                   isDarkMode && { backgroundColor: isCalMonthDropdownOpen ? '#0369A1' : '#152238', borderColor: dmBorder },
                 ]}
                 onPress={() => {
+                  triggerSelectionHaptic();
                   setIsCalMonthDropdownOpen((prev) => !prev);
                   setIsCalYearDropdownOpen(false);
                 }}
@@ -357,8 +363,8 @@ export function VerificationPersonalStep({
                 <Text style={[styles.calendarDropdownBtnText, { color: dmText }]}>
                   {MONTH_NAMES[calMonth]}
                 </Text>
-                <IconSymbol
-                  name={isCalMonthDropdownOpen ? 'chevron.up' : 'chevron.down'}
+                <AnimatedChevron
+                  isOpen={isCalMonthDropdownOpen}
                   size={16}
                   color={isDarkMode ? '#94A3B8' : '#64748B'}
                 />
@@ -372,6 +378,7 @@ export function VerificationPersonalStep({
                   isDarkMode && { backgroundColor: isCalYearDropdownOpen ? '#0369A1' : '#152238', borderColor: dmBorder },
                 ]}
                 onPress={() => {
+                  triggerSelectionHaptic();
                   setIsCalYearDropdownOpen((prev) => !prev);
                   setIsCalMonthDropdownOpen(false);
                 }}
@@ -380,8 +387,8 @@ export function VerificationPersonalStep({
                 <Text style={[styles.calendarDropdownBtnText, { color: dmText }]}>
                   {calYear}
                 </Text>
-                <IconSymbol
-                  name={isCalYearDropdownOpen ? 'chevron.up' : 'chevron.down'}
+                <AnimatedChevron
+                  isOpen={isCalYearDropdownOpen}
                   size={16}
                   color={isDarkMode ? '#94A3B8' : '#64748B'}
                 />
@@ -398,51 +405,53 @@ export function VerificationPersonalStep({
             </View>
 
             {/* Expandable Month Selection Grid */}
-            {isCalMonthDropdownOpen && (
-              <View
-                style={[
-                  styles.calendarMonthGrid,
-                  isDarkMode && { backgroundColor: '#152238', borderColor: '#3A506B' },
-                ]}
-              >
-                {MONTH_NAMES.map((mName, mIdx) => {
-                  const isSelected = calMonth === mIdx;
-                  return (
-                    <TouchableOpacity
-                      key={mName}
+            <AnimatedDropdownMenu
+              isOpen={isCalMonthDropdownOpen}
+              style={[
+                styles.calendarMonthGrid,
+                isDarkMode && { backgroundColor: '#152238', borderColor: '#3A506B' },
+              ]}
+            >
+              {MONTH_NAMES.map((mName, mIdx) => {
+                const isSelected = calMonth === mIdx;
+                return (
+                  <TouchableOpacity
+                    key={mName}
+                    style={[
+                      styles.calendarMonthGridCell,
+                      isSelected && styles.calendarMonthGridCellActive,
+                      isDarkMode && !isSelected && { backgroundColor: '#1C2541', borderColor: dmBorder },
+                    ]}
+                    onPress={() => {
+                      triggerSelectionHaptic();
+                      setCalMonth(mIdx);
+                      setIsCalMonthDropdownOpen(false);
+                    }}
+                    activeOpacity={0.75}
+                  >
+                    <Text
                       style={[
-                        styles.calendarMonthGridCell,
-                        isSelected && styles.calendarMonthGridCellActive,
-                        isDarkMode && !isSelected && { backgroundColor: '#1C2541', borderColor: dmBorder },
+                        styles.calendarMonthGridText,
+                        isSelected && styles.calendarMonthGridTextActive,
+                        isDarkMode && !isSelected && { color: '#E2E8F0' },
                       ]}
-                      onPress={() => {
-                        setCalMonth(mIdx);
-                        setIsCalMonthDropdownOpen(false);
-                      }}
-                      activeOpacity={0.75}
                     >
-                      <Text
-                        style={[
-                          styles.calendarMonthGridText,
-                          isSelected && styles.calendarMonthGridTextActive,
-                          isDarkMode && !isSelected && { color: '#E2E8F0' },
-                        ]}
-                      >
-                        {mName.slice(0, 3)}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
+                      {mName.slice(0, 3)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </AnimatedDropdownMenu>
 
             {/* Expandable Year Selection Scrollable List */}
-            {isCalYearDropdownOpen && (
+            <AnimatedDropdownMenu
+              isOpen={isCalYearDropdownOpen}
+              style={[
+                styles.calendarYearDropdownContainer,
+                isDarkMode && { backgroundColor: '#152238', borderColor: '#3A506B' },
+              ]}
+            >
               <ScrollView
-                style={[
-                  styles.calendarYearDropdownContainer,
-                  isDarkMode && { backgroundColor: '#152238', borderColor: '#3A506B' },
-                ]}
                 nestedScrollEnabled={true}
                 showsVerticalScrollIndicator={true}
               >
@@ -457,6 +466,7 @@ export function VerificationPersonalStep({
                         isDarkMode && !isSelected && { borderBottomColor: '#1C2541' },
                       ]}
                       onPress={() => {
+                        triggerSelectionHaptic();
                         setCalYear(yr);
                         setIsCalYearDropdownOpen(false);
                       }}
@@ -482,7 +492,7 @@ export function VerificationPersonalStep({
                   );
                 })}
               </ScrollView>
-            )}
+            </AnimatedDropdownMenu>
 
             {/* Weekday Column Headers */}
             <View style={[styles.calendarWeekRow, isDarkMode && { borderBottomColor: '#152238' }]}>
@@ -544,6 +554,7 @@ export function VerificationPersonalStep({
             { backgroundColor: dmInputBg, borderColor: isCivilStatusDropdownOpen ? '#0284C7' : dmBorder },
           ]}
           onPress={() => {
+            triggerSelectionHaptic();
             setIsCivilStatusDropdownOpen((prev) => !prev);
             setIsCalendarOpen(false);
             setIsEmploymentDropdownOpen(false);
@@ -555,58 +566,58 @@ export function VerificationPersonalStep({
           <Text style={[styles.dropdownValueText, { color: dmText }]}>
             {civilStatus}
           </Text>
-          <IconSymbol
-            name={isCivilStatusDropdownOpen ? 'chevron.up' : 'chevron.down'}
+          <AnimatedChevron
+            isOpen={isCivilStatusDropdownOpen}
             size={20}
             color={isDarkMode ? '#94A3B8' : '#64748B'}
           />
         </TouchableOpacity>
 
-        {isCivilStatusDropdownOpen && (
-          <View
-            style={[
-              styles.dropdownMenu,
-              isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-            ]}
-          >
-            {CIVIL_STATUS_OPTIONS.map((status) => {
-              const isSelected = civilStatus === status;
-              return (
-                <TouchableOpacity
-                  key={status}
+        <AnimatedDropdownMenu
+          isOpen={isCivilStatusDropdownOpen}
+          style={[
+            styles.dropdownMenu,
+            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+          ]}
+        >
+          {CIVIL_STATUS_OPTIONS.map((status) => {
+            const isSelected = civilStatus === status;
+            return (
+              <TouchableOpacity
+                key={status}
+                style={[
+                  styles.dropdownOptionItem,
+                  isSelected && styles.dropdownOptionItemActive,
+                  isDarkMode && { borderBottomColor: '#2B3958' },
+                  isDarkMode && isSelected && { backgroundColor: '#152E52' },
+                ]}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setCivilStatus(status);
+                  setIsCivilStatusDropdownOpen(false);
+                }}
+                activeOpacity={0.7}
+              >
+                <Text
                   style={[
-                    styles.dropdownOptionItem,
-                    isSelected && styles.dropdownOptionItemActive,
-                    isDarkMode && { borderBottomColor: '#2B3958' },
-                    isDarkMode && isSelected && { backgroundColor: '#152E52' },
+                    styles.dropdownOptionText,
+                    isSelected && styles.dropdownOptionTextActive,
+                    isDarkMode && { color: isSelected ? '#38BDF8' : '#E2E8F0' },
                   ]}
-                  onPress={() => {
-                    setCivilStatus(status);
-                    setIsCivilStatusDropdownOpen(false);
-                  }}
-                  activeOpacity={0.7}
                 >
-                  <Text
-                    style={[
-                      styles.dropdownOptionText,
-                      isSelected && styles.dropdownOptionTextActive,
-                      isDarkMode && { color: isSelected ? '#38BDF8' : '#E2E8F0' },
-                    ]}
-                  >
-                    {status}
-                  </Text>
-                  {isSelected && (
-                    <IconSymbol
-                      name="checkmark.circle.fill"
-                      size={18}
-                      color={isDarkMode ? '#38BDF8' : '#0284C7'}
-                    />
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
+                  {status}
+                </Text>
+                {isSelected && (
+                  <IconSymbol
+                    name="checkmark.circle.fill"
+                    size={18}
+                    color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                  />
+                )}
+              </TouchableOpacity>
+            );
+          })}
+        </AnimatedDropdownMenu>
       </View>
 
       <VerificationDemographicSection

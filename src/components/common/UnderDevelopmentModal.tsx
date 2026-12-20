@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { DialogCard } from '@/src/components/ui/DialogCard';
 import { useTheme } from '@/src/context/ThemeContext';
 
 export interface UnderDevelopmentModalProps {
@@ -40,7 +41,7 @@ export function UnderDevelopmentModal({
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.modalOverlay}>
           <TouchableWithoutFeedback>
-            <View
+            <DialogCard
               style={[
                 styles.modalCard,
                 {
@@ -119,7 +120,7 @@ export function UnderDevelopmentModal({
               >
                 <Text style={styles.actionBtnText}>Got it, Back to Services</Text>
               </TouchableOpacity>
-            </View>
+            </DialogCard>
           </TouchableWithoutFeedback>
         </View>
       </TouchableWithoutFeedback>

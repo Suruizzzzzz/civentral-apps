@@ -326,6 +326,147 @@ export const dashboardCardsStyles = StyleSheet.create({
     color: "#64748B",
   },
 
+  /* Horizontal 5-Node Stepper + Active Summary Card */
+  hStepperRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    marginTop: 2,
+  },
+
+  hStepperCol: {
+    flex: 1,
+    alignItems: "center",
+  },
+
+  hStepperTrackRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+    marginBottom: 6,
+  },
+
+  hStepperHalfLine: {
+    flex: 1,
+    height: 2,
+    backgroundColor: "#E2E8F0",
+  },
+
+  hStepperHalfLineCompleted: {
+    backgroundColor: "#7C3AED",
+  },
+
+  hStepperHalfLineHidden: {
+    backgroundColor: "transparent",
+  },
+
+  hStepperNode: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1.5,
+    borderColor: "#CBD5E1",
+  },
+
+  hStepperNodeCompleted: {
+    backgroundColor: "#7C3AED",
+    borderColor: "#7C3AED",
+  },
+
+  hStepperNodeCurrent: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 2,
+    borderColor: "#7C3AED",
+  },
+
+  hStepperNodeCurrentDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: "#7C3AED",
+  },
+
+  hStepperNodeStopped: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#DC2626",
+  },
+
+  hStepperLabel: {
+    fontSize: 10.5,
+    fontWeight: "600",
+    color: "#64748B",
+    textAlign: "center",
+    paddingHorizontal: 2,
+  },
+
+  hStepperLabelCurrent: {
+    fontWeight: "700",
+    color: "#6D28D9",
+  },
+
+  hStepperLabelCompleted: {
+    color: "#0F172A",
+  },
+
+  hStepperLabelUpcoming: {
+    fontWeight: "500",
+    color: "#94A3B8",
+  },
+
+  activeSummaryCard: {
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    gap: 6,
+  },
+
+  activeSummaryTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+
+  activeSummaryTitle: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#0F172A",
+    flex: 1,
+  },
+
+  activeSummaryEvaluator: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "#64748B",
+  },
+
+  activeSummaryFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginTop: 2,
+  },
+
+  activeSummaryHint: {
+    fontSize: 11,
+    fontWeight: "500",
+    color: "#94A3B8",
+    flex: 1,
+  },
+
+  activeSummaryTimelineLink: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#6D28D9",
+  },
+
   /* ============================================================== */
   /* C. OFFICIAL CERTIFICATES ONE-TAP CARD                          */
   /* ============================================================== */
@@ -440,6 +581,67 @@ export const dashboardCardsStyles = StyleSheet.create({
   },
 
   certViewAllText: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#6D28D9",
+  },
+
+  certGridRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 10,
+    marginTop: 2,
+  },
+
+  certGridCard: {
+    flex: 1,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    gap: 10,
+  },
+
+  certGridCardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+
+  certGridBody: {
+    flex: 1,
+    justifyContent: "space-between",
+    gap: 6,
+  },
+
+  certGridTitle: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#0F172A",
+    lineHeight: 17,
+  },
+
+  certGridMeta: {
+    fontSize: 11,
+    fontWeight: "500",
+    color: "#64748B",
+  },
+
+  historyOutlineBtn: {
+    marginTop: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#DDD6FE",
+    backgroundColor: "#F5F3FF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  historyOutlineBtnText: {
     fontSize: 12.5,
     fontWeight: "700",
     color: "#6D28D9",

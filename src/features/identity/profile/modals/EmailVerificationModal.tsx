@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { DirectionalStepView } from "@/src/components/ui/DirectionalStepView";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface EmailVerificationModalProps {
@@ -152,7 +153,8 @@ export function EmailVerificationModal({
               </Text>
             ) : null}
 
-            {step === "email" ? (
+            <DirectionalStepView step={step === "otp" ? 2 : 1}>
+              {step === "email" ? (
               <>
                 <Text style={[styles.inputLabel, isDarkMode && { color: "#CBD5E1" }]}>
                   Email Address
@@ -299,6 +301,7 @@ export function EmailVerificationModal({
                 </View>
               </>
             )}
+            </DirectionalStepView>
           </View>
         </View>
       </KeyboardAvoidingView>

@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { DialogCard } from "@/src/components/ui/DialogCard";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface EditProfileModalProps {
@@ -61,7 +62,7 @@ export function EditProfileModal({
       onRequestClose={onClose}
     >
       <View style={styles.modalOverlay}>
-        <View
+        <DialogCard
           style={[
             styles.editModalContainer,
             isDarkMode && {
@@ -193,7 +194,7 @@ export function EditProfileModal({
               )}
             </TouchableOpacity>
           </View>
-        </View>
+        </DialogCard>
       </View>
     </Modal>
   );

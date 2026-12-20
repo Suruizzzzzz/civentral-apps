@@ -12,6 +12,11 @@ import { SvgXml } from 'react-native-svg';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 import {
+  AnimatedChevron,
+  AnimatedDropdownMenu,
+  triggerSelectionHaptic,
+} from './AnimatedDropdown';
+import {
   PhilSysParsedData,
   parsePhilSysQrPayload,
   VALID_ID_TYPES,
@@ -143,42 +148,46 @@ export function VerificationDocStep({
             isIdTypeDropdownOpen && styles.dropdownTriggerActive,
             { backgroundColor: dmInputBg, borderColor: isIdTypeDropdownOpen ? '#0284C7' : dmBorder },
           ]}
-          onPress={() => setIsIdTypeDropdownOpen((prev) => !prev)}
+          onPress={() => {
+            triggerSelectionHaptic();
+            setIsIdTypeDropdownOpen((prev) => !prev);
+          }}
           activeOpacity={0.8}
         >
           <Text style={[styles.dropdownValueText, { color: dmText }]}>
             {selectedIdType}
           </Text>
-          <IconSymbol
-            name={isIdTypeDropdownOpen ? 'chevron.up' : 'chevron.down'}
+          <AnimatedChevron
+            isOpen={isIdTypeDropdownOpen}
             size={20}
             color={isDarkMode ? '#94A3B8' : '#64748B'}
           />
         </TouchableOpacity>
 
-        {isIdTypeDropdownOpen && (
-          <View
-            style={[
-              styles.dropdownMenu,
-              isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-            ]}
-          >
-            {VALID_ID_TYPES.map((idType) => {
-              const isSelected = selectedIdType === idType;
-              return (
-                <TouchableOpacity
-                  key={idType}
-                  style={[
-                    styles.dropdownOptionItem,
-                    isSelected && styles.dropdownOptionItemActive,
-                    isDarkMode && { borderBottomColor: '#152238' },
-                    isDarkMode && isSelected && { backgroundColor: '#0369A1' },
-                  ]}
-                  onPress={() => {
-                    setSelectedIdType(idType);
-                    setIsIdTypeDropdownOpen(false);
-                  }}
-                  activeOpacity={0.75}
+        <AnimatedDropdownMenu
+          isOpen={isIdTypeDropdownOpen}
+          style={[
+            styles.dropdownMenu,
+            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+          ]}
+        >
+          {VALID_ID_TYPES.map((idType) => {
+            const isSelected = selectedIdType === idType;
+            return (
+              <TouchableOpacity
+                key={idType}
+                style={[
+                  styles.dropdownOptionItem,
+                  isSelected && styles.dropdownOptionItemActive,
+                  isDarkMode && { borderBottomColor: '#152238' },
+                  isDarkMode && isSelected && { backgroundColor: '#0369A1' },
+                ]}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setSelectedIdType(idType);
+                  setIsIdTypeDropdownOpen(false);
+                }}
+                activeOpacity={0.75}
                 >
                   <Text
                     style={[
@@ -199,8 +208,7 @@ export function VerificationDocStep({
                 </TouchableOpacity>
               );
             })}
-          </View>
-        )}
+        </AnimatedDropdownMenu>
       </View>
 
       {/* VALID ID NUMBER */}

@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { DialogCard } from '@/src/components/ui/DialogCard';
 import { styles } from '../styles/MyApplication.styles';
 
 export interface WithdrawApplicationModalProps {
@@ -76,7 +77,7 @@ export function WithdrawApplicationModal({
           padding: 20,
         }}
       >
-        <View
+        <DialogCard
           style={[
             styles.sectionCard,
             {
@@ -274,7 +275,7 @@ export function WithdrawApplicationModal({
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </DialogCard>
       </View>
     </Modal>
   );

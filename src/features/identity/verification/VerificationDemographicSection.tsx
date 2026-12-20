@@ -3,6 +3,11 @@ import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 import {
+  AnimatedChevron,
+  AnimatedDropdownMenu,
+  triggerSelectionHaptic,
+} from './AnimatedDropdown';
+import {
   EDUCATIONAL_ATTAINMENT_OPTIONS,
   EMPLOYMENT_STATUS_OPTIONS,
   OCCUPATION_OPTIONS,
@@ -89,6 +94,7 @@ export function VerificationDemographicSection({
             { backgroundColor: dmInputBg, borderColor: isEmploymentDropdownOpen ? '#0284C7' : dmBorder },
           ]}
           onPress={() => {
+            triggerSelectionHaptic();
             setIsEmploymentDropdownOpen((prev) => !prev);
             setIsOccupationDropdownOpen(false);
             setIsEducationDropdownOpen(false);
@@ -103,36 +109,37 @@ export function VerificationDemographicSection({
           >
             {employmentStatus || 'Select Employment Status'}
           </Text>
-          <IconSymbol
-            name={isEmploymentDropdownOpen ? 'chevron.up' : 'chevron.down'}
+          <AnimatedChevron
+            isOpen={isEmploymentDropdownOpen}
             size={20}
             color={isDarkMode ? '#94A3B8' : '#64748B'}
           />
         </TouchableOpacity>
 
-        {isEmploymentDropdownOpen && (
-          <View
-            style={[
-              styles.dropdownMenu,
-              isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-            ]}
-          >
-            {EMPLOYMENT_STATUS_OPTIONS.map((item) => {
-              const isSelected = employmentStatus === item;
-              return (
-                <TouchableOpacity
-                  key={item}
-                  style={[
-                    styles.dropdownOptionItem,
-                    isSelected && styles.dropdownOptionItemActive,
-                    isDarkMode && { borderBottomColor: '#152238' },
-                    isDarkMode && isSelected && { backgroundColor: '#0369A1' },
-                  ]}
-                  onPress={() => {
-                    setEmploymentStatus(item);
-                    setIsEmploymentDropdownOpen(false);
-                  }}
-                  activeOpacity={0.75}
+        <AnimatedDropdownMenu
+          isOpen={isEmploymentDropdownOpen}
+          style={[
+            styles.dropdownMenu,
+            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+          ]}
+        >
+          {EMPLOYMENT_STATUS_OPTIONS.map((item) => {
+            const isSelected = employmentStatus === item;
+            return (
+              <TouchableOpacity
+                key={item}
+                style={[
+                  styles.dropdownOptionItem,
+                  isSelected && styles.dropdownOptionItemActive,
+                  isDarkMode && { borderBottomColor: '#152238' },
+                  isDarkMode && isSelected && { backgroundColor: '#0369A1' },
+                ]}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setEmploymentStatus(item);
+                  setIsEmploymentDropdownOpen(false);
+                }}
+                activeOpacity={0.75}
                 >
                   <Text
                     style={[
@@ -153,8 +160,7 @@ export function VerificationDemographicSection({
                 </TouchableOpacity>
               );
             })}
-          </View>
-        )}
+        </AnimatedDropdownMenu>
       </View>
 
       {/* 2. Occupation Dropdown */}
@@ -169,6 +175,7 @@ export function VerificationDemographicSection({
             { backgroundColor: dmInputBg, borderColor: isOccupationDropdownOpen ? '#0284C7' : dmBorder },
           ]}
           onPress={() => {
+            triggerSelectionHaptic();
             setIsOccupationDropdownOpen((prev) => !prev);
             setIsEmploymentDropdownOpen(false);
             setIsEducationDropdownOpen(false);
@@ -183,36 +190,37 @@ export function VerificationDemographicSection({
           >
             {occupation || 'Select Occupation / Field of Work'}
           </Text>
-          <IconSymbol
-            name={isOccupationDropdownOpen ? 'chevron.up' : 'chevron.down'}
+          <AnimatedChevron
+            isOpen={isOccupationDropdownOpen}
             size={20}
             color={isDarkMode ? '#94A3B8' : '#64748B'}
           />
         </TouchableOpacity>
 
-        {isOccupationDropdownOpen && (
-          <View
-            style={[
-              styles.dropdownMenu,
-              isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-            ]}
-          >
-            {OCCUPATION_OPTIONS.map((item) => {
-              const isSelected = occupation === item;
-              return (
-                <TouchableOpacity
-                  key={item}
-                  style={[
-                    styles.dropdownOptionItem,
-                    isSelected && styles.dropdownOptionItemActive,
-                    isDarkMode && { borderBottomColor: '#152238' },
-                    isDarkMode && isSelected && { backgroundColor: '#0369A1' },
-                  ]}
-                  onPress={() => {
-                    setOccupation(item);
-                    setIsOccupationDropdownOpen(false);
-                  }}
-                  activeOpacity={0.75}
+        <AnimatedDropdownMenu
+          isOpen={isOccupationDropdownOpen}
+          style={[
+            styles.dropdownMenu,
+            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+          ]}
+        >
+          {OCCUPATION_OPTIONS.map((item) => {
+            const isSelected = occupation === item;
+            return (
+              <TouchableOpacity
+                key={item}
+                style={[
+                  styles.dropdownOptionItem,
+                  isSelected && styles.dropdownOptionItemActive,
+                  isDarkMode && { borderBottomColor: '#152238' },
+                  isDarkMode && isSelected && { backgroundColor: '#0369A1' },
+                ]}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setOccupation(item);
+                  setIsOccupationDropdownOpen(false);
+                }}
+                activeOpacity={0.75}
                 >
                   <Text
                     style={[
@@ -233,8 +241,7 @@ export function VerificationDemographicSection({
                 </TouchableOpacity>
               );
             })}
-          </View>
-        )}
+        </AnimatedDropdownMenu>
       </View>
 
       {/* 3. Educational Attainment Dropdown */}
@@ -249,6 +256,7 @@ export function VerificationDemographicSection({
             { backgroundColor: dmInputBg, borderColor: isEducationDropdownOpen ? '#0284C7' : dmBorder },
           ]}
           onPress={() => {
+            triggerSelectionHaptic();
             setIsEducationDropdownOpen((prev) => !prev);
             setIsEmploymentDropdownOpen(false);
             setIsOccupationDropdownOpen(false);
@@ -263,36 +271,37 @@ export function VerificationDemographicSection({
           >
             {educationalAttainment || 'Select Educational Attainment'}
           </Text>
-          <IconSymbol
-            name={isEducationDropdownOpen ? 'chevron.up' : 'chevron.down'}
+          <AnimatedChevron
+            isOpen={isEducationDropdownOpen}
             size={20}
             color={isDarkMode ? '#94A3B8' : '#64748B'}
           />
         </TouchableOpacity>
 
-        {isEducationDropdownOpen && (
-          <View
-            style={[
-              styles.dropdownMenu,
-              isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-            ]}
-          >
-            {EDUCATIONAL_ATTAINMENT_OPTIONS.map((item) => {
-              const isSelected = educationalAttainment === item;
-              return (
-                <TouchableOpacity
-                  key={item}
-                  style={[
-                    styles.dropdownOptionItem,
-                    isSelected && styles.dropdownOptionItemActive,
-                    isDarkMode && { borderBottomColor: '#152238' },
-                    isDarkMode && isSelected && { backgroundColor: '#0369A1' },
-                  ]}
-                  onPress={() => {
-                    setEducationalAttainment(item);
-                    setIsEducationDropdownOpen(false);
-                  }}
-                  activeOpacity={0.75}
+        <AnimatedDropdownMenu
+          isOpen={isEducationDropdownOpen}
+          style={[
+            styles.dropdownMenu,
+            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+          ]}
+        >
+          {EDUCATIONAL_ATTAINMENT_OPTIONS.map((item) => {
+            const isSelected = educationalAttainment === item;
+            return (
+              <TouchableOpacity
+                key={item}
+                style={[
+                  styles.dropdownOptionItem,
+                  isSelected && styles.dropdownOptionItemActive,
+                  isDarkMode && { borderBottomColor: '#152238' },
+                  isDarkMode && isSelected && { backgroundColor: '#0369A1' },
+                ]}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setEducationalAttainment(item);
+                  setIsEducationDropdownOpen(false);
+                }}
+                activeOpacity={0.75}
                 >
                   <Text
                     style={[
@@ -313,8 +322,7 @@ export function VerificationDemographicSection({
                 </TouchableOpacity>
               );
             })}
-          </View>
-        )}
+        </AnimatedDropdownMenu>
       </View>
 
       {/* Citizen Sector & Special ID Classification (Optional) */}

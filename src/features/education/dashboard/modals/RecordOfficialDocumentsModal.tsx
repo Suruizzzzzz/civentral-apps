@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { DialogCard } from '@/src/components/ui/DialogCard';
 import { styles } from '../styles/ScholarshipDashboard.styles';
 import { CitizenOfficialDocumentItem } from '../api/citizenDocumentApi';
 
@@ -66,7 +67,7 @@ export function RecordOfficialDocumentsModal({
       onRequestClose={onClose}
     >
       <View style={styles.modalOverlay}>
-        <View
+        <DialogCard
           style={[
             styles.modalContainer,
             isDarkMode && {
@@ -229,7 +230,7 @@ export function RecordOfficialDocumentsModal({
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </DialogCard>
       </View>
     </Modal>
   );

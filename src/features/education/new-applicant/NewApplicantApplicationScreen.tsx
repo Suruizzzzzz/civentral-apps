@@ -10,6 +10,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { DirectionalStepView } from '@/src/components/ui/DirectionalStepView';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useTheme } from '@/src/context/ThemeContext';
 import { styles } from './styles/NewApplicantApplication.styles';
@@ -242,8 +243,9 @@ export function NewApplicantApplicationScreen() {
             onGoToStep={w.handleGoToStep}
           />
 
-          {/* STEP 1: PERSONAL INFORMATION */}
-          {w.currentStep === 1 ? (
+          <DirectionalStepView step={w.currentStep}>
+            {/* STEP 1: PERSONAL INFORMATION */}
+            {w.currentStep === 1 ? (
             <Step1PersonalInfo
               email={w.email}
               setEmail={w.setEmail}
@@ -365,6 +367,7 @@ export function NewApplicantApplicationScreen() {
               onSubmitPress={w.handleSubmitPress}
             />
           ) : null}
+          </DirectionalStepView>
         </>
       ) : null}
 

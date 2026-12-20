@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { DialogCard } from "@/src/components/ui/DialogCard";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface LogoutConfirmModalProps {
@@ -39,7 +40,7 @@ export function LogoutConfirmModal({
       onRequestClose={onClose}
     >
       <View style={styles.logoutOverlay}>
-        <View
+        <DialogCard
           style={[
             styles.logoutCard,
             isDarkMode && {
@@ -181,7 +182,7 @@ export function LogoutConfirmModal({
               Secured by Civentral City E-Governance Portal
             </Text>
           </View>
-        </View>
+        </DialogCard>
       </View>
     </Modal>
   );

@@ -49,3 +49,8 @@ graphify-out/
 
 # local handoff helper
 READY_FOR_PUSH_HANDOFF.md
+
+# local AI / assistant files
+AGENTS.md
+CLAUDE.md
+.claude/

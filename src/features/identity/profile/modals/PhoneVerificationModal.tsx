@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { DirectionalStepView } from "@/src/components/ui/DirectionalStepView";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface PhoneVerificationModalProps {
@@ -153,7 +154,8 @@ export function PhoneVerificationModal({
               </Text>
             ) : null}
 
-            {step === "phone" ? (
+            <DirectionalStepView step={step === "otp" ? 2 : 1}>
+              {step === "phone" ? (
               <>
                 <Text style={[styles.inputLabel, isDarkMode && { color: "#CBD5E1" }]}>
                   Mobile Number
@@ -299,6 +301,7 @@ export function PhoneVerificationModal({
                 </View>
               </>
             )}
+            </DirectionalStepView>
           </View>
         </View>
       </KeyboardAvoidingView>

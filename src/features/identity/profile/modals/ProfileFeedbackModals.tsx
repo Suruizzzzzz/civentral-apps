@@ -1,6 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Modal, Text, View } from "react-native";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { DialogCard } from "@/src/components/ui/DialogCard";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export function SuccessToastModal({
@@ -22,7 +23,7 @@ export function SuccessToastModal({
       onRequestClose={onClose}
     >
       <View style={styles.successToastOverlay}>
-        <View style={styles.successToastCard}>
+        <DialogCard style={styles.successToastCard}>
           <View style={styles.successToastCheckCircle}>
             <IconSymbol
               name="checkmark.seal.fill"
@@ -32,7 +33,7 @@ export function SuccessToastModal({
           </View>
           <Text style={styles.successToastTitle}>{title}</Text>
           <Text style={styles.successToastSub}>{message}</Text>
-        </View>
+        </DialogCard>
       </View>
     </Modal>
   );
@@ -48,7 +49,7 @@ export function LogoutLoadingModal({
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.logoutLoadingOverlay}>
-        <View
+        <DialogCard
           style={[
             styles.logoutLoadingCard,
             isDarkMode && {
@@ -75,7 +76,7 @@ export function LogoutLoadingModal({
           >
             Clearing your active session
           </Text>
-        </View>
+        </DialogCard>
       </View>
     </Modal>
   );

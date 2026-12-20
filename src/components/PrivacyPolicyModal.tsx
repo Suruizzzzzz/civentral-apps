@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   ScrollView,
@@ -7,6 +7,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export type LegalDocumentTab = 'privacy' | 'terms';
@@ -23,6 +30,7 @@ export function PrivacyPolicyModal({
   initialTab = 'privacy',
 }: PrivacyPolicyModalProps) {
   const [activeTab, setActiveTab] = useState<LegalDocumentTab>(initialTab);
+  const [tabBarWidth, setTabBarWidth] = useState(0);
   const openKey = `${visible}:${initialTab}`;
   const [prevOpenKey, setPrevOpenKey] = useState(openKey);
   if (openKey !== prevOpenKey) {
@@ -31,6 +39,26 @@ export function PrivacyPolicyModal({
       setActiveTab(initialTab);
     }
   }
+
+  const tabSlotWidth = tabBarWidth > 24 ? (tabBarWidth - 24) / 2 : 0;
+  const indicatorX = useSharedValue(activeTab === 'terms' ? tabSlotWidth + 8 : 0);
+
+  useEffect(() => {
+    indicatorX.value = withSpring(
+      activeTab === 'terms' ? tabSlotWidth + 8 : 0,
+      { damping: 18, stiffness: 180 }
+    );
+  }, [activeTab, tabSlotWidth, indicatorX]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: indicatorX.value }],
+  }));
+
+  const handleSelectTab = (tab: LegalDocumentTab) => {
+    if (tab === activeTab) return;
+    Haptics.selectionAsync().catch(() => {});
+    setActiveTab(tab);
+  };
 
   return (
     <Modal
@@ -62,10 +90,23 @@ export function PrivacyPolicyModal({
           </View>
 
           {/* Tab Switcher */}
-          <View style={styles.tabBar}>
+          <View
+            style={styles.tabBar}
+            onLayout={(e) => setTabBarWidth(e.nativeEvent.layout.width)}
+          >
+            {tabSlotWidth > 0 ? (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.tabIndicator,
+                  { width: tabSlotWidth },
+                  indicatorStyle,
+                ]}
+              />
+            ) : null}
             <TouchableOpacity
-              style={[styles.tabBtn, activeTab === 'privacy' && styles.tabBtnActive]}
-              onPress={() => setActiveTab('privacy')}
+              style={[styles.tabBtn, tabSlotWidth === 0 && activeTab === 'privacy' && styles.tabBtnActive]}
+              onPress={() => handleSelectTab('privacy')}
               activeOpacity={0.8}
             >
               <Text style={[styles.tabText, activeTab === 'privacy' && styles.tabTextActive]}>
@@ -73,8 +114,8 @@ export function PrivacyPolicyModal({
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.tabBtn, activeTab === 'terms' && styles.tabBtnActive]}
-              onPress={() => setActiveTab('terms')}
+              style={[styles.tabBtn, tabSlotWidth === 0 && activeTab === 'terms' && styles.tabBtnActive]}
+              onPress={() => handleSelectTab('terms')}
               activeOpacity={0.8}
             >
               <Text style={[styles.tabText, activeTab === 'terms' && styles.tabTextActive]}>
@@ -89,6 +130,7 @@ export function PrivacyPolicyModal({
             contentContainerStyle={styles.bodyContent}
             showsVerticalScrollIndicator
           >
+            <Animated.View key={activeTab} entering={FadeIn.duration(180)} style={{ gap: 8 }}>
             {activeTab === 'privacy' ? (
               <>
                 <Text style={styles.sectionHeading}>1. Legal Basis & Scope</Text>
@@ -142,6 +184,7 @@ export function PrivacyPolicyModal({
                 </Text>
               </>
             )}
+            </Animated.View>
           </ScrollView>
 
           {/* Acknowledge Footer */}
@@ -213,6 +256,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
+    position: 'relative',
+  },
+  tabIndicator: {
+    position: 'absolute',
+    top: 8,
+    bottom: 8,
+    left: 8,
+    borderRadius: 10,
+    backgroundColor: '#165B7E',
   },
   tabBtn: {
     flex: 1,
@@ -220,6 +272,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 10,
     alignItems: 'center',
+    zIndex: 1,
   },
   tabBtnActive: {
     backgroundColor: '#165B7E',

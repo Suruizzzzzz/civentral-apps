@@ -1,8 +1,47 @@
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
-  modalContainer: {
+  modalOverlay: {
     flex: 1,
+    justifyContent: 'flex-end',
+  },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.68)',
+  },
+  modalContainer: {
+    height: '92%',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    elevation: 16,
+  },
+  modalContainerFullscreen: {
+    height: '100%',
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+  },
+  sheetHandleRow: {
+    alignItems: 'center',
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  sheetHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#CBD5E1',
+  },
+  sheetHandleDark: {
+    backgroundColor: '#334155',
   },
   darkBg: {
     backgroundColor: '#0F172A',
@@ -32,25 +71,31 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 14,
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 10,
     borderBottomWidth: 1,
+    gap: 10,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   headerInfoCol: {
     flex: 1,
-    paddingRight: 16,
   },
   documentTitle: {
-    fontSize: 17,
+    flex: 1,
+    fontSize: 16.5,
     fontWeight: '700',
     letterSpacing: -0.2,
-    lineHeight: 22,
+    lineHeight: 21,
   },
   referenceMetaText: {
     fontSize: 12,
     fontWeight: '500',
-    marginTop: 3,
+    marginTop: 2,
     letterSpacing: 0.1,
   },
   pillsRow: {
@@ -58,7 +103,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 6,
-    marginTop: 8,
+    marginTop: 6,
   },
   pillBadge: {
     paddingHorizontal: 8,
@@ -107,13 +152,12 @@ export const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   closeCircleBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    marginTop: 2,
   },
   closeCircleBtnLight: {
     backgroundColor: '#F8FAFC',
@@ -131,6 +175,43 @@ export const styles = StyleSheet.create({
   webView: {
     flex: 1,
     backgroundColor: '#0F172A',
+  },
+  viewerToolbarBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    backgroundColor: '#0F172A',
+    borderTopWidth: 1,
+    borderTopColor: '#1E293B',
+  },
+  zoomHintPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: '#1E293B',
+  },
+  zoomHintText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#94A3B8',
+  },
+  fullscreenToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+  },
+  fullscreenToggleText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#DDD6FE',
   },
   imageScroll: {
     flex: 1,
@@ -192,10 +273,43 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
   },
   footerContainer: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: 'transparent',
+  },
+  footerActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  shareOutlineBtn: {
+    height: 48,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  shareOutlineBtnLight: {
+    backgroundColor: '#F5F3FF',
+    borderColor: '#DDD6FE',
+  },
+  shareOutlineBtnDark: {
+    backgroundColor: '#1E293B',
+    borderColor: '#334155',
+  },
+  shareOutlineBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  shareOutlineBtnTextLight: {
+    color: '#6D28D9',
+  },
+  shareOutlineBtnTextDark: {
+    color: '#DDD6FE',
   },
   darkFooterBg: {
     backgroundColor: '#0F172A',
@@ -206,6 +320,7 @@ export const styles = StyleSheet.create({
     borderTopColor: '#E2E8F0',
   },
   fullDownloadBtn: {
+    flex: 1,
     height: 48,
     flexDirection: 'row',
     alignItems: 'center',

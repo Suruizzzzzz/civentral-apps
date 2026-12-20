@@ -71,6 +71,16 @@ export const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     padding: 3,
     marginBottom: 14,
+    position: 'relative',
+  },
+
+  segmentedIndicator: {
+    position: 'absolute',
+    top: 3,
+    bottom: 3,
+    left: 3,
+    borderRadius: 9,
+    backgroundColor: '#7C3AED',
   },
 
   segmentedTab: {
@@ -81,6 +91,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 9,
     gap: 6,
+    zIndex: 1,
   },
 
   segmentedTabActive: {

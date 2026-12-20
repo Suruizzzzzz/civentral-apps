@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { DialogCard } from "@/src/components/ui/DialogCard";
 import { AuthService } from "@/src/services/auth-service";
 import { styles } from "../../styles/ProfileScreen.styles";
 
@@ -136,7 +137,7 @@ export function ChangePasswordModal({
         style={styles.keyboardAvoidOverlay}
       >
         <View style={styles.modalOverlay}>
-          <View
+          <DialogCard
             style={[
               styles.changePasswordModalContainer,
               isDarkMode && {
@@ -523,7 +524,7 @@ export function ChangePasswordModal({
                 </TouchableOpacity>
               </View>
             </ScrollView>
-          </View>
+          </DialogCard>
         </View>
       </KeyboardAvoidingView>
     </Modal>

@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import Animated, { FadeInDown, FadeOutUp, ZoomIn } from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
@@ -122,7 +123,12 @@ export function ForgotPasswordScreen() {
 
           {/* STEP 1: Enter Email / Mobile Number */}
           {step === 'identifier' && (
-            <View style={styles.stepContainer}>
+            <Animated.View
+              key="step-identifier"
+              entering={FadeInDown.duration(220)}
+              exiting={FadeOutUp.duration(150)}
+              style={styles.stepContainer}
+            >
               <View style={styles.headerIllustrationBlock}>
                 <Image
                   source={require('@/assets/images/lock-security-bg.png')}
@@ -165,12 +171,17 @@ export function ForgotPasswordScreen() {
                   <Text style={styles.primaryButtonText}>Send OTP</Text>
                 )}
               </TouchableOpacity>
-            </View>
+            </Animated.View>
           )}
 
           {/* STEP 2: Enter OTP */}
           {step === 'otp' && (
-            <View style={styles.stepContainer}>
+            <Animated.View
+              key="step-otp"
+              entering={FadeInDown.duration(220)}
+              exiting={FadeOutUp.duration(150)}
+              style={styles.stepContainer}
+            >
               <View style={styles.headerIllustrationBlock}>
                 <Image
                   source={require('@/assets/images/verify-otp.png')}
@@ -230,12 +241,17 @@ export function ForgotPasswordScreen() {
                   <Text style={styles.resendLink}>Resend OTP</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </Animated.View>
           )}
 
           {/* STEP 3: New Password & Confirm New Password */}
           {step === 'new_password' && (
-            <View style={styles.stepContainer}>
+            <Animated.View
+              key="step-new-password"
+              entering={FadeInDown.duration(220)}
+              exiting={FadeOutUp.duration(150)}
+              style={styles.stepContainer}
+            >
               <View style={styles.headerIllustrationBlock}>
                 <Image
                   source={require('@/assets/images/create-password.png')}
@@ -415,12 +431,16 @@ export function ForgotPasswordScreen() {
                   <Text style={styles.primaryButtonText}>Reset Password</Text>
                 )}
               </TouchableOpacity>
-            </View>
+            </Animated.View>
           )}
 
           {/* STEP 4: Password Reset Successful */}
           {step === 'success' && (
-            <View style={styles.successContainer}>
+            <Animated.View
+              key="step-success"
+              entering={ZoomIn.duration(260).springify()}
+              style={styles.successContainer}
+            >
               <Image
                 source={require('@/assets/images/success.png')}
                 style={styles.lockSecurityImage}
@@ -438,7 +458,7 @@ export function ForgotPasswordScreen() {
                 activeOpacity={0.85}>
                 <Text style={styles.backToLoginText}>BACK TO LOGIN</Text>
               </TouchableOpacity>
-            </View>
+            </Animated.View>
           )}
 
         </ScrollView>

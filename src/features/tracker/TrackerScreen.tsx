@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
@@ -548,10 +549,15 @@ export function TrackerScreen() {
 
       {/* Copied Toast */}
       {copiedId ? (
-        <View style={[styles.copiedToast, isDarkMode && styles.darkCopiedToast]} pointerEvents="none">
+        <Animated.View
+          entering={FadeInDown.duration(180)}
+          exiting={FadeOutDown.duration(150)}
+          style={[styles.copiedToast, isDarkMode && styles.darkCopiedToast]}
+          pointerEvents="none"
+        >
           <IconSymbol name="checkmark.circle.fill" size={15} color="#4ADE80" />
           <Text style={styles.copiedToastText}>Reference code copied</Text>
-        </View>
+        </Animated.View>
       ) : null}
 
 

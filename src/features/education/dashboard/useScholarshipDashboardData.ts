@@ -43,11 +43,20 @@ export interface DashboardCertificateItem {
   documentNumber: string;
   status: string;
   date: string;
+  timestamp: number;
   period: string;
   originalFilename: string;
   mimeType: string;
   applicationId?: number;
   renewalId?: number;
+}
+
+function parseCertTimestamp(rawDate: string | undefined | null, fallbackId: number): number {
+  if (rawDate) {
+    const parsed = Date.parse(rawDate);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return fallbackId;
 }
 
 export function useScholarshipDashboardData() {
@@ -104,6 +113,7 @@ export function useScholarshipDashboardData() {
             documentNumber: doc.document_number || `CERT-${doc.id}`,
             status: doc.status || 'Issued',
             date: doc.date ? formatDate(doc.date) || doc.date : 'Available',
+            timestamp: parseCertTimestamp(doc.date, doc.id),
             period: doc.period || defaultPeriod,
             originalFilename: doc.original_filename || `Scholarship_Certificate_${doc.id}.pdf`,
             mimeType: doc.mime_type || 'application/pdf',
@@ -120,6 +130,7 @@ export function useScholarshipDashboardData() {
             documentNumber: doc.document_number || `UND-${doc.id}`,
             status: doc.status || 'Signed',
             date: doc.date ? formatDate(doc.date) || doc.date : 'Available',
+            timestamp: parseCertTimestamp(doc.date, doc.id),
             period: doc.period || defaultPeriod,
             originalFilename: doc.original_filename || `Oath_Taking_Certificate_${doc.id}.pdf`,
             mimeType: doc.mime_type || 'application/pdf',
@@ -140,6 +151,7 @@ export function useScholarshipDashboardData() {
             documentNumber: doc.document_number || `REN-CERT-${doc.id}`,
             status: doc.status || 'Issued',
             date: doc.date ? formatDate(doc.date) || doc.date : 'Available',
+            timestamp: parseCertTimestamp(doc.date, doc.id),
             period: doc.period || defaultPeriod,
             originalFilename: doc.original_filename || `Renewal_Certificate_${doc.id}.pdf`,
             mimeType: doc.mime_type || 'application/pdf',
@@ -161,6 +173,7 @@ export function useScholarshipDashboardData() {
           documentNumber: `CERT-${scholarCode}`,
           status: 'Issued',
           date: dashData.scholar.admitted_at ? formatDate(dashData.scholar.admitted_at) || 'Issued' : 'Issued',
+          timestamp: parseCertTimestamp(dashData.scholar.admitted_at, appId),
           period: defaultPeriod,
           originalFilename: `Certificate_${scholarCode}.pdf`,
           mimeType: 'application/pdf',

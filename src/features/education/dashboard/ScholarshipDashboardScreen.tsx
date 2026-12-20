@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -16,7 +16,9 @@ import {
   ScholarshipProgressModal,
   RecordOfficialDocumentsModal,
   DocumentActionFeedbackModal,
+  StageDetailModal,
 } from './modals';
+import { ProgressStage } from './details/detailHelpers';
 import { ScholarshipDashboardSkeleton } from './ScholarshipDashboardSkeleton';
 import { useScholarshipDashboardData } from './useScholarshipDashboardData';
 
@@ -74,15 +76,19 @@ export function ScholarshipDashboardScreen() {
     grantAllocationDisplay,
     activeStageDisplayName,
     activeEvaluatorName,
+    currentStageIndex,
     dashboardCertificates,
     handleOpenCertificateOneTap,
   } = useScholarshipDashboardData();
+
+  const [selectedStage, setSelectedStage] = useState<ProgressStage | null>(null);
+  const activeStage = stages[currentStageIndex] || stages[0];
 
   return (
     <ScrollView
       contentContainerStyle={[
         styles.container,
-        { paddingBottom: Math.max(insets.bottom + 124, 136) },
+        { paddingBottom: Math.max(insets.bottom + 128, 140) },
       ]}
       showsVerticalScrollIndicator={false}
       style={{
@@ -377,144 +383,149 @@ export function ScholarshipDashboardScreen() {
                 </Text>
               </View>
             ) : (
-              <TouchableOpacity
-                onPress={() => setProgressModalVisible(true)}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Open full milestone timeline"
-              >
-                <View style={styles.ledgerList}>
+              <>
+                {/* 5-Node Horizontal Stepper */}
+                <View style={styles.hStepperRow}>
                   {stages.map((stg, idx) => {
+                    const isFirst = idx === 0;
                     const isLast = idx === stages.length - 1;
                     const isCompleted = stg.state === 'completed';
                     const isCurrent = stg.state === 'current';
                     const isStopped = stg.state === 'stopped';
+                    const prevCompleted = idx > 0 && stages[idx - 1]?.state === 'completed';
+
                     return (
-                      <View key={stg.id} style={styles.ledgerRow}>
-                        <View style={styles.ledgerRailCol}>
+                      <TouchableOpacity
+                        key={stg.id}
+                        style={styles.hStepperCol}
+                        onPress={() => setSelectedStage(stg)}
+                        activeOpacity={0.75}
+                        hitSlop={{ top: 6, bottom: 6 }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`View ${stg.label} stage details`}
+                      >
+                        <View style={styles.hStepperTrackRow}>
                           <View
                             style={[
-                              styles.ledgerNode,
+                              styles.hStepperHalfLine,
+                              isDarkMode && { backgroundColor: '#334155' },
+                              prevCompleted && [
+                                styles.hStepperHalfLineCompleted,
+                                isDarkMode && { backgroundColor: '#8B5CF6' },
+                              ],
+                              isFirst && styles.hStepperHalfLineHidden,
+                            ]}
+                          />
+                          <View
+                            style={[
+                              styles.hStepperNode,
                               isDarkMode && !isCompleted && !isCurrent && !isStopped && {
                                 backgroundColor: '#0F172A',
                                 borderColor: '#475569',
                               },
                               isCompleted && [
-                                styles.ledgerNodeCompleted,
+                                styles.hStepperNodeCompleted,
                                 isDarkMode && { backgroundColor: '#8B5CF6', borderColor: '#8B5CF6' },
                               ],
                               isCurrent && [
-                                styles.ledgerNodeCurrent,
+                                styles.hStepperNodeCurrent,
                                 isDarkMode && { backgroundColor: '#1C2541', borderColor: '#A78BFA' },
                               ],
-                              isStopped && styles.ledgerNodeStopped,
+                              isStopped && [
+                                styles.hStepperNodeStopped,
+                                isDarkMode && { backgroundColor: '#4C1D24', borderColor: '#F87171' },
+                              ],
                             ]}
                           >
                             {isCompleted ? (
-                              <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                              <Ionicons name="checkmark" size={13} color="#FFFFFF" />
                             ) : isCurrent ? (
                               <View
                                 style={[
-                                  styles.ledgerNodeCurrentDot,
+                                  styles.hStepperNodeCurrentDot,
                                   isDarkMode && { backgroundColor: '#A78BFA' },
                                 ]}
                               />
                             ) : isStopped ? (
-                              <Ionicons name="close" size={12} color="#DC2626" />
+                              <Ionicons name="close" size={13} color="#DC2626" />
                             ) : null}
                           </View>
-                          {!isLast && (
-                            <View
-                              style={[
-                                styles.ledgerRailLine,
-                                isDarkMode && !isCompleted && { backgroundColor: '#334155' },
-                                isCompleted && [
-                                  styles.ledgerRailLineCompleted,
-                                  isDarkMode && { backgroundColor: '#8B5CF6' },
-                                ],
-                              ]}
-                            />
-                          )}
-                        </View>
-
-                        <View
-                          style={[
-                            styles.ledgerContentRow,
-                            isLast && styles.ledgerContentRowLast,
-                          ]}
-                        >
-                          <Text
+                          <View
                             style={[
-                              styles.ledgerStepTitle,
-                              isDarkMode && isCompleted && { color: '#F8FAFC' },
-                              isCurrent && [
-                                styles.ledgerStepTitleCurrent,
-                                isDarkMode && { color: '#A78BFA' },
+                              styles.hStepperHalfLine,
+                              isDarkMode && { backgroundColor: '#334155' },
+                              isCompleted && [
+                                styles.hStepperHalfLineCompleted,
+                                isDarkMode && { backgroundColor: '#8B5CF6' },
                               ],
-                              !isCompleted && !isCurrent && !isStopped && [
-                                styles.ledgerStepTitleUpcoming,
-                                isDarkMode && { color: '#64748B' },
-                              ],
+                              isLast && styles.hStepperHalfLineHidden,
                             ]}
-                            numberOfLines={1}
-                          >
-                            {stg.title || stg.label}
-                          </Text>
-
-                          {isCompleted ? (
-                            <Text
-                              style={[
-                                styles.ledgerStatusCompleted,
-                                isDarkMode && { color: '#94A3B8' },
-                              ]}
-                            >
-                              Completed
-                            </Text>
-                          ) : isCurrent ? (
-                            <View
-                              style={[
-                                styles.ledgerStatusCurrentPill,
-                                isDarkMode && { backgroundColor: '#2E1065', borderColor: '#6D28D9' },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.ledgerStatusCurrentText,
-                                  isDarkMode && { color: '#A78BFA' },
-                                ]}
-                              >
-                                In Progress
-                              </Text>
-                            </View>
-                          ) : (
-                            <Text
-                              style={[
-                                styles.ledgerStatusUpcoming,
-                                isDarkMode && { color: '#64748B' },
-                              ]}
-                            >
-                              Pending
-                            </Text>
-                          )}
+                          />
                         </View>
-                      </View>
+
+                        <Text
+                          style={[
+                            styles.hStepperLabel,
+                            isCompleted && [
+                              styles.hStepperLabelCompleted,
+                              isDarkMode && { color: '#F8FAFC' },
+                            ],
+                            isCurrent && [
+                              styles.hStepperLabelCurrent,
+                              isDarkMode && { color: '#A78BFA' },
+                            ],
+                            !isCompleted && !isCurrent && !isStopped && [
+                              styles.hStepperLabelUpcoming,
+                              isDarkMode && { color: '#64748B' },
+                            ],
+                            isStopped && { color: isDarkMode ? '#F87171' : '#DC2626' },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {stg.label}
+                        </Text>
+                      </TouchableOpacity>
                     );
                   })}
                 </View>
-              </TouchableOpacity>
-            )}
 
-            {activeEvaluatorName ? (
-              <View style={[styles.milestoneFooterRow, isDarkMode && { borderTopColor: '#293548' }]}>
-                <Text
-                  style={[styles.milestoneFootnote, isDarkMode && { color: '#94A3B8' }]}
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                >
-                  Evaluated by {activeEvaluatorName}
-                </Text>
-              </View>
-            ) : null}
+                {/* Active Stage Summary Card */}
+                {activeStage ? (
+                  <View
+                    style={[
+                      styles.activeSummaryCard,
+                      isDarkMode && {
+                        backgroundColor: '#0F172A',
+                        borderColor: '#334155',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.activeSummaryTitle,
+                        isDarkMode && { color: '#F8FAFC' },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {activeStage.title || activeStage.label}
+                    </Text>
+
+                    {activeEvaluatorName ? (
+                      <Text
+                        style={[
+                          styles.activeSummaryEvaluator,
+                          isDarkMode && { color: '#94A3B8' },
+                        ]}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                      >
+                        Evaluated by {activeEvaluatorName}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+              </>
+            )}
           </View>
 
           {/* C. ONE-TAP OFFICIAL CERTIFICATES + HISTORY LINK CARD */}
@@ -536,26 +547,28 @@ export function ScholarshipDashboardScreen() {
               >
                 Official Certificates
               </Text>
-              <TouchableOpacity
-                onPress={() =>
-                  router.push({
-                    pathname: '/education/dashboard/history',
-                    params: { view: 'history' },
-                  } as any)
-                }
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Open Scholarship History"
-              >
-                <Text
-                  style={[
-                    styles.certificatesHistoryLink,
-                    isDarkMode && { color: '#A78BFA' },
-                  ]}
+              {dashboardCertificates.length > 2 ? (
+                <TouchableOpacity
+                  onPress={() =>
+                    router.push({
+                      pathname: '/education/dashboard/history',
+                      params: { view: 'certificates' },
+                    } as any)
+                  }
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="View All Official Certificates"
                 >
-                  Scholarship History →
-                </Text>
-              </TouchableOpacity>
+                  <Text
+                    style={[
+                      styles.certificatesHistoryLink,
+                      isDarkMode && { color: '#A78BFA' },
+                    ]}
+                  >
+                    View All →
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
 
             {dashboardCertificates.length === 0 ? (
@@ -565,17 +578,18 @@ export function ScholarshipDashboardScreen() {
                 </Text>
               </View>
             ) : (
-              <>
-                {dashboardCertificates.slice(0, 3).map((cert, index, arr) => {
-                  const isLast = index === arr.length - 1;
+              <View style={styles.certGridRow}>
+                {dashboardCertificates.slice(0, 2).map((cert) => {
                   const isRowLoading = actionLoadingKey === cert.id;
                   return (
                     <TouchableOpacity
                       key={cert.id}
                       style={[
-                        styles.certRow,
-                        isDarkMode && { borderBottomColor: '#293548' },
-                        isLast && styles.certRowLast,
+                        styles.certGridCard,
+                        isDarkMode && {
+                          backgroundColor: '#0F172A',
+                          borderColor: '#334155',
+                        },
                       ]}
                       onPress={() => handleOpenCertificateOneTap(cert)}
                       activeOpacity={0.75}
@@ -583,90 +597,97 @@ export function ScholarshipDashboardScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`Open ${cert.title} PDF`}
                     >
-                      <View
-                        style={[
-                          styles.certRowIconBox,
-                          isDarkMode && { backgroundColor: '#2E1065', borderColor: '#5B21B6' },
-                        ]}
-                      >
-                        <IconSymbol
-                          name="doc.text.fill"
-                          size={15}
-                          color={isDarkMode ? '#A78BFA' : '#6D28D9'}
-                        />
+                      <View style={styles.certGridCardTop}>
+                        <View
+                          style={[
+                            styles.certRowIconBox,
+                            isDarkMode && { backgroundColor: '#2E1065', borderColor: '#5B21B6' },
+                          ]}
+                        >
+                          <IconSymbol
+                            name="doc.text.fill"
+                            size={15}
+                            color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                          />
+                        </View>
+
+                        {isRowLoading ? (
+                          <ActivityIndicator
+                            size="small"
+                            color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                          />
+                        ) : (
+                          <View style={styles.certRowPdfIndicator}>
+                            <Text
+                              style={[
+                                styles.certRowPdfText,
+                                isDarkMode && { color: '#A78BFA' },
+                              ]}
+                            >
+                              PDF
+                            </Text>
+                            <IconSymbol
+                              name="chevron.right"
+                              size={12}
+                              color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                            />
+                          </View>
+                        )}
                       </View>
-                      <View style={styles.certRowTextCol}>
+
+                      <View style={styles.certGridBody}>
                         <Text
                           style={[
-                            styles.certRowTitle,
+                            styles.certGridTitle,
                             isDarkMode && { color: '#F8FAFC' },
                           ]}
-                          numberOfLines={1}
+                          numberOfLines={2}
                         >
                           {cert.title}
                         </Text>
                         <Text
                           style={[
-                            styles.certRowSub,
+                            styles.certGridMeta,
                             isDarkMode && { color: '#94A3B8' },
                           ]}
                           numberOfLines={1}
                         >
-                          {cert.documentNumber} • {cert.status}
+                          {cert.date || cert.status}
                         </Text>
                       </View>
-                      {isRowLoading ? (
-                        <ActivityIndicator
-                          size="small"
-                          color={isDarkMode ? '#A78BFA' : '#6D28D9'}
-                        />
-                      ) : (
-                        <View style={styles.certRowPdfIndicator}>
-                          <Text
-                            style={[
-                              styles.certRowPdfText,
-                              isDarkMode && { color: '#A78BFA' },
-                            ]}
-                          >
-                            PDF
-                          </Text>
-                          <IconSymbol
-                            name="chevron.right"
-                            size={13}
-                            color={isDarkMode ? '#A78BFA' : '#6D28D9'}
-                          />
-                        </View>
-                      )}
                     </TouchableOpacity>
                   );
                 })}
-
-                {dashboardCertificates.length > 3 ? (
-                  <TouchableOpacity
-                    style={[
-                      styles.certViewAllBtn,
-                      isDarkMode && { borderTopColor: '#293548' },
-                    ]}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/education/dashboard/history',
-                        params: { view: 'certificates' },
-                      } as any)
-                    }
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.certViewAllText,
-                        isDarkMode && { color: '#A78BFA' },
-                      ]}
-                    >
-                      View All →
-                    </Text>
-                  </TouchableOpacity>
-                ) : null}
-              </>
+              </View>
             )}
+
+            <TouchableOpacity
+              style={[
+                styles.historyOutlineBtn,
+                isDarkMode && {
+                  backgroundColor: '#2E1065',
+                  borderColor: '#5B21B6',
+                },
+              ]}
+              onPress={() =>
+                router.push({
+                  pathname: '/education/dashboard/history',
+                  params: { view: 'history' },
+                } as any)
+              }
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="View Scholarship History & Records"
+            >
+              <Text
+                style={[
+                  styles.historyOutlineBtnText,
+                  isDarkMode && { color: '#DDD6FE' },
+                ]}
+              >
+                View Scholarship History & Records →
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
       )}
@@ -729,6 +750,15 @@ export function ScholarshipDashboardScreen() {
         title={feedbackTitle}
         body={feedbackBody}
         feedbackData={{ title: feedbackTitle, body: feedbackBody }}
+      />
+
+      {/* ============================================================== */}
+      {/* 5. TAP-TO-OPEN STAGE DETAIL MODAL                              */}
+      {/* ============================================================== */}
+      <StageDetailModal
+        stage={selectedStage}
+        onClose={() => setSelectedStage(null)}
+        isDarkMode={isDarkMode}
       />
     </ScrollView>
   );

@@ -10,6 +10,7 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { DirectionalStepView } from '@/src/components/ui/DirectionalStepView';
 import { useTheme } from '@/src/context/ThemeContext';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 import {
@@ -230,6 +231,7 @@ export function VerifyCitizenScreen() {
               {w.errorMessage && <Text style={styles.errorText}>{w.errorMessage}</Text>}
 
               {/* STEP 1: PERSONAL INFORMATION */}
+              <DirectionalStepView step={w.currentStep * 10 + (showReviewStep ? 1 : 0)}>
               {w.currentStep === 1 && (
                 <VerificationPersonalStep
                   firstName={w.firstName}
@@ -400,6 +402,7 @@ export function VerifyCitizenScreen() {
                   isDarkMode={isDarkMode}
                 />
               )}
+              </DirectionalStepView>
             </>
           )}
         </ScrollView>

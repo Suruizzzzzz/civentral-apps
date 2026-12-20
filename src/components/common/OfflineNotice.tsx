@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { useTheme } from '@/src/context/ThemeContext';
 
@@ -23,7 +24,9 @@ export function OfflineNotice({
   if (!visible) return null;
 
   return (
-    <View
+    <Animated.View
+      entering={FadeInUp.duration(200)}
+      exiting={FadeOutUp.duration(160)}
       style={[
         styles.container,
         isDarkMode
@@ -73,7 +76,7 @@ export function OfflineNotice({
           </Text>
         </TouchableOpacity>
       )}
-    </View>
+    </Animated.View>
   );
 }
 

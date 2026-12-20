@@ -1,7 +1,9 @@
 import { getStatusColors } from '@/src/utils';
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Platform,
   RefreshControl,
   ScrollView,
@@ -58,6 +60,45 @@ export function ScholarshipHistoryScreen() {
     filteredCertificates,
     filteredHistory,
   } = useScholarshipHistory();
+
+  const [segmentedWidth, setSegmentedWidth] = useState(0);
+  const pillSlideAnim = useRef(
+    new Animated.Value(activeMode === 'certificates' ? 1 : 0)
+  ).current;
+  const contentAnim = useRef(new Animated.Value(1)).current;
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    Animated.spring(pillSlideAnim, {
+      toValue: activeMode === 'certificates' ? 1 : 0,
+      useNativeDriver: true,
+      tension: 90,
+      friction: 14,
+    }).start();
+
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+
+    contentAnim.setValue(0);
+    Animated.timing(contentAnim, {
+      toValue: 1,
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [activeMode, pillSlideAnim, contentAnim]);
+
+  const tabWidth = segmentedWidth > 6 ? (segmentedWidth - 6) / 2 : 0;
+  const pillTranslateX = pillSlideAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, tabWidth],
+  });
+  const contentTranslateY = contentAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [8, 0],
+  });
 
   return (
     <View style={[styles.safeArea, isDarkMode && { backgroundColor: '#0B132B' }]}>
@@ -129,15 +170,31 @@ export function ScholarshipHistoryScreen() {
             styles.segmentedBar,
             isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
           ]}
+          onLayout={(e) => setSegmentedWidth(e.nativeEvent.layout.width)}
         >
+          {tabWidth > 0 ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.segmentedIndicator,
+                {
+                  width: tabWidth,
+                  transform: [{ translateX: pillTranslateX }],
+                },
+                isDarkMode && { backgroundColor: '#8B5CF6' },
+              ]}
+            />
+          ) : null}
+
           {/* TAB 1: SCHOLARSHIP HISTORY */}
           <TouchableOpacity
             style={[
               styles.segmentedTab,
-              activeMode === 'history' && [
-                styles.segmentedTabActive,
-                isDarkMode && { backgroundColor: '#8B5CF6' },
-              ],
+              tabWidth === 0 &&
+                activeMode === 'history' && [
+                  styles.segmentedTabActive,
+                  isDarkMode && { backgroundColor: '#8B5CF6' },
+                ],
             ]}
             onPress={() => setActiveMode('history')}
             activeOpacity={0.8}
@@ -178,10 +235,11 @@ export function ScholarshipHistoryScreen() {
           <TouchableOpacity
             style={[
               styles.segmentedTab,
-              activeMode === 'certificates' && [
-                styles.segmentedTabActive,
-                isDarkMode && { backgroundColor: '#8B5CF6' },
-              ],
+              tabWidth === 0 &&
+                activeMode === 'certificates' && [
+                  styles.segmentedTabActive,
+                  isDarkMode && { backgroundColor: '#8B5CF6' },
+                ],
             ]}
             onPress={() => setActiveMode('certificates')}
             activeOpacity={0.8}
@@ -333,10 +391,17 @@ export function ScholarshipHistoryScreen() {
               </View>
             ))}
           </View>
-        ) : activeMode === 'certificates' ? (
-          /* ============================================================== */
-          /* MODE 2: OFFICIAL CERTIFICATES DIRECTORY                        */
-          /* ============================================================== */
+        ) : (
+          <Animated.View
+            style={{
+              opacity: contentAnim,
+              transform: [{ translateY: contentTranslateY }],
+            }}
+          >
+            {activeMode === 'certificates' ? (
+              /* ============================================================== */
+              /* MODE 2: OFFICIAL CERTIFICATES DIRECTORY                        */
+              /* ============================================================== */
           <>
             {/* FILTER PILLS BAR */}
             <View style={styles.filterSummaryRow}>
@@ -803,7 +868,9 @@ export function ScholarshipHistoryScreen() {
                 })}
               </View>
             )}
-          </>
+              </>
+            )}
+          </Animated.View>
         )}
       </ScrollView>
 

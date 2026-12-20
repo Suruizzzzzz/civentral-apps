@@ -770,10 +770,12 @@ export function useScholarshipDashboardSelectors({
   );
 
   const dashboardCertificates = useMemo(() => {
-    if (officialDocsData) {
-      return mapOfficialDocsToCertificates(officialDocsData, dashboardData);
-    }
-    return cachedCertificates;
+    const rawList = officialDocsData
+      ? mapOfficialDocsToCertificates(officialDocsData, dashboardData)
+      : cachedCertificates;
+    return [...rawList].sort(
+      (a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0) || b.rawId - a.rawId
+    );
   }, [officialDocsData, dashboardData, cachedCertificates, mapOfficialDocsToCertificates]);
 
   return {

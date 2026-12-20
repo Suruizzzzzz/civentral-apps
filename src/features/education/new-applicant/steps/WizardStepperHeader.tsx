@@ -1,5 +1,13 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
+import Animated, {
+  FadeInDown,
+  FadeOutUp,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 import { Badge } from '@/src/components/ui/Badge';
 import { IconSymbol, IconSymbolName } from '@/src/components/ui/icon-symbol';
 import { ScholarshipProgram } from '../api/ScholarshipProgramApi';
@@ -19,6 +27,52 @@ const WIZARD_STEPS: { step: 1 | 2 | 3 | 4; label: string; icon: IconSymbolName }
   { step: 4, label: 'Verify', icon: 'checkmark.seal.fill' },
 ];
 
+function AnimatedStepNode({
+  isActive,
+  isCompleted,
+  isDarkMode,
+  icon,
+  iconColor,
+}: {
+  isActive: boolean;
+  isCompleted: boolean;
+  isDarkMode: boolean;
+  icon: IconSymbolName;
+  iconColor: string;
+}) {
+  const scale = useSharedValue(isActive ? 1.08 : 1);
+
+  useEffect(() => {
+    scale.value = withTiming(isActive ? 1.08 : 1, { duration: 180 });
+  }, [isActive, scale]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        styles.stepNode,
+        isActive
+          ? styles.stepNodeActive
+          : isCompleted
+            ? styles.stepNodeCompleted
+            : styles.stepNodeUpcoming,
+        isDarkMode && isCompleted && { backgroundColor: '#15803D', borderColor: '#15803D' },
+        isDarkMode && !isActive && !isCompleted && { backgroundColor: '#0F172A', borderColor: '#334155' },
+        animStyle,
+      ]}
+    >
+      <IconSymbol
+        name={isCompleted ? 'checkmark' : icon}
+        size={13}
+        color={iconColor}
+      />
+    </Animated.View>
+  );
+}
+
 export function WizardStepperHeader({
   program,
   currentStep,
@@ -29,7 +83,11 @@ export function WizardStepperHeader({
     <>
       {/* HEADER CARD (Step 1 only - full presentation) */}
       {currentStep === 1 ? (
-        <View style={[styles.headerCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+        <Animated.View
+          entering={FadeInDown.duration(200)}
+          exiting={FadeOutUp.duration(150)}
+          style={[styles.headerCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}
+        >
           <View style={styles.badgeRow}>
             <Badge variant="info" label={program.category_name || 'General'} />
             {program.application_period ? (
@@ -43,7 +101,7 @@ export function WizardStepperHeader({
           <Text style={[styles.programCode, isDarkMode && { color: '#94A3B8' }]}>
             Code: {program.program_code}
           </Text>
-        </View>
+        </Animated.View>
       ) : null}
 
       {/* PROGRESSIVE 4-STEP STEPPER HEADER */}
@@ -62,27 +120,20 @@ export function WizardStepperHeader({
               <React.Fragment key={item.step}>
                 <TouchableOpacity
                   style={{ alignItems: 'center', minWidth: 56 }}
-                  onPress={() => onGoToStep(item.step)}
+                  onPress={() => {
+                    if (item.step === currentStep) return;
+                    Haptics.selectionAsync().catch(() => {});
+                    onGoToStep(item.step);
+                  }}
                   activeOpacity={0.75}
                 >
-                  <View
-                    style={[
-                      styles.stepNode,
-                      isActive
-                        ? styles.stepNodeActive
-                        : isCompleted
-                          ? styles.stepNodeCompleted
-                          : styles.stepNodeUpcoming,
-                      isDarkMode && isCompleted && { backgroundColor: '#15803D', borderColor: '#15803D' },
-                      isDarkMode && !isActive && !isCompleted && { backgroundColor: '#0F172A', borderColor: '#334155' },
-                    ]}
-                  >
-                    <IconSymbol
-                      name={isCompleted ? 'checkmark' : item.icon}
-                      size={13}
-                      color={iconColor}
-                    />
-                  </View>
+                  <AnimatedStepNode
+                    isActive={isActive}
+                    isCompleted={isCompleted}
+                    isDarkMode={isDarkMode}
+                    icon={item.icon}
+                    iconColor={iconColor}
+                  />
                   <Text
                     numberOfLines={1}
                     style={[
