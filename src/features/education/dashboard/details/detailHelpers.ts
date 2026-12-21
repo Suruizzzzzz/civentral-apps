@@ -178,7 +178,7 @@ export function computeScholarshipStages(
     grantSubLabel = activeGrantStatus || "Under Review";
     grantDate = formatDate(activeGrantApp?.submitted_at || (activeGrantApp as any)?.created_at) || "In Progress";
     if (activeGrantStatus === "Approved for Payroll") {
-      grantDesc = "Grant application validated and approved for municipal payroll processing.";
+      grantDesc = "Grant application validated and approved for payroll. Please wait for your release or claim schedule to be posted.";
     } else if (activeGrantStatus === "For Compliance") {
       grantDesc = "Additional documentation required for grant compliance verification.";
     } else if (activeGrantStatus === "Under Review" || activeGrantStatus === "For Review") {

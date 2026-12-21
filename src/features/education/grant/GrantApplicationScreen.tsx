@@ -23,14 +23,17 @@ const scholarshipBg = require('@/assets/images/scholarship-bg.png');
 interface GrantScreenBackButtonProps {
   onPress: () => void;
   isDarkMode: boolean;
+  label: string;
 }
 
-function GrantScreenBackButton({ onPress, isDarkMode }: GrantScreenBackButtonProps) {
+function GrantScreenBackButton({ onPress, isDarkMode, label }: GrantScreenBackButtonProps) {
   return (
     <TouchableOpacity
       style={styles.backBtn}
       onPress={onPress}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={label}
     >
       <IconSymbol
         name="chevron.left"
@@ -38,7 +41,7 @@ function GrantScreenBackButton({ onPress, isDarkMode }: GrantScreenBackButtonPro
         color={isDarkMode ? '#FB923C' : '#EA580C'}
       />
       <Text style={[styles.backText, { color: isDarkMode ? '#FB923C' : '#EA580C' }]}>
-        Back to Scholarship Grant
+        {label}
       </Text>
     </TouchableOpacity>
   );
@@ -52,6 +55,8 @@ export function GrantApplicationScreen() {
     loading,
     refreshing,
     submitting,
+    isAutoStarting,
+    pickingDoc,
     uploadingDoc,
     docValidations,
     overview,
@@ -97,11 +102,13 @@ export function GrantApplicationScreen() {
     statusConfig,
   } = useGrantApplication();
 
+  const backLabel = router.canGoBack() ? 'Back' : 'Back to Scholarship Grant';
+
   if (loading) {
     return (
       <View style={[styles.container, isDarkMode && { backgroundColor: '#0F172A' }]}>
         <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom + 124, 140) }]}>
-          <GrantScreenBackButton onPress={handleGoBack} isDarkMode={isDarkMode} />
+          <GrantScreenBackButton onPress={handleGoBack} isDarkMode={isDarkMode} label={backLabel} />
           <Skeleton height={140} borderRadius={16} />
           <View style={{ height: 16 }} />
           <Skeleton height={100} borderRadius={16} />
@@ -112,22 +119,33 @@ export function GrantApplicationScreen() {
     );
   }
 
+  const isUploadReady = Boolean(corDoc) && (activeInstType !== 'Private' || Boolean(soaDoc));
+  const isAnyDocBusy = Boolean(pickingDoc || uploadingDoc);
+
   return (
     <View style={[styles.container, isDarkMode && { backgroundColor: '#0F172A' }]}>
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom + 124, 140) }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 124, 140) },
+        ]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <GrantScreenBackButton onPress={handleGoBack} isDarkMode={isDarkMode} />
+        <GrantScreenBackButton onPress={handleGoBack} isDarkMode={isDarkMode} label={backLabel} />
 
         {/* ============================================================== */}
-        {/* UNIFIED GRANT APPLICATION CARD (SECTIONS SEPARATED BY DIVIDERS)*/}
+        {/* 1. COMPACT SCHOLAR SUMMARY CARD                                */}
         {/* ============================================================== */}
         <View
           style={[
             styles.card,
-            { padding: 16, marginBottom: 14, borderRadius: 16 },
-            isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' },
+            {
+              padding: 16,
+              marginBottom: 18,
+              borderRadius: 16,
+              backgroundColor: isDarkMode ? '#1A202C' : '#FFFFFF',
+            },
+            isDarkMode && { borderColor: '#334155' },
           ]}
         >
           {/* SECTION 1: GRANT IDENTITY & CONTEXT HEADER */}
@@ -173,58 +191,28 @@ export function GrantApplicationScreen() {
             </View>
           </View>
 
-          {application?.grant_application_code && (
+          {(application?.grant_application_code || scholar?.scholar_code) && (
             <View
               style={[
                 styles.headerMetaDividerRow,
                 isDarkMode && { borderTopColor: '#334155' },
               ]}
             >
-              <Text style={[styles.headerMetaLabel, isDarkMode && { color: '#94A3B8' }]}>
-                Grant Reference
-              </Text>
-              <Text style={[styles.headerMetaCode, isDarkMode && { color: '#FB923C' }]}>
-                {application.grant_application_code}
-              </Text>
-            </View>
-          )}
-
-          {scholar && (
-            <View style={styles.headerScholarRow}>
               <Text
-                style={[styles.headerScholarText, isDarkMode && { color: '#94A3B8' }]}
+                style={[
+                  styles.headerMetaCode,
+                  { color: isDarkMode ? '#CBD5E1' : '#475569', fontWeight: '600', fontSize: 12 },
+                ]}
                 numberOfLines={1}
-                ellipsizeMode="tail"
               >
-                Scholar:{' '}
-                <Text style={{ fontWeight: '600', color: isDarkMode ? '#CBD5E1' : '#334155' }}>
-                  {scholar.scholar_name}
-                </Text>
-              </Text>
-              <Text style={[styles.headerScholarCode, isDarkMode && { color: '#94A3B8' }]}>
-                Code: {scholar.scholar_code}
+                {[application?.grant_application_code, scholar?.scholar_code]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Text>
             </View>
           )}
 
-          {isDraft ? (
-            <View
-              style={{
-                marginTop: 12,
-                paddingTop: 12,
-                borderTopWidth: 1,
-                borderTopColor: isDarkMode ? '#334155' : '#E2E8F0',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              <IconSymbol name="info.circle.fill" size={14} color="#EA580C" />
-              <Text style={{ fontSize: 12, color: isDarkMode ? '#CBD5E1' : '#475569', flex: 1, lineHeight: 17 }}>
-                Upload the required enrollment documents below and submit for review.
-              </Text>
-            </View>
-          ) : (
+          {application && isDraft ? null : (
             <View
               style={{
                 marginTop: 12,
@@ -250,25 +238,66 @@ export function GrantApplicationScreen() {
               )}
 
               {!application && canStartGrantApplication && (
-                <TouchableOpacity
-                  style={[
-                    styles.primaryBtn,
-                    { backgroundColor: '#EA580C', marginTop: 12, paddingVertical: 11, borderRadius: 10 },
-                    submitting && styles.primaryBtnDisabled,
-                  ]}
-                  onPress={handleCreateApplication}
-                  disabled={submitting}
-                  activeOpacity={0.8}
-                >
-                  {submitting ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <>
-                      <IconSymbol name="doc.badge.plus" size={18} color="#FFFFFF" />
-                      <Text style={styles.primaryBtnText}>Start Grant Application</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
+                isAutoStarting ? (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                      marginTop: 12,
+                      paddingVertical: 11,
+                      paddingHorizontal: 14,
+                      borderRadius: 10,
+                      backgroundColor: isDarkMode ? '#0F172A' : '#FFF7ED',
+                      borderWidth: 1,
+                      borderColor: isDarkMode ? '#334155' : '#FED7AA',
+                    }}
+                  >
+                    <ActivityIndicator color="#EA580C" size="small" />
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        fontWeight: '600',
+                        color: isDarkMode ? '#FDBA74' : '#9A3412',
+                      }}
+                    >
+                      Preparing your document upload...
+                    </Text>
+                  </View>
+                ) : (
+                  <>
+                    <TouchableOpacity
+                      style={[
+                        styles.primaryBtn,
+                        { backgroundColor: '#EA580C', marginTop: 12, paddingVertical: 11, borderRadius: 10 },
+                        submitting && styles.primaryBtnDisabled,
+                      ]}
+                      onPress={() => handleCreateApplication()}
+                      disabled={submitting}
+                      activeOpacity={0.8}
+                    >
+                      {submitting ? (
+                        <ActivityIndicator color="#FFFFFF" size="small" />
+                      ) : (
+                        <>
+                          <IconSymbol name="doc.badge.plus" size={18} color="#FFFFFF" />
+                          <Text style={styles.primaryBtnText}>Start Grant Application</Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                    {!overview?.institution_resolved && (
+                      <Text style={{ fontSize: 11.5, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 8, lineHeight: 16 }}>
+                        Starting your draft will unlock your COR & SOA upload slots and check your school verification status.
+                      </Text>
+                    )}
+                  </>
+                )
+              )}
+
+              {!application && !canStartGrantApplication && overview?.reason && (
+                <Text style={{ fontSize: 12, color: isDarkMode ? '#FBBF24' : '#B45309', marginTop: 8, lineHeight: 17 }}>
+                  {overview.reason}
+                </Text>
               )}
 
               {isComplianceRequired && (
@@ -296,14 +325,8 @@ export function GrantApplicationScreen() {
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 10, fontWeight: '700', color: isDarkMode ? '#94A3B8' : '#64748B', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 }}>
-                    Educational Institution
-                  </Text>
-                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }} numberOfLines={1}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }} numberOfLines={2}>
                     {institutionDisplayName}
-                  </Text>
-                  <Text style={{ fontSize: 11.5, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 1 }}>
-                    {activeInstType === 'Private' ? 'Private Institution' : 'Public Institution'}
                   </Text>
                 </View>
                 <Badge label={instBadgeLabel} variant={instBadgeVariant} />
@@ -319,7 +342,7 @@ export function GrantApplicationScreen() {
             </View>
           )}
 
-          {/* SECTION 3: DOCUMENTS (CLEAN HAIRLINE-DIVIDED ROWS) */}
+          {/* SECTION 3: SUBMITTED DOCUMENTS (NON-DRAFT) */}
           {!isDraft && application ? (
             <View
               style={{
@@ -375,80 +398,117 @@ export function GrantApplicationScreen() {
                 </View>
               )}
             </View>
-          ) : application ? (
-            <View
-              style={{
-                marginTop: 12,
-                paddingTop: 12,
-                borderTopWidth: 1,
-                borderTopColor: isDarkMode ? '#334155' : '#E2E8F0',
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <Text style={{ fontSize: 10.5, fontWeight: '700', color: isDarkMode ? '#94A3B8' : '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                  Required Documents
-                </Text>
-                <Text style={{ fontSize: 11, fontWeight: '600', color: isDarkMode ? '#94A3B8' : '#64748B' }}>
-                  {activeInstType === 'Private' ? 'COR + SOA' : 'COR Only'}
-                </Text>
-              </View>
+          ) : null}
+        </View>
 
+        {/* ============================================================== */}
+        {/* 2. REQUIRED DOCUMENTS SECTION (OUTSIDE CARD, CLEAN ROWS)       */}
+        {/* ============================================================== */}
+        {application && isDraft ? (
+          <View style={{ marginBottom: 18 }}>
+            <View style={{ marginBottom: 12, paddingHorizontal: 2 }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
+                Required Documents
+              </Text>
+              <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 2 }}>
+                PDF, PNG, JPG · Max 10MB
+              </Text>
+            </View>
+
+            <View style={{ gap: 10 }}>
               {/* COR Row */}
-              <View style={{ paddingVertical: 10 }}>
-                <View style={styles.docHeader}>
-                  <Text style={[styles.docTypeTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                    Certificate of Registration (COR)
-                  </Text>
-                  <Text
-                    style={[
-                      styles.docReqBadge,
-                      corDoc ? { backgroundColor: '#DCFCE7', color: '#15803D' } : { backgroundColor: '#FEF3C7', color: '#B45309' },
-                    ]}
+              <View
+                style={{
+                  backgroundColor: isDarkMode ? '#1A202C' : '#FFFFFF',
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                  padding: 14,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 10,
+                      backgroundColor: corDoc
+                        ? isDarkMode ? 'rgba(22, 163, 74, 0.18)' : '#DCFCE7'
+                        : isDarkMode ? 'rgba(234, 88, 12, 0.14)' : '#FFF7ED',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
                   >
-                    {corDoc ? 'Uploaded' : 'Required'}
-                  </Text>
-                </View>
-                {corDoc ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <Text style={styles.docFileName} numberOfLines={1}>{corDoc.file_name}</Text>
-                    <TouchableOpacity
-                      style={[styles.replaceBtn, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}
-                      onPress={() => handlePickAndUploadDocument('COR')}
-                      disabled={uploadingDoc === 'COR'}
-                    >
-                      {uploadingDoc === 'COR' ? (
-                        <ActivityIndicator size="small" color="#EA580C" />
-                      ) : (
-                        <>
-                          <IconSymbol name="arrow.triangle.2.circlepath" size={12} color={isDarkMode ? '#CBD5E1' : '#334155'} />
-                          <Text style={[styles.replaceBtnText, isDarkMode && { color: '#CBD5E1' }]}>Replace</Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
+                    <IconSymbol
+                      name={corDoc ? 'checkmark.circle.fill' : 'doc.text.fill'}
+                      size={18}
+                      color={corDoc ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#FB923C' : '#EA580C')}
+                    />
                   </View>
-                ) : (
+
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text
+                      style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}
+                      numberOfLines={1}
+                    >
+                      Certificate of Registration (COR)
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        color: corDoc
+                          ? isDarkMode ? '#4ADE80' : '#15803D'
+                          : isDarkMode ? '#94A3B8' : '#64748B',
+                        marginTop: 2,
+                      }}
+                      numberOfLines={1}
+                    >
+                      {corDoc ? `✓ ${corDoc.file_name}` : 'Not uploaded yet'}
+                    </Text>
+                  </View>
+
                   <TouchableOpacity
-                    style={[styles.uploadBtn, { backgroundColor: '#EA580C' }]}
+                    style={{
+                      paddingHorizontal: 14,
+                      paddingVertical: 8,
+                      borderRadius: 10,
+                      backgroundColor: corDoc
+                        ? isDarkMode ? '#0F172A' : '#F8FAFC'
+                        : isDarkMode ? 'rgba(234, 88, 12, 0.14)' : '#FFF7ED',
+                      borderWidth: 1,
+                      borderColor: corDoc
+                        ? isDarkMode ? '#334155' : '#E2E8F0'
+                        : isDarkMode ? 'rgba(251, 146, 60, 0.4)' : '#FDBA74',
+                    }}
                     onPress={() => handlePickAndUploadDocument('COR')}
-                    disabled={uploadingDoc === 'COR'}
+                    disabled={isAnyDocBusy}
+                    activeOpacity={0.75}
                   >
                     {uploadingDoc === 'COR' ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
+                      <ActivityIndicator size="small" color={isDarkMode ? '#FB923C' : '#EA580C'} />
                     ) : (
-                      <>
-                        <IconSymbol name="doc.fill" size={14} color="#FFFFFF" />
-                        <Text style={styles.uploadBtnText}>Upload COR (PDF, PNG, JPG · Max 10MB)</Text>
-                      </>
+                      <Text
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: '700',
+                          color: corDoc
+                            ? isDarkMode ? '#CBD5E1' : '#334155'
+                            : isDarkMode ? '#FB923C' : '#EA580C',
+                        }}
+                      >
+                        {corDoc ? 'Replace' : 'Upload'}
+                      </Text>
                     )}
                   </TouchableOpacity>
-                )}
+                </View>
+
                 <OcrValidationBadge
                   validation={docValidations.COR}
                   label="Certificate of Registration (COR)"
                   isDarkMode={isDarkMode}
                 />
                 {(fieldErrors.cor || fieldErrors.cor_document) ? (
-                  <Text style={{ color: '#EF4444', fontSize: 12, marginTop: 4 }}>
+                  <Text style={{ color: '#EF4444', fontSize: 12, marginTop: 6 }}>
                     {(fieldErrors.cor || fieldErrors.cor_document)?.[0]}
                   </Text>
                 ) : null}
@@ -458,80 +518,114 @@ export function GrantApplicationScreen() {
               {activeInstType === 'Private' && (
                 <View
                   style={{
-                    paddingVertical: 10,
-                    borderTopWidth: 1,
-                    borderTopColor: isDarkMode ? '#334155' : '#E2E8F0',
+                    backgroundColor: isDarkMode ? '#1A202C' : '#FFFFFF',
+                    borderRadius: 14,
+                    borderWidth: 1,
+                    borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                    padding: 14,
                   }}
                 >
-                  <View style={styles.docHeader}>
-                    <Text style={[styles.docTypeTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                      Statement of Account (SOA)
-                    </Text>
-                    <Text
-                      style={[
-                        styles.docReqBadge,
-                        soaDoc ? { backgroundColor: '#DCFCE7', color: '#15803D' } : { backgroundColor: '#FEF3C7', color: '#B45309' },
-                      ]}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 10,
+                        backgroundColor: soaDoc
+                          ? isDarkMode ? 'rgba(22, 163, 74, 0.18)' : '#DCFCE7'
+                          : isDarkMode ? 'rgba(234, 88, 12, 0.14)' : '#FFF7ED',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
                     >
-                      {soaDoc ? 'Uploaded' : 'Required'}
-                    </Text>
-                  </View>
-                  {soaDoc ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <Text style={styles.docFileName} numberOfLines={1}>{soaDoc.file_name}</Text>
-                      <TouchableOpacity
-                        style={[styles.replaceBtn, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}
-                        onPress={() => handlePickAndUploadDocument('SOA')}
-                        disabled={uploadingDoc === 'SOA'}
-                      >
-                        {uploadingDoc === 'SOA' ? (
-                          <ActivityIndicator size="small" color="#EA580C" />
-                        ) : (
-                          <>
-                            <IconSymbol name="arrow.triangle.2.circlepath" size={12} color={isDarkMode ? '#CBD5E1' : '#334155'} />
-                            <Text style={[styles.replaceBtnText, isDarkMode && { color: '#CBD5E1' }]}>Replace</Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
+                      <IconSymbol
+                        name={soaDoc ? 'checkmark.circle.fill' : 'doc.text.fill'}
+                        size={18}
+                        color={soaDoc ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#FB923C' : '#EA580C')}
+                      />
                     </View>
-                  ) : (
+
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text
+                        style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}
+                        numberOfLines={1}
+                      >
+                        Statement of Account (SOA)
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          color: soaDoc
+                            ? isDarkMode ? '#4ADE80' : '#15803D'
+                            : isDarkMode ? '#94A3B8' : '#64748B',
+                          marginTop: 2,
+                        }}
+                        numberOfLines={1}
+                      >
+                        {soaDoc ? `✓ ${soaDoc.file_name}` : 'Not uploaded yet'}
+                      </Text>
+                    </View>
+
                     <TouchableOpacity
-                      style={[styles.uploadBtn, { backgroundColor: '#EA580C' }]}
+                      style={{
+                        paddingHorizontal: 14,
+                        paddingVertical: 8,
+                        borderRadius: 10,
+                        backgroundColor: soaDoc
+                          ? isDarkMode ? '#0F172A' : '#F8FAFC'
+                          : isDarkMode ? 'rgba(234, 88, 12, 0.14)' : '#FFF7ED',
+                        borderWidth: 1,
+                        borderColor: soaDoc
+                          ? isDarkMode ? '#334155' : '#E2E8F0'
+                          : isDarkMode ? 'rgba(251, 146, 60, 0.4)' : '#FDBA74',
+                      }}
                       onPress={() => handlePickAndUploadDocument('SOA')}
-                      disabled={uploadingDoc === 'SOA'}
+                      disabled={isAnyDocBusy}
+                      activeOpacity={0.75}
                     >
                       {uploadingDoc === 'SOA' ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={isDarkMode ? '#FB923C' : '#EA580C'} />
                       ) : (
-                        <>
-                          <IconSymbol name="doc.fill" size={14} color="#FFFFFF" />
-                          <Text style={styles.uploadBtnText}>Upload SOA (PDF, PNG, JPG · Max 10MB)</Text>
-                        </>
+                        <Text
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: '700',
+                            color: soaDoc
+                              ? isDarkMode ? '#CBD5E1' : '#334155'
+                              : isDarkMode ? '#FB923C' : '#EA580C',
+                          }}
+                        >
+                          {soaDoc ? 'Replace' : 'Upload'}
+                        </Text>
                       )}
                     </TouchableOpacity>
-                  )}
+                  </View>
+
                   <OcrValidationBadge
                     validation={docValidations.SOA}
                     label="Statement of Account (SOA)"
                     isDarkMode={isDarkMode}
                   />
                   {(fieldErrors.soa || fieldErrors.soa_document) ? (
-                    <Text style={{ color: '#EF4444', fontSize: 12, marginTop: 4 }}>
+                    <Text style={{ color: '#EF4444', fontSize: 12, marginTop: 6 }}>
                       {(fieldErrors.soa || fieldErrors.soa_document)?.[0]}
                     </Text>
                   ) : null}
                 </View>
               )}
+            </View>
 
-              {/* Submit Button */}
+            {/* Primary CTA Grounded Right Below */}
+            <View style={{ marginTop: 20 }}>
               <TouchableOpacity
                 style={[
                   styles.primaryBtn,
-                  { backgroundColor: '#EA580C', marginTop: 10 },
-                  (!corDoc || (activeInstType === 'Private' && !soaDoc) || submitting) && styles.primaryBtnDisabled,
+                  { backgroundColor: '#EA580C', borderRadius: 12 },
+                  (!isUploadReady || submitting) && styles.primaryBtnDisabled,
                 ]}
                 onPress={handleSubmitApplication}
-                disabled={!corDoc || (activeInstType === 'Private' && !soaDoc) || submitting}
+                disabled={!isUploadReady || submitting}
+                activeOpacity={0.8}
               >
                 {submitting ? (
                   <ActivityIndicator color="#FFFFFF" size="small" />
@@ -543,8 +637,8 @@ export function GrantApplicationScreen() {
                 )}
               </TouchableOpacity>
             </View>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
 
         {/* ============================================================== */}
         {/* 5. COMBINED GRANT RELEASE (PAYMENT + DISTRIBUTION)              */}

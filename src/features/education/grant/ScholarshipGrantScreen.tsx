@@ -36,16 +36,17 @@ import { styles } from "./styles/ScholarshipGrant.styles";
 interface GrantHubBackButtonProps {
   onPress: () => void;
   isDarkMode: boolean;
+  label: string;
 }
 
-function GrantHubBackButton({ onPress, isDarkMode }: GrantHubBackButtonProps) {
+function GrantHubBackButton({ onPress, isDarkMode, label }: GrantHubBackButtonProps) {
   return (
     <TouchableOpacity
       style={styles.backBtn}
       onPress={onPress}
       activeOpacity={0.7}
       accessibilityRole="button"
-      accessibilityLabel="Back to Education Hub"
+      accessibilityLabel={label}
     >
       <IconSymbol
         name="chevron.left"
@@ -55,7 +56,7 @@ function GrantHubBackButton({ onPress, isDarkMode }: GrantHubBackButtonProps) {
       <Text
         style={[styles.backText, { color: isDarkMode ? "#FB923C" : "#EA580C" }]}
       >
-        Back to Education Hub
+        {label}
       </Text>
     </TouchableOpacity>
   );
@@ -77,6 +78,8 @@ export default function ScholarshipGrantScreen() {
   );
   const [releases, setReleases] = useState<CitizenGrantReleaseItem[]>([]);
   const [activeVoucher, setActiveVoucher] = useState<GrantClaimVoucherData | null>(null);
+
+  const backLabel = router.canGoBack() ? "Back" : "Back to Education Hub";
 
   const handleGoBack = () => {
     if (router.canGoBack()) {
@@ -154,7 +157,7 @@ export default function ScholarshipGrantScreen() {
             { paddingBottom: Math.max(insets.bottom + 124, 136) },
           ]}
         >
-          <GrantHubBackButton onPress={handleGoBack} isDarkMode={isDarkMode} />
+          <GrantHubBackButton onPress={handleGoBack} isDarkMode={isDarkMode} label={backLabel} />
           <View style={styles.hubHeaderBlock}>
             <Skeleton width="55%" height={24} borderRadius={7} style={{ marginBottom: 6 }} />
             <Skeleton width="82%" height={14} borderRadius={5} />
@@ -375,7 +378,7 @@ export default function ScholarshipGrantScreen() {
           />
         }
       >
-        <GrantHubBackButton onPress={handleGoBack} isDarkMode={isDarkMode} />
+        <GrantHubBackButton onPress={handleGoBack} isDarkMode={isDarkMode} label={backLabel} />
 
         {/* CLEAN TYPOGRAPHIC HEADER */}
         <View style={styles.hubHeaderBlock} accessible={true} accessibilityRole="header">

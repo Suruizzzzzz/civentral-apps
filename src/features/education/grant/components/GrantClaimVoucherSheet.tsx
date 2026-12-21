@@ -1,6 +1,6 @@
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { formatCurrency, formatDateDisplay } from '@/src/utils';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -68,6 +68,13 @@ export function GrantClaimVoucherSheet({
   const { width } = useWindowDimensions();
   const isWide = width >= 768;
   const reducedMotion = useReducedMotion();
+  const [isQrEnlarged, setIsQrEnlarged] = useState(false);
+
+  useEffect(() => {
+    if (!visible) {
+      setIsQrEnlarged(false);
+    }
+  }, [visible]);
 
   if (!visible || !voucher) {
     return null;
@@ -199,16 +206,23 @@ export function GrantClaimVoucherSheet({
 
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollBody}
+            contentContainerStyle={[styles.scrollBody, { gap: 12, padding: 18, paddingBottom: 20 }]}
           >
-            {/* QR Container (always white for scanner readability) */}
-            <View style={styles.qrFrame}>
+            {/* QR Container (always white for scanner readability, tap to enlarge) */}
+            <TouchableOpacity
+              style={styles.qrFrame}
+              onPress={() => setIsQrEnlarged(true)}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Tap QR code to enlarge"
+            >
               <QRCode
                 value={voucher.qrValue}
                 size={Math.min(width - 120, 210)}
                 quietZone={8}
               />
-            </View>
+              <Text style={styles.tapEnlargeText}>Tap QR to enlarge</Text>
+            </TouchableOpacity>
 
             {/* Claim Reference Chip */}
             {voucher.claimRef ? (
@@ -317,18 +331,6 @@ export function GrantClaimVoucherSheet({
                 ) : null}
               </View>
             )}
-
-            <View style={styles.hintRow}>
-              <IconSymbol name="sun.max.fill" size={13} color="#F59E0B" />
-              <Text
-                style={[
-                  styles.hintText,
-                  isDarkMode && { color: '#94A3B8' },
-                ]}
-              >
-                Increase screen brightness for counter scanning
-              </Text>
-            </View>
           </ScrollView>
 
           {/* Footer */}
@@ -354,6 +356,47 @@ export function GrantClaimVoucherSheet({
           </View>
         </Animated.View>
       </View>
+
+      {/* Enlarged Full-Screen QR Preview Modal */}
+      <Modal
+        visible={isQrEnlarged}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsQrEnlarged(false)}
+      >
+        <Pressable
+          style={styles.enlargedOverlay}
+          onPress={() => setIsQrEnlarged(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Close enlarged QR code"
+        >
+          <View style={styles.enlargedCard}>
+            <TouchableOpacity
+              style={styles.enlargedCloseBtn}
+              onPress={() => setIsQrEnlarged(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Close enlarged QR code"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <IconSymbol name="xmark" size={15} color="#475569" />
+            </TouchableOpacity>
+
+            <QRCode
+              value={voucher.qrValue}
+              size={Math.min(width - 96, 260)}
+              quietZone={12}
+            />
+
+            {voucher.claimRef || voucher.releaseCode ? (
+              <Text selectable style={styles.enlargedRefText}>
+                {voucher.claimRef || voucher.releaseCode}
+              </Text>
+            ) : null}
+
+            <Text style={styles.enlargedHintText}>Tap anywhere to close</Text>
+          </View>
+        </Pressable>
+      </Modal>
     </Modal>
   );
 }
@@ -555,15 +598,54 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     flex: 1,
   },
-  hintRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingTop: 2,
+  tapEnlargeText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#64748B',
+    marginTop: 8,
   },
-  hintText: {
+  enlargedOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.86)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  enlargedCard: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.25,
+    shadowRadius: 24,
+    elevation: 20,
+  },
+  enlargedCloseBtn: {
+    alignSelf: 'flex-end',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  enlargedRefText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+    fontFamily: 'monospace',
+    letterSpacing: 1.4,
+    marginTop: 14,
+  },
+  enlargedHintText: {
     fontSize: 11.5,
     color: '#64748B',
+    marginTop: 6,
   },
   footer: {
     borderTopWidth: 1,

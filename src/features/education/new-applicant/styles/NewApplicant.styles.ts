@@ -289,7 +289,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
-    marginBottom: 10,
+    marginBottom: 12,
   },
 
   optionCardTitleGroup: {
@@ -310,6 +310,17 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
+  optionIconBadgeAmber: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    backgroundColor: "#FEF3C7",
+    borderWidth: 1,
+    borderColor: "#FCD34D",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   optionIconBadgeTeal: {
     width: 40,
     height: 40,
@@ -322,17 +333,17 @@ export const styles = StyleSheet.create({
   },
 
   optionCardTitle: {
-    fontSize: 16,
+    fontSize: 16.5,
     fontWeight: "700",
     color: "#0F172A",
-    flex: 1,
+    marginBottom: 6,
   },
 
   optionRecTag: {
     backgroundColor: "#2563EB",
     borderRadius: 6,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
   },
 
   optionRecTagText: {
@@ -346,7 +357,7 @@ export const styles = StyleSheet.create({
   optionCardDesc: {
     fontSize: 13,
     color: "#475569",
-    lineHeight: 18,
+    lineHeight: 19,
     marginBottom: 14,
   },
 

@@ -228,141 +228,148 @@ export function RenewalApplicationScreen() {
             )}
           </View>
 
-          {/* 2. STATUS HERO (AUTHORITATIVE, SEMANTIC, STATE-DRIVEN) */}
-          <View
-            style={[
-              styles.card,
-              styles.statusHeroCard,
-              {
-                backgroundColor: isDarkMode ? statusConfig.bgDark : statusConfig.bgLight,
-                borderColor: isDarkMode ? statusConfig.borderDark : statusConfig.borderLight,
-              },
-            ]}
-          >
-            <View style={styles.statusHeroHeader}>
-              <IconSymbol name={statusConfig.icon as any} size={18} color={statusConfig.color} />
-              <Text style={[styles.statusHeroTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                {statusConfig.title}
-              </Text>
+          {/* 2. COMPACT STATUS STRIP (WHEN OPEN FOR APPLICATION) OR STATUS HERO + DETAILS */}
+          {canApply && !overview?.renewal ? (
+            <View
+              style={[
+                styles.card,
+                {
+                  paddingVertical: 14,
+                  paddingHorizontal: 16,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  borderColor: isDarkMode ? '#065F46' : '#A7F3D0',
+                  backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5',
+                },
+              ]}
+            >
+              <Badge label="Open for Application" variant="success" />
+              {overview?.renewal_period ? (
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '600',
+                    color: isDarkMode ? '#A7F3D0' : '#065F46',
+                  }}
+                >
+                  Window: {formatDate(overview.renewal_period.opening_date)} – {formatDate(overview.renewal_period.closing_date)}
+                </Text>
+              ) : null}
             </View>
-            <Text style={[styles.statusHeroDesc, isDarkMode && { color: '#CBD5E1' }]}>
-              {statusConfig.description}
-            </Text>
-
-            {/* Submitted Date Timestamp if existing renewal */}
-            {overview?.renewal?.submitted_at && (
-              <Text style={[styles.statusHeroMeta, isDarkMode && { color: '#94A3B8' }]}>
-                Submitted {formatDate(overview.renewal.submitted_at)}
-              </Text>
-            )}
-
-            {/* Action Required: CTA to open Renewal Compliance */}
-            {(overview?.renewal?.citizen_action_required || overview?.renewal?.renewal_status === 'For Compliance' || overview?.renewal?.renewal_status === 'Returned') && (
-              <TouchableOpacity
-                style={styles.complianceActionBtn}
-                onPress={() => router.push('/education/renewal/compliance' as any)}
-                activeOpacity={0.8}
+          ) : (
+            <>
+              <View
+                style={[
+                  styles.card,
+                  styles.statusHeroCard,
+                  {
+                    backgroundColor: isDarkMode ? statusConfig.bgDark : statusConfig.bgLight,
+                    borderColor: isDarkMode ? statusConfig.borderDark : statusConfig.borderLight,
+                  },
+                ]}
               >
-                <Text style={styles.complianceActionBtnText}>Open Renewal Compliance</Text>
-                <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* 3. RENEWAL DETAILS (COMPACT KEY/VALUE ROWS) */}
-          <View style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-            <View style={styles.cardHeaderRow}>
-              <Text style={[styles.cardSectionLabel, isDarkMode && { color: '#94A3B8' }]}>
-                RENEWAL DETAILS
-              </Text>
-            </View>
-
-            {overview?.renewal?.renewal_code && (
-              <View style={styles.detailRow}>
-                <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Renewal Code</Text>
-                <Text style={[styles.detailCodeValue, isDarkMode && { color: '#4ADE80' }]}>
-                  {overview.renewal.renewal_code}
-                </Text>
-              </View>
-            )}
-
-            {overview?.renewal?.renewal_status && (
-              <View style={styles.detailRow}>
-                <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Renewal Status</Text>
-                <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
-                  {overview.renewal.renewal_status}
-                </Text>
-              </View>
-            )}
-
-            {overview?.renewal?.submitted_at && (
-              <View style={styles.detailRow}>
-                <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Submitted On</Text>
-                <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
-                  {formatDate(overview.renewal.submitted_at)}
-                </Text>
-              </View>
-            )}
-
-            {overview?.current_academic_period && (
-              <View style={styles.detailRow}>
-                <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Academic Period</Text>
-                <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
-                  {overview.current_academic_period.academic_year} — {overview.current_academic_period.term}
-                </Text>
-              </View>
-            )}
-
-            {overview?.renewal_period ? (
-              <View style={styles.detailRow}>
-                <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Renewal Window</Text>
-                <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
-                  {formatDate(overview.renewal_period.opening_date)} — {formatDate(overview.renewal_period.closing_date)}
-                </Text>
-              </View>
-            ) : overview?.upcoming_renewal_period ? (
-              <View style={styles.detailRow}>
-                <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Upcoming Window</Text>
-                <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
-                  {formatDate(overview.upcoming_renewal_period.opening_date)} — {formatDate(overview.upcoming_renewal_period.closing_date)}
-                </Text>
-              </View>
-            ) : null}
-
-            {overview?.renewal?.certificate && (
-              <>
-                <View style={styles.detailRow}>
-                  <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Certificate No.</Text>
-                  <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
-                    {overview.renewal.certificate.certificate_number}
+                <View style={styles.statusHeroHeader}>
+                  <IconSymbol name={statusConfig.icon as any} size={18} color={statusConfig.color} />
+                  <Text style={[styles.statusHeroTitle, isDarkMode && { color: '#F8FAFC' }]}>
+                    {statusConfig.title}
                   </Text>
                 </View>
-                <View style={styles.detailRow}>
-                  <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Certificate Status</Text>
-                  <Text style={[styles.detailValue, { color: '#16A34A' }, isDarkMode && { color: '#4ADE80' }]}>
-                    {overview.renewal.certificate.certificate_status}
-                  </Text>
-                </View>
-              </>
-            )}
-
-            {!overview?.renewal && (
-              <View style={styles.detailRow}>
-                <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Intake Status</Text>
-                <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
-                  {canApply
-                    ? 'Open for Application'
-                    : overview?.state === 'GRANT_IN_PROGRESS'
-                      ? 'Grant In Progress'
-                      : overview?.state === 'RENEWAL_NOT_OPEN'
-                        ? 'Window Closed'
-                        : overview?.state === 'SCHOLAR_INACTIVE'
-                          ? 'Scholar Inactive'
-                          : 'Not a Scholar'}
+                <Text style={[styles.statusHeroDesc, isDarkMode && { color: '#CBD5E1' }]}>
+                  {statusConfig.description}
                 </Text>
+
+                {overview?.renewal?.submitted_at && (
+                  <Text style={[styles.statusHeroMeta, isDarkMode && { color: '#94A3B8' }]}>
+                    Submitted {formatDate(overview.renewal.submitted_at)}
+                  </Text>
+                )}
+
+                {(overview?.renewal?.citizen_action_required || overview?.renewal?.renewal_status === 'For Compliance' || overview?.renewal?.renewal_status === 'Returned') && (
+                  <TouchableOpacity
+                    style={styles.complianceActionBtn}
+                    onPress={() => router.push('/education/renewal/compliance' as any)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.complianceActionBtnText}>Open Renewal Compliance</Text>
+                    <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+                  </TouchableOpacity>
+                )}
               </View>
-            )}
-          </View>
+
+              {(overview?.renewal || overview?.renewal_period || overview?.upcoming_renewal_period) && (
+                <View style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+                  <View style={styles.cardHeaderRow}>
+                    <Text style={[styles.cardSectionLabel, isDarkMode && { color: '#94A3B8' }]}>
+                      RENEWAL DETAILS
+                    </Text>
+                  </View>
+
+                  {overview?.renewal?.renewal_code && (
+                    <View style={styles.detailRow}>
+                      <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Renewal Code</Text>
+                      <Text style={[styles.detailCodeValue, isDarkMode && { color: '#4ADE80' }]}>
+                        {overview.renewal.renewal_code}
+                      </Text>
+                    </View>
+                  )}
+
+                  {overview?.renewal?.renewal_status && (
+                    <View style={styles.detailRow}>
+                      <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Renewal Status</Text>
+                      <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
+                        {overview.renewal.renewal_status}
+                      </Text>
+                    </View>
+                  )}
+
+                  {overview?.renewal?.submitted_at && (
+                    <View style={styles.detailRow}>
+                      <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Submitted On</Text>
+                      <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
+                        {formatDate(overview.renewal.submitted_at)}
+                      </Text>
+                    </View>
+                  )}
+
+                  {overview?.renewal_period ? (
+                    <View style={styles.detailRow}>
+                      <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Renewal Window</Text>
+                      <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
+                        {formatDate(overview.renewal_period.opening_date)} – {formatDate(overview.renewal_period.closing_date)}
+                      </Text>
+                    </View>
+                  ) : overview?.upcoming_renewal_period ? (
+                    <View style={styles.detailRow}>
+                      <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Upcoming Window</Text>
+                      <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
+                        {formatDate(overview.upcoming_renewal_period.opening_date)} – {formatDate(overview.upcoming_renewal_period.closing_date)}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {overview?.renewal?.certificate && (
+                    <>
+                      <View style={styles.detailRow}>
+                        <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Certificate No.</Text>
+                        <Text style={[styles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
+                          {overview.renewal.certificate.certificate_number}
+                        </Text>
+                      </View>
+                      <View style={styles.detailRow}>
+                        <Text style={[styles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>Certificate Status</Text>
+                        <Text style={[styles.detailValue, { color: '#16A34A' }, isDarkMode && { color: '#4ADE80' }]}>
+                          {overview.renewal.certificate.certificate_status}
+                        </Text>
+                      </View>
+                    </>
+                  )}
+                </View>
+              )}
+            </>
+          )}
 
           {/* 4. ACTIVE SUBMISSION WORKFLOW: RENEWAL_AVAILABLE ONLY */}
           {canApply && (
@@ -382,12 +389,12 @@ export function RenewalApplicationScreen() {
                 <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }]}>
                   Renewal Document Checklist
                 </Text>
-                <Text style={[styles.sectionDescription, isDarkMode && { color: '#94A3B8' }]}>
-                  Upload canonical documents to verify maintaining grade status (PDF, PNG, JPG up to 5 MB each).
+                <Text style={[styles.sectionDescription, { marginBottom: 8 }, isDarkMode && { color: '#94A3B8' }]}>
+                  PDF, PNG, JPG up to 5 MB each.
                 </Text>
 
                 {/* 1. PROOF OF ENROLLMENT (COR) */}
-                <View style={[styles.docCard, isDarkMode && { backgroundColor: '#0B132B', borderColor: '#334155' }]}>
+                <View style={{ paddingVertical: 14 }}>
                   <View style={styles.docHeader}>
                     <View style={styles.docHeaderLeft}>
                       <View style={[styles.docIconWrapper, isDarkMode && { backgroundColor: '#064E3B' }]}>
@@ -402,17 +409,18 @@ export function RenewalApplicationScreen() {
                     </View>
                   </View>
                   <Text style={[styles.docDesc, isDarkMode && { color: '#94A3B8' }]}>
-                    Certificate of Registration (COR) or enrollment proof for the upcoming academic period.
+                    Certificate of Registration (COR) for the upcoming term.
                   </Text>
 
-                  <View style={[
-                    styles.fileStatusBox,
-                    files.cor ? styles.fileStatusSelected : styles.fileStatusUnselected,
-                    isDarkMode && !files.cor && { backgroundColor: '#0F172A', borderColor: '#334155' },
-                    isDarkMode && files.cor && { backgroundColor: '#064E3B', borderColor: '#059669' },
-                  ]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                     <View style={styles.fileInfo}>
-                      <Text style={[styles.fileName, isDarkMode && { color: '#F8FAFC' }]} numberOfLines={1}>
+                      <Text
+                        style={[
+                          styles.fileName,
+                          { color: files.cor ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#94A3B8' : '#64748B') },
+                        ]}
+                        numberOfLines={1}
+                      >
                         {files.cor ? files.cor.name : 'Not selected'}
                       </Text>
                       {files.cor?.size ? (
@@ -425,6 +433,7 @@ export function RenewalApplicationScreen() {
                     <TouchableOpacity
                       style={[
                         files.cor ? styles.replaceBtn : styles.pickBtn,
+                        { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
                         isDarkMode && files.cor && { backgroundColor: '#064E3B', borderColor: '#059669' },
                       ]}
                       onPress={() => handlePickDocument('cor')}
@@ -450,7 +459,7 @@ export function RenewalApplicationScreen() {
                 </View>
 
                 {/* 2. ACADEMIC RECORD (COG) */}
-                <View style={[styles.docCard, isDarkMode && { backgroundColor: '#0B132B', borderColor: '#334155' }]}>
+                <View style={{ paddingVertical: 14, borderTopWidth: 1, borderTopColor: isDarkMode ? '#334155' : '#E2E8F0' }}>
                   <View style={styles.docHeader}>
                     <View style={styles.docHeaderLeft}>
                       <View style={[styles.docIconWrapper, isDarkMode && { backgroundColor: '#064E3B' }]}>
@@ -465,17 +474,18 @@ export function RenewalApplicationScreen() {
                     </View>
                   </View>
                   <Text style={[styles.docDesc, isDarkMode && { color: '#94A3B8' }]}>
-                    Certificate of Grades (COG) or official transcript of records from the preceding term.
+                    Certificate of Grades (COG) or official transcript.
                   </Text>
 
-                  <View style={[
-                    styles.fileStatusBox,
-                    files.cog ? styles.fileStatusSelected : styles.fileStatusUnselected,
-                    isDarkMode && !files.cog && { backgroundColor: '#0F172A', borderColor: '#334155' },
-                    isDarkMode && files.cog && { backgroundColor: '#064E3B', borderColor: '#059669' },
-                  ]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                     <View style={styles.fileInfo}>
-                      <Text style={[styles.fileName, isDarkMode && { color: '#F8FAFC' }]} numberOfLines={1}>
+                      <Text
+                        style={[
+                          styles.fileName,
+                          { color: files.cog ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#94A3B8' : '#64748B') },
+                        ]}
+                        numberOfLines={1}
+                      >
                         {files.cog ? files.cog.name : 'Not selected'}
                       </Text>
                       {files.cog?.size ? (
@@ -488,6 +498,7 @@ export function RenewalApplicationScreen() {
                     <TouchableOpacity
                       style={[
                         files.cog ? styles.replaceBtn : styles.pickBtn,
+                        { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
                         isDarkMode && files.cog && { backgroundColor: '#064E3B', borderColor: '#059669' },
                       ]}
                       onPress={() => handlePickDocument('cog')}
@@ -513,7 +524,7 @@ export function RenewalApplicationScreen() {
                 </View>
 
                 {/* 3. STATEMENT OF ACCOUNT (OPTIONAL) */}
-                <View style={[styles.docCard, isDarkMode && { backgroundColor: '#0B132B', borderColor: '#334155' }]}>
+                <View style={{ paddingTop: 14, paddingBottom: 4, borderTopWidth: 1, borderTopColor: isDarkMode ? '#334155' : '#E2E8F0' }}>
                   <View style={styles.docHeader}>
                     <View style={styles.docHeaderLeft}>
                       <View style={[styles.docIconWrapper, isDarkMode && { backgroundColor: '#1E293B' }]}>
@@ -528,18 +539,19 @@ export function RenewalApplicationScreen() {
                     </View>
                   </View>
                   <Text style={[styles.docDesc, isDarkMode && { color: '#94A3B8' }]}>
-                    Official statement of tuition fees or assessment slip (optional; not required for renewal approval).
+                    Official tuition assessment or billing slip.
                   </Text>
 
-                  <View style={[
-                    styles.fileStatusBox,
-                    files.soa ? styles.fileStatusSelected : styles.fileStatusUnselected,
-                    isDarkMode && !files.soa && { backgroundColor: '#0F172A', borderColor: '#334155' },
-                    isDarkMode && files.soa && { backgroundColor: '#064E3B', borderColor: '#059669' },
-                  ]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                     <View style={styles.fileInfo}>
-                      <Text style={[styles.fileName, isDarkMode && { color: '#F8FAFC' }]} numberOfLines={1}>
-                        {files.soa ? files.soa.name : 'Not selected (Optional)'}
+                      <Text
+                        style={[
+                          styles.fileName,
+                          { color: files.soa ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#94A3B8' : '#64748B') },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {files.soa ? files.soa.name : 'Not selected'}
                       </Text>
                       {files.soa?.size ? (
                         <Text style={[styles.fileSize, isDarkMode && { color: '#A7F3D0' }]}>
@@ -551,6 +563,7 @@ export function RenewalApplicationScreen() {
                     <TouchableOpacity
                       style={[
                         files.soa ? styles.replaceBtn : styles.pickBtn,
+                        { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
                         isDarkMode && files.soa && { backgroundColor: '#064E3B', borderColor: '#059669' },
                       ]}
                       onPress={() => handlePickDocument('soa')}
@@ -580,7 +593,11 @@ export function RenewalApplicationScreen() {
               <TouchableOpacity
                 style={[
                   styles.submitBtn,
-                  (!isFormComplete || submitting) && styles.submitBtnDisabled,
+                  (!isFormComplete || submitting) && {
+                    backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0',
+                    shadowOpacity: 0,
+                    elevation: 0,
+                  },
                 ]}
                 onPress={handleSubmitPress}
                 disabled={!isFormComplete || submitting}
@@ -593,17 +610,22 @@ export function RenewalApplicationScreen() {
                   </>
                 ) : (
                   <>
-                    <Text style={styles.submitBtnText}>Apply for Renewal</Text>
-                    <IconSymbol name="chevron.right" size={16} color="#FFFFFF" />
+                    <Text
+                      style={[
+                        styles.submitBtnText,
+                        (!isFormComplete || submitting) && { color: isDarkMode ? '#94A3B8' : '#64748B' },
+                      ]}
+                    >
+                      Apply for Renewal
+                    </Text>
+                    <IconSymbol
+                      name="chevron.right"
+                      size={16}
+                      color={!isFormComplete || submitting ? (isDarkMode ? '#94A3B8' : '#64748B') : '#FFFFFF'}
+                    />
                   </>
                 )}
               </TouchableOpacity>
-
-              {!isFormComplete && (
-                <Text style={{ fontSize: 12, color: '#64748B', textAlign: 'center', marginTop: 8 }}>
-                  Please select both Proof of Enrollment and Academic Record to enable submission.
-                </Text>
-              )}
             </>
           )}
         </>

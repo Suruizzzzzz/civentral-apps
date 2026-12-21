@@ -9,7 +9,7 @@ import {
   ClarityResult,
 } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/context/ThemeContext';
 import { isApiValidationError } from '@/src/services/api-client';
@@ -38,13 +38,18 @@ export interface DocumentOcrValidation {
 
 export function useGrantApplication() {
   const router = useRouter();
+  const { autostart } = useLocalSearchParams<{ autostart?: string }>();
   const insets = useSafeAreaInsets();
   const { isDarkMode } = useTheme();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [isAutoStarting, setIsAutoStarting] = useState(false);
+  const autoStartTriggeredRef = useRef(false);
   const submitLockRef = useRef(false);
+  const isPickingRef = useRef(false);
+  const [pickingDoc, setPickingDoc] = useState<'COR' | 'SOA' | null>(null);
   const [uploadingDoc, setUploadingDoc] = useState<'COR' | 'SOA' | null>(null);
   const [docValidations, setDocValidations] = useState<Record<'COR' | 'SOA', DocumentOcrValidation>>({
     COR: { status: 'idle' },
@@ -133,12 +138,14 @@ export function useGrantApplication() {
   }, [loadData]);
 
   // Start / Create Draft Application
-  const handleCreateApplication = async () => {
+  const handleCreateApplication = useCallback(async (options?: { silent?: boolean }) => {
     try {
       setSubmitting(true);
       const app = await createGrantApplication();
       setApplication(app);
-      Alert.alert('Application Started', 'Your grant application draft has been initiated. Please upload the required document(s).');
+      if (!options?.silent) {
+        Alert.alert('Application Started', 'Your grant application draft has been initiated. Please upload the required document(s).');
+      }
     } catch (err: any) {
       if (isApiValidationError(err)) {
         setFieldErrors(err.errors || {});
@@ -150,7 +157,23 @@ export function useGrantApplication() {
     } finally {
       setSubmitting(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (
+      autostart === '1' &&
+      !loading &&
+      !application &&
+      Boolean(overview?.eligible) &&
+      !autoStartTriggeredRef.current
+    ) {
+      autoStartTriggeredRef.current = true;
+      setIsAutoStarting(true);
+      handleCreateApplication({ silent: true }).finally(() => {
+        setIsAutoStarting(false);
+      });
+    }
+  }, [autostart, loading, application, overview?.eligible, handleCreateApplication]);
 
   // Upload Document (COR or SOA) with pre-submission replacement and OCR validation
   const handlePickAndUploadDocument = async (docType: 'COR' | 'SOA') => {
@@ -158,6 +181,13 @@ export function useGrantApplication() {
       Alert.alert('Error', 'Please start the grant application draft first.');
       return;
     }
+
+    if (isPickingRef.current || uploadingDoc !== null) {
+      return;
+    }
+
+    isPickingRef.current = true;
+    setPickingDoc(docType);
 
     try {
       const res = await DocumentPicker.getDocumentAsync({
@@ -272,6 +302,8 @@ export function useGrantApplication() {
       console.error('[GrantApplicationScreen] Pick/Upload error:', err);
       Alert.alert('Upload Failed', sanitizeErrorMessage(err?.message, `Failed to upload ${docType}. Please try again.`));
     } finally {
+      isPickingRef.current = false;
+      setPickingDoc(null);
       setUploadingDoc(null);
     }
   };
@@ -565,6 +597,8 @@ export function useGrantApplication() {
     loading,
     refreshing,
     submitting,
+    isAutoStarting,
+    pickingDoc,
     uploadingDoc,
     docValidations,
     overview,

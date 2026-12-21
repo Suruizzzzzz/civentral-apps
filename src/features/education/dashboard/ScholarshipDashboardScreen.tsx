@@ -9,8 +9,14 @@ import {
   View,
 } from 'react-native';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { PressableScale } from '@/src/components/ui/PressableScale';
 import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
+import {
+  formatGrantTimeWindow,
+  GrantClaimVoucherData,
+  GrantClaimVoucherSheet,
+} from '../grant/components/GrantClaimVoucherSheet';
 import { styles } from './styles/ScholarshipDashboard.styles';
 import {
   ScholarshipProgressModal,
@@ -34,6 +40,8 @@ export function ScholarshipDashboardScreen() {
     isOffline,
     isNetworkOffline,
     dashboardData,
+    grantOverview,
+    grantReleases,
     selectedRecordForDocs,
     docsModalVisible,
     setDocsModalVisible,
@@ -82,7 +90,91 @@ export function ScholarshipDashboardScreen() {
   } = useScholarshipDashboardData();
 
   const [selectedStage, setSelectedStage] = useState<ProgressStage | null>(null);
+  const [activeVoucher, setActiveVoucher] = useState<GrantClaimVoucherData | null>(null);
   const activeStage = stages[currentStageIndex] || stages[0];
+
+  const grantRecord = dashboardData?.grant;
+  const grantStatusLabel =
+    grantOverview?.application?.grant_status ||
+    grantRecord?.grant_status ||
+    grantRecord?.status ||
+    null;
+
+  const f2fVoucherItem = (grantReleases || [])
+    .flatMap((r) => (r.components || []).map((c) => ({ release: r, component: c })))
+    .find((x) => x.component.release_method === 'Face-to-Face');
+
+  const normalizedGrantStatus = (grantStatusLabel || '').trim().toLowerCase();
+  const isGrantReadyToDisburse = [
+    'ready for claim',
+    'disbursed',
+    'released',
+    'paid',
+  ].includes(normalizedGrantStatus);
+
+  const hasReadyReleaseVoucher = Boolean(
+    f2fVoucherItem &&
+      (f2fVoucherItem.component.f2f_schedule?.qr_claim_payload ||
+        f2fVoucherItem.component.f2f_schedule?.claim_reference)
+  );
+
+  const showScholarPassQrButton =
+    !isWithdrawn &&
+    !isDisapproved &&
+    (isGrantReadyToDisburse || hasReadyReleaseVoucher);
+
+  const handleOpenScholarPassVoucher = () => {
+    if (f2fVoucherItem) {
+      const sched = f2fVoucherItem.component.f2f_schedule;
+      const qrVal =
+        sched?.qr_claim_payload ||
+        sched?.claim_reference ||
+        f2fVoucherItem.release.release_code ||
+        grantRecord?.grant_application_code ||
+        scholar?.scholar_code ||
+        'GRANT-VOUCHER';
+      const isVoucherClaimed =
+        sched?.claim_status === 'Released' ||
+        f2fVoucherItem.component.component_status === 'Released';
+
+      setActiveVoucher({
+        qrValue: String(qrVal),
+        claimRef: sched?.claim_reference || null,
+        releaseCode: f2fVoucherItem.release.release_code || null,
+        claimStatus: sched?.claim_status || f2fVoucherItem.component.component_status || null,
+        isReleased: isVoucherClaimed,
+        amount: f2fVoucherItem.component.amount ?? grantRecord?.amount ?? null,
+        venueName: sched?.venue_name || null,
+        venueAddress: sched?.complete_address || null,
+        releaseDate: sched?.release_date || grantRecord?.expected_release_date || null,
+        timeWindow: sched
+          ? formatGrantTimeWindow(sched.start_time, sched.end_time)
+          : null,
+      });
+      return;
+    }
+
+    const fallbackRelease = grantReleases?.[0];
+    const fallbackCode =
+      fallbackRelease?.release_code ||
+      grantOverview?.application?.grant_application_code ||
+      grantRecord?.grant_application_code ||
+      scholar?.scholar_code ||
+      'GRANT-VOUCHER';
+
+    setActiveVoucher({
+      qrValue: String(fallbackCode),
+      claimRef: null,
+      releaseCode: fallbackRelease?.release_code || grantRecord?.grant_application_code || null,
+      claimStatus: grantStatusLabel || currentStatusInfo.label,
+      isReleased: ['disbursed', 'released', 'paid'].includes(normalizedGrantStatus),
+      amount: fallbackRelease?.authorized_amount ?? grantRecord?.amount ?? null,
+      venueName: null,
+      venueAddress: null,
+      releaseDate: grantRecord?.expected_release_date || null,
+      timeWindow: null,
+    });
+  };
 
   return (
     <ScrollView
@@ -268,13 +360,67 @@ export function ScholarshipDashboardScreen() {
               </View>
             </View>
 
-            {/* Main Program Title & Lavender Subtitle */}
-            <Text style={styles.scholarPassTitle} numberOfLines={2}>
-              {scholarship?.program_name || 'Academic Scholarship Program'}
-            </Text>
-            <Text style={styles.scholarPassSub} numberOfLines={2}>
-              {[currentPeriodString, scholarship?.category_name].filter(Boolean).join(' • ')}
-            </Text>
+            {/* Main Program Title & Lavender Subtitle (+ Optional QR Voucher Tile) */}
+            <View
+              style={
+                showScholarPassQrButton
+                  ? {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                    }
+                  : undefined
+              }
+            >
+              <View style={showScholarPassQrButton ? { flex: 1, minWidth: 0 } : undefined}>
+                <Text style={styles.scholarPassTitle} numberOfLines={2}>
+                  {scholarship?.program_name || 'Academic Scholarship Program'}
+                </Text>
+                <Text style={styles.scholarPassSub} numberOfLines={2}>
+                  {[currentPeriodString, scholarship?.category_name].filter(Boolean).join(' • ')}
+                </Text>
+              </View>
+
+              {showScholarPassQrButton ? (
+                <PressableScale
+                  onPress={handleOpenScholarPassVoucher}
+                  scaleTo={0.94}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open QR Claim Voucher"
+                  style={{
+                    minWidth: 76,
+                    paddingHorizontal: 12,
+                    paddingVertical: 10,
+                    borderRadius: 16,
+                    backgroundColor: '#FFFFFF',
+                    borderWidth: 1,
+                    borderColor: '#E2E8F0',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    shadowColor: '#0F172A',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.12,
+                    shadowRadius: 4,
+                    elevation: 2,
+                  }}
+                >
+                  <Ionicons name="qr-code-outline" size={30} color="#1E1B4B" />
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '700',
+                      color: '#1E1B4B',
+                      letterSpacing: 0.2,
+                    }}
+                    numberOfLines={1}
+                  >
+                    Voucher
+                  </Text>
+                </PressableScale>
+              ) : null}
+            </View>
 
             {/* Bottom 2-Column Translucent Strip */}
             <View style={styles.scholarPassStrip}>
@@ -759,6 +905,16 @@ export function ScholarshipDashboardScreen() {
         stage={selectedStage}
         onClose={() => setSelectedStage(null)}
         isDarkMode={isDarkMode}
+      />
+
+      {/* ============================================================== */}
+      {/* 6. GRANT CLAIM VOUCHER SHEET                                   */}
+      {/* ============================================================== */}
+      <GrantClaimVoucherSheet
+        visible={activeVoucher !== null}
+        voucher={activeVoucher}
+        isDarkMode={isDarkMode}
+        onClose={() => setActiveVoucher(null)}
       />
     </ScrollView>
   );

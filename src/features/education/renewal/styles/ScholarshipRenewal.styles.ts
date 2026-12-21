@@ -102,13 +102,8 @@ export const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "#E2E8F0",
-    padding: 18,
+    padding: 16,
     marginBottom: 14,
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
   },
 
   cardHeaderRow: {
@@ -240,8 +235,8 @@ export const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: "#059669",
     width: "100%",
-    height: 42,
-    borderRadius: 10,
+    paddingVertical: 11,
+    borderRadius: 12,
   },
 
   primaryActionBtnText: {

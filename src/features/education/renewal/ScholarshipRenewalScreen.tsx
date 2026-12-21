@@ -14,6 +14,10 @@ import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
 import {
+  CitizenGrantOverviewData,
+  fetchCitizenGrantOverview,
+} from "../grant/api/grantApi";
+import {
   CitizenRenewalOverview,
   fetchCitizenRenewalOverview,
 } from "./api/renewalApi";
@@ -28,12 +32,21 @@ export function ScholarshipRenewalScreen() {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<CitizenRenewalOverview | null>(null);
+  const [grantOverview, setGrantOverview] = useState<CitizenGrantOverviewData | null>(null);
 
   const loadData = useCallback(async () => {
     try {
       setError(null);
-      const overview = await fetchCitizenRenewalOverview();
-      setData(overview);
+      const [overviewRes, grantRes] = await Promise.allSettled([
+        fetchCitizenRenewalOverview(),
+        fetchCitizenGrantOverview(),
+      ]);
+      if (overviewRes.status === "fulfilled") {
+        setData(overviewRes.value);
+      } else {
+        throw overviewRes.reason;
+      }
+      setGrantOverview(grantRes.status === "fulfilled" ? grantRes.value : null);
     } catch (err: any) {
       console.error("[ScholarshipRenewalScreen] fetch error:", err);
       setError(
@@ -99,22 +112,15 @@ export function ScholarshipRenewalScreen() {
     >
       {/* BACK BUTTON */}
       <TouchableOpacity
-        style={styles.backBtn}
+        style={[styles.backBtn, { gap: 4, minHeight: 32, marginBottom: 12 }]}
         onPress={() => router.back()}
         activeOpacity={0.7}
       >
-        <View
-          style={[
-            styles.backIconCircle,
-            isDarkMode && { backgroundColor: "#064E3B", borderColor: "#065F46" },
-          ]}
-        >
-          <IconSymbol
-            name="chevron.left"
-            size={16}
-            color={isDarkMode ? "#34D399" : "#059669"}
-          />
-        </View>
+        <IconSymbol
+          name="chevron.left"
+          size={16}
+          color={isDarkMode ? "#34D399" : "#059669"}
+        />
         <Text style={[styles.backText, isDarkMode && { color: "#34D399" }]}>
           Back to Education Hub
         </Text>
@@ -281,7 +287,7 @@ export function ScholarshipRenewalScreen() {
 
             {/* Body */}
             <Text
-              style={[styles.cardSub, isDarkMode && { color: "#CBD5E1" }]}
+              style={[styles.cardSub, { marginBottom: 12 }, isDarkMode && { color: "#CBD5E1" }]}
               numberOfLines={2}
             >
               {data.state === "NOT_A_SCHOLAR"
@@ -289,12 +295,28 @@ export function ScholarshipRenewalScreen() {
                 : "Submit enrollment and grade requirements for the upcoming term."}
             </Text>
 
-            <Text
-              style={[styles.cardMetaLine, isDarkMode && { color: "#94A3B8" }]}
-              numberOfLines={1}
+            <View
+              style={{
+                borderTopWidth: 1,
+                borderTopColor: isDarkMode ? "#293548" : "#F1F5F9",
+                paddingTop: 10,
+                marginBottom: 14,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+              }}
             >
-              {periodMeta}
-            </Text>
+              <Text style={{ fontSize: 11.5, fontWeight: "600", color: isDarkMode ? "#94A3B8" : "#64748B" }}>
+                Period
+              </Text>
+              <Text
+                style={{ fontSize: 12, fontWeight: "600", color: isDarkMode ? "#E2E8F0" : "#334155" }}
+                numberOfLines={1}
+              >
+                {periodMeta}
+              </Text>
+            </View>
 
             {/* Action Button */}
             {data.state === "NOT_A_SCHOLAR" ? (
@@ -327,6 +349,93 @@ export function ScholarshipRenewalScreen() {
               </TouchableOpacity>
             )}
           </View>
+
+          {/* POST-APPROVAL CONTINUATION: GRANT & SOA */}
+          {(data.renewal?.renewal_status === "Approved" ||
+            data.renewal?.renewal_status === "Completed") && (() => {
+            const isGrantNotStartedOrDraft = Boolean(
+              grantOverview?.eligible &&
+                (!grantOverview?.has_existing_application ||
+                  grantOverview?.application?.grant_status === "Draft")
+            );
+            const grantTargetRoute = isGrantNotStartedOrDraft
+              ? "/education/grant/application?autostart=1"
+              : "/education/grant";
+            const grantBtnLabel = isGrantNotStartedOrDraft
+              ? "Start Grant Application →"
+              : "View Grant & Payout →";
+
+            return (
+            <View
+              style={[
+                styles.card,
+                {
+                  borderColor: isDarkMode ? "#0D9488" : "#99F6E4",
+                },
+                isDarkMode && {
+                  backgroundColor: "#1C2541",
+                },
+              ]}
+            >
+              <View style={styles.cardHeaderRow}>
+                <View style={styles.cardTitleGroup}>
+                  <View
+                    style={[
+                      styles.iconBadge,
+                      {
+                        backgroundColor: isDarkMode ? "#134E4A" : "#F0FDFA",
+                        borderColor: isDarkMode ? "#0D9488" : "#99F6E4",
+                      },
+                    ]}
+                  >
+                    <IconSymbol
+                      name="wallet.pass.fill"
+                      size={18}
+                      color={isDarkMode ? "#2DD4BF" : "#0F766E"}
+                    />
+                  </View>
+                  <Text
+                    style={[styles.cardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                    numberOfLines={1}
+                  >
+                    Submit Grant Requirements
+                  </Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.successBadge,
+                    isDarkMode && { backgroundColor: "#064E3B", borderColor: "#065F46" },
+                  ]}
+                >
+                  <Text style={[styles.successBadgeText, isDarkMode && { color: "#34D399" }]}>
+                    {isGrantNotStartedOrDraft ? "Action Required" : "Active"}
+                  </Text>
+                </View>
+              </View>
+
+              <Text
+                style={[styles.cardSub, isDarkMode && { color: "#CBD5E1" }]}
+                numberOfLines={2}
+              >
+                {isGrantNotStartedOrDraft
+                  ? "Your renewal is approved. Upload your Certificate of Registration (COR) and Statement of Account (SOA) to start your grant payout."
+                  : "Track your grant review status, release schedule, and digital claim voucher."}
+              </Text>
+
+              <TouchableOpacity
+                style={[
+                  styles.primaryActionBtn,
+                  { backgroundColor: isDarkMode ? "#0D9488" : "#0F766E" },
+                ]}
+                onPress={() => router.push(grantTargetRoute as any)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.primaryActionBtnText}>{grantBtnLabel}</Text>
+              </TouchableOpacity>
+            </View>
+            );
+          })()}
         </>
       ) : null}
     </ScrollView>

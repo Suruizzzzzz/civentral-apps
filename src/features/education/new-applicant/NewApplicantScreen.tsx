@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -14,6 +14,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
+import {
+  CitizenGrantOverviewData,
+  fetchCitizenGrantOverview,
+} from "../grant/api/grantApi";
 
 import { styles } from "./styles/NewApplicant.styles";
 
@@ -36,11 +40,34 @@ export function NewApplicantScreen() {
 
   const [isLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [grantOverview, setGrantOverview] = useState<CitizenGrantOverviewData | null>(null);
 
-  const onRefresh = React.useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 300);
+  const loadGrantOverview = useCallback(async () => {
+    try {
+      const overview = await fetchCitizenGrantOverview();
+      setGrantOverview(overview);
+    } catch {
+      setGrantOverview(null);
+    }
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadGrantOverview();
+    }, [loadGrantOverview])
+  );
+
+  const onRefresh = React.useCallback(async () => {
+    setRefreshing(true);
+    await loadGrantOverview();
+    setRefreshing(false);
+  }, [loadGrantOverview]);
+
+  const canSubmitGrantRequirements = Boolean(
+    grantOverview?.eligible &&
+      (!grantOverview?.has_existing_application ||
+        grantOverview?.application?.grant_status === "Draft")
+  );
 
   return (
     <ScrollView
@@ -249,6 +276,81 @@ export function NewApplicantScreen() {
             />
           </View>
 
+          {/* PRIORITY CARD: SUBMIT GRANT REQUIREMENTS (APPROVED NEW APPLICANT) */}
+          {canSubmitGrantRequirements ? (
+            <View
+              style={[
+                styles.optionCard,
+                {
+                  borderColor: isDarkMode ? "rgba(245, 158, 11, 0.35)" : "#F59E0B",
+                  backgroundColor: isDarkMode ? "#1A202C" : "#FFFFFF",
+                },
+              ]}
+            >
+              <View style={styles.optionCardTopRow}>
+                <View
+                  style={[
+                    styles.optionIconBadgeAmber,
+                    isDarkMode && {
+                      backgroundColor: "rgba(245, 158, 11, 0.16)",
+                      borderColor: "rgba(245, 158, 11, 0.35)",
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="document-attach-outline"
+                    size={20}
+                    color={isDarkMode ? "#FBBF24" : "#B45309"}
+                  />
+                </View>
+
+                <View
+                  style={[
+                    styles.optionRecTag,
+                    {
+                      backgroundColor: isDarkMode
+                        ? "rgba(245, 158, 11, 0.16)"
+                        : "#FEF3C7",
+                      borderWidth: 1,
+                      borderColor: isDarkMode
+                        ? "rgba(245, 158, 11, 0.35)"
+                        : "#FCD34D",
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.optionRecTagText,
+                      { color: isDarkMode ? "#FBBF24" : "#B45309" },
+                    ]}
+                  >
+                    1 ACTION REQUIRED
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={[styles.optionCardTitle, isDarkMode && { color: "#F8FAFC" }]}>
+                Submit Grant Requirements
+              </Text>
+
+              <Text style={[styles.optionCardDesc, isDarkMode && { color: "#CBD5E1" }]}>
+                Your scholarship is approved. Upload your Certificate of Registration (COR) and Statement of Account (SOA) to start your grant payout.
+              </Text>
+
+              <TouchableOpacity
+                style={[styles.optionPrimaryBtn, { backgroundColor: "#D97706" }]}
+                onPress={() =>
+                  router.push("/education/grant/application?autostart=1" as any)
+                }
+                activeOpacity={0.8}
+              >
+                <Text style={styles.optionPrimaryBtnText}>
+                  Start Grant Application →
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
           {/* CARD 1: SCHOLARSHIP MATCHING */}
           <View
             style={[
@@ -260,25 +362,17 @@ export function NewApplicantScreen() {
             ]}
           >
             <View style={styles.optionCardTopRow}>
-              <View style={styles.optionCardTitleGroup}>
-                <View
-                  style={[
-                    styles.optionIconBadgeBlue,
-                    isDarkMode && { backgroundColor: "#1E3A8A", borderColor: "#1D4ED8" },
-                  ]}
-                >
-                  <Ionicons
-                    name="sparkles-outline"
-                    size={20}
-                    color={isDarkMode ? "#60A5FA" : "#2563EB"}
-                  />
-                </View>
-                <Text
-                  style={[styles.optionCardTitle, isDarkMode && { color: "#F8FAFC" }]}
-                  numberOfLines={1}
-                >
-                  Use Scholarship Matching
-                </Text>
+              <View
+                style={[
+                  styles.optionIconBadgeBlue,
+                  isDarkMode && { backgroundColor: "#1E3A8A", borderColor: "#1D4ED8" },
+                ]}
+              >
+                <Ionicons
+                  name="sparkles-outline"
+                  size={20}
+                  color={isDarkMode ? "#60A5FA" : "#2563EB"}
+                />
               </View>
 
               <View
@@ -291,10 +385,11 @@ export function NewApplicantScreen() {
               </View>
             </View>
 
-            <Text
-              style={[styles.optionCardDesc, isDarkMode && { color: "#CBD5E1" }]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.optionCardTitle, isDarkMode && { color: "#F8FAFC" }]}>
+              Scholarship Matching
+            </Text>
+
+            <Text style={[styles.optionCardDesc, isDarkMode && { color: "#CBD5E1" }]}>
               Answer a few questions to match with eligible programs.
             </Text>
 
@@ -321,32 +416,25 @@ export function NewApplicantScreen() {
             ]}
           >
             <View style={styles.optionCardTopRow}>
-              <View style={styles.optionCardTitleGroup}>
-                <View
-                  style={[
-                    styles.optionIconBadgeTeal,
-                    isDarkMode && { backgroundColor: "#0C4A6E", borderColor: "#0284C7" },
-                  ]}
-                >
-                  <Ionicons
-                    name="search-outline"
-                    size={20}
-                    color={isDarkMode ? "#38BDF8" : "#0284C7"}
-                  />
-                </View>
-                <Text
-                  style={[styles.optionCardTitle, isDarkMode && { color: "#F8FAFC" }]}
-                  numberOfLines={1}
-                >
-                  Browse Scholarships
-                </Text>
+              <View
+                style={[
+                  styles.optionIconBadgeTeal,
+                  isDarkMode && { backgroundColor: "#0C4A6E", borderColor: "#0284C7" },
+                ]}
+              >
+                <Ionicons
+                  name="search-outline"
+                  size={20}
+                  color={isDarkMode ? "#38BDF8" : "#0284C7"}
+                />
               </View>
             </View>
 
-            <Text
-              style={[styles.optionCardDesc, isDarkMode && { color: "#CBD5E1" }]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.optionCardTitle, isDarkMode && { color: "#F8FAFC" }]}>
+              Browse Scholarships
+            </Text>
+
+            <Text style={[styles.optionCardDesc, isDarkMode && { color: "#CBD5E1" }]}>
               Explore all open city scholarship programs directly.
             </Text>
 

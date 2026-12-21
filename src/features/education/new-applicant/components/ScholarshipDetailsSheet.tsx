@@ -690,7 +690,8 @@ export function ScholarshipDetailsSheet({
               </TouchableOpacity>
             )}
 
-            {ctaState.noticeText ? (
+            {ctaState.noticeText &&
+            ctaState.buttonText !== 'Already an Active Scholar' ? (
               <Text
                 style={[
                   styles.noticeText,

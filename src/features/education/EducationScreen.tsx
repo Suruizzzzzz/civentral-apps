@@ -9,6 +9,8 @@ import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { useTheme } from "@/src/context/ThemeContext";
 import { AuthService } from "@/src/services/auth-service";
 import { fetchUnifiedCompliance } from "./compliance/api/unifiedComplianceApi";
+import { fetchCitizenDashboard } from "./dashboard/api/scholarshipDashboardApi";
+import { fetchCitizenGrantOverview } from "./grant/api/grantApi";
 import { ScholarshipConsentModal } from "./new-applicant/components/ScholarshipConsentModal";
 import { styles } from "./EducationScreen.styles";
 
@@ -19,6 +21,8 @@ export function EducationScreen() {
   const isNavigatingRef = useRef(false);
   const [isConsentModalVisible, setIsConsentModalVisible] = useState(false);
   const [complianceCount, setComplianceCount] = useState(0);
+  const [newApplicantBadgeCount, setNewApplicantBadgeCount] = useState(0);
+  const [renewalBadgeCount, setRenewalBadgeCount] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -28,20 +32,46 @@ export function EducationScreen() {
       const currentUser = AuthService.getCurrentUser();
       if (currentUser.isGuest || !currentUser.citizen_user_id) {
         setComplianceCount(0);
+        setNewApplicantBadgeCount(0);
+        setRenewalBadgeCount(0);
         return;
       }
 
-      fetchUnifiedCompliance()
-        .then((res) => {
-          if (isMounted) {
-            setComplianceCount(res.actionableCount);
-          }
-        })
-        .catch(() => {
-          if (isMounted) {
-            setComplianceCount(0);
-          }
-        });
+      Promise.allSettled([
+        fetchUnifiedCompliance(),
+        fetchCitizenGrantOverview(),
+        fetchCitizenDashboard(),
+      ]).then(([complianceRes, grantRes, dashRes]) => {
+        if (!isMounted) return;
+
+        if (complianceRes.status === "fulfilled") {
+          setComplianceCount(complianceRes.value.actionableCount);
+        } else {
+          setComplianceCount(0);
+        }
+
+        const grantOverview =
+          grantRes.status === "fulfilled" ? grantRes.value : null;
+        const dashData = dashRes.status === "fulfilled" ? dashRes.value : null;
+
+        const needsGrantAction = Boolean(
+          grantOverview?.eligible &&
+            (!grantOverview.has_existing_application ||
+              grantOverview.application?.grant_status === "Draft")
+        );
+        const renewalStatus = (
+          dashData?.renewal?.renewal_status || ""
+        )
+          .trim()
+          .toLowerCase();
+        const isRenewalGrantPath =
+          renewalStatus === "approved" || renewalStatus === "completed";
+
+        setNewApplicantBadgeCount(
+          needsGrantAction && !isRenewalGrantPath ? 1 : 0
+        );
+        setRenewalBadgeCount(needsGrantAction && isRenewalGrantPath ? 1 : 0);
+      });
 
       return () => {
         isMounted = false;
@@ -118,34 +148,64 @@ export function EducationScreen() {
           style={[
             styles.hubIconCircle,
             {
-              backgroundColor: hasComplianceAction
-                ? isDarkMode
-                  ? "#451A03"
-                  : "#FEF3C7"
-                : isDarkMode
-                  ? "#052E16"
-                  : "#DCFCE7",
+              backgroundColor: isDarkMode ? "#451A03" : "#FEF3C7",
             },
           ]}
         >
           <IconSymbol
             name={hasComplianceAction ? "exclamationmark.triangle.fill" : "checkmark.seal.fill"}
             size={22}
-            color={
-              hasComplianceAction
-                ? isDarkMode
-                  ? "#FBBF24"
-                  : "#D97706"
-                : isDarkMode
-                  ? "#4ADE80"
-                  : "#15803D"
-            }
+            color={isDarkMode ? "#FBBF24" : "#B45309"}
           />
         </View>
-        <Badge
-          label={hasComplianceAction ? `${complianceCount} Action Required` : "All Clear"}
-          variant={hasComplianceAction ? "warning" : "success"}
-        />
+        {hasComplianceAction ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View
+              style={{
+                minWidth: 22,
+                height: 22,
+                borderRadius: 11,
+                backgroundColor: isDarkMode ? "#F59E0B" : "#D97706",
+                alignItems: "center",
+                justifyContent: "center",
+                paddingHorizontal: 6,
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: "800", color: "#FFFFFF" }}>
+                {complianceCount}
+              </Text>
+            </View>
+            <Badge
+              label={`${complianceCount} PENDING`}
+              variant="warning"
+              style={
+                isDarkMode
+                  ? {
+                      backgroundColor: "rgba(245, 158, 11, 0.16)",
+                      borderWidth: 1,
+                      borderColor: "rgba(251, 191, 36, 0.35)",
+                    }
+                  : { backgroundColor: "#FEF3C7" }
+              }
+              textStyle={{ color: isDarkMode ? "#FBBF24" : "#B45309" }}
+            />
+          </View>
+        ) : (
+          <Badge
+            label="All Clear"
+            variant="warning"
+            style={
+              isDarkMode
+                ? {
+                    backgroundColor: "rgba(245, 158, 11, 0.16)",
+                    borderWidth: 1,
+                    borderColor: "rgba(251, 191, 36, 0.35)",
+                  }
+                : { backgroundColor: "#FEF3C7" }
+            }
+            textStyle={{ color: isDarkMode ? "#FBBF24" : "#B45309" }}
+          />
+        )}
       </View>
       <Text
         style={[
@@ -173,13 +233,7 @@ export function EducationScreen() {
           style={[
             styles.hubCardActionText,
             {
-              color: hasComplianceAction
-                ? isDarkMode
-                  ? "#FBBF24"
-                  : "#D97706"
-                : isDarkMode
-                  ? "#4ADE80"
-                  : "#15803D",
+              color: isDarkMode ? "#FBBF24" : "#D97706",
             },
           ]}
         >
@@ -188,15 +242,7 @@ export function EducationScreen() {
         <IconSymbol
           name="chevron.right"
           size={14}
-          color={
-            hasComplianceAction
-              ? isDarkMode
-                ? "#FBBF24"
-                : "#D97706"
-              : isDarkMode
-                ? "#4ADE80"
-                : "#15803D"
-          }
+          color={isDarkMode ? "#FBBF24" : "#D97706"}
         />
       </View>
     </TouchableOpacity>
@@ -350,7 +396,37 @@ export function EducationScreen() {
                     color={isDarkMode ? "#38BDF8" : "#0284C7"}
                   />
                 </View>
-                <Badge label="APPLY ONLINE" variant="info" />
+                {newApplicantBadgeCount > 0 ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <View
+                      style={{
+                        minWidth: 22,
+                        height: 22,
+                        borderRadius: 11,
+                        backgroundColor: isDarkMode ? "#F59E0B" : "#D97706",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingHorizontal: 6,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: "800", color: "#FFFFFF" }}>
+                        {newApplicantBadgeCount}
+                      </Text>
+                    </View>
+                    <Badge
+                      label={`${newApplicantBadgeCount} ACTION`}
+                      variant="warning"
+                      style={
+                        isDarkMode
+                          ? { backgroundColor: "rgba(245, 158, 11, 0.16)" }
+                          : { backgroundColor: "#FEF3C7" }
+                      }
+                      textStyle={{ color: isDarkMode ? "#FBBF24" : "#B45309" }}
+                    />
+                  </View>
+                ) : (
+                  <Badge label="APPLY ONLINE" variant="info" />
+                )}
               </View>
               <Text
                 style={[
@@ -413,7 +489,37 @@ export function EducationScreen() {
                     color={isDarkMode ? "#4ADE80" : "#15803D"}
                   />
                 </View>
-                <Badge label="FOR SCHOLARS" variant="success" />
+                {renewalBadgeCount > 0 ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <View
+                      style={{
+                        minWidth: 22,
+                        height: 22,
+                        borderRadius: 11,
+                        backgroundColor: isDarkMode ? "#F59E0B" : "#D97706",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingHorizontal: 6,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: "800", color: "#FFFFFF" }}>
+                        {renewalBadgeCount}
+                      </Text>
+                    </View>
+                    <Badge
+                      label={`${renewalBadgeCount} ACTION`}
+                      variant="warning"
+                      style={
+                        isDarkMode
+                          ? { backgroundColor: "rgba(245, 158, 11, 0.16)" }
+                          : { backgroundColor: "#FEF3C7" }
+                      }
+                      textStyle={{ color: isDarkMode ? "#FBBF24" : "#B45309" }}
+                    />
+                  </View>
+                ) : (
+                  <Badge label="FOR SCHOLARS" variant="success" />
+                )}
               </View>
               <Text
                 style={[
@@ -451,82 +557,6 @@ export function EducationScreen() {
               </View>
             </TouchableOpacity>
 
-            {/* CARD 4: SCHOLARSHIP GRANT (AMBER / ORANGE) */}
-            <TouchableOpacity
-              style={[
-                styles.hubCardButton,
-                isDarkMode && {
-                  backgroundColor: "#1C2541",
-                  borderColor: "#3A506B",
-                },
-              ]}
-              onPress={() => safeNavigate("/education/grant")}
-              activeOpacity={0.85}
-            >
-              <View style={styles.hubCardHeader}>
-                <View
-                  style={[
-                    styles.grantIconCircle,
-                    isDarkMode && styles.grantIconCircleDark,
-                  ]}
-                >
-                  <IconSymbol
-                    name="wallet.pass.fill"
-                    size={22}
-                    color={isDarkMode ? "#FB923C" : "#EA580C"}
-                  />
-                </View>
-                <View
-                  style={[
-                    styles.grantBadge,
-                    isDarkMode && styles.grantBadgeDark,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.grantBadgeText,
-                      isDarkMode && styles.grantBadgeTextDark,
-                    ]}
-                  >
-                    GRANTS & PAYMENTS
-                  </Text>
-                </View>
-              </View>
-              <Text
-                style={[
-                  styles.grantTitle,
-                  isDarkMode && styles.grantTitleDark,
-                ]}
-              >
-                Scholarship Grant
-              </Text>
-              <Text
-                style={[styles.hubCardSub, isDarkMode && { color: "#CBD5E1" }]}
-                numberOfLines={2}
-              >
-                Track authorized grant allocations, disbursement status, and digital QR vouchers.
-              </Text>
-              <View
-                style={[
-                  styles.hubCardFooter,
-                  isDarkMode && { borderColor: "#293548" },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.grantActionText,
-                    isDarkMode && styles.grantActionTextDark,
-                  ]}
-                >
-                  View Voucher
-                </Text>
-                <IconSymbol
-                  name="chevron.right"
-                  size={14}
-                  color={isDarkMode ? "#FB923C" : "#EA580C"}
-                />
-              </View>
-            </TouchableOpacity>
             {!hasComplianceAction ? complianceCard : null}
           </View>
         </View>
