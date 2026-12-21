@@ -9,6 +9,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { safeGoBack } from '@/src/utils';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { DirectionalStepView } from '@/src/components/ui/DirectionalStepView';
 import { Skeleton } from '@/src/components/ui/Skeleton';
@@ -216,7 +217,7 @@ export function NewApplicantApplicationScreen() {
               paddingVertical: 8,
               paddingHorizontal: 16,
             }}
-            onPress={() => router.back()}
+            onPress={() => safeGoBack(router, '/education/new-applicant')}
             activeOpacity={0.7}
           >
             <Text style={{ color: isDarkMode ? '#94A3B8' : '#64748B', fontSize: 13, fontWeight: '600' }}>

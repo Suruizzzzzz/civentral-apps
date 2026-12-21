@@ -13,7 +13,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
-import { formatDate, sanitizeErrorMessage } from "@/src/utils";
+import { formatDate, safeGoBack, sanitizeErrorMessage } from "@/src/utils";
 import {
   formatGrantTimeWindow,
   GrantClaimVoucherData,
@@ -268,7 +268,7 @@ export function CitizenScholarshipDetailScreen() {
       {/* BACK BUTTON */}
       <TouchableOpacity
         style={styles.backButton}
-        onPress={() => router.back()}
+        onPress={() => safeGoBack(router, "/education/dashboard")}
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityLabel="Back"

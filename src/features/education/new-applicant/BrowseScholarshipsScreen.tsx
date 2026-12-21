@@ -8,6 +8,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
+import { safeGoBack } from '@/src/utils';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { PressableScale } from '@/src/components/ui/PressableScale';
 import { Skeleton } from '@/src/components/ui/Skeleton';
@@ -431,7 +432,7 @@ export function BrowseScholarshipsScreen() {
       {/* BACK BUTTON */}
       <TouchableOpacity
         style={styles.backButton}
-        onPress={() => router.back()}
+        onPress={() => safeGoBack(router, '/education/new-applicant')}
         activeOpacity={0.7}
       >
         <View

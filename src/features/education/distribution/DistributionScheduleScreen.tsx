@@ -12,7 +12,7 @@ import { Badge } from "@/src/components/ui/Badge";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
-import { formatCurrency, formatDateDisplay, getStatusBadgeVariant } from "@/src/utils";
+import { formatCurrency, formatDateDisplay, getStatusBadgeVariant, safeGoBack } from "@/src/utils";
 import {
   CitizenGrantReleaseItem,
   fetchCitizenGrantReleases,
@@ -81,7 +81,7 @@ export function DistributionScheduleScreen() {
       {/* BACK BUTTON */}
       <TouchableOpacity
         style={styles.backButton}
-        onPress={() => router.back()}
+        onPress={() => safeGoBack(router, "/education")}
         activeOpacity={0.7}
       >
         <View

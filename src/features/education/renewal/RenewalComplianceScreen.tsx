@@ -1,6 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, Modal, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
+import { safeGoBack } from '@/src/utils';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { styles } from './styles/RenewalCompliance.styles';
@@ -57,7 +58,7 @@ export function RenewalComplianceScreen() {
       {/* BACK BUTTON */}
       <TouchableOpacity
         style={styles.backBtn}
-        onPress={() => router.back()}
+        onPress={() => safeGoBack(router, '/education/renewal')}
         activeOpacity={0.7}
       >
         <IconSymbol
@@ -252,23 +253,6 @@ export function RenewalComplianceScreen() {
               </Text>
             </View>
           ))}
-
-          {/* SSC RETURN CONTEXT */}
-          {details.ssc_return_context && (
-            <View style={[styles.instructionCard, { borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }, isDarkMode && { backgroundColor: '#451A1A', borderColor: '#991B1B' }]}>
-              <View style={[styles.reqTypeBadge, { backgroundColor: '#FEE2E2' }]}>
-                <Text style={[styles.reqTypeText, { color: '#DC2626' }]}>Committee Return Instructions</Text>
-              </View>
-              {details.ssc_return_context.return_reason ? (
-                <Text style={{ fontSize: 13, fontWeight: '700', color: '#991B1B', marginBottom: 4 }}>
-                  Reason: {details.ssc_return_context.return_reason}
-                </Text>
-              ) : null}
-              <Text style={[styles.instructionText, { color: '#7F1D1D' }, isDarkMode && { color: '#FCA5A5' }]}>
-                {details.ssc_return_context.return_instructions || 'Please review your renewal documents and provide updated clarification.'}
-              </Text>
-            </View>
-          )}
 
           {/* REPLACEMENT DOCUMENTS SECTION */}
           {(isCorRequested || isCogRequested || isSoaRequested) && (

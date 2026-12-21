@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { safeGoBack } from '@/src/utils';
 import { Badge } from '@/src/components/ui/Badge';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -152,7 +153,7 @@ export function UnifiedComplianceScreen() {
       >
         <TouchableOpacity
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 }}
-          onPress={() => router.back()}
+          onPress={() => safeGoBack(router, '/education')}
           activeOpacity={0.7}
         >
           <View

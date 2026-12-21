@@ -1,4 +1,5 @@
 import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { safeGoBack } from '@/src/utils';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { styles } from './styles/ScholarshipMatching.styles';
@@ -44,7 +45,7 @@ export function ScholarshipMatchingScreen() {
       {/* BACK BUTTON */}
       <TouchableOpacity
         style={styles.backButton}
-        onPress={() => router.back()}
+        onPress={() => safeGoBack(router, '/education/new-applicant')}
         activeOpacity={0.7}
       >
         <View

@@ -9,6 +9,7 @@ import {
   ClarityResult,
 } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
+import { safeGoBack } from '@/src/utils';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -91,11 +92,7 @@ export function useGrantApplication() {
   } | null>(null);
 
   const handleGoBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/education/grant' as any);
-    }
+    safeGoBack(router, '/education/grant');
   };
 
   const loadData = useCallback(async () => {
@@ -560,7 +557,9 @@ export function useGrantApplication() {
           bgDark: '#431407',
           borderLight: '#FED7AA',
           borderDark: '#9A3412',
-          desc: 'Please upload the required enrollment documents and submit your application for review.',
+          desc: activeInstType === 'Private'
+            ? 'Please upload your Statement of Account (SOA) and submit your application for review.'
+            : 'No additional documents are required. Submit your stipend-only grant application for review.',
         };
       case 'Not Started':
       case '--':

@@ -1,4 +1,4 @@
-import { formatCurrency } from "@/src/utils";
+import { formatCurrency, safeGoBack } from "@/src/utils";
 import { formatDate } from "@/utils/dateUtils";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
@@ -180,7 +180,7 @@ export function ScholarshipDetailsScreen() {
       {/* BACK BUTTON */}
       <TouchableOpacity
         style={styles.backButton}
-        onPress={() => router.back()}
+        onPress={() => safeGoBack(router, "/education/new-applicant")}
         activeOpacity={0.7}
       >
         <View

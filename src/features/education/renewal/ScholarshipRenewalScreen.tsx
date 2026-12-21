@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { safeGoBack } from "@/src/utils";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
@@ -113,7 +114,7 @@ export function ScholarshipRenewalScreen() {
       {/* BACK BUTTON */}
       <TouchableOpacity
         style={[styles.backBtn, { gap: 4, minHeight: 32, marginBottom: 12 }]}
-        onPress={() => router.back()}
+        onPress={() => safeGoBack(router, "/education")}
         activeOpacity={0.7}
       >
         <IconSymbol
@@ -419,7 +420,7 @@ export function ScholarshipRenewalScreen() {
                 numberOfLines={2}
               >
                 {isGrantNotStartedOrDraft
-                  ? "Your renewal is approved. Upload your Certificate of Registration (COR) and Statement of Account (SOA) to start your grant payout."
+                  ? "Your renewal is approved. Submit your grant requirements to start your payout."
                   : "Track your grant review status, release schedule, and digital claim voucher."}
               </Text>
 

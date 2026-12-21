@@ -84,7 +84,6 @@ export function GrantApplicationScreen() {
     grantStatusText,
     activeInstType,
     docs,
-    corDoc,
     soaDoc,
     institutionDisplayName,
     instBadgeLabel,
@@ -119,7 +118,7 @@ export function GrantApplicationScreen() {
     );
   }
 
-  const isUploadReady = Boolean(corDoc) && (activeInstType !== 'Private' || Boolean(soaDoc));
+  const isUploadReady = activeInstType !== 'Private' || Boolean(soaDoc);
   const isAnyDocBusy = Boolean(pickingDoc || uploadingDoc);
 
   return (
@@ -416,106 +415,8 @@ export function GrantApplicationScreen() {
             </View>
 
             <View style={{ gap: 10 }}>
-              {/* COR Row */}
-              <View
-                style={{
-                  backgroundColor: isDarkMode ? '#1A202C' : '#FFFFFF',
-                  borderRadius: 14,
-                  borderWidth: 1,
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                  padding: 14,
-                }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View
-                    style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 10,
-                      backgroundColor: corDoc
-                        ? isDarkMode ? 'rgba(22, 163, 74, 0.18)' : '#DCFCE7'
-                        : isDarkMode ? 'rgba(234, 88, 12, 0.14)' : '#FFF7ED',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <IconSymbol
-                      name={corDoc ? 'checkmark.circle.fill' : 'doc.text.fill'}
-                      size={18}
-                      color={corDoc ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#FB923C' : '#EA580C')}
-                    />
-                  </View>
-
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text
-                      style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}
-                      numberOfLines={1}
-                    >
-                      Certificate of Registration (COR)
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        color: corDoc
-                          ? isDarkMode ? '#4ADE80' : '#15803D'
-                          : isDarkMode ? '#94A3B8' : '#64748B',
-                        marginTop: 2,
-                      }}
-                      numberOfLines={1}
-                    >
-                      {corDoc ? `✓ ${corDoc.file_name}` : 'Not uploaded yet'}
-                    </Text>
-                  </View>
-
-                  <TouchableOpacity
-                    style={{
-                      paddingHorizontal: 14,
-                      paddingVertical: 8,
-                      borderRadius: 10,
-                      backgroundColor: corDoc
-                        ? isDarkMode ? '#0F172A' : '#F8FAFC'
-                        : isDarkMode ? 'rgba(234, 88, 12, 0.14)' : '#FFF7ED',
-                      borderWidth: 1,
-                      borderColor: corDoc
-                        ? isDarkMode ? '#334155' : '#E2E8F0'
-                        : isDarkMode ? 'rgba(251, 146, 60, 0.4)' : '#FDBA74',
-                    }}
-                    onPress={() => handlePickAndUploadDocument('COR')}
-                    disabled={isAnyDocBusy}
-                    activeOpacity={0.75}
-                  >
-                    {uploadingDoc === 'COR' ? (
-                      <ActivityIndicator size="small" color={isDarkMode ? '#FB923C' : '#EA580C'} />
-                    ) : (
-                      <Text
-                        style={{
-                          fontSize: 12.5,
-                          fontWeight: '700',
-                          color: corDoc
-                            ? isDarkMode ? '#CBD5E1' : '#334155'
-                            : isDarkMode ? '#FB923C' : '#EA580C',
-                        }}
-                      >
-                        {corDoc ? 'Replace' : 'Upload'}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-
-                <OcrValidationBadge
-                  validation={docValidations.COR}
-                  label="Certificate of Registration (COR)"
-                  isDarkMode={isDarkMode}
-                />
-                {(fieldErrors.cor || fieldErrors.cor_document) ? (
-                  <Text style={{ color: '#EF4444', fontSize: 12, marginTop: 6 }}>
-                    {(fieldErrors.cor || fieldErrors.cor_document)?.[0]}
-                  </Text>
-                ) : null}
-              </View>
-
-              {/* SOA Row (Private) */}
-              {activeInstType === 'Private' && (
+              {/* SOA Row (Private) or Stipend-Only Note (Public) */}
+              {activeInstType === 'Private' ? (
                 <View
                   style={{
                     backgroundColor: isDarkMode ? '#1A202C' : '#FFFFFF',
@@ -611,6 +512,35 @@ export function GrantApplicationScreen() {
                       {(fieldErrors.soa || fieldErrors.soa_document)?.[0]}
                     </Text>
                   ) : null}
+                </View>
+              ) : (
+                <View
+                  style={{
+                    backgroundColor: isDarkMode ? '#1A202C' : '#FFFFFF',
+                    borderRadius: 14,
+                    borderWidth: 1,
+                    borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                    padding: 14,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                  }}
+                >
+                  <IconSymbol
+                    name="checkmark.circle.fill"
+                    size={18}
+                    color={isDarkMode ? '#4ADE80' : '#15803D'}
+                  />
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '500',
+                      color: isDarkMode ? '#CBD5E1' : '#475569',
+                      flex: 1,
+                    }}
+                  >
+                    No additional documents required — stipend-only grant.
+                  </Text>
                 </View>
               )}
             </View>

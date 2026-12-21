@@ -1,6 +1,7 @@
 import { ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
+import { safeGoBack } from '@/src/utils';
 import { useNewApplicantDraftHydration } from './useNewApplicantDraftHydration';
 import { AuthService } from '@/src/services/auth-service';
 import { CitizenVerificationStatusType } from '@/src/services/citizenVerificationService';
@@ -359,7 +360,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
       setCurrentStep((prev) => ((prev - 1) as 1 | 2 | 3));
       scrollViewRef.current?.scrollTo({ y: 0, animated: true });
     } else {
-      router.back();
+      safeGoBack(router, '/education/new-applicant');
     }
   };
 

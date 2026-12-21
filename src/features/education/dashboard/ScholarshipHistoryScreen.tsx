@@ -1,4 +1,4 @@
-import { getStatusColors } from '@/src/utils';
+import { getStatusColors, safeGoBack } from '@/src/utils';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -122,7 +122,7 @@ export function ScholarshipHistoryScreen() {
         <View style={styles.headerWrapper}>
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={() => router.back()}
+            onPress={() => safeGoBack(router, '/education/dashboard')}
             activeOpacity={0.7}
           >
             <IconSymbol

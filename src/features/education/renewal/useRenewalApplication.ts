@@ -7,6 +7,7 @@ import {
   ClarityResult,
 } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
+import { safeGoBack } from '@/src/utils';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
@@ -106,21 +107,17 @@ export function useRenewalApplication() {
   const [files, setFiles] = useState<{
     cor: SelectedFileState | null;
     cog: SelectedFileState | null;
-    soa: SelectedFileState | null;
   }>({
     cor: null,
     cog: null,
-    soa: null,
   });
 
   const [docValidations, setDocValidations] = useState<{
     cor: DocumentValidationState;
     cog: DocumentValidationState;
-    soa: DocumentValidationState;
   }>({
     cor: { status: 'idle' },
     cog: { status: 'idle' },
-    soa: { status: 'idle' },
   });
 
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
@@ -158,19 +155,16 @@ export function useRenewalApplication() {
       const restoredFiles: {
         cor: SelectedFileState | null;
         cog: SelectedFileState | null;
-        soa: SelectedFileState | null;
-      } = { cor: null, cog: null, soa: null };
+      } = { cor: null, cog: null };
       const restoredValidations: {
         cor: DocumentValidationState;
         cog: DocumentValidationState;
-        soa: DocumentValidationState;
       } = {
         cor: { status: 'idle' },
         cog: { status: 'idle' },
-        soa: { status: 'idle' },
       };
 
-      for (const docType of ['cor', 'cog', 'soa'] as const) {
+      for (const docType of ['cor', 'cog'] as const) {
         const f = draft.files[docType];
         if (!f?.uri) continue;
         const exists = await FormDraftService.verifyFileExists(f.uri);
@@ -222,7 +216,7 @@ export function useRenewalApplication() {
     const renewalPeriodId = overview.renewal_period?.renewal_period_id || 'current';
     if (!activeUserId) return;
 
-    const hasAnyFile = files.cor !== null || files.cog !== null || files.soa !== null;
+    const hasAnyFile = files.cor !== null || files.cog !== null;
     if (hasAnyFile) {
       FormDraftService.saveDraft('renewal', activeUserId, renewalPeriodId, {
         files,
@@ -233,7 +227,7 @@ export function useRenewalApplication() {
     }
   }, [files, docValidations, overview]);
 
-  const handlePickDocument = async (docType: 'cor' | 'cog' | 'soa') => {
+  const handlePickDocument = async (docType: 'cor' | 'cog') => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: ['application/pdf', 'image/jpeg', 'image/png'],
@@ -299,14 +293,13 @@ export function useRenewalApplication() {
   };
 
   const runDocumentPreValidation = async (
-    docType: 'cor' | 'cog' | 'soa',
+    docType: 'cor' | 'cog',
     asset: DocumentPicker.DocumentPickerAsset,
     clarity?: ClarityResult
   ) => {
     const expectedCodeMap: Record<string, string> = {
       cor: 'COR',
       cog: 'COG',
-      soa: 'SOA',
     };
     const expectedCode = expectedCodeMap[docType];
 
@@ -419,14 +412,6 @@ export function useRenewalApplication() {
         } as any);
       }
 
-      if (files.soa) {
-        formData.append('soa', {
-          uri: files.soa.uri,
-          name: files.soa.name,
-          type: files.soa.mimeType || 'application/pdf',
-        } as any);
-      }
-
       await submitCitizenRenewal(formData);
 
       // Clear draft upon successful submission
@@ -463,11 +448,7 @@ export function useRenewalApplication() {
   const canApply = overview?.state === 'RENEWAL_AVAILABLE';
 
   const handleGoBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/education/renewal' as any);
-    }
+    safeGoBack(router, '/education/renewal');
   };
 
   const getStatusConfig = () => {

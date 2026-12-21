@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { safeGoBack } from '@/src/utils';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { PressableScale } from '@/src/components/ui/PressableScale';
 import { OfflineNotice } from '@/src/components/common/OfflineNotice';
@@ -198,7 +199,7 @@ export function ScholarshipDashboardScreen() {
       {/* BACK NAVIGATION */}
       <TouchableOpacity
         style={styles.backButton}
-        onPress={() => router.back()}
+        onPress={() => safeGoBack(router, '/education')}
         activeOpacity={0.7}
       >
         <View
