@@ -100,8 +100,8 @@ function RootLayoutNav() {
     <Stack
       screenOptions={{
         headerShown: false,
-        animation: reducedMotion ? 'none' : 'slide_from_right',
-        animationDuration: reducedMotion ? 0 : 220,
+        animation: reducedMotion ? 'none' : 'fade',
+        animationDuration: reducedMotion ? 0 : 240,
         gestureEnabled: true,
         contentStyle: {
           backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',

@@ -8,11 +8,11 @@ import {
 } from 'react-native';
 import { Badge } from '@/src/components/ui/Badge';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { styles } from './styles/MyApplication.styles';
 import { formatDate } from '@/src/utils';
 import { WithdrawApplicationModal } from './components/WithdrawApplicationModal';
-import { MyApplicationGrantSection } from './MyApplicationGrantSection';
 import { getBadgeConfig, useMyApplication } from './useMyApplication';
 
 export function MyApplicationScreen() {
@@ -23,8 +23,6 @@ export function MyApplicationScreen() {
     setIsLoading,
     refreshing,
     error,
-    grantOverview,
-    grantReleases,
     isWithdrawModalVisible,
     setIsWithdrawModalVisible,
     isWithdrawing,
@@ -35,9 +33,6 @@ export function MyApplicationScreen() {
     academicPeriod,
     isDisapproved,
     applicationLifecycleTimeline,
-    hasExistingGrantApp,
-    isGrantEligible,
-    showGrantContinuation,
     canWithdraw,
     isWithdrawn,
     handleConfirmWithdrawal,
@@ -54,40 +49,16 @@ export function MyApplicationScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#38BDF8' : '#0284C7'}
-          colors={['#0284C7']}
+          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+          colors={['#1E3A8A']}
         />
       }
     >
       {/* BACK BUTTON */}
-      <TouchableOpacity
-        style={styles.backButton}
+      <SeamlessBackHeader
+        label="Back to Dashboard"
         onPress={() => router.replace('/education' as any)}
-        activeOpacity={0.7}
-      >
-        <View
-          style={[
-            styles.backIconCircle,
-            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-          ]}
-        >
-          <IconSymbol
-            name="chevron.left"
-            size={18}
-            color={isDarkMode ? '#38BDF8' : '#0284C7'}
-          />
-        </View>
-        <Text
-          style={[
-            styles.backText,
-            isDarkMode && {
-              color: '#38BDF8',
-            },
-          ]}
-        >
-          Back to Dashboard
-        </Text>
-      </TouchableOpacity>
+      />
 
       {/* ERROR STATE */}
       {error ? (
@@ -106,7 +77,7 @@ export function MyApplicationScreen() {
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: '#0284C7',
+              backgroundColor: '#1E3A8A',
               paddingVertical: 10,
               paddingHorizontal: 16,
               borderRadius: 8,
@@ -146,7 +117,7 @@ export function MyApplicationScreen() {
             <IconSymbol
               name="doc.text.fill"
               size={30}
-              color={isDarkMode ? '#38BDF8' : '#0284C7'}
+              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
             />
           </View>
 
@@ -172,7 +143,7 @@ export function MyApplicationScreen() {
             <TouchableOpacity
               style={[
                 styles.primaryActionBtn,
-                isDarkMode && { backgroundColor: '#38BDF8' },
+                isDarkMode && { backgroundColor: '#BFDBFE' },
               ]}
               onPress={() => router.push('/education/new-applicant/matching' as any)}
               activeOpacity={0.8}
@@ -195,7 +166,7 @@ export function MyApplicationScreen() {
             <TouchableOpacity
               style={[
                 styles.secondaryActionBtn,
-                isDarkMode && { borderColor: '#38BDF8' },
+                isDarkMode && { borderColor: '#BFDBFE' },
               ]}
               onPress={() => router.push('/education/new-applicant/browse-scholarships' as any)}
               activeOpacity={0.8}
@@ -203,7 +174,7 @@ export function MyApplicationScreen() {
               <Text
                 style={[
                   styles.secondaryActionBtnText,
-                  isDarkMode && { color: '#38BDF8' },
+                  isDarkMode && { color: '#BFDBFE' },
                 ]}
               >
                 Browse All Scholarships
@@ -211,7 +182,7 @@ export function MyApplicationScreen() {
               <IconSymbol
                 name="chevron.right"
                 size={14}
-                color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
               />
             </TouchableOpacity>
           </View>
@@ -232,7 +203,7 @@ export function MyApplicationScreen() {
               <Text
                 style={[
                   styles.headerPreTitle,
-                  isDarkMode && { color: '#38BDF8' },
+                  isDarkMode && { color: '#BFDBFE' },
                 ]}
               >
                 {scholarship?.category_name?.toUpperCase() || 'SCHOLARSHIP APPLICATION'}
@@ -272,7 +243,7 @@ export function MyApplicationScreen() {
                 <Text
                   style={[
                     styles.headerMetaCode,
-                    isDarkMode && { color: '#38BDF8' },
+                    isDarkMode && { color: '#BFDBFE' },
                   ]}
                 >
                   {application.application_code || '—'}
@@ -358,7 +329,7 @@ export function MyApplicationScreen() {
                 styles.sectionCard,
                 {
                   backgroundColor: isDarkMode ? '#1E293B' : '#F0F9FF',
-                  borderColor: isDarkMode ? '#0284C7' : '#BAE6FD',
+                  borderColor: isDarkMode ? '#1E3A8A' : '#BFDBFE',
                   borderWidth: 1,
                 },
               ]}
@@ -367,7 +338,7 @@ export function MyApplicationScreen() {
                 <Text
                   style={[
                     styles.sectionTitle,
-                    { color: isDarkMode ? '#38BDF8' : '#0284C7', marginBottom: 0 },
+                    { color: isDarkMode ? '#BFDBFE' : '#1E3A8A', marginBottom: 0 },
                   ]}
                 >
                   Scheduled Live Interview Notice
@@ -413,7 +384,7 @@ export function MyApplicationScreen() {
 
                 <View style={styles.infoRow}>
                   <Text style={[styles.infoLabel, isDarkMode && { color: '#94A3B8' }]}>Venue / Link</Text>
-                  <Text style={[styles.infoValue, { color: isDarkMode ? '#38BDF8' : '#0284C7', fontWeight: '600' }]}>
+                  <Text style={[styles.infoValue, { color: isDarkMode ? '#BFDBFE' : '#1E3A8A', fontWeight: '600' }]}>
                     {application.interview.venue_or_link || 'To be announced'}
                   </Text>
                 </View>
@@ -453,7 +424,7 @@ export function MyApplicationScreen() {
                     styles.trackerBadgeText,
                     isDisapproved
                       ? { color: isDarkMode ? '#F87171' : '#DC2626' }
-                      : isDarkMode && { color: '#38BDF8' },
+                      : isDarkMode && { color: '#BFDBFE' },
                   ]}
                 >
                   {isDisapproved ? 'PROCESS TERMINATED' : 'APPLICATION PROGRESS'}
@@ -486,14 +457,14 @@ export function MyApplicationScreen() {
                                   backgroundColor: isCompleted
                                     ? '#DCFCE7'
                                     : isCurrent
-                                    ? '#E0F2FE'
+                                    ? '#EFF6FF'
                                     : isDarkMode
                                     ? '#1E293B'
                                     : '#F1F5F9',
                                   borderColor: isCompleted
                                     ? '#16A34A'
                                     : isCurrent
-                                    ? '#0284C7'
+                                    ? '#1E3A8A'
                                     : isDarkMode
                                     ? '#475569'
                                     : '#CBD5E1',
@@ -523,7 +494,7 @@ export function MyApplicationScreen() {
                                 isCompleted
                                   ? '#16A34A'
                                   : isCurrent
-                                  ? '#0284C7'
+                                  ? '#1E3A8A'
                                   : isDarkMode
                                   ? '#64748B'
                                   : '#94A3B8'
@@ -563,7 +534,7 @@ export function MyApplicationScreen() {
                             borderWidth: 1.5,
                           },
                           // Highlight actively in-progress (non-completed) stages cleanly
-                          isCurrent && !isCompleted && !isTerminal && { borderColor: '#38BDF8', borderWidth: 1.5 },
+                          isCurrent && !isCompleted && !isTerminal && { borderColor: '#BFDBFE', borderWidth: 1.5 },
                         ]}
                       >
                         <View style={styles.timelineContentHeader}>
@@ -588,14 +559,14 @@ export function MyApplicationScreen() {
                                     backgroundColor: isCompleted
                                       ? '#DCFCE7'
                                       : isCurrent
-                                      ? '#E0F2FE'
+                                      ? '#EFF6FF'
                                       : isDarkMode
                                       ? '#0F172A'
                                       : '#F1F5F9',
                                     borderColor: isCompleted
                                       ? '#BBF7D0'
                                       : isCurrent
-                                      ? '#BAE6FD'
+                                      ? '#BFDBFE'
                                       : isDarkMode
                                       ? '#334155'
                                       : '#E2E8F0',
@@ -614,7 +585,7 @@ export function MyApplicationScreen() {
                                       color: isCompleted
                                         ? '#15803D'
                                         : isCurrent
-                                        ? '#0284C7'
+                                        ? '#1E3A8A'
                                         : isDarkMode
                                         ? '#94A3B8'
                                         : '#64748B',
@@ -657,7 +628,7 @@ export function MyApplicationScreen() {
                                   color: isCompleted
                                     ? '#16A34A'
                                     : isCurrent
-                                    ? '#0284C7'
+                                    ? '#1E3A8A'
                                     : isDarkMode
                                     ? '#94A3B8'
                                     : '#64748B',
@@ -690,16 +661,6 @@ export function MyApplicationScreen() {
             )}
           </View>
 
-          <MyApplicationGrantSection
-            showGrantContinuation={showGrantContinuation}
-            hasExistingGrantApp={hasExistingGrantApp}
-            isGrantEligible={isGrantEligible}
-            academicPeriod={academicPeriod}
-            grantOverview={grantOverview}
-            grantReleases={grantReleases}
-            isDarkMode={isDarkMode}
-            router={router}
-          />
           {/* E. VOLUNTARY WITHDRAWAL SECTION */}
           {canWithdraw && (
             <View

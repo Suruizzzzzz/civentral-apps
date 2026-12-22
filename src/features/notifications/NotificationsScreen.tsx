@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -83,6 +84,7 @@ export function NotificationsScreen() {
   };
 
   return (
+    <SharedAxisZView animateOnBack>
     <View style={[styles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
       <ScrollView
         contentContainerStyle={[
@@ -128,6 +130,7 @@ export function NotificationsScreen() {
         )}
       </ScrollView>
     </View>
+    </SharedAxisZView>
   );
 }
 

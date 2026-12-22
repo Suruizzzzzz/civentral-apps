@@ -65,20 +65,50 @@ export function Step5DocumentUploads({
   onBack,
   onNext,
 }: Step5DocumentUploadsProps) {
+  const totalDocs = requiredDocsList.length;
+  const uploadedCount = requiredDocsList.reduce((acc, doc) => {
+    const key = doc.program_document_id
+      ? `doc_${doc.program_document_id}`
+      : `doc_${doc.document_requirement_id}`;
+    return acc + (files[key] ? 1 : 0);
+  }, 0);
+  const allUploaded = totalDocs > 0 && uploadedCount === totalDocs;
+
   return (
     <View style={[styles.sectionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
       <View style={styles.stepHeaderRow}>
         <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }, { marginBottom: 0 }]}>
           Required Documents Upload
         </Text>
-        <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#0369A1' }]}>
-          <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BAE6FD' }]}>
-            Step {stepNumber} of {totalSteps}
+        <View
+          style={{
+            backgroundColor: allUploaded
+              ? isDarkMode ? '#064E3B' : '#DCFCE7'
+              : isDarkMode ? '#172554' : '#EFF6FF',
+            borderWidth: 1,
+            borderColor: allUploaded
+              ? isDarkMode ? '#059669' : '#BBF7D0'
+              : isDarkMode ? '#1E3A8A' : '#BFDBFE',
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: 6,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: 11,
+              fontWeight: '700',
+              color: allUploaded
+                ? isDarkMode ? '#4ADE80' : '#15803D'
+                : isDarkMode ? '#BFDBFE' : '#1E3A8A',
+            }}
+          >
+            {uploadedCount} / {totalDocs} Uploaded
           </Text>
         </View>
       </View>
       <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginBottom: 12 }}>
-        Maximum allowed file size: 5 MB per document (PDF, PNG, JPG accepted).
+        PDF, PNG, JPG · Max 5 MB
       </Text>
 
       {requiredDocsList.map((doc) => {
@@ -106,13 +136,47 @@ export function Step5DocumentUploads({
             ]}
           >
             <View style={styles.docHeaderRow}>
-              <Text style={[styles.docTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                {doc.document_name}
-              </Text>
-              <Badge
-                variant={selectedFile ? 'success' : 'warning'}
-                label={selectedFile ? 'Attached' : 'Required'}
-              />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                <View
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
+                    borderWidth: 1,
+                    borderColor: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <IconSymbol
+                    name={isVideoDoc ? 'video.fill' : isIdPhotoDoc ? 'person.crop.square' : 'doc.text.fill'}
+                    size={14}
+                    color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                  />
+                </View>
+                <Text style={[styles.docTitle, isDarkMode && { color: '#F8FAFC' }]} numberOfLines={1}>
+                  {doc.document_name}
+                </Text>
+              </View>
+              {selectedFile ? (
+                <Badge variant="success" label="Attached" />
+              ) : (
+                <View
+                  style={{
+                    backgroundColor: isDarkMode ? '#0F172A' : '#F1F5F9',
+                    borderWidth: 1,
+                    borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                    borderRadius: 6,
+                  }}
+                >
+                  <Text style={{ fontSize: 10.5, fontWeight: '700', color: isDarkMode ? '#94A3B8' : '#475569', letterSpacing: 0.3 }}>
+                    REQUIRED
+                  </Text>
+                </View>
+              )}
             </View>
 
             {doc.description ? (
@@ -148,10 +212,10 @@ export function Step5DocumentUploads({
             ) : null}
 
             {isVideoDoc ? (
-              <View style={[styles.videoGuideCard, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#0369A1' }]}>
+              <View style={[styles.videoGuideCard, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#1E3A8A' }]}>
                 <View style={styles.videoGuideHeader}>
-                  <IconSymbol name="info.circle.fill" size={16} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-                  <Text style={[styles.videoGuideTitle, isDarkMode && { color: '#38BDF8' }]}>
+                  <IconSymbol name="info.circle.fill" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+                  <Text style={[styles.videoGuideTitle, isDarkMode && { color: '#BFDBFE' }]}>
                     Video Declaration Guide
                   </Text>
                 </View>
@@ -187,7 +251,7 @@ export function Step5DocumentUploads({
               style={[
                 styles.uploadBox,
                 selectedFile && styles.uploadBoxSuccess,
-                isDarkMode && !selectedFile && { backgroundColor: '#1E293B', borderColor: '#0284C7' },
+                isDarkMode && !selectedFile && { backgroundColor: '#1E293B', borderColor: '#1E3A8A' },
               ]}
               onPress={() => onPickDocument(doc)}
               activeOpacity={0.75}
@@ -200,7 +264,7 @@ export function Step5DocumentUploads({
                     height: 48,
                     borderRadius: 6,
                     borderWidth: 1,
-                    borderColor: isDarkMode ? '#38BDF8' : '#16A34A',
+                    borderColor: isDarkMode ? '#BFDBFE' : '#16A34A',
                     backgroundColor: '#FFFFFF',
                   }}
                   resizeMode="cover"
@@ -217,7 +281,7 @@ export function Step5DocumentUploads({
                           : 'doc.badge.plus'
                   }
                   size={18}
-                  color={selectedFile ? '#16A34A' : '#0284C7'}
+                  color={selectedFile ? '#16A34A' : '#1E3A8A'}
                 />
               )}
               <Text style={[styles.uploadText, selectedFile && styles.fileNameText]}>

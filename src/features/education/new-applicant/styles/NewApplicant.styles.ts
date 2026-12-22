@@ -20,11 +20,11 @@ export const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#E0F2FE",
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
   },
 
   backIcon: {},
@@ -32,7 +32,7 @@ export const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0284C7",
+    color: "#1E3A8A",
   },
 
   /* Hero Header Card */
@@ -128,7 +128,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -238,7 +238,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
     width: "100%",
     paddingVertical: 12,
     borderRadius: 20,
@@ -257,7 +257,7 @@ export const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: "transparent",
     borderWidth: 1.5,
-    borderColor: "#0284C7",
+    borderColor: "#1E3A8A",
     width: "100%",
     paddingVertical: 11,
     borderRadius: 20,
@@ -266,7 +266,7 @@ export const styles = StyleSheet.create({
   secondaryActionBtnText: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0284C7",
+    color: "#1E3A8A",
   },
 
   /* Modern Option Cards Below Robot Hero */
@@ -327,7 +327,7 @@ export const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: "#F0F9FF",
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -340,7 +340,7 @@ export const styles = StyleSheet.create({
   },
 
   optionRecTag: {
-    backgroundColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -365,7 +365,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
     width: "100%",
     height: 42,
     borderRadius: 10,
@@ -392,6 +392,6 @@ export const styles = StyleSheet.create({
   optionSecondaryBtnText: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#1D4ED8",
+    color: "#1E3A8A",
   },
 });

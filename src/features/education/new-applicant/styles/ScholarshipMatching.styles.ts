@@ -19,17 +19,17 @@ export const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#E0F2FE",
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
   },
 
   backIcon: {},
 
   backText: {
-    color: "#0284C7",
+    color: "#1E3A8A",
     fontSize: 14,
     fontWeight: "700",
   },
@@ -83,8 +83,8 @@ export const styles = StyleSheet.create({
   },
 
   levelChipActive: {
-    backgroundColor: "#2563EB",
-    borderColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
+    borderColor: "#1E3A8A",
   },
 
   levelChipText: {
@@ -149,7 +149,7 @@ export const styles = StyleSheet.create({
 
   optionItemActive: {
     backgroundColor: "#EFF6FF",
-    borderColor: "#2563EB",
+    borderColor: "#1E3A8A",
   },
 
   optionRadio: {
@@ -164,14 +164,14 @@ export const styles = StyleSheet.create({
   },
 
   optionRadioActive: {
-    borderColor: "#2563EB",
+    borderColor: "#1E3A8A",
   },
 
   optionRadioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
   },
 
   optionLabel: {
@@ -187,7 +187,7 @@ export const styles = StyleSheet.create({
   },
 
   submitButton: {
-    backgroundColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
     borderRadius: 22,
     height: 48,
     justifyContent: "center",
@@ -297,13 +297,13 @@ export const styles = StyleSheet.create({
     padding: 12,
     marginTop: 10,
     borderLeftWidth: 3,
-    borderLeftColor: "#2563EB",
+    borderLeftColor: "#1E3A8A",
   },
 
   ragTitle: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#2563EB",
+    color: "#1E3A8A",
     marginBottom: 4,
   },
 
@@ -359,7 +359,7 @@ export const styles = StyleSheet.create({
     marginTop: 14,
     paddingHorizontal: 20,
     paddingVertical: 10,
-    backgroundColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
     borderRadius: 20,
   },
 

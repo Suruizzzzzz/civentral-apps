@@ -13,6 +13,7 @@ import {
 
 import { Badge } from "@/src/components/ui/Badge";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
 import { AuthService } from "@/src/services/auth-service";
@@ -172,36 +173,16 @@ export function ScholarshipDetailsScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? "#38BDF8" : "#0284C7"}
-          colors={["#0284C7"]}
+          tintColor={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
+          colors={["#1E3A8A"]}
         />
       }
     >
       {/* BACK BUTTON */}
-      <TouchableOpacity
-        style={styles.backButton}
+      <SeamlessBackHeader
+        label={isDashboardSource ? "Back to Dashboard" : "Back"}
         onPress={() => safeGoBack(router, "/education/new-applicant")}
-        activeOpacity={0.7}
-      >
-        <View
-          style={[
-            styles.backIconCircle,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
-          ]}
-        >
-          <IconSymbol
-            name="chevron.left"
-            size={18}
-            color={isDarkMode ? "#38BDF8" : "#0284C7"}
-          />
-        </View>
-        <Text style={[styles.backText, isDarkMode && { color: "#38BDF8" }]}>
-          {isDashboardSource ? "Back to Dashboard" : "Back"}
-        </Text>
-      </TouchableOpacity>
+      />
 
       {/* ERROR STATE */}
       {error ? (
@@ -223,7 +204,7 @@ export function ScholarshipDetailsScreen() {
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: "#0284C7",
+              backgroundColor: "#1E3A8A",
               paddingVertical: 8,
               paddingHorizontal: 16,
               borderRadius: 8,
@@ -487,7 +468,7 @@ export function ScholarshipDetailsScreen() {
                   key={doc.document_requirement_id || idx}
                   style={styles.listItem}
                 >
-                  <IconSymbol name="doc.text.fill" size={18} color="#0284C7" />
+                  <IconSymbol name="doc.text.fill" size={18} color="#1E3A8A" />
                   <View style={styles.listContent}>
                     <Text
                       style={[
@@ -630,7 +611,7 @@ export function ScholarshipDetailsScreen() {
                 <TouchableOpacity
                   style={[
                     styles.activeApplyBtn,
-                    isDarkMode && { backgroundColor: "#38BDF8" },
+                    isDarkMode && { backgroundColor: "#BFDBFE" },
                   ]}
                   onPress={handleApplyPress}
                   activeOpacity={0.8}

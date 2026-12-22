@@ -1,7 +1,11 @@
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Skeleton } from '@/src/components/ui/Skeleton';
+import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { formatCurrency, formatDateDisplay } from '@/src/utils';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Animated as RNAnimated,
+  Clipboard,
   Modal,
   Pressable,
   ScrollView,
@@ -12,7 +16,6 @@ import {
   View,
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export interface GrantClaimVoucherData {
@@ -31,6 +34,7 @@ export interface GrantClaimVoucherData {
 export interface GrantClaimVoucherSheetProps {
   visible: boolean;
   voucher: GrantClaimVoucherData | null;
+  isLoading?: boolean;
   isDarkMode: boolean;
   onClose: () => void;
 }
@@ -61,275 +65,358 @@ export function formatGrantTimeWindow(
 export function GrantClaimVoucherSheet({
   visible,
   voucher,
+  isLoading = false,
   isDarkMode,
   onClose,
 }: GrantClaimVoucherSheetProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isWide = width >= 768;
-  const reducedMotion = useReducedMotion();
   const [isQrEnlarged, setIsQrEnlarged] = useState(false);
+  const [copiedRef, setCopiedRef] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const {
+    isMounted,
+    translateY,
+    backdropOpacity,
+    panHandlers,
+    animateClose,
+  } = useBottomSheetDrag({
+    visible: visible && (Boolean(voucher) || isLoading),
+    onClose,
+    enabled: !isWide,
+  });
 
   useEffect(() => {
     if (!visible) {
       setIsQrEnlarged(false);
+      setCopiedRef(false);
     }
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
   }, [visible]);
 
-  if (!visible || !voucher) {
+  if (!isMounted || (!voucher && !isLoading)) {
     return null;
   }
 
+  const showSkeleton = isLoading || !voucher;
+  const qrSize = Math.min(width - 120, 210);
   const isReleased = Boolean(
-    voucher.isReleased || voucher.claimStatus === 'Released'
+    voucher?.isReleased || voucher?.claimStatus === 'Released'
   );
   const statusLabel = isReleased
     ? 'Claimed / Released'
-    : voucher.claimStatus || 'Ready for Claim';
+    : voucher?.claimStatus || 'Ready for Claim';
 
-  const sheetEntering = reducedMotion
-    ? undefined
-    : isWide
-    ? FadeIn.duration(200)
-    : SlideInDown.duration(260);
+  const handleCopyClaimRef = () => {
+    if (!voucher?.claimRef) return;
+    Clipboard.setString(voucher.claimRef);
+    setCopiedRef(true);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopiedRef(false), 1800);
+  };
 
   return (
     <Modal
-      visible={visible}
+      visible={isMounted}
       transparent
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={() => animateClose()}
     >
       <View
         style={[styles.overlay, isWide && styles.overlayWide]}
         accessibilityViewIsModal={true}
       >
-        <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(180)}
-          style={styles.backdrop}
+        <RNAnimated.View
+          style={[styles.backdrop, { opacity: backdropOpacity }]}
         >
           <Pressable
             style={{ flex: 1 }}
-            onPress={onClose}
+            onPress={() => animateClose()}
             accessibilityRole="button"
             accessibilityLabel="Close claim voucher"
           />
-        </Animated.View>
+        </RNAnimated.View>
 
-        <Animated.View
-          entering={sheetEntering}
+        <RNAnimated.View
           style={[
             styles.sheetCard,
             isWide && styles.sheetCardWide,
             isDarkMode && styles.darkSheetCard,
+            !isWide && { transform: [{ translateY }] },
           ]}
         >
-          {!isWide && (
-            <View style={styles.handleRow}>
-              <View style={[styles.handle, isDarkMode && styles.darkHandle]} />
-            </View>
-          )}
+          <View {...(!isWide ? panHandlers : {})}>
+            {!isWide && (
+              <View style={[styles.handleRow, { paddingTop: 12, paddingBottom: 8 }]}>
+                <View style={[styles.handle, isDarkMode && styles.darkHandle]} />
+              </View>
+            )}
 
-          {/* Header */}
-          <View style={[styles.header, isDarkMode && styles.darkBorderBottom]}>
-            <View style={styles.headerTopRow}>
-              <View style={styles.badgesRow}>
-                <View
-                  style={[
-                    styles.statusBadge,
-                    { backgroundColor: isReleased ? '#DCFCE7' : '#FEF3C7' },
-                    isDarkMode && {
-                      backgroundColor: isReleased
-                        ? 'rgba(16, 185, 129, 0.15)'
-                        : 'rgba(245, 158, 11, 0.16)',
-                      borderWidth: 1,
-                      borderColor: isReleased
-                        ? 'rgba(16, 185, 129, 0.30)'
-                        : 'rgba(245, 158, 11, 0.32)',
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.statusBadgeText,
-                      { color: isReleased ? '#15803D' : '#B45309' },
-                      isDarkMode && {
-                        color: isReleased ? '#34D399' : '#FBBF24',
-                      },
-                    ]}
-                  >
-                    {statusLabel}
-                  </Text>
+            {/* Header */}
+            <View style={[styles.header, isDarkMode && styles.darkBorderBottom]}>
+            {showSkeleton ? (
+              <>
+                <View style={styles.headerTopRow}>
+                  <View style={styles.badgesRow}>
+                    <Skeleton width={114} height={22} borderRadius={6} />
+                    <Skeleton width={92} height={22} borderRadius={6} />
+                  </View>
+                  <Skeleton width={36} height={36} borderRadius={18} />
                 </View>
-
-                {voucher.releaseCode ? (
-                  <View
-                    style={[
-                      styles.codeBadge,
-                      isDarkMode && { backgroundColor: '#232A36' },
-                    ]}
-                  >
-                    <Text
+                <Skeleton width={168} height={20} borderRadius={6} style={{ marginBottom: 6 }} />
+                <Skeleton width="86%" height={14} borderRadius={6} />
+              </>
+            ) : (
+              <>
+                <View style={styles.headerTopRow}>
+                  <View style={styles.badgesRow}>
+                    <View
                       style={[
-                        styles.codeBadgeText,
-                        isDarkMode && { color: '#94A3B8' },
+                        styles.statusBadge,
+                        { backgroundColor: isReleased ? '#DCFCE7' : '#FEF3C7' },
+                        isDarkMode && {
+                          backgroundColor: isReleased
+                            ? 'rgba(16, 185, 129, 0.15)'
+                            : 'rgba(245, 158, 11, 0.16)',
+                          borderWidth: 1,
+                          borderColor: isReleased
+                            ? 'rgba(16, 185, 129, 0.30)'
+                            : 'rgba(245, 158, 11, 0.32)',
+                        },
                       ]}
                     >
-                      {voucher.releaseCode}
-                    </Text>
+                      <Text
+                        style={[
+                          styles.statusBadgeText,
+                          { color: isReleased ? '#15803D' : '#B45309' },
+                          isDarkMode && {
+                            color: isReleased ? '#34D399' : '#FBBF24',
+                          },
+                        ]}
+                      >
+                        {statusLabel}
+                      </Text>
+                    </View>
+
+                    {voucher.releaseCode ? (
+                      <View
+                        style={[
+                          styles.codeBadge,
+                          isDarkMode && { backgroundColor: '#232A36' },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.codeBadgeText,
+                            isDarkMode && { color: '#94A3B8' },
+                          ]}
+                        >
+                          {voucher.releaseCode}
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
-                ) : null}
-              </View>
 
-              <TouchableOpacity
-                style={[styles.closeBtn, isDarkMode && styles.darkCloseBtn]}
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Close claim voucher"
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <IconSymbol
-                  name="xmark"
-                  size={15}
-                  color={isDarkMode ? '#CBD5E1' : '#475569'}
-                />
-              </TouchableOpacity>
-            </View>
+                  <TouchableOpacity
+                    style={[styles.closeBtn, isDarkMode && styles.darkCloseBtn]}
+                    onPress={() => animateClose()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close claim voucher"
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <IconSymbol
+                      name="xmark"
+                      size={15}
+                      color={isDarkMode ? '#CBD5E1' : '#475569'}
+                    />
+                  </TouchableOpacity>
+                </View>
 
-            <Text style={[styles.title, isDarkMode && { color: '#F8FAFC' }]}>
-              Grant Claim Pass
-            </Text>
-            <Text style={[styles.subtitle, isDarkMode && { color: '#94A3B8' }]}>
-              Present this QR code and valid ID at the disbursement counter
-            </Text>
+                <Text style={[styles.title, isDarkMode && { color: '#F8FAFC' }]}>
+                  Grant Claim Pass
+                </Text>
+                <Text style={[styles.subtitle, isDarkMode && { color: '#94A3B8' }]}>
+                  Present this QR code and valid ID at the disbursement counter
+                </Text>
+              </>
+            )}
+          </View>
           </View>
 
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={[styles.scrollBody, { gap: 12, padding: 18, paddingBottom: 20 }]}
           >
-            {/* QR Container (always white for scanner readability, tap to enlarge) */}
-            <TouchableOpacity
-              style={styles.qrFrame}
-              onPress={() => setIsQrEnlarged(true)}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel="Tap QR code to enlarge"
-            >
-              <QRCode
-                value={voucher.qrValue}
-                size={Math.min(width - 120, 210)}
-                quietZone={8}
-              />
-              <Text style={styles.tapEnlargeText}>Tap QR to enlarge</Text>
-            </TouchableOpacity>
+            {showSkeleton ? (
+              <>
+                <View style={styles.qrFrame}>
+                  <Skeleton width={qrSize} height={qrSize} borderRadius={12} />
+                  <Skeleton width={108} height={12} borderRadius={6} style={{ marginTop: 10 }} />
+                </View>
 
-            {/* Claim Reference Chip */}
-            {voucher.claimRef ? (
-              <View
-                style={[
-                  styles.refCard,
-                  isDarkMode && styles.darkInnerCard,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.refLabel,
-                    isDarkMode && { color: '#94A3B8' },
-                  ]}
-                >
-                  CLAIM REFERENCE CODE
-                </Text>
-                <Text
-                  selectable
-                  style={[
-                    styles.refValue,
-                    isDarkMode && { color: '#FB923C' },
-                  ]}
-                >
-                  {voucher.claimRef}
-                </Text>
-              </View>
-            ) : null}
+                <View style={[styles.refCard, isDarkMode && styles.darkInnerCard]}>
+                  <Skeleton width={124} height={10} borderRadius={5} />
+                  <Skeleton width={164} height={20} borderRadius={6} style={{ marginTop: 6 }} />
+                </View>
 
-            {/* Details Card */}
-            {(voucher.amount ||
-              voucher.releaseDate ||
-              voucher.timeWindow ||
-              voucher.venueName ||
-              voucher.venueAddress) && (
-              <View
-                style={[
-                  styles.detailsCard,
-                  isDarkMode && styles.darkInnerCard,
-                ]}
-              >
-                {voucher.amount ? (
-                  <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Entitlement</Text>
+                <View style={[styles.detailsCard, isDarkMode && styles.darkInnerCard]}>
+                  {[92, 110, 128, 146].map((valWidth, idx) => (
+                    <View key={idx} style={styles.detailRow}>
+                      <Skeleton width={84} height={13} borderRadius={5} />
+                      <Skeleton width={valWidth} height={13} borderRadius={5} />
+                    </View>
+                  ))}
+                </View>
+              </>
+            ) : (
+              <>
+                {/* QR Container (always white for scanner readability, tap to enlarge) */}
+                <TouchableOpacity
+                  style={styles.qrFrame}
+                  onPress={() => setIsQrEnlarged(true)}
+                  activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Tap QR code to enlarge"
+                >
+                  <QRCode
+                    value={voucher.qrValue}
+                    size={qrSize}
+                    quietZone={8}
+                  />
+                  <Text style={styles.tapEnlargeText}>Tap QR to enlarge</Text>
+                </TouchableOpacity>
+
+                {/* Claim Reference Chip */}
+                {voucher.claimRef ? (
+                  <TouchableOpacity
+                    style={[
+                      styles.refCard,
+                      isDarkMode && styles.darkInnerCard,
+                    ]}
+                    onPress={handleCopyClaimRef}
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Copy claim reference code ${voucher.claimRef}`}
+                  >
                     <Text
                       style={[
-                        styles.detailAmount,
-                        isDarkMode && { color: '#34D399' },
+                        styles.refLabel,
+                        isDarkMode && { color: '#94A3B8' },
                       ]}
                     >
-                      {formatCurrency(voucher.amount)}
+                      CLAIM REFERENCE CODE
                     </Text>
-                  </View>
+                    <View style={styles.refValueRow}>
+                      <Text
+                        selectable
+                        style={[
+                          styles.refValue,
+                          isDarkMode && { color: '#BFDBFE' },
+                        ]}
+                      >
+                        {voucher.claimRef}
+                      </Text>
+                      <IconSymbol
+                        name={copiedRef ? 'checkmark' : 'clipboard'}
+                        size={14}
+                        color={
+                          copiedRef
+                            ? isDarkMode
+                              ? '#4ADE80'
+                              : '#15803D'
+                            : isDarkMode
+                            ? '#BFDBFE'
+                            : '#1E3A8A'
+                        }
+                      />
+                    </View>
+                  </TouchableOpacity>
                 ) : null}
-                {voucher.releaseDate ? (
-                  <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Release Date</Text>
-                    <Text
-                      style={[
-                        styles.detailValue,
-                        isDarkMode && { color: '#F8FAFC' },
-                      ]}
-                    >
-                      {formatDateDisplay(voucher.releaseDate)}
-                    </Text>
+
+                {/* Details Card */}
+                {(voucher.amount ||
+                  voucher.releaseDate ||
+                  voucher.timeWindow ||
+                  voucher.venueName ||
+                  voucher.venueAddress) && (
+                  <View
+                    style={[
+                      styles.detailsCard,
+                      isDarkMode && styles.darkInnerCard,
+                    ]}
+                  >
+                    {voucher.amount ? (
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>Entitlement</Text>
+                        <Text
+                          style={[
+                            styles.detailAmount,
+                            isDarkMode && { color: '#34D399' },
+                          ]}
+                        >
+                          {formatCurrency(voucher.amount)}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {voucher.releaseDate ? (
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>Release Date</Text>
+                        <Text
+                          style={[
+                            styles.detailValue,
+                            isDarkMode && { color: '#F8FAFC' },
+                          ]}
+                        >
+                          {formatDateDisplay(voucher.releaseDate)}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {voucher.timeWindow ? (
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>Time Window</Text>
+                        <Text
+                          style={[
+                            styles.detailValue,
+                            isDarkMode && { color: '#F8FAFC' },
+                          ]}
+                        >
+                          {voucher.timeWindow}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {voucher.venueName ? (
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>Venue</Text>
+                        <Text
+                          style={[
+                            styles.detailValue,
+                            isDarkMode && { color: '#F8FAFC' },
+                          ]}
+                        >
+                          {voucher.venueName}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {voucher.venueAddress ? (
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>Address</Text>
+                        <Text
+                          style={[
+                            styles.detailValue,
+                            isDarkMode && { color: '#CBD5E1' },
+                          ]}
+                        >
+                          {voucher.venueAddress}
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
-                ) : null}
-                {voucher.timeWindow ? (
-                  <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Time Window</Text>
-                    <Text
-                      style={[
-                        styles.detailValue,
-                        isDarkMode && { color: '#F8FAFC' },
-                      ]}
-                    >
-                      {voucher.timeWindow}
-                    </Text>
-                  </View>
-                ) : null}
-                {voucher.venueName ? (
-                  <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Venue</Text>
-                    <Text
-                      style={[
-                        styles.detailValue,
-                        isDarkMode && { color: '#F8FAFC' },
-                      ]}
-                    >
-                      {voucher.venueName}
-                    </Text>
-                  </View>
-                ) : null}
-                {voucher.venueAddress ? (
-                  <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Address</Text>
-                    <Text
-                      style={[
-                        styles.detailValue,
-                        isDarkMode && { color: '#CBD5E1' },
-                      ]}
-                    >
-                      {voucher.venueAddress}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
+                )}
+              </>
             )}
           </ScrollView>
 
@@ -341,62 +428,65 @@ export function GrantClaimVoucherSheet({
               { paddingBottom: Math.max(insets.bottom + 12, 18) },
             ]}
           >
-            <TouchableOpacity
-              style={[
-                styles.doneBtn,
-                isDarkMode && { backgroundColor: '#0284C7' },
-              ]}
-              onPress={onClose}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Done"
-            >
-              <Text style={styles.doneBtnText}>Done</Text>
-            </TouchableOpacity>
+            {showSkeleton ? (
+              <Skeleton width="100%" height={46} borderRadius={12} />
+            ) : (
+              <TouchableOpacity
+                style={styles.doneBtn}
+                onPress={() => animateClose()}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Done"
+              >
+                <Text style={styles.doneBtnText}>Done</Text>
+              </TouchableOpacity>
+            )}
           </View>
-        </Animated.View>
+        </RNAnimated.View>
       </View>
 
       {/* Enlarged Full-Screen QR Preview Modal */}
-      <Modal
-        visible={isQrEnlarged}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setIsQrEnlarged(false)}
-      >
-        <Pressable
-          style={styles.enlargedOverlay}
-          onPress={() => setIsQrEnlarged(false)}
-          accessibilityRole="button"
-          accessibilityLabel="Close enlarged QR code"
+      {voucher ? (
+        <Modal
+          visible={isQrEnlarged}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setIsQrEnlarged(false)}
         >
-          <View style={styles.enlargedCard}>
-            <TouchableOpacity
-              style={styles.enlargedCloseBtn}
-              onPress={() => setIsQrEnlarged(false)}
-              accessibilityRole="button"
-              accessibilityLabel="Close enlarged QR code"
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <IconSymbol name="xmark" size={15} color="#475569" />
-            </TouchableOpacity>
+          <Pressable
+            style={styles.enlargedOverlay}
+            onPress={() => setIsQrEnlarged(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close enlarged QR code"
+          >
+            <View style={styles.enlargedCard}>
+              <TouchableOpacity
+                style={styles.enlargedCloseBtn}
+                onPress={() => setIsQrEnlarged(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close enlarged QR code"
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <IconSymbol name="xmark" size={15} color="#475569" />
+              </TouchableOpacity>
 
-            <QRCode
-              value={voucher.qrValue}
-              size={Math.min(width - 96, 260)}
-              quietZone={12}
-            />
+              <QRCode
+                value={voucher.qrValue}
+                size={Math.min(width - 96, 260)}
+                quietZone={12}
+              />
 
-            {voucher.claimRef || voucher.releaseCode ? (
-              <Text selectable style={styles.enlargedRefText}>
-                {voucher.claimRef || voucher.releaseCode}
-              </Text>
-            ) : null}
+              {voucher.claimRef || voucher.releaseCode ? (
+                <Text selectable style={styles.enlargedRefText}>
+                  {voucher.claimRef || voucher.releaseCode}
+                </Text>
+              ) : null}
 
-            <Text style={styles.enlargedHintText}>Tap anywhere to close</Text>
-          </View>
-        </Pressable>
-      </Modal>
+              <Text style={styles.enlargedHintText}>Tap anywhere to close</Text>
+            </View>
+          </Pressable>
+        </Modal>
+      ) : null}
     </Modal>
   );
 }
@@ -558,13 +648,20 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     color: '#64748B',
   },
+  refValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 3,
+  },
   refValue: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#EA580C',
+    color: '#1E3A8A',
     fontFamily: 'monospace',
+    fontVariant: ['tabular-nums'],
     letterSpacing: 1.4,
-    marginTop: 3,
   },
   detailsCard: {
     width: '100%',
@@ -637,8 +734,9 @@ const styles = StyleSheet.create({
   enlargedRefText: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#1E3A8A',
     fontFamily: 'monospace',
+    fontVariant: ['tabular-nums'],
     letterSpacing: 1.4,
     marginTop: 14,
   },
@@ -659,7 +757,8 @@ const styles = StyleSheet.create({
     borderTopColor: '#1F2937',
   },
   doneBtn: {
-    backgroundColor: '#0F172A',
+    width: '100%',
+    backgroundColor: '#1E3A8A',
     borderRadius: 12,
     minHeight: 46,
     alignItems: 'center',

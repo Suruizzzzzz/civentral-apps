@@ -455,7 +455,7 @@ export const dashboardSectionsStyles = StyleSheet.create({
   progressModalTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#7E22CE",
+    color: "#1E3A8A",
     letterSpacing: -0.2,
   },
 

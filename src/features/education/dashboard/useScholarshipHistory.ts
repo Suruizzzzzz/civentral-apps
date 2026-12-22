@@ -37,6 +37,22 @@ export interface OfficialCertificateRecord {
   renewalId?: number;
 }
 
+export interface HistoryRecordComponent {
+  label: string;
+  method?: string | null;
+  amount?: string | null;
+  status: string;
+  date?: string | null;
+}
+
+export interface AttachedGrantInfo {
+  referenceCode: string | null;
+  status: string;
+  date: string | null;
+  amountDisplay: string | null;
+  components?: HistoryRecordComponent[];
+}
+
 export interface HistoryRecord {
   id: string;
   rawId?: number;
@@ -49,24 +65,21 @@ export interface HistoryRecord {
   programTitle: string;
   categorySubtitle: string;
   timestamp: number;
+  amountDisplay?: string | null;
+  stageLabel?: string | null;
+  remarks?: string | null;
+  components?: HistoryRecordComponent[];
+  attachedGrant?: AttachedGrantInfo | null;
 }
 
 type ModeType = 'certificates' | 'history';
 type CertFilterCategory = 'all' | 'Scholarship' | 'Oath-Taking' | 'Renewal';
-type HistoryFilterCategory = 'all' | 'Application' | 'Grant' | 'Renewal';
 
 export const CERT_FILTER_TABS: { key: CertFilterCategory; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'Scholarship', label: 'Scholarship' },
   { key: 'Oath-Taking', label: 'Oath-Taking' },
   { key: 'Renewal', label: 'Renewal' },
-];
-
-export const HISTORY_FILTER_TABS: { key: HistoryFilterCategory; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'Application', label: 'Applications' },
-  { key: 'Grant', label: 'Grants' },
-  { key: 'Renewal', label: 'Renewals' },
 ];
 
 export function useScholarshipHistory() {
@@ -93,7 +106,6 @@ export function useScholarshipHistory() {
 
   // Sub-filter states
   const [certFilter, setCertFilter] = useState<CertFilterCategory>('all');
-  const [historyFilter, setHistoryFilter] = useState<HistoryFilterCategory>('all');
 
   // Datasets
   const [certificates, setCertificates] = useState<OfficialCertificateRecord[]>([]);
@@ -212,21 +224,32 @@ export function useScholarshipHistory() {
   );
 
   /**
-   * Maps live tracked items, grant releases, and active records to clean historical directory records.
+   * Maps live tracked items, grant releases, and active records to clean historical directory records,
+   * merging Grant / Financial Assistance releases into their matching parent Application or Renewal.
    */
   const mapHistoryRecords = useCallback(
     (tracked: TrackedItem[], releases: CitizenGrantReleaseItem[], dashData: any): HistoryRecord[] => {
-      const list: HistoryRecord[] = [];
+      const parentRecords: HistoryRecord[] = [];
+      const grantEntries: { period: string; grant: AttachedGrantInfo }[] = [];
       const seenCodes = new Set<string>();
       const seenGrantPeriods = new Set<string>();
       const seenApplicationIds = new Set<number>();
       const seenApplicationPeriods = new Set<string>();
 
+      const normalizePeriodKey = (p?: string | null) =>
+        (p || '')
+          .toLowerCase()
+          .replace(/\ba\.?y\.?\s*/g, '')
+          .replace(/\bsemester\b/g, 'sem')
+          .replace(/[•·—-]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
       const curPeriod = dashData?.academic_period
         ? `AY ${dashData.academic_period.academic_year || ''} • ${dashData.academic_period.term || ''}`
         : 'AY 2026–2027';
 
-      // 1. Map tracked items
+      // 1. Map tracked items (separate parent Application/Renewal from Grant)
       for (const item of tracked) {
         const code = item.code || item.details?.application_code || item.details?.renewal_code || item.id;
         let recordType: 'Application' | 'Renewal' | 'Grant' = 'Application';
@@ -234,11 +257,43 @@ export function useScholarshipHistory() {
         else if (item.type === 'Scholarship Grant') recordType = 'Grant';
 
         const itemPeriod = item.details?.academic_period || curPeriod;
+        const rawStatus = item.displayStatus || item.status || 'Completed';
+        let recordStatus = rawStatus;
+        if (rawStatus.trim().toLowerCase() === 'rejected' || rawStatus.trim().toLowerCase() === 'disapproved') {
+          recordStatus = 'Disapproved';
+        }
+
+        const trackedComponents: HistoryRecordComponent[] | undefined =
+          item.details?.components?.map((c) => ({
+            label: c.component_type || 'Grant Component',
+            amount: typeof c.amount === 'number' ? formatCurrency(c.amount) : null,
+            status: c.status || recordStatus,
+          }));
 
         if (recordType === 'Grant') {
-          if (seenGrantPeriods.has(itemPeriod)) continue;
-          seenGrantPeriods.add(itemPeriod);
-        } else if (recordType === 'Application') {
+          const periodKey = normalizePeriodKey(itemPeriod);
+          if (seenGrantPeriods.has(periodKey)) continue;
+          seenGrantPeriods.add(periodKey);
+          if (code && seenCodes.has(code)) continue;
+          if (code) seenCodes.add(code);
+
+          grantEntries.push({
+            period: itemPeriod,
+            grant: {
+              referenceCode: code || null,
+              status: recordStatus,
+              date: formatDate(item.updatedAt || item.createdAt),
+              amountDisplay:
+                typeof item.details?.total_amount === 'number'
+                  ? formatCurrency(item.details.total_amount)
+                  : null,
+              components: trackedComponents,
+            },
+          });
+          continue;
+        }
+
+        if (recordType === 'Application') {
           if (item.raw_id && seenApplicationIds.has(item.raw_id)) continue;
           if (item.raw_id) seenApplicationIds.add(item.raw_id);
           seenApplicationPeriods.add(itemPeriod);
@@ -249,23 +304,14 @@ export function useScholarshipHistory() {
 
         const rawTime = new Date(item.updatedAt || item.createdAt).getTime();
 
-        let programTitle = dashData?.scholarship?.program_name || 'Academic Scholarship Program';
+        let programTitle = dashData?.scholarship?.program_name || 'Academic Scholarship';
         let categorySubtitle = dashData?.scholarship?.category_name || 'Educational Assistance';
-        if (recordType === 'Grant') {
-          programTitle = 'Scholarship Financial Assistance & Grant';
-          categorySubtitle = 'Grant Disbursement Release';
-        } else if (recordType === 'Renewal') {
-          programTitle = dashData?.scholarship?.program_name || 'Scholarship Renewal Application';
+        if (recordType === 'Renewal') {
+          programTitle = dashData?.scholarship?.program_name || 'Scholarship Renewal';
           categorySubtitle = 'Continuation & Eligibility Renewal';
         }
 
-        const rawStatus = item.displayStatus || item.status || 'Completed';
-        let recordStatus = rawStatus;
-        if (rawStatus.trim().toLowerCase() === 'rejected' || rawStatus.trim().toLowerCase() === 'disapproved') {
-          recordStatus = 'Disapproved';
-        }
-
-        list.push({
+        parentRecords.push({
           id: `tracked-${item.id}`,
           rawId: item.raw_id,
           academicPeriod: itemPeriod,
@@ -277,38 +323,53 @@ export function useScholarshipHistory() {
           programTitle,
           categorySubtitle,
           timestamp: isNaN(rawTime) ? 0 : rawTime,
+          amountDisplay:
+            typeof item.details?.total_amount === 'number'
+              ? formatCurrency(item.details.total_amount)
+              : null,
+          stageLabel: recordStatus,
+          components: trackedComponents,
         });
       }
 
-      // 2. Map grant releases
+      // 2. Map grant releases into grantEntries (attached to parent Application/Renewal)
       for (const rel of releases) {
         const rawRelPeriod = rel.academic_term
           ? `${rel.academic_year ? `AY ${rel.academic_year} • ` : ''}${rel.academic_term}`
           : rel.academic_year ? `AY ${rel.academic_year}` : curPeriod;
 
-        if (seenGrantPeriods.has(rawRelPeriod)) continue;
-        seenGrantPeriods.add(rawRelPeriod);
-
-        const relCode = rel.release_code || (rel.grant_release_id ? `REL-${rel.grant_release_id}` : `GRA-${list.length + 1}`);
+        const periodKey = normalizePeriodKey(rawRelPeriod);
+        const relCode = rel.release_code || (rel.grant_release_id ? `REL-${rel.grant_release_id}` : `GRA-${grantEntries.length + 1}`);
         if (seenCodes.has(relCode)) continue;
         seenCodes.add(relCode);
 
         const releasedDate = rel.components?.[0]?.released_at || null;
-        const relTime = releasedDate ? new Date(releasedDate).getTime() : 0;
+        const relComponents: HistoryRecordComponent[] | undefined = rel.components?.map((c) => ({
+          label: c.component_type || 'Grant Release',
+          method: c.release_method || null,
+          amount: typeof c.amount === 'number' ? formatCurrency(c.amount) : null,
+          status: c.component_status || rel.release_status || 'Completed',
+          date: c.released_at ? formatDate(c.released_at) : null,
+        }));
 
-        list.push({
-          id: `grant-rel-${rel.release_code || rel.grant_release_id || list.length + 1}`,
-          rawId: rel.grant_release_id,
-          academicPeriod: rawRelPeriod,
-          isCurrent: false,
-          recordType: 'Grant',
+        const grantInfo: AttachedGrantInfo = {
+          referenceCode: rel.release_code || null,
           status: rel.release_status || 'Approved for Payroll',
           date: releasedDate ? formatDate(releasedDate) : null,
-          referenceCode: rel.release_code || null,
-          programTitle: rel.program_name || 'Scholarship Financial Assistance & Grant',
-          categorySubtitle: rel.authorized_amount ? `Authorized Amount: ${formatCurrency(rel.authorized_amount)}` : 'Grant Disbursement Release',
-          timestamp: isNaN(relTime) ? 0 : relTime,
-        });
+          amountDisplay: rel.authorized_amount ? formatCurrency(rel.authorized_amount) : null,
+          components: relComponents,
+        };
+
+        const existingIdx = grantEntries.findIndex(
+          (g) => normalizePeriodKey(g.period) === periodKey
+        );
+        if (existingIdx >= 0) {
+          // Prefer detailed release info over tracked summary
+          grantEntries[existingIdx] = { period: rawRelPeriod, grant: grantInfo };
+        } else {
+          seenGrantPeriods.add(periodKey);
+          grantEntries.push({ period: rawRelPeriod, grant: grantInfo });
+        }
       }
 
       // 3. Fallback: Only add active admission record if no Application record already exists for this application/period
@@ -321,7 +382,7 @@ export function useScholarshipHistory() {
         seenApplicationPeriods.has(curPeriod);
 
       if (dashData?.scholar && !hasExistingApplicationRecord) {
-        list.unshift({
+        parentRecords.unshift({
           id: `scholar-${dashData.scholar.scholar_id}`,
           rawId: linkedAppId || dashData.scholar.scholar_id,
           academicPeriod: curPeriod,
@@ -330,14 +391,35 @@ export function useScholarshipHistory() {
           status: dashData.scholar.scholar_status || dashData?.application?.application_status || 'Approved',
           date: dashData.scholar.admitted_at ? formatDate(dashData.scholar.admitted_at) : null,
           referenceCode: dashData.scholar.scholar_code || linkedAppCode || null,
-          programTitle: dashData?.scholarship?.program_name || 'Academic Scholarship Program',
+          programTitle: dashData?.scholarship?.program_name || 'Academic Scholarship',
           categorySubtitle: dashData?.scholarship?.category_name || 'Educational Assistance',
           timestamp: Date.now(),
+          stageLabel: dashData.scholar.scholar_status || 'Approved',
+          remarks: dashData.scholar.status_reason || null,
         });
       }
 
-      // Sort by newest timestamp
-      return list.sort((a, b) => b.timestamp - a.timestamp);
+      // Sort parents newest first
+      parentRecords.sort((a, b) => b.timestamp - a.timestamp);
+
+      // 4. Attach each grant entry to its matching parent Renewal or Application
+      for (const entry of grantEntries) {
+        const targetKey = normalizePeriodKey(entry.period);
+        const match =
+          parentRecords.find(
+            (p) => p.recordType === 'Renewal' && normalizePeriodKey(p.academicPeriod) === targetKey
+          ) ||
+          parentRecords.find(
+            (p) => normalizePeriodKey(p.academicPeriod) === targetKey
+          ) ||
+          parentRecords[0];
+
+        if (match && !match.attachedGrant) {
+          match.attachedGrant = entry.grant;
+        }
+      }
+
+      return parentRecords;
     },
     []
   );
@@ -470,17 +552,11 @@ export function useScholarshipHistory() {
     }
   };
 
-  // Filtered lists
+  // Filtered certificates
   const filteredCertificates = useMemo(() => {
     if (certFilter === 'all') return certificates;
     return certificates.filter((c) => c.filterCategory === certFilter);
   }, [certificates, certFilter]);
-
-  const filteredHistory = useMemo(() => {
-    if (historyFilter === 'all') return historyRecords;
-    return historyRecords.filter((h) => h.recordType === historyFilter);
-  }, [historyRecords, historyFilter]);
-
 
   return {
     router,
@@ -495,8 +571,6 @@ export function useScholarshipHistory() {
     isOffline,
     certFilter,
     setCertFilter,
-    historyFilter,
-    setHistoryFilter,
     certificates,
     historyRecords,
     actionLoadingKey,
@@ -513,6 +587,5 @@ export function useScholarshipHistory() {
     onRefresh,
     handleViewCertificate,
     filteredCertificates,
-    filteredHistory,
   };
 }

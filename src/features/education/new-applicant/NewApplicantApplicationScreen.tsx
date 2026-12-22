@@ -1,4 +1,6 @@
 import React from 'react';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import {
   RefreshControl,
   ScrollView,
@@ -67,6 +69,7 @@ export function NewApplicantApplicationScreen() {
   }
 
   return (
+    <SharedAxisZView animateOnBack>
     <ScrollView
       ref={scrollViewRef}
       contentContainerStyle={[
@@ -79,39 +82,24 @@ export function NewApplicantApplicationScreen() {
         <RefreshControl
           refreshing={w.refreshing}
           onRefresh={w.onRefresh}
-          tintColor={isDarkMode ? '#38BDF8' : '#0284C7'}
-          colors={['#0284C7']}
+          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+          colors={['#1E3A8A']}
         />
       }
     >
       {/* BACK BUTTON */}
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={w.handleTopBackPress}
-        activeOpacity={0.7}
-      >
-        <View
-          style={[
-            styles.backIconCircle,
-            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-          ]}
-        >
-          <IconSymbol
-            name="chevron.left"
-            size={18}
-            color={isDarkMode ? '#38BDF8' : '#0284C7'}
-          />
-        </View>
-        <Text style={[styles.backText, isDarkMode && { color: '#38BDF8' }]}>
-          {w.currentStep === 1
+      <SeamlessBackHeader
+        label={
+          w.currentStep === 1
             ? 'Back to Details'
             : w.currentStep === 2
               ? 'Back to Personal'
               : w.currentStep === 3
                 ? 'Back to Academic'
-                : 'Back to Documents'}
-        </Text>
-      </TouchableOpacity>
+                : 'Back to Documents'
+        }
+        onPress={w.handleTopBackPress}
+      />
 
       {/* ERROR STATE */}
       {w.fetchError ? (
@@ -121,7 +109,7 @@ export function NewApplicantApplicationScreen() {
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: '#0284C7',
+              backgroundColor: '#1E3A8A',
               paddingVertical: 8,
               paddingHorizontal: 16,
               borderRadius: 8,
@@ -432,5 +420,6 @@ export function NewApplicantApplicationScreen() {
         }}
       />
     </ScrollView>
+    </SharedAxisZView>
   );
 }

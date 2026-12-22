@@ -1,4 +1,6 @@
 import { Badge } from "@/src/components/ui/Badge";
+import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
+import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
@@ -39,27 +41,8 @@ interface GrantHubBackButtonProps {
   label: string;
 }
 
-function GrantHubBackButton({ onPress, isDarkMode, label }: GrantHubBackButtonProps) {
-  return (
-    <TouchableOpacity
-      style={styles.backBtn}
-      onPress={onPress}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <IconSymbol
-        name="chevron.left"
-        size={16}
-        color={isDarkMode ? "#FB923C" : "#EA580C"}
-      />
-      <Text
-        style={[styles.backText, { color: isDarkMode ? "#FB923C" : "#EA580C" }]}
-      >
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
+function GrantHubBackButton({ onPress, label }: GrantHubBackButtonProps) {
+  return <SeamlessBackHeader label={label} onPress={onPress} />;
 }
 
 export default function ScholarshipGrantScreen() {
@@ -360,6 +343,7 @@ export default function ScholarshipGrantScreen() {
   ].filter(Boolean);
 
   return (
+    <SharedAxisZView animateOnBack>
     <View
       style={[styles.container, isDarkMode && { backgroundColor: "#0B132B" }]}
     >
@@ -675,6 +659,7 @@ export default function ScholarshipGrantScreen() {
         onClose={() => setActiveVoucher(null)}
       />
     </View>
+    </SharedAxisZView>
   );
 }
 

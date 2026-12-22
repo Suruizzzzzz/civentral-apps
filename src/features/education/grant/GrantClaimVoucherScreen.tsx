@@ -1,4 +1,6 @@
 import React, { useCallback, useState } from 'react';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import {
   Alert,
   Dimensions,
@@ -213,22 +215,10 @@ export default function GrantClaimVoucherScreen() {
   const isReleased = claimStatus === 'Released' || currentComponent?.component_status === 'Released';
 
   const renderBackButton = () => (
-    <TouchableOpacity
-      style={voucherStyles.backBtn}
+    <SeamlessBackHeader
+      label="Back to Grant Overview"
       onPress={handleGoBack}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel="Back to Grant Overview"
-    >
-      <IconSymbol
-        name="chevron.left"
-        size={16}
-        color={isDarkMode ? '#FB923C' : '#EA580C'}
-      />
-      <Text style={[voucherStyles.backText, { color: isDarkMode ? '#FB923C' : '#EA580C' }]}>
-        Back to Grant Overview
-      </Text>
-    </TouchableOpacity>
+    />
   );
 
   if (loading) {
@@ -303,6 +293,7 @@ export default function GrantClaimVoucherScreen() {
   });
 
   return (
+    <SharedAxisZView animateOnBack>
     <View style={[voucherStyles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
       <ScrollView
         contentContainerStyle={[
@@ -317,7 +308,7 @@ export default function GrantClaimVoucherScreen() {
         {/* TOP HEADER TITLE */}
         <View style={voucherStyles.pageHeader}>
           <View style={voucherStyles.pageHeaderIconWrapper}>
-            <Ionicons name="card" size={20} color="#EA580C" />
+            <Ionicons name="card" size={20} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[voucherStyles.pageTitle, isDarkMode && { color: '#F8FAFC' }]}>
@@ -438,7 +429,7 @@ export default function GrantClaimVoucherScreen() {
                   />
                   {/* Subtle Civentral Center Shield Stamp */}
                   <View style={voucherStyles.qrLogoCenter}>
-                    <Ionicons name="shield-checkmark" size={18} color="#EA580C" />
+                    <Ionicons name="shield-checkmark" size={18} color="#1E3A8A" />
                   </View>
                 </View>
               ) : (
@@ -480,14 +471,14 @@ export default function GrantClaimVoucherScreen() {
                 ]}
               >
                 <View style={voucherStyles.claimRefIconBadge}>
-                  <Ionicons name="barcode-outline" size={16} color="#EA580C" />
+                  <Ionicons name="barcode-outline" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[voucherStyles.claimRefLabel, isDarkMode && { color: '#94A3B8' }]}>
                     CLAIM REFERENCE CODE
                   </Text>
                   <Text
-                    style={[voucherStyles.claimRefCode, isDarkMode && { color: '#F8FAFC' }]}
+                    style={[voucherStyles.claimRefCode, isDarkMode && { color: '#BFDBFE' }]}
                     selectable={true}
                   >
                     {claimReference}
@@ -529,7 +520,7 @@ export default function GrantClaimVoucherScreen() {
           >
             <View style={voucherStyles.detailRow}>
               <View style={voucherStyles.detailIconBox}>
-                <Ionicons name="calendar-outline" size={18} color="#EA580C" />
+                <Ionicons name="calendar-outline" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[voucherStyles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>
@@ -543,7 +534,7 @@ export default function GrantClaimVoucherScreen() {
 
             <View style={voucherStyles.detailRow}>
               <View style={voucherStyles.detailIconBox}>
-                <Ionicons name="time-outline" size={18} color="#EA580C" />
+                <Ionicons name="time-outline" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[voucherStyles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>
@@ -557,7 +548,7 @@ export default function GrantClaimVoucherScreen() {
 
             <View style={voucherStyles.detailRow}>
               <View style={voucherStyles.detailIconBox}>
-                <Ionicons name="location-outline" size={18} color="#EA580C" />
+                <Ionicons name="location-outline" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[voucherStyles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>
@@ -577,7 +568,7 @@ export default function GrantClaimVoucherScreen() {
             {f2fSchedule?.schedule_code && (
               <View style={[voucherStyles.detailRow, !currentRelease?.release_code && { borderBottomWidth: 0 }]}>
                 <View style={voucherStyles.detailIconBox}>
-                  <Ionicons name="layers-outline" size={18} color="#EA580C" />
+                  <Ionicons name="layers-outline" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[voucherStyles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>
@@ -593,7 +584,7 @@ export default function GrantClaimVoucherScreen() {
             {currentRelease?.release_code ? (
               <View style={[voucherStyles.detailRow, { borderBottomWidth: 0 }]}>
                 <View style={voucherStyles.detailIconBox}>
-                  <Ionicons name="pricetag-outline" size={18} color="#EA580C" />
+                  <Ionicons name="pricetag-outline" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[voucherStyles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>
@@ -675,6 +666,7 @@ export default function GrantClaimVoucherScreen() {
         </View>
       </ScrollView>
     </View>
+    </SharedAxisZView>
   );
 }
 

@@ -13,6 +13,7 @@ export const CACHE_KEYS = {
   SCHOLARSHIP_DASHBOARD: 'civentral_cache_scholarship_dashboard',
   SERVICES_CATALOG: 'civentral_cache_services_catalog',
   TRACKER_ITEMS: 'civentral_cache_tracker_items',
+  CITIZEN_GRANT_OVERVIEW: 'civentral_cache_citizen_grant_overview',
   CITIZEN_GRANT_RELEASE: 'civentral_cache_citizen_grant_release',
   OFFICIAL_CERTIFICATES: 'civentral_cache_official_certificates',
   SCHOLARSHIP_HISTORY: 'civentral_cache_scholarship_history',

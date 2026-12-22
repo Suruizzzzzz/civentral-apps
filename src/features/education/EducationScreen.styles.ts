@@ -74,14 +74,14 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     borderTopWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
     paddingTop: 10,
     gap: 4,
   },
   hubCardActionText: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#7E22CE',
+    color: '#1E3A8A',
   },
 
   /* Section Back Navigation & Blank Box */

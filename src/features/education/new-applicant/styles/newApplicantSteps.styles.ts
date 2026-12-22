@@ -6,11 +6,11 @@ export const newApplicantStepsStyles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     backgroundColor: "#F0F9FF",
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
   },
   ocrValidatingText: {
     fontSize: 12,
-    color: "#0369A1",
+    color: "#1E3A8A",
     fontWeight: "500",
   },
   ocrMatchBox: {
@@ -178,7 +178,7 @@ export const newApplicantStepsStyles = StyleSheet.create({
   unverifiedTipLink: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#0284C7",
+    color: "#1E3A8A",
     marginTop: 4,
   },
   verifiedLockedBadge: {
@@ -246,8 +246,8 @@ export const newApplicantStepsStyles = StyleSheet.create({
     marginBottom: 6,
   },
   stepNodeActive: {
-    backgroundColor: "#0284C7",
-    borderColor: "#0284C7",
+    backgroundColor: "#1E3A8A",
+    borderColor: "#1E3A8A",
   },
   stepNodeCompleted: {
     backgroundColor: "#16A34A",
@@ -275,7 +275,7 @@ export const newApplicantStepsStyles = StyleSheet.create({
     textAlign: "center",
   },
   stepLabelActive: {
-    color: "#0284C7",
+    color: "#1E3A8A",
     fontWeight: "800",
   },
   stepLabelCompleted: {
@@ -305,7 +305,7 @@ export const newApplicantStepsStyles = StyleSheet.create({
     marginBottom: 8,
   },
   stepProgressBadge: {
-    backgroundColor: "#E0F2FE",
+    backgroundColor: "#EFF6FF",
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 12,
@@ -313,7 +313,7 @@ export const newApplicantStepsStyles = StyleSheet.create({
   stepProgressBadgeText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#0284C7",
+    color: "#1E3A8A",
   },
 
   // Step 1 Profile Dossier Card
@@ -396,7 +396,7 @@ export const newApplicantStepsStyles = StyleSheet.create({
     gap: 6,
     height: 48,
     borderRadius: 12,
-    backgroundColor: "#0284C7",
+    backgroundColor: "#1E3A8A",
   },
   wizardNextBtnFull: {
     width: "100%",
@@ -406,6 +406,6 @@ export const newApplicantStepsStyles = StyleSheet.create({
     gap: 6,
     height: 48,
     borderRadius: 12,
-    backgroundColor: "#0284C7",
+    backgroundColor: "#1E3A8A",
   },
 });

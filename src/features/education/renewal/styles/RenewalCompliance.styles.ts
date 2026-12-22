@@ -19,7 +19,7 @@ export const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#16A34A',
+    color: '#1E3A8A',
   },
   header: {
     marginBottom: 20,
@@ -74,7 +74,9 @@ export const styles = StyleSheet.create({
   },
   reqTypeBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#F3E8FF',
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
@@ -83,7 +85,7 @@ export const styles = StyleSheet.create({
   reqTypeText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#7C3AED',
+    color: '#1E3A8A',
   },
   instructionText: {
     fontSize: 14,
@@ -175,7 +177,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
@@ -245,7 +247,7 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
   },
   submitBtn: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',
@@ -308,7 +310,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     alignItems: 'center',
   },
   modalConfirmText: {

@@ -1,8 +1,9 @@
 import { formatDate } from '@/utils/dateUtils';
 import React from 'react';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import {
   ActivityIndicator,
-  Image,
   Modal,
   RefreshControl,
   ScrollView,
@@ -24,29 +25,40 @@ import {
 
 export type { SelectedFileState };
 
-const scholarshipBg = require('@/assets/images/scholarship-bg.png');
+function formatCompactRenewalPeriod(rawPeriod?: string | null): string {
+  if (!rawPeriod) return '';
+  const cleaned = rawPeriod
+    .replace(/\bA\.?Y\.?\s*/gi, '')
+    .replace(/\bSemester\b/gi, 'Sem')
+    .replace(/(\d{4})\s*-\s*(\d{4})/g, '$1–$2')
+    .trim();
+
+  const parts = cleaned
+    .split(/\s*[•·—]\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  if (parts.length === 2) {
+    const [first, second] = parts;
+    if (/^\d{4}–\d{4}$/.test(first)) {
+      return `${second} ${first}`;
+    }
+    return `${first} ${second}`;
+  }
+  return cleaned;
+}
 
 interface RenewalBackButtonProps {
   onPress: () => void;
   isDarkMode: boolean;
 }
 
-function RenewalBackButton({ onPress, isDarkMode }: RenewalBackButtonProps) {
+function RenewalBackButton({ onPress }: RenewalBackButtonProps) {
   return (
-    <TouchableOpacity
-      style={styles.backBtn}
+    <SeamlessBackHeader
+      label="Back to Scholarship Renewal"
       onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <IconSymbol
-        name="chevron.left"
-        size={16}
-        color={isDarkMode ? '#4ADE80' : '#15803D'}
-      />
-      <Text style={[styles.backText, isDarkMode && { color: '#4ADE80' }]}>
-        Back to Scholarship Renewal
-      </Text>
-    </TouchableOpacity>
+    />
   );
 }
 
@@ -82,6 +94,7 @@ export function RenewalApplicationScreen() {
   } = useRenewalApplication();
 
   return (
+    <SharedAxisZView animateOnBack>
     <ScrollView
       contentContainerStyle={[
         styles.container,
@@ -95,8 +108,8 @@ export function RenewalApplicationScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#4ADE80' : '#15803D'}
-          colors={['#15803D']}
+          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+          colors={['#1E3A8A']}
         />
       }
     >
@@ -119,7 +132,7 @@ export function RenewalApplicationScreen() {
             {fetchError}
           </Text>
           <TouchableOpacity
-            style={{ backgroundColor: '#15803D', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12 }}
+            style={{ backgroundColor: '#1E3A8A', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12 }}
             onPress={loadData}
           >
             <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Retry</Text>
@@ -154,7 +167,7 @@ export function RenewalApplicationScreen() {
           </Text>
           <View style={{ width: '100%', gap: 10, marginTop: 24 }}>
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: '#15803D' }]}
+              style={[styles.submitBtn, { backgroundColor: '#1E3A8A' }]}
               onPress={() => router.replace('/(tabs)/education' as any)}
             >
               <Text style={styles.submitBtnText}>Return to Education Hub</Text>
@@ -178,8 +191,20 @@ export function RenewalApplicationScreen() {
               <View style={styles.headerTextCol}>
                 <View style={styles.headerBadgeWrap}>
                   <Badge
-                    label={getHeaderBadgeText()}
-                    variant={getStatusBadgeVariant(getHeaderBadgeText())}
+                    label={canApply && !overview?.renewal ? 'OPEN' : getHeaderBadgeText()}
+                    variant={canApply && !overview?.renewal ? 'info' : getStatusBadgeVariant(getHeaderBadgeText())}
+                    style={
+                      canApply && !overview?.renewal
+                        ? isDarkMode
+                          ? { backgroundColor: '#172554', borderWidth: 1, borderColor: '#1E3A8A' }
+                          : { backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE' }
+                        : undefined
+                    }
+                    textStyle={
+                      canApply && !overview?.renewal
+                        ? { color: isDarkMode ? '#BFDBFE' : '#1E3A8A' }
+                        : undefined
+                    }
                   />
                   {overview?.program?.category_name && (
                     <Badge variant="neutral" label={overview.program.category_name} />
@@ -197,16 +222,29 @@ export function RenewalApplicationScreen() {
                   numberOfLines={1}
                   ellipsizeMode="tail"
                 >
-                  {periodText}
+                  {formatCompactRenewalPeriod(periodText)}
                 </Text>
+                {overview?.renewal_period ? (
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: '500',
+                      color: isDarkMode ? '#94A3B8' : '#64748B',
+                      marginTop: 2,
+                    }}
+                    numberOfLines={1}
+                  >
+                    Window: {formatDate(overview.renewal_period.opening_date)} – {formatDate(overview.renewal_period.closing_date)}
+                  </Text>
+                ) : null}
               </View>
 
-              {/* Right Column: Scholarship Artwork inside Green-tinted container */}
+              {/* Right Column: Royal Navy Blue Icon Tile */}
               <View style={[styles.headerArtworkBox, isDarkMode && styles.headerArtworkBoxDark]}>
-                <Image
-                  source={scholarshipBg}
-                  style={styles.headerArtworkImage}
-                  resizeMode="contain"
+                <IconSymbol
+                  name="book.closed.fill"
+                  size={22}
+                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                 />
               </View>
             </View>
@@ -228,38 +266,8 @@ export function RenewalApplicationScreen() {
             )}
           </View>
 
-          {/* 2. COMPACT STATUS STRIP (WHEN OPEN FOR APPLICATION) OR STATUS HERO + DETAILS */}
-          {canApply && !overview?.renewal ? (
-            <View
-              style={[
-                styles.card,
-                {
-                  paddingVertical: 14,
-                  paddingHorizontal: 16,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: 8,
-                  borderColor: isDarkMode ? '#065F46' : '#A7F3D0',
-                  backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5',
-                },
-              ]}
-            >
-              <Badge label="Open for Application" variant="success" />
-              {overview?.renewal_period ? (
-                <Text
-                  style={{
-                    fontSize: 12,
-                    fontWeight: '600',
-                    color: isDarkMode ? '#A7F3D0' : '#065F46',
-                  }}
-                >
-                  Window: {formatDate(overview.renewal_period.opening_date)} – {formatDate(overview.renewal_period.closing_date)}
-                </Text>
-              ) : null}
-            </View>
-          ) : (
+          {/* 2. STATUS HERO + DETAILS (ONLY WHEN RENEWAL EXISTS OR WINDOW CLOSED) */}
+          {!(canApply && !overview?.renewal) ? (
             <>
               <View
                 style={[
@@ -369,7 +377,7 @@ export function RenewalApplicationScreen() {
                 </View>
               )}
             </>
-          )}
+          ) : null}
 
           {/* 4. ACTIVE SUBMISSION WORKFLOW: RENEWAL_AVAILABLE ONLY */}
           {canApply && (
@@ -386,26 +394,60 @@ export function RenewalApplicationScreen() {
 
               {/* Unified Renewal Document Checklist Card */}
               <View style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-                <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                  Renewal Document Checklist
-                </Text>
-                <Text style={[styles.sectionDescription, { marginBottom: 8 }, isDarkMode && { color: '#94A3B8' }]}>
-                  PDF, PNG, JPG up to 5 MB each.
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+                  <Text style={[styles.sectionTitle, { marginBottom: 0 }, isDarkMode && { color: '#F8FAFC' }]}>
+                    Renewal Document Checklist
+                  </Text>
+                  {(() => {
+                    const uploadedCount = (files.cor ? 1 : 0) + (files.cog ? 1 : 0);
+                    const allUploaded = uploadedCount === 2;
+                    return (
+                      <View
+                        style={{
+                          backgroundColor: allUploaded
+                            ? (isDarkMode ? '#064E3B' : '#DCFCE7')
+                            : (isDarkMode ? '#172554' : '#EFF6FF'),
+                          borderWidth: 1,
+                          borderColor: allUploaded
+                            ? (isDarkMode ? '#059669' : '#BBF7D0')
+                            : (isDarkMode ? '#1E3A8A' : '#BFDBFE'),
+                          paddingHorizontal: 8,
+                          paddingVertical: 3,
+                          borderRadius: 6,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: '700',
+                            color: allUploaded
+                              ? (isDarkMode ? '#4ADE80' : '#15803D')
+                              : (isDarkMode ? '#BFDBFE' : '#1E3A8A'),
+                          }}
+                        >
+                          {uploadedCount} / 2 Uploaded
+                        </Text>
+                      </View>
+                    );
+                  })()}
+                </View>
+                <Text style={[styles.sectionDescription, { marginBottom: 4 }, isDarkMode && { color: '#94A3B8' }]}>
+                  PDF, PNG, JPG · Max 5 MB
                 </Text>
 
                 {/* 1. PROOF OF ENROLLMENT (COR) */}
                 <View style={{ paddingVertical: 14 }}>
                   <View style={styles.docHeader}>
                     <View style={styles.docHeaderLeft}>
-                      <View style={[styles.docIconWrapper, isDarkMode && { backgroundColor: '#064E3B' }]}>
-                        <IconSymbol name="doc.text.fill" size={16} color={isDarkMode ? '#4ADE80' : '#15803D'} />
+                      <View style={[styles.docIconWrapper, isDarkMode && { backgroundColor: '#172554', borderColor: '#1E3A8A' }]}>
+                        <IconSymbol name="doc.text.fill" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                       </View>
                       <Text style={[styles.docTitle, isDarkMode && { color: '#F8FAFC' }]}>
                         Proof of Enrollment
                       </Text>
                     </View>
-                    <View style={[styles.docCodeBadge, isDarkMode && { backgroundColor: '#064E3B', borderColor: '#059669' }]}>
-                      <Text style={[styles.docCodeText, isDarkMode && { color: '#A7F3D0' }]}>REQUIRED</Text>
+                    <View style={[styles.docCodeBadge, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
+                      <Text style={[styles.docCodeText, isDarkMode && { color: '#94A3B8' }]}>REQUIRED</Text>
                     </View>
                   </View>
                   <Text style={[styles.docDesc, isDarkMode && { color: '#94A3B8' }]}>
@@ -462,15 +504,15 @@ export function RenewalApplicationScreen() {
                 <View style={{ paddingVertical: 14, borderTopWidth: 1, borderTopColor: isDarkMode ? '#334155' : '#E2E8F0' }}>
                   <View style={styles.docHeader}>
                     <View style={styles.docHeaderLeft}>
-                      <View style={[styles.docIconWrapper, isDarkMode && { backgroundColor: '#064E3B' }]}>
-                        <IconSymbol name="chart.bar.fill" size={16} color={isDarkMode ? '#4ADE80' : '#15803D'} />
+                      <View style={[styles.docIconWrapper, isDarkMode && { backgroundColor: '#172554', borderColor: '#1E3A8A' }]}>
+                        <IconSymbol name="chart.bar.fill" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                       </View>
                       <Text style={[styles.docTitle, isDarkMode && { color: '#F8FAFC' }]}>
                         Academic Record
                       </Text>
                     </View>
-                    <View style={[styles.docCodeBadge, isDarkMode && { backgroundColor: '#064E3B', borderColor: '#059669' }]}>
-                      <Text style={[styles.docCodeText, isDarkMode && { color: '#A7F3D0' }]}>REQUIRED</Text>
+                    <View style={[styles.docCodeBadge, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
+                      <Text style={[styles.docCodeText, isDarkMode && { color: '#94A3B8' }]}>REQUIRED</Text>
                     </View>
                   </View>
                   <Text style={[styles.docDesc, isDarkMode && { color: '#94A3B8' }]}>
@@ -605,6 +647,7 @@ export function RenewalApplicationScreen() {
         </View>
       </Modal>
     </ScrollView>
+    </SharedAxisZView>
   );
 }
 

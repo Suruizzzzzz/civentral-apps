@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
 import { formatDate, safeGoBack, sanitizeErrorMessage } from "@/src/utils";
@@ -247,6 +248,7 @@ export function CitizenScholarshipDetailScreen() {
   const hasF2FVoucher = Boolean(f2fComponent);
 
   return (
+    <SharedAxisZView animateOnBack>
     <ScrollView
       contentContainerStyle={[
         styles.container,
@@ -505,5 +507,6 @@ export function CitizenScholarshipDetailScreen() {
         onClose={() => setActiveVoucher(null)}
       />
     </ScrollView>
+    </SharedAxisZView>
   );
 }

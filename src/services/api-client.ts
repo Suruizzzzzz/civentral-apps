@@ -568,6 +568,7 @@ export type TransactionType =
   | 'Housing Application'
   | 'Emergency Assistance'
   | 'Identity Document'
+  | 'Citizen Verification'
   | 'Social Service'
   | 'Transport Permit'
   | 'Treasury Transaction'

@@ -19,17 +19,17 @@ export const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#E0F2FE",
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
   },
 
   backIcon: {},
 
   backText: {
-    color: "#0284C7",
+    color: "#1E3A8A",
     fontSize: 14,
     fontWeight: "700",
   },
@@ -58,7 +58,7 @@ export const styles = StyleSheet.create({
   },
 
   categoryText: {
-    color: "#2563EB",
+    color: "#1E3A8A",
     fontSize: 12,
     fontWeight: "700",
   },
@@ -145,7 +145,7 @@ export const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
     marginTop: 7,
   },
 
@@ -180,7 +180,7 @@ export const styles = StyleSheet.create({
     width: "100%",
     height: 48,
     borderRadius: 24,
-    backgroundColor: "#0284C7",
+    backgroundColor: "#1E3A8A",
     justifyContent: "center",
     alignItems: "center",
   },

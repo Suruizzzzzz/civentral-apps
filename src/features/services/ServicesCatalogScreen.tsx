@@ -76,21 +76,22 @@ export function ServicesCatalogScreen() {
 
   return (
     <View style={[styles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 96, 120) },
+      {/* Fixed Directory Header, Search & Filter Chips */}
+      <View
+        style={[
+          styles.pinnedHeader,
+          isDarkMode && { backgroundColor: '#0B132B', borderBottomColor: '#1E293B' },
         ]}
-        showsVerticalScrollIndicator={false}>
-        {/* Header Title */}
+      >
         <View style={styles.headerContainer}>
-          <Text style={[styles.headerTitle, isDarkMode && { color: '#F8FAFC' }]}>Municipal Services Directory</Text>
+          <Text style={[styles.headerTitle, isDarkMode && { color: '#F8FAFC' }]}>
+            Municipal Services Directory
+          </Text>
           <Text style={[styles.headerSubtitle, isDarkMode && { color: '#94A3B8' }]}>
-            Access official Civentral City government e-services, permits, education grants & digital clearance.
+            Access official Civentral City government e-services, permits, education grants &amp; digital clearance.
           </Text>
         </View>
 
-        {/* Search Bar */}
         <View style={[styles.searchBox, isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' }]}>
           <IconSymbol name="magnifyingglass" size={18} color={isDarkMode ? '#94A3B8' : '#64748B'} />
           <TextInput
@@ -107,7 +108,6 @@ export function ServicesCatalogScreen() {
           ) : null}
         </View>
 
-        {/* Category Pills */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryScroll}>
           {CATEGORIES.map((cat) => {
             const isSelected = selectedCategory === cat;
@@ -117,7 +117,7 @@ export function ServicesCatalogScreen() {
                 style={[
                   styles.categoryPill,
                   isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-                  isSelected && (isDarkMode ? { backgroundColor: '#0284C7' } : styles.categoryPillActive)
+                  isSelected && styles.categoryPillActive,
                 ]}
                 onPress={() => setSelectedCategory(cat)}
                 activeOpacity={0.8}>
@@ -132,7 +132,15 @@ export function ServicesCatalogScreen() {
             );
           })}
         </ScrollView>
+      </View>
 
+      {/* Scrollable Services List */}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 96, 120) },
+        ]}
+        showsVerticalScrollIndicator={false}>
         {/* Guest Warning Banner */}
         {isGuestMode && (
           <View style={styles.guestWarningBanner}>

@@ -63,7 +63,7 @@ export function HeaderBar({
         <Ionicons
           name="settings-outline"
           size={22}
-          color={isDarkMode ? "#38BDF8" : "#176B87"}
+          color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
         />
       </TouchableOpacity>
     </View>

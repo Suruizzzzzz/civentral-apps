@@ -18,17 +18,17 @@ export const dashboardCardsStyles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#F5F3FF",
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#DDD6FE",
+    borderColor: "#BFDBFE",
   },
 
   backText: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#6D28D9",
+    color: "#1E3A8A",
   },
 
   /* ============================================================== */
@@ -58,13 +58,13 @@ export const dashboardCardsStyles = StyleSheet.create({
   /* A. HERO ACTIVE SCHOLAR PASS CARD                               */
   /* ============================================================== */
   scholarPassCard: {
-    backgroundColor: "#5B21B6",
+    backgroundColor: "#1E3A8A",
     borderRadius: 18,
     padding: 20,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: "#6D28D9",
-    shadowColor: "#4C1D95",
+    borderColor: "#172554",
+    shadowColor: "#172554",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.18,
     shadowRadius: 12,
@@ -82,7 +82,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   scholarPassEyebrow: {
     fontSize: 10.5,
     fontWeight: "700",
-    color: "#DDD6FE",
+    color: "#BFDBFE",
     letterSpacing: 1.1,
     textTransform: "uppercase",
   },
@@ -97,7 +97,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   scholarPassTagText: {
     fontSize: 10.5,
     fontWeight: "800",
-    color: "#4C1D95",
+    color: "#1E3A8A",
     letterSpacing: 0.4,
     textTransform: "uppercase",
   },
@@ -113,7 +113,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   scholarPassSub: {
     fontSize: 13,
     fontWeight: "500",
-    color: "#DDD6FE",
+    color: "#BFDBFE",
     lineHeight: 18,
   },
 
@@ -121,7 +121,7 @@ export const dashboardCardsStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "stretch",
     borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.18)",
+    borderTopColor: "rgba(255, 255, 255, 0.22)",
     marginTop: 16,
     paddingTop: 14,
   },
@@ -132,14 +132,14 @@ export const dashboardCardsStyles = StyleSheet.create({
 
   scholarPassStatDivider: {
     width: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.18)",
+    backgroundColor: "rgba(255, 255, 255, 0.22)",
     marginHorizontal: 14,
   },
 
   scholarPassStatLabel: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#C4B5FD",
+    color: "#BFDBFE",
     letterSpacing: 0.7,
     textTransform: "uppercase",
     marginBottom: 4,
@@ -192,7 +192,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   milestoneDetailsLinkText: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#6D28D9",
+    color: "#1E3A8A",
   },
 
   ledgerList: {
@@ -222,21 +222,21 @@ export const dashboardCardsStyles = StyleSheet.create({
   },
 
   ledgerNodeCompleted: {
-    backgroundColor: "#7C3AED",
-    borderColor: "#7C3AED",
+    backgroundColor: "#1E3A8A",
+    borderColor: "#1E3A8A",
   },
 
   ledgerNodeCurrent: {
     backgroundColor: "#FFFFFF",
     borderWidth: 2,
-    borderColor: "#7C3AED",
+    borderColor: "#1E3A8A",
   },
 
   ledgerNodeCurrentDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#7C3AED",
+    backgroundColor: "#1E3A8A",
   },
 
   ledgerNodeStopped: {
@@ -253,7 +253,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   },
 
   ledgerRailLineCompleted: {
-    backgroundColor: "#7C3AED",
+    backgroundColor: "#1E3A8A",
   },
 
   ledgerContentRow: {
@@ -278,7 +278,7 @@ export const dashboardCardsStyles = StyleSheet.create({
 
   ledgerStepTitleCurrent: {
     fontWeight: "700",
-    color: "#6D28D9",
+    color: "#1E3A8A",
   },
 
   ledgerStepTitleUpcoming: {
@@ -293,9 +293,9 @@ export const dashboardCardsStyles = StyleSheet.create({
   },
 
   ledgerStatusCurrentPill: {
-    backgroundColor: "#F3E8FF",
+    backgroundColor: "#EFF6FF",
     borderWidth: 1,
-    borderColor: "#DDD6FE",
+    borderColor: "#BFDBFE",
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -304,7 +304,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   ledgerStatusCurrentText: {
     fontSize: 10.5,
     fontWeight: "700",
-    color: "#7C3AED",
+    color: "#1E3A8A",
   },
 
   ledgerStatusUpcoming: {
@@ -353,7 +353,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   },
 
   hStepperHalfLineCompleted: {
-    backgroundColor: "#7C3AED",
+    backgroundColor: "#1E3A8A",
   },
 
   hStepperHalfLineHidden: {
@@ -372,21 +372,21 @@ export const dashboardCardsStyles = StyleSheet.create({
   },
 
   hStepperNodeCompleted: {
-    backgroundColor: "#7C3AED",
-    borderColor: "#7C3AED",
+    backgroundColor: "#1E3A8A",
+    borderColor: "#1E3A8A",
   },
 
   hStepperNodeCurrent: {
     backgroundColor: "#FFFFFF",
     borderWidth: 2,
-    borderColor: "#7C3AED",
+    borderColor: "#1E3A8A",
   },
 
   hStepperNodeCurrentDot: {
     width: 9,
     height: 9,
     borderRadius: 4.5,
-    backgroundColor: "#7C3AED",
+    backgroundColor: "#1E3A8A",
   },
 
   hStepperNodeStopped: {
@@ -404,7 +404,7 @@ export const dashboardCardsStyles = StyleSheet.create({
 
   hStepperLabelCurrent: {
     fontWeight: "700",
-    color: "#6D28D9",
+    color: "#1E3A8A",
   },
 
   hStepperLabelCompleted: {
@@ -464,7 +464,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   activeSummaryTimelineLink: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#6D28D9",
+    color: "#1E3A8A",
   },
 
   /* ============================================================== */
@@ -501,7 +501,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   certificatesHistoryLink: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#6D28D9",
+    color: "#1E3A8A",
   },
 
   certRow: {
@@ -524,9 +524,9 @@ export const dashboardCardsStyles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 9,
-    backgroundColor: "#F5F3FF",
+    backgroundColor: "#EFF6FF",
     borderWidth: 1,
-    borderColor: "#DDD6FE",
+    borderColor: "#BFDBFE",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -557,7 +557,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   certRowPdfText: {
     fontSize: 11.5,
     fontWeight: "700",
-    color: "#6D28D9",
+    color: "#1E3A8A",
   },
 
   certEmptyRow: {
@@ -583,7 +583,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   certViewAllText: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#6D28D9",
+    color: "#1E3A8A",
   },
 
   certGridRow: {
@@ -635,8 +635,8 @@ export const dashboardCardsStyles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#DDD6FE",
-    backgroundColor: "#F5F3FF",
+    borderColor: "#BFDBFE",
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -644,7 +644,7 @@ export const dashboardCardsStyles = StyleSheet.create({
   historyOutlineBtnText: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#6D28D9",
+    color: "#1E3A8A",
   },
 
   /* OFFICIAL CERTIFICATES & RECORDS CARD */
@@ -688,16 +688,16 @@ export const dashboardCardsStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#F3E8FF",
+    backgroundColor: "#EFF6FF",
     borderWidth: 1,
-    borderColor: "#E9D5FF",
+    borderColor: "#BFDBFE",
     paddingVertical: 11,
     paddingHorizontal: 16,
     borderRadius: 12,
   },
 
   certificatesActionBtnText: {
-    color: "#7E22CE",
+    color: "#1E3A8A",
     fontSize: 13,
     fontWeight: "700",
   },

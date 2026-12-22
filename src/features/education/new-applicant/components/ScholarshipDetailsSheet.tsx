@@ -1,5 +1,6 @@
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
+import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { CitizenVerificationStatusType } from '@/src/services/citizenVerificationService';
 import { formatCurrency } from '@/src/utils';
 import { formatDate } from '@/utils/dateUtils';
@@ -7,6 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated as RNAnimated,
   Modal,
   Pressable,
   ScrollView,
@@ -17,7 +19,6 @@ import {
 } from 'react-native';
 import Animated, {
   FadeIn,
-  SlideInDown,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -94,9 +95,30 @@ export function ScholarshipDetailsSheet({
   }));
 
   const rawProgram = detailProgram || summaryProgram;
-  const program = rawProgram ? sanitizeScholarshipProgramContent(rawProgram) : null;
+  const sanitizedProgram = rawProgram ? sanitizeScholarshipProgramContent(rawProgram) : null;
+  const [cachedProgram, setCachedProgram] = useState<ScholarshipProgram | null>(sanitizedProgram);
 
-  if (!visible || !program) {
+  useEffect(() => {
+    if (sanitizedProgram) {
+      setCachedProgram(sanitizedProgram);
+    }
+  }, [sanitizedProgram]);
+
+  const {
+    isMounted,
+    translateY,
+    backdropOpacity,
+    panHandlers,
+    animateClose,
+  } = useBottomSheetDrag({
+    visible: visible && Boolean(sanitizedProgram),
+    onClose,
+    enabled: !isWide,
+  });
+
+  const program = sanitizedProgram || cachedProgram;
+
+  if (!isMounted || !program) {
     return null;
   }
 
@@ -183,51 +205,45 @@ export function ScholarshipDetailsSheet({
           .join(' • ')
       : '';
 
-  const sheetEntering = reducedMotion
-    ? undefined
-    : isWide
-    ? FadeIn.duration(200)
-    : SlideInDown.duration(260);
-
   return (
     <Modal
-      visible={visible}
+      visible={isMounted}
       transparent
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={() => animateClose()}
     >
       <View
         style={[styles.overlay, isWide && styles.overlayWide]}
         accessibilityViewIsModal={true}
       >
-        <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(180)}
-          style={styles.backdrop}
+        <RNAnimated.View
+          style={[styles.backdrop, { opacity: backdropOpacity }]}
         >
           <Pressable
             style={{ flex: 1 }}
-            onPress={onClose}
+            onPress={() => animateClose()}
             accessibilityRole="button"
             accessibilityLabel="Close scholarship details"
           />
-        </Animated.View>
+        </RNAnimated.View>
 
-        <Animated.View
-          entering={sheetEntering}
+        <RNAnimated.View
           style={[
             styles.sheetCard,
             isWide && styles.sheetCardWide,
             isDarkMode && styles.darkSheetCard,
+            !isWide && { transform: [{ translateY }] },
           ]}
         >
-          {!isWide && (
-            <View style={styles.handleRow}>
-              <View style={[styles.handle, isDarkMode && styles.darkHandle]} />
-            </View>
-          )}
+          <View {...(!isWide ? panHandlers : {})}>
+            {!isWide && (
+              <View style={[styles.handleRow, { paddingTop: 12, paddingBottom: 8 }]}>
+                <View style={[styles.handle, isDarkMode && styles.darkHandle]} />
+              </View>
+            )}
 
-          {/* Header */}
-          <View style={[styles.headerContainer, isDarkMode && styles.darkBorderBottom]}>
+            {/* Header */}
+            <View style={[styles.headerContainer, isDarkMode && styles.darkBorderBottom]}>
             <View style={styles.headerTopRow}>
               <View style={styles.badgesRow}>
                 <View
@@ -243,7 +259,7 @@ export function ScholarshipDetailsSheet({
                   <Text
                     style={[
                       styles.categoryPillText,
-                      isDarkMode && { color: '#7DD3FC' },
+                      isDarkMode && { color: '#BFDBFE' },
                     ]}
                   >
                     {categoryName}
@@ -291,7 +307,7 @@ export function ScholarshipDetailsSheet({
 
               <TouchableOpacity
                 style={[styles.closeButton, isDarkMode && styles.darkCloseButton]}
-                onPress={onClose}
+                onPress={() => animateClose()}
                 accessibilityRole="button"
                 accessibilityLabel="Close details sheet"
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -307,6 +323,7 @@ export function ScholarshipDetailsSheet({
             <Text style={[styles.programTitle, isDarkMode && { color: '#F8FAFC' }]}>
               {program.program_name}
             </Text>
+          </View>
           </View>
 
           {/* Scrollable Content */}
@@ -592,7 +609,7 @@ export function ScholarshipDetailsSheet({
                       <IconSymbol
                         name="doc.text.fill"
                         size={16}
-                        color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                        color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                       />
                       <View style={{ flex: 1 }}>
                         <Text
@@ -638,7 +655,7 @@ export function ScholarshipDetailsSheet({
               <TouchableOpacity
                 style={[
                   styles.primaryCtaBtn,
-                  isDarkMode && { backgroundColor: '#0EA5E9' },
+                  isDarkMode && { backgroundColor: '#1E3A8A' },
                 ]}
                 onPress={() => onApplyPress(program, periodId)}
                 activeOpacity={0.8}
@@ -702,7 +719,7 @@ export function ScholarshipDetailsSheet({
               </Text>
             ) : null}
           </View>
-        </Animated.View>
+        </RNAnimated.View>
       </View>
     </Modal>
   );

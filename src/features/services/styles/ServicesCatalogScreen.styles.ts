@@ -5,13 +5,21 @@ export const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
+  pinnedHeader: {
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 12,
     paddingBottom: 110,
   },
   headerContainer: {
-    marginBottom: 16,
+    marginBottom: 12,
   },
   headerTitle: {
     fontSize: 22,
@@ -51,7 +59,7 @@ export const styles = StyleSheet.create({
   },
   categoryScroll: {
     gap: 8,
-    paddingBottom: 16,
+    paddingBottom: 2,
   },
   categoryPill: {
     paddingHorizontal: 14,
@@ -62,13 +70,13 @@ export const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   categoryPillActive: {
-    backgroundColor: '#176B87',
-    borderColor: '#0F4C61',
+    backgroundColor: '#1E3A8A',
+    borderColor: '#1E3A8A',
   },
   categoryPillText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#64748B',
+    color: '#334155',
   },
   categoryPillTextActive: {
     color: '#FFFFFF',
@@ -117,7 +125,7 @@ export const styles = StyleSheet.create({
   resetFilterText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#2563EB',
+    color: '#1E3A8A',
   },
   emptyStateCard: {
     backgroundColor: '#FFFFFF',
@@ -153,7 +161,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   emptyResetBtn: {
-    backgroundColor: '#176B87',
+    backgroundColor: '#1E3A8A',
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 12,
@@ -164,7 +172,48 @@ export const styles = StyleSheet.create({
     fontSize: 13,
   },
   servicesList: {
+    gap: 10,
+  },
+  compactServiceCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 12,
+  },
+  compactIconTile: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactCardBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  compactTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  compactServiceTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  compactServiceSub: {
+    fontSize: 12,
+    color: '#475569',
+    lineHeight: 17,
   },
   serviceCard: {
     backgroundColor: '#FFFFFF',
@@ -261,7 +310,7 @@ export const styles = StyleSheet.create({
   launchText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#176B87',
+    color: '#1E3A8A',
   },
   launchTextLocked: {
     color: '#94A3B8',

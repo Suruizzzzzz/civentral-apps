@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { formatDate } from '@/utils/dateUtils';
 import React, { useCallback, useState } from 'react';
 import {
@@ -46,20 +48,10 @@ export default function GrantComplianceScreen() {
   };
 
   const renderBackButton = () => (
-    <TouchableOpacity
-      style={styles.backBtn}
+    <SeamlessBackHeader
+      label="Back to Scholarship Grant"
       onPress={handleGoBack}
-      activeOpacity={0.7}
-    >
-      <IconSymbol
-        name="chevron.left"
-        size={16}
-        color={isDarkMode ? '#FB923C' : '#EA580C'}
-      />
-      <Text style={[styles.backText, { color: isDarkMode ? '#FB923C' : '#EA580C' }]}>
-        Back to Scholarship Grant
-      </Text>
-    </TouchableOpacity>
+    />
   );
 
   const loadData = useCallback(async () => {
@@ -157,6 +149,7 @@ export default function GrantComplianceScreen() {
   const complianceCount = complianceDocs.length;
 
   return (
+    <SharedAxisZView animateOnBack>
     <View style={[styles.container, isDarkMode && { backgroundColor: '#0F172A' }]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -331,6 +324,7 @@ export default function GrantComplianceScreen() {
         )}
       </ScrollView>
     </View>
+    </SharedAxisZView>
   );
 }
 

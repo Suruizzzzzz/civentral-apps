@@ -67,7 +67,7 @@ export function ProfileSettingsTab({
               <IconSymbol
                 name={isDarkMode ? "moon.stars.fill" : "sun.max.fill"}
                 size={18}
-                color={isDarkMode ? "#A855F7" : "#F59E0B"}
+                color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
                 style={{ marginRight: 8 }}
               />
               <Text
@@ -95,7 +95,7 @@ export function ProfileSettingsTab({
             onValueChange={setIsDarkMode}
             trackColor={{
               false: isDarkMode ? "#334155" : "#CBD5E1",
-              true: "#38BDF8",
+              true: "#1E3A8A",
             }}
             thumbColor="#FFFFFF"
           />
@@ -127,7 +127,7 @@ export function ProfileSettingsTab({
               <IconSymbol
                 name="fingerprint"
                 size={18}
-                color={isDarkMode ? "#38BDF8" : "#176B87"}
+                color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
                 style={{ marginRight: 8 }}
               />
               <Text
@@ -153,7 +153,7 @@ export function ProfileSettingsTab({
             onValueChange={setBiometricsEnabled}
             trackColor={{
               false: isDarkMode ? "#334155" : "#CBD5E1",
-              true: isDarkMode ? "#38BDF8" : "#176B87",
+              true: "#1E3A8A",
             }}
             thumbColor="#FFFFFF"
           />
@@ -175,7 +175,7 @@ export function ProfileSettingsTab({
             <IconSymbol
               name="lock.fill"
               size={18}
-              color={isDarkMode ? "#38BDF8" : "#176B87"}
+              color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
             />
             <Text
               style={[
@@ -208,9 +208,9 @@ export function ProfileSettingsTab({
             >
               <View style={styles.settingLeftIcon}>
                 <IconSymbol
-                  name="shield.lefthalf.filled"
+                  name="checkmark.shield.fill"
                   size={18}
-                  color={isDarkMode ? "#38BDF8" : "#176B87"}
+                  color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
                 />
                 <Text
                   style={[
@@ -260,7 +260,7 @@ export function ProfileSettingsTab({
                 <IconSymbol
                   name="phone.fill"
                   size={18}
-                  color={isDarkMode ? "#38BDF8" : "#176B87"}
+                  color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
                 />
                 <Text
                   style={[
@@ -297,7 +297,7 @@ export function ProfileSettingsTab({
                 <IconSymbol
                   name="envelope.fill"
                   size={18}
-                  color={isDarkMode ? "#38BDF8" : "#176B87"}
+                  color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
                 />
                 <Text
                   style={[
@@ -343,7 +343,7 @@ export function ProfileSettingsTab({
               <IconSymbol
                 name="bell.fill"
                 size={18}
-                color={isDarkMode ? "#38BDF8" : "#176B87"}
+                color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
                 style={{ marginRight: 8 }}
               />
               <Text
@@ -369,7 +369,7 @@ export function ProfileSettingsTab({
             onValueChange={setPushNotificationsEnabled}
             trackColor={{
               false: isDarkMode ? "#334155" : "#CBD5E1",
-              true: isDarkMode ? "#38BDF8" : "#176B87",
+              true: "#1E3A8A",
             }}
             thumbColor="#FFFFFF"
           />
@@ -454,7 +454,7 @@ export function ProfileSettingsTab({
             <IconSymbol
               name="help.circle.fill"
               size={18}
-              color={isDarkMode ? "#38BDF8" : "#176B87"}
+              color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
             />
             <Text
               style={[
@@ -484,7 +484,7 @@ export function ProfileSettingsTab({
             <IconSymbol
               name="shield.fill"
               size={18}
-              color={isDarkMode ? "#38BDF8" : "#64748B"}
+              color={isDarkMode ? "#BFDBFE" : "#64748B"}
             />
             <Text
               style={[

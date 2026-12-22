@@ -1,5 +1,7 @@
 import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { safeGoBack } from '@/src/utils';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { styles } from './styles/ScholarshipMatching.styles';
@@ -35,6 +37,7 @@ export function ScholarshipMatchingScreen() {
   } = useScholarshipMatching();
 
   return (
+    <SharedAxisZView animateOnBack>
     <ScrollView
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
@@ -43,27 +46,10 @@ export function ScholarshipMatchingScreen() {
       }}
     >
       {/* BACK BUTTON */}
-      <TouchableOpacity
-        style={styles.backButton}
+      <SeamlessBackHeader
+        label="Back to Education Hub"
         onPress={() => safeGoBack(router, '/education/new-applicant')}
-        activeOpacity={0.7}
-      >
-        <View
-          style={[
-            styles.backIconCircle,
-            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-          ]}
-        >
-          <IconSymbol
-            name="chevron.left"
-            size={18}
-            color={isDarkMode ? '#38BDF8' : '#0284C7'}
-          />
-        </View>
-        <Text style={[styles.backText, isDarkMode && { color: '#38BDF8' }]}>
-          Back to Education Hub
-        </Text>
-      </TouchableOpacity>
+      />
 
       {/* HEADER */}
       <View style={styles.header}>
@@ -308,6 +294,7 @@ export function ScholarshipMatchingScreen() {
         />
       )}
     </ScrollView>
+    </SharedAxisZView>
   );
 }
 

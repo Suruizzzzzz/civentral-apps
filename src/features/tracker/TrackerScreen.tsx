@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Clipboard,
   Pressable,
   RefreshControl,
@@ -11,30 +10,88 @@ import {
   View,
 } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { IconSymbol, IconSymbolName } from '@/src/components/ui/icon-symbol';
 import { OfflineNotice } from '@/src/components/common/OfflineNotice';
+import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useTheme } from '@/src/context/ThemeContext';
+import { useNetworkRecovery } from '@/src/hooks/useNetworkRecovery';
+import {
+  ApplicationComplianceItem,
+  fetchApplicationCompliance,
+} from '@/src/features/education/compliance/api/newApplicantComplianceApi';
+import {
+  CitizenGrantOverviewData,
+  fetchCitizenGrantOverview,
+} from '@/src/features/education/grant/api/grantApi';
+import {
+  CitizenGrantReleaseItem,
+  fetchCitizenGrantReleases,
+} from '@/src/features/education/grant/api/grantReleaseApi';
+import {
+  formatGrantTimeWindow,
+  GrantClaimVoucherData,
+  GrantClaimVoucherSheet,
+} from '@/src/features/education/grant/components/GrantClaimVoucherSheet';
 import { CivicApiService, TrackedItem } from '@/src/services/api-client';
 import { AuthService } from '@/src/services/auth-service';
-import { formatDate } from '@/src/utils';
+import {
+  CitizenVerificationService,
+  CitizenVerificationStatusResult,
+} from '@/src/services/citizenVerificationService';
+import { formatCurrency, formatDate } from '@/src/utils';
 import { CACHE_KEYS, getCachedData, setCachedData } from '@/src/utils/offlineCache';
 import { markTrackerItemsSeen } from '@/src/utils/trackerBadge';
 import { styles } from './styles/TrackerScreen.styles';
 import {
-  StatusFilterKey,
-  ResolvedWorkflow,
   MODULE_ROUTES,
-  STATUS_SEGMENTS,
+  ResolvedWorkflow,
+  TRANSACTION_TABS,
+  TransactionBucket,
+  TransactionTabKey,
+  classifyTransactionBucket,
   getDepartmentLabel,
-  getStatusPresentation,
+  getSemanticPillPresentation,
+  getTransactionReason,
   resolveWorkflowProgress,
 } from './trackerWorkflow';
-import { TrackerDetailSheet } from './TrackerDetailSheet';
+import { MergedTrackedItem, TrackerDetailSheet } from './TrackerDetailSheet';
+import { ComplianceUploadSheet } from './ComplianceUploadSheet';
+import { GrantActionSheet } from './GrantActionSheet';
+
+type SortOrder = 'newest' | 'oldest';
+
+function getDomainIconName(domain?: string, type?: string): IconSymbolName {
+  const typeLower = (type || '').toLowerCase();
+  if (domain === 'identity' || typeLower.includes('verification')) {
+    return 'checkmark.shield.fill';
+  }
+  if (
+    typeLower.includes('scholarship') ||
+    typeLower.includes('renewal') ||
+    domain === 'education'
+  ) {
+    return 'book.closed.fill';
+  }
+  if (typeLower.includes('grant') || typeLower.includes('payment') || typeLower.includes('release')) {
+    return 'banknote.fill';
+  }
+  switch (domain) {
+    case 'treasury':
+      return 'creditcard.fill';
+    case 'business':
+    case 'housing':
+    case 'facilities':
+      return 'building.2.fill';
+    default:
+      return 'doc.text.fill';
+  }
+}
 
 export function TrackerScreen() {
   const router = useRouter();
+  const { tab: routeTab } = useLocalSearchParams<{ tab?: string }>();
   const insets = useSafeAreaInsets();
   const { isDarkMode } = useTheme();
 
@@ -42,40 +99,198 @@ export function TrackerScreen() {
   const activeEmail = session.email || '';
 
   const [applications, setApplications] = useState<TrackedItem[]>([]);
+  const [complianceRequests, setComplianceRequests] = useState<ApplicationComplianceItem[]>([]);
+  const [grantOverview, setGrantOverview] = useState<CitizenGrantOverviewData | null>(null);
+  const [grantReleases, setGrantReleases] = useState<CitizenGrantReleaseItem[]>([]);
+  const [verificationResult, setVerificationResult] = useState<CitizenVerificationStatusResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isError, setIsError] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState<StatusFilterKey>('All');
+  const [selectedTab, setSelectedTab] = useState<TransactionTabKey>('All');
+
+  useEffect(() => {
+    const normalized = (routeTab || '').toLowerCase().trim();
+    if (normalized === 'action_needed' || normalized === 'action-needed') {
+      setSelectedTab('Action Needed');
+    } else if (normalized === 'in_progress' || normalized === 'in-progress') {
+      setSelectedTab('In Progress');
+    } else if (normalized === 'history') {
+      setSelectedTab('History');
+    }
+  }, [routeTab]);
   const [selectedDepartment, setSelectedDepartment] = useState<string>('All');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
+  const [showFilterBar, setShowFilterBar] = useState(false);
+
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Fallback bottom sheet for departments without a dedicated detail route yet
-  const [selectedApp, setSelectedApp] = useState<TrackedItem | null>(null);
+  // Bottom sheet state
+  const [selectedApp, setSelectedApp] = useState<MergedTrackedItem | null>(null);
+  const [complianceTarget, setComplianceTarget] = useState<{
+    item: MergedTrackedItem;
+    request?: ApplicationComplianceItem | null;
+    reason?: string | null;
+  } | null>(null);
+  const [isGrantActionOpen, setIsGrantActionOpen] = useState(false);
+  const [activeVoucher, setActiveVoucher] = useState<GrantClaimVoucherData | null>(null);
   const [pressedCardId, setPressedCardId] = useState<string | null>(null);
 
-  const summaryMetrics = useMemo(() => {
-    const total = applications.length;
-    const active = applications.filter((a) => (a.displayStatus || a.status) === 'Under Review').length;
-    const approved = applications.filter((a) => (a.displayStatus || a.status) === 'Approved').length;
-    const completed = applications.filter((a) => (a.displayStatus || a.status) === 'Completed').length;
-    return { total, active, approved, completed };
+  // Merge Grant (REL-...) records into their matching parent (APP-...) card
+  const mergedApplications = useMemo<MergedTrackedItem[]>(() => {
+    const normalizePeriodKey = (p?: string | null) =>
+      (p || '')
+        .toLowerCase()
+        .replace(/\ba\.?y\.?\s*/g, '')
+        .replace(/\bsemester\b/g, 'sem')
+        .replace(/[•·—-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const parents: MergedTrackedItem[] = [];
+    const grants: TrackedItem[] = [];
+
+    for (const app of applications) {
+      const typeLower = (app.type || '').toLowerCase();
+      const codeUpper = (app.code || app.id || '').toUpperCase();
+      const titleLower = (app.serviceTitle || '').toLowerCase();
+      const isGrantRow =
+        typeLower.includes('grant') ||
+        typeLower.includes('disbursal') ||
+        codeUpper.startsWith('REL-') ||
+        titleLower.includes('financial assistance & grant');
+
+      const isTerminalGrant = (app: TrackedItem) => {
+        const s = `${app.status || ''} ${app.displayStatus || ''}`.toLowerCase();
+        return (
+          (s.includes('complet') ||
+            s.includes('releas') ||
+            s.includes('disburs') ||
+            s.includes('paid') ||
+            s.includes('settl')) &&
+          !s.includes('for release') &&
+          !s.includes('schedul') &&
+          !s.includes('ready for claim')
+        );
+      };
+
+      if (isGrantRow && isTerminalGrant(app)) {
+        grants.push(app);
+      } else {
+        parents.push({ ...app, attachedGrant: null });
+      }
+    }
+
+    for (const grant of grants) {
+      const targetKey = normalizePeriodKey(grant.details?.academic_period);
+      const match =
+        parents.find(
+          (p) =>
+            (p.type || '').toLowerCase().includes('renewal') &&
+            targetKey !== '' &&
+            normalizePeriodKey(p.details?.academic_period) === targetKey
+        ) ||
+        parents.find(
+          (p) =>
+            targetKey !== '' &&
+            normalizePeriodKey(p.details?.academic_period) === targetKey
+        ) ||
+        parents.find((p) => (p.domain || p.domainId || 'education') === 'education') ||
+        parents[0];
+
+      if (match && !match.attachedGrant) {
+        match.attachedGrant = grant;
+      } else if (!match) {
+        parents.push({ ...grant, attachedGrant: null });
+      }
+    }
+
+    return parents;
   }, [applications]);
+
+  // Actionable compliance requests from Education Compliance API
+  const pendingComplianceMap = useMemo(() => {
+    const map = new Map<string, ApplicationComplianceItem>();
+    for (const req of complianceRequests) {
+      const statusLower = (req.status || '').toLowerCase();
+      if (statusLower === 'pending' || statusLower === 'overdue') {
+        if (req.compliance_code) map.set(req.compliance_code.toUpperCase(), req);
+        map.set(`APP_ID_${req.application_id}`, req);
+      }
+    }
+    return map;
+  }, [complianceRequests]);
 
   const availableDepartments = useMemo(() => {
     const depts = new Set<string>(['All']);
-    applications.forEach((app) => {
+    mergedApplications.forEach((app) => {
       if (app.domain) depts.add(app.domain);
       else if (app.domainId) depts.add(app.domainId);
     });
     return Array.from(depts);
-  }, [applications]);
+  }, [mergedApplications]);
 
   const fetchApplications = useCallback(async () => {
     try {
-      const data = await CivicApiService.getTrackedItems();
+      const currentSession = AuthService.getCurrentUser();
+      const [data, compData, overviewData, releasesData, verifData] = await Promise.all([
+        CivicApiService.getTrackedItems(),
+        fetchApplicationCompliance().catch(() => null),
+        fetchCitizenGrantOverview().catch(() => null),
+        fetchCitizenGrantReleases().catch(() => null),
+        !currentSession.isGuest
+          ? CitizenVerificationService.getVerificationStatus(
+              currentSession.citizen_user_id,
+              currentSession.email
+            ).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
+      if (compData?.compliance_requests) {
+        setComplianceRequests(compData.compliance_requests);
+      }
+
+      if (overviewData !== null) {
+        setGrantOverview(overviewData);
+        await setCachedData(CACHE_KEYS.CITIZEN_GRANT_OVERVIEW, overviewData);
+      } else {
+        const cachedOverview = await getCachedData<CitizenGrantOverviewData>(
+          CACHE_KEYS.CITIZEN_GRANT_OVERVIEW
+        );
+        if (cachedOverview?.data) {
+          setGrantOverview(cachedOverview.data);
+        }
+      }
+
+      if (releasesData !== null) {
+        setGrantReleases(releasesData);
+        await setCachedData(CACHE_KEYS.CITIZEN_GRANT_RELEASE, releasesData);
+      } else {
+        const cachedReleases = await getCachedData<CitizenGrantReleaseItem[]>(
+          CACHE_KEYS.CITIZEN_GRANT_RELEASE
+        );
+        if (cachedReleases?.data) {
+          setGrantReleases(cachedReleases.data);
+        }
+      }
+
+      if (verifData && verifData.verification_status && verifData.verification_status !== 'Not_Submitted') {
+        setVerificationResult(verifData);
+        await setCachedData(CACHE_KEYS.VERIFICATION_DATA, verifData);
+      } else if (verifData === null) {
+        const cachedVerif = await getCachedData<CitizenVerificationStatusResult>(
+          CACHE_KEYS.VERIFICATION_DATA
+        );
+        if (cachedVerif?.data) {
+          setVerificationResult(cachedVerif.data);
+        }
+      } else {
+        setVerificationResult(verifData);
+      }
+
       if (data !== null) {
         setApplications(data);
         await setCachedData(CACHE_KEYS.TRACKER_ITEMS, data);
@@ -83,7 +298,16 @@ export function TrackerScreen() {
         setIsError(false);
         setIsOffline(false);
       } else {
-        const cached = await getCachedData<TrackedItem[]>(CACHE_KEYS.TRACKER_ITEMS);
+        const [cached, cachedOverview, cachedReleases, cachedVerif] = await Promise.all([
+          getCachedData<TrackedItem[]>(CACHE_KEYS.TRACKER_ITEMS),
+          getCachedData<CitizenGrantOverviewData>(CACHE_KEYS.CITIZEN_GRANT_OVERVIEW),
+          getCachedData<CitizenGrantReleaseItem[]>(CACHE_KEYS.CITIZEN_GRANT_RELEASE),
+          getCachedData<CitizenVerificationStatusResult>(CACHE_KEYS.VERIFICATION_DATA),
+        ]);
+        if (cachedOverview?.data) setGrantOverview(cachedOverview.data);
+        if (cachedReleases?.data) setGrantReleases(cachedReleases.data);
+        if (cachedVerif?.data) setVerificationResult(cachedVerif.data);
+
         if (cached?.data && cached.data.length > 0) {
           setApplications(cached.data);
           setIsOffline(true);
@@ -94,7 +318,14 @@ export function TrackerScreen() {
         }
       }
     } catch {
-      const cached = await getCachedData<TrackedItem[]>(CACHE_KEYS.TRACKER_ITEMS);
+      const [cached, cachedReleases, cachedVerif] = await Promise.all([
+        getCachedData<TrackedItem[]>(CACHE_KEYS.TRACKER_ITEMS),
+        getCachedData<CitizenGrantReleaseItem[]>(CACHE_KEYS.CITIZEN_GRANT_RELEASE),
+        getCachedData<CitizenVerificationStatusResult>(CACHE_KEYS.VERIFICATION_DATA),
+      ]);
+      if (cachedReleases?.data) setGrantReleases(cachedReleases.data);
+      if (cachedVerif?.data) setVerificationResult(cachedVerif.data);
+
       if (cached?.data && cached.data.length > 0) {
         setApplications(cached.data);
         setIsOffline(true);
@@ -106,15 +337,27 @@ export function TrackerScreen() {
     }
   }, []);
 
+  const { isNetworkOffline } = useNetworkRecovery(fetchApplications);
+
   useEffect(() => {
     async function loadData() {
       try {
-        const cached = await getCachedData<TrackedItem[]>(CACHE_KEYS.TRACKER_ITEMS);
+        const [cached, cachedOverview, cachedReleases, cachedVerif] = await Promise.all([
+          getCachedData<TrackedItem[]>(CACHE_KEYS.TRACKER_ITEMS),
+          getCachedData<CitizenGrantOverviewData>(CACHE_KEYS.CITIZEN_GRANT_OVERVIEW),
+          getCachedData<CitizenGrantReleaseItem[]>(CACHE_KEYS.CITIZEN_GRANT_RELEASE),
+          getCachedData<CitizenVerificationStatusResult>(CACHE_KEYS.VERIFICATION_DATA),
+        ]);
+        if (cachedOverview?.data) setGrantOverview(cachedOverview.data);
+        if (cachedReleases?.data) setGrantReleases(cachedReleases.data);
+        if (cachedVerif?.data) setVerificationResult(cachedVerif.data);
         if (cached?.data && cached.data.length > 0) {
           setApplications(cached.data);
           setIsLoading(false);
         }
-      } catch (err) { console.warn("[HandledFallback]", err); }
+      } catch (err) {
+        console.warn('[HandledFallback]', err);
+      }
 
       setIsLoading(true);
       await fetchApplications();
@@ -141,12 +384,9 @@ export function TrackerScreen() {
     setIsRefreshing(false);
   };
 
-  const filteredApps = useMemo(() => {
+  const filteredAndSortedApps = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return applications.filter((app) => {
-      const statusMatch = app.displayStatus || app.status;
-      const matchesStatusFilter = selectedFilter === 'All' || statusMatch === selectedFilter;
-
+    const list = mergedApplications.filter((app) => {
       const appDomain = app.domain || app.domainId || 'education';
       const matchesDeptFilter = selectedDepartment === 'All' || appDomain === selectedDepartment;
 
@@ -155,11 +395,169 @@ export function TrackerScreen() {
         app.id.toLowerCase().includes(query) ||
         app.code.toLowerCase().includes(query) ||
         app.serviceTitle.toLowerCase().includes(query) ||
-        (app.details?.reference_number?.toLowerCase().includes(query) ?? false);
+        (app.details?.reference_number?.toLowerCase().includes(query) ?? false) ||
+        (app.attachedGrant?.code?.toLowerCase().includes(query) ?? false);
 
-      return matchesStatusFilter && matchesDeptFilter && matchesQuery;
+      return matchesDeptFilter && matchesQuery;
     });
-  }, [applications, searchQuery, selectedDepartment, selectedFilter]);
+
+    return [...list].sort((a, b) => {
+      const tA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+      const tB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+      return sortOrder === 'newest' ? tB - tA : tA - tB;
+    });
+  }, [mergedApplications, searchQuery, selectedDepartment, sortOrder]);
+
+  const groupedBuckets = useMemo(() => {
+    const actionNeeded: MergedTrackedItem[] = [];
+    const inProgress: MergedTrackedItem[] = [];
+    const history: MergedTrackedItem[] = [];
+
+    const grantAppStatus = grantOverview?.application?.grant_status || '';
+    const needsGrantAction = Boolean(
+      grantOverview?.eligible &&
+        (!grantOverview.has_existing_application ||
+          grantAppStatus === 'Draft' ||
+          grantAppStatus === 'For Compliance')
+    );
+
+    if (needsGrantAction && grantOverview) {
+      const isForCompliance = grantAppStatus === 'For Compliance';
+      const grantApp = grantOverview.application;
+      const remarks =
+        grantApp?.hold_explanation ||
+        (grantApp?.documents || [])
+          .filter((d) => d.review_remarks)
+          .map((d) => `${d.document_type}: ${d.review_remarks}`)
+          .join(' · ') ||
+        undefined;
+
+      const grantCode = grantApp?.grant_application_code || 'COR & SOA';
+      const query = searchQuery.trim().toLowerCase();
+      const matchesDept = selectedDepartment === 'All' || selectedDepartment === 'education';
+      const matchesSearch =
+        query === '' ||
+        'scholarship grant requirements'.includes(query) ||
+        grantCode.toLowerCase().includes(query) ||
+        'education'.includes(query);
+
+      if (matchesDept && matchesSearch) {
+        actionNeeded.push({
+          id: '__GRANT_ACTION__',
+          code: grantCode,
+          type: 'Scholarship Grant',
+          serviceTitle: 'Scholarship Grant Requirements',
+          domainId: 'education',
+          domain: 'education',
+          status: isForCompliance ? 'For Compliance' : 'Action Required',
+          displayStatus: isForCompliance ? 'For Compliance' : 'Action Required',
+          createdAt: grantApp?.created_at || new Date().toISOString(),
+          updatedAt: grantApp?.submitted_at || grantApp?.created_at || new Date().toISOString(),
+          details: {
+            academic_period: grantApp
+              ? `AY ${grantApp.academic_year} · ${grantApp.academic_term}`
+              : grantOverview.current_academic_period
+              ? `AY ${grantOverview.current_academic_period.academic_year} · ${grantOverview.current_academic_period.term}`
+              : undefined,
+            reference_number: grantCode,
+            reason: isForCompliance
+              ? remarks || 'Please re-upload the flagged COR or SOA document.'
+              : 'Upload your Certificate of Registration (COR) and Statement of Account (SOA) to start your grant payout.',
+          } as any,
+          attachedGrant: null,
+        });
+      }
+    }
+
+    for (const item of filteredAndSortedApps) {
+      const codeUpper = (item.code || item.id || '').toUpperCase();
+      const statusLower = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
+      const hasPendingCompliance =
+        pendingComplianceMap.has(codeUpper) ||
+        (item.raw_id ? pendingComplianceMap.has(`APP_ID_${item.raw_id}`) : false);
+      const isReadyForClaim = statusLower.includes('ready for claim');
+
+      const bucket =
+        hasPendingCompliance || isReadyForClaim
+          ? 'action_needed'
+          : classifyTransactionBucket(item);
+
+      if (bucket === 'action_needed') actionNeeded.push(item);
+      else if (bucket === 'in_progress') inProgress.push(item);
+      else history.push(item);
+    }
+
+    // Surface Citizen Verification when status !== 'Not_Submitted'
+    const vStatus = verificationResult?.verification_status;
+    if (verificationResult && vStatus && vStatus !== 'Not_Submitted') {
+      const vData = verificationResult.data || {};
+      const vCode =
+        verificationResult.citizen_id_number ||
+        vData.citizen_id_number ||
+        'KYC-VERIFICATION';
+      const vReason =
+        verificationResult.admin_action_notes ||
+        vData.admin_action_notes ||
+        verificationResult.rejection_reason ||
+        vData.rejection_reason ||
+        undefined;
+      const vCreatedAt = vData.submitted_at || vData.created_at || new Date().toISOString();
+      const vUpdatedAt = vData.reviewed_at || vData.updated_at || vCreatedAt;
+
+      const query = searchQuery.trim().toLowerCase();
+      const matchesDept = selectedDepartment === 'All' || selectedDepartment === 'identity';
+      const matchesSearch =
+        query === '' ||
+        'resident identity verification'.includes(query) ||
+        'civil registry'.includes(query) ||
+        vCode.toLowerCase().includes(query);
+
+      if (matchesDept && matchesSearch) {
+        const isAction = vStatus === 'Returned_For_Correction' || vStatus === 'Rejected';
+        const isApproved = vStatus === 'Approved';
+        const mappedStatus = isApproved
+          ? 'Completed'
+          : isAction
+          ? 'Action Required'
+          : 'Under Review';
+
+        const verifItem: MergedTrackedItem = {
+          id: '__CITIZEN_VERIFICATION__',
+          code: vCode,
+          type: 'Citizen Verification',
+          serviceTitle: 'Resident Identity Verification',
+          domainId: 'identity',
+          domain: 'identity',
+          status: mappedStatus,
+          displayStatus: isApproved
+            ? 'Completed'
+            : vStatus === 'Returned_For_Correction'
+            ? 'Action Needed'
+            : vStatus === 'Rejected'
+            ? 'Action Needed'
+            : vStatus === 'Pending'
+            ? 'Pending'
+            : 'Under Review',
+          createdAt: vCreatedAt,
+          updatedAt: vUpdatedAt,
+          details: {
+            department: 'Civil Registry',
+            reference_number: vCode,
+            reason: isAction
+              ? vReason || 'Please review and resubmit your valid ID and selfie.'
+              : undefined,
+          } as any,
+          attachedGrant: null,
+        };
+
+        if (isAction) actionNeeded.push(verifItem);
+        else if (isApproved) history.push(verifItem);
+        else inProgress.push(verifItem);
+      }
+    }
+
+    return { actionNeeded, inProgress, history };
+  }, [filteredAndSortedApps, grantOverview, pendingComplianceMap, searchQuery, selectedDepartment, verificationResult]);
 
   const handleCopyReference = (code: string, id: string) => {
     Clipboard.setString(code);
@@ -168,39 +566,77 @@ export function TrackerScreen() {
     copyTimerRef.current = setTimeout(() => setCopiedId(null), 1800);
   };
 
-  const handleOpenDetails = (app: TrackedItem) => {
-    const appDomain = app.domain || app.domainId || 'education';
-    if (appDomain === 'education') {
-      const typeLower = (app.type || '').toLowerCase();
-      const codeUpper = (app.code || app.id || '').toUpperCase();
-      let recordType: 'Application' | 'Grant' | 'Renewal' = 'Application';
-      if (typeLower.includes('grant') || typeLower.includes('disbursal') || codeUpper.startsWith('REL-') || codeUpper.startsWith('GRA-')) {
-        recordType = 'Grant';
-      } else if (typeLower.includes('renewal') || codeUpper.startsWith('REN-')) {
-        recordType = 'Renewal';
-      }
+  const findMatchingComplianceRequest = (item: MergedTrackedItem): ApplicationComplianceItem | null => {
+    const codeUpper = (item.code || item.id || '').toUpperCase();
+    if (pendingComplianceMap.has(codeUpper)) {
+      return pendingComplianceMap.get(codeUpper) || null;
+    }
+    if (item.raw_id && pendingComplianceMap.has(`APP_ID_${item.raw_id}`)) {
+      return pendingComplianceMap.get(`APP_ID_${item.raw_id}`) || null;
+    }
+    return null;
+  };
 
-      router.push({
-        pathname: '/education/dashboard/details',
-        params: {
-          recordType,
-          recordId:
-            app.code ||
-            app.details?.application_code ||
-            app.details?.renewal_code ||
-            app.details?.release_code ||
-            app.id,
-          code: app.code || app.id,
-          id: app.raw_id?.toString() || app.id,
-          release_code: app.details?.release_code,
-          academicPeriod: app.details?.academic_period,
-          status: app.displayStatus || app.status,
-        } as any,
-      });
+  const handleCardPress = (item: MergedTrackedItem, bucket: TransactionBucket) => {
+    if (item.id === '__GRANT_ACTION__') {
+      setIsGrantActionOpen(true);
       return;
     }
 
-    setSelectedApp(app);
+    if (item.id === '__CITIZEN_VERIFICATION__') {
+      if (bucket === 'action_needed') {
+        router.push('/(auth)/verify-citizen' as any);
+      } else {
+        setSelectedApp(item);
+      }
+      return;
+    }
+
+    const codeUpper = (item.code || item.id || '').toUpperCase();
+    const statusLower = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
+    const isActiveRelease =
+      (codeUpper.startsWith('REL-') || (item.type || '').toLowerCase().includes('grant')) &&
+      (statusLower.includes('schedul') ||
+        statusLower.includes('for release') ||
+        statusLower.includes('ready for claim'));
+
+    if (isActiveRelease) {
+      const matchedRelease =
+        grantReleases.find(
+          (r) =>
+            r.release_code?.toUpperCase() === codeUpper ||
+            (item.raw_id && r.grant_release_id === item.raw_id)
+        ) || grantReleases[0];
+
+      const f2fComp = matchedRelease?.components?.find((c) => c.f2f_schedule);
+      const sched = f2fComp?.f2f_schedule;
+      if (sched && (sched.qr_claim_payload || sched.claim_reference)) {
+        setActiveVoucher({
+          qrValue: sched.qr_claim_payload || sched.claim_reference || matchedRelease.release_code,
+          claimRef: sched.claim_reference,
+          releaseCode: matchedRelease.release_code,
+          claimStatus: sched.claim_status,
+          isReleased: sched.claim_status === 'Released',
+          amount: f2fComp?.amount ?? matchedRelease.authorized_amount,
+          venueName: sched.venue_name,
+          venueAddress: sched.complete_address,
+          releaseDate: sched.release_date,
+          timeWindow: formatGrantTimeWindow(sched.start_time, sched.end_time),
+        });
+        return;
+      }
+    }
+
+    if (bucket === 'action_needed') {
+      const matchedReq = findMatchingComplianceRequest(item);
+      const reason =
+        matchedReq?.instructions ||
+        matchedReq?.target_document?.review_remarks ||
+        getTransactionReason(item);
+      setComplianceTarget({ item, request: matchedReq, reason });
+      return;
+    }
+    setSelectedApp(item);
   };
 
   const selectedDetailRows = useMemo(() => {
@@ -241,308 +677,484 @@ export function TrackerScreen() {
       case 'warning':
         return isDarkMode ? '#FBBF24' : '#D97706';
       default:
-        return isDarkMode ? '#38BDF8' : '#176B87';
+        return isDarkMode ? '#BFDBFE' : '#1E3A8A';
     }
   };
 
+  const getSegmentStepColor = (state: ResolvedWorkflow['stages'][number]['state']) => {
+    switch (state) {
+      case 'done':
+        return isDarkMode ? '#22C55E' : '#16A34A';
+      case 'active':
+        return isDarkMode ? '#60A5FA' : '#1E3A8A';
+      case 'danger':
+      case 'warning':
+        return isDarkMode ? '#F87171' : '#DC2626';
+      default:
+        return isDarkMode ? '#1E293B' : '#E2E8F0';
+    }
+  };
+
+  const renderTransactionCard = (item: MergedTrackedItem, bucket: TransactionBucket) => {
+    const workflow = resolveWorkflowProgress(item);
+    const pill = getSemanticPillPresentation(item, bucket, isDarkMode);
+    const isPressed = pressedCardId === item.id;
+    const appDomain = item.domain || item.domainId || 'education';
+    const deptLabel = getDepartmentLabel(appDomain);
+    const displayCode = item.details?.reference_number || item.code || item.id;
+    const currentStageObj =
+      workflow.stages[Math.min(workflow.currentStageNumber - 1, workflow.stages.length - 1)];
+    const currentStageName = currentStageObj?.shortLabel || currentStageObj?.title || 'In Review';
+
+    const matchedReq = bucket === 'action_needed' ? findMatchingComplianceRequest(item) : null;
+    const inlineReason =
+      bucket === 'action_needed' || pill.label === 'Rejected'
+        ? matchedReq?.instructions || matchedReq?.target_document?.review_remarks || getTransactionReason(item)
+        : null;
+
+    return (
+      <TouchableOpacity
+        key={item.id}
+        style={[
+          styles.txCard,
+          isDarkMode && styles.darkTxCard,
+          isPressed && (isDarkMode ? styles.darkTxCardPressed : styles.txCardPressed),
+        ]}
+        onPress={() => handleCardPress(item, bucket)}
+        onPressIn={() => setPressedCardId(item.id)}
+        onPressOut={() => setPressedCardId(null)}
+        activeOpacity={0.9}
+      >
+        {/* Top Row: Left monochrome #1E3A8A icon + Title & Dept/REF + Right Chevron */}
+        <View style={styles.txCardTopRow}>
+          <View style={styles.txCardIconWrap}>
+            <IconSymbol
+              name={getDomainIconName(appDomain, item.type)}
+              size={20}
+              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+            />
+          </View>
+
+          <View style={styles.txCardTitleCol}>
+            <Text numberOfLines={1} style={[styles.txCardTitle, isDarkMode && styles.darkTxCardTitle]}>
+              {item.serviceTitle}
+            </Text>
+            <Text numberOfLines={1} style={[styles.txCardMeta, isDarkMode && styles.darkTxCardMeta]}>
+              {deptLabel} · {displayCode}
+            </Text>
+          </View>
+
+          <IconSymbol
+            name="chevron.right"
+            size={16}
+            color={isDarkMode ? '#94A3B8' : '#64748B'}
+          />
+        </View>
+
+        {/* Step X of Y + Segmented Progress Bar */}
+        <View style={styles.txProgressSection}>
+          <Text numberOfLines={1} style={[styles.txProgressLabel, isDarkMode && styles.darkTxProgressLabel]}>
+            Step {workflow.currentStageNumber} of {workflow.totalStages}: {currentStageName}
+          </Text>
+          <View style={styles.segmentedBarRow}>
+            {workflow.stages.map((stage) => (
+              <View
+                key={`${item.id}-${stage.key}`}
+                style={[
+                  styles.segmentedBarStep,
+                  { backgroundColor: getSegmentStepColor(stage.state) },
+                ]}
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* Inline soft-red Reason box for rejected / non-compliant items */}
+        {inlineReason ? (
+          <View style={[styles.reasonBox, isDarkMode && styles.darkReasonBox]}>
+            <Text style={[styles.reasonText, isDarkMode && styles.darkReasonText]} numberOfLines={2}>
+              <Text style={{ fontWeight: '700' }}>Reason: </Text>
+              {inlineReason}
+            </Text>
+          </View>
+        ) : null}
+
+        {/* Footer Row: Updated Date + Semantic Pill */}
+        <View style={[styles.txCardFooterRow, isDarkMode && styles.darkTxCardFooterRow]}>
+          <Text
+            numberOfLines={1}
+            style={[styles.updatedDateText, { flex: 1 }, isDarkMode && styles.darkUpdatedDateText]}
+          >
+            Updated {formatDate(item.updatedAt || item.createdAt, 'Recently')}
+            {item.attachedGrant?.details?.total_amount
+              ? ` · ${formatCurrency(item.attachedGrant.details.total_amount)} released`
+              : ''}
+          </Text>
+
+          <View
+            style={[
+              styles.semanticPill,
+              { backgroundColor: pill.bg, borderColor: pill.border },
+            ]}
+          >
+            <Text style={[styles.semanticPillText, { color: pill.text }]}>
+              {pill.label}
+            </Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  const renderSection = (
+    title: string,
+    subtitle: string,
+    items: MergedTrackedItem[],
+    bucket: TransactionBucket,
+    showViewAll?: boolean
+  ) => {
+    if (items.length === 0) return null;
+    return (
+      <View style={styles.sectionBlock}>
+        <View style={styles.sectionHeaderRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.sectionTitle, isDarkMode && styles.darkSectionTitle]}>{title}</Text>
+            <Text style={[styles.sectionSubtitle, isDarkMode && styles.darkSectionSubtitle]}>
+              {subtitle}
+            </Text>
+          </View>
+          {showViewAll ? (
+            <TouchableOpacity onPress={() => setSelectedTab('History')} hitSlop={8}>
+              <Text style={[styles.sectionViewAllText, isDarkMode && styles.darkSectionViewAllText]}>
+                View All
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        <View style={styles.appsStack}>
+          {items.map((item) => renderTransactionCard(item, bucket))}
+        </View>
+      </View>
+    );
+  };
+
+  const visibleCount =
+    selectedTab === 'All'
+      ? filteredAndSortedApps.length
+      : selectedTab === 'Action Needed'
+      ? groupedBuckets.actionNeeded.length
+      : selectedTab === 'In Progress'
+      ? groupedBuckets.inProgress.length
+      : groupedBuckets.history.length;
+
   return (
     <View style={[styles.container, isDarkMode && styles.darkContainer]}>
+      {/* Pinned Sub-Header below the global Civentral HeaderBar */}
+      <View style={[styles.pinnedSubHeader, isDarkMode && styles.darkPinnedSubHeader]}>
+        <Text style={[styles.subHeaderTitle, isDarkMode && styles.darkSubHeaderTitle]}>
+          Transactions
+        </Text>
+
+        {/* Search Bar + Filter/Sort Icon Button */}
+        <View style={styles.searchFilterRow}>
+          <View style={[styles.searchBoxCompact, isDarkMode && styles.darkSearchBoxCompact]}>
+            <IconSymbol name="magnifyingglass" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+            <TextInput
+              style={[styles.searchInput, isDarkMode && styles.darkSearchInput]}
+              placeholder="Search reference code, program, or department..."
+              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+            {searchQuery.length > 0 ? (
+              <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn} hitSlop={8}>
+                <IconSymbol name="xmark" size={14} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          <TouchableOpacity
+            style={[
+              styles.filterSortBtn,
+              isDarkMode && styles.darkFilterSortBtn,
+              (showFilterBar || selectedDepartment !== 'All' || sortOrder === 'oldest') &&
+                (isDarkMode ? styles.darkFilterSortBtnActive : styles.filterSortBtnActive),
+            ]}
+            onPress={() => setShowFilterBar((prev) => !prev)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Filter or sort transactions"
+          >
+            <IconSymbol
+              name="funnel.fill"
+              size={16}
+              color={
+                showFilterBar || selectedDepartment !== 'All' || sortOrder === 'oldest'
+                  ? isDarkMode
+                    ? '#BFDBFE'
+                    : '#1E3A8A'
+                  : isDarkMode
+                  ? '#CBD5E1'
+                  : '#475569'
+              }
+            />
+          </TouchableOpacity>
+        </View>
+
+        {/* Optional Compact Filter / Sort Drawer */}
+        {showFilterBar ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.filterScroll, { paddingBottom: 10 }]}
+          >
+            <TouchableOpacity
+              style={[
+                styles.filterPill,
+                isDarkMode && styles.darkFilterPill,
+                sortOrder === 'oldest' && (isDarkMode ? styles.darkFilterPillActive : styles.filterPillActive),
+              ]}
+              onPress={() => setSortOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={[
+                  styles.filterPillText,
+                  isDarkMode && styles.darkFilterPillText,
+                  sortOrder === 'oldest' &&
+                    (isDarkMode ? styles.darkFilterPillTextActive : styles.filterPillTextActive),
+                ]}
+              >
+                Sort: {sortOrder === 'newest' ? 'Newest' : 'Oldest'}
+              </Text>
+            </TouchableOpacity>
+
+            {availableDepartments.length > 2
+              ? availableDepartments.map((dept) => {
+                  const isSelected = selectedDepartment === dept;
+                  return (
+                    <TouchableOpacity
+                      key={dept}
+                      style={[
+                        styles.filterPill,
+                        isDarkMode && styles.darkFilterPill,
+                        isSelected && (isDarkMode ? styles.darkFilterPillActive : styles.filterPillActive),
+                      ]}
+                      onPress={() => setSelectedDepartment(dept)}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.filterPillText,
+                          isDarkMode && styles.darkFilterPillText,
+                          isSelected &&
+                            (isDarkMode ? styles.darkFilterPillTextActive : styles.filterPillTextActive),
+                        ]}
+                      >
+                        {getDepartmentLabel(dept)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })
+              : null}
+          </ScrollView>
+        ) : null}
+
+        {/* Underline Tabs */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.underlineTabsRow}
+        >
+          {TRANSACTION_TABS.map((tab) => {
+            const isActive = selectedTab === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => setSelectedTab(tab.key)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
+                style={[
+                  styles.underlineTabBtn,
+                  isActive &&
+                    (isDarkMode ? styles.darkUnderlineTabBtnActive : styles.underlineTabBtnActive),
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.underlineTabText,
+                    isDarkMode && styles.darkUnderlineTabText,
+                    isActive &&
+                      (isDarkMode ? styles.darkUnderlineTabTextActive : styles.underlineTabTextActive),
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* Scrollable Body */}
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 96, 120) },
+          { paddingTop: 14, paddingBottom: Math.max(insets.bottom + 96, 120) },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            tintColor={isDarkMode ? '#38BDF8' : '#176B87'}
+            tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
           />
-        }>
-        {/* Header */}
-        <View style={styles.headerContainer}>
-          <Text style={[styles.headerTitle, isDarkMode && styles.darkHeaderTitle]}>Transactions</Text>
-          <Text style={[styles.headerSubtitle, isDarkMode && styles.darkHeaderSubtitle]}>
-            Track civic applications, permits, and releases across departments.
-          </Text>
-        </View>
-
-        {/* Compact Single-Row Clickable Status Strip */}
-        <View style={[styles.segmentTrack, isDarkMode && styles.darkSegmentTrack]}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.segmentScrollContent}>
-            {STATUS_SEGMENTS.map((seg) => {
-              const count =
-                seg.key === 'All'
-                  ? summaryMetrics.total
-                  : seg.key === 'Under Review'
-                  ? summaryMetrics.active
-                  : seg.key === 'Approved'
-                  ? summaryMetrics.approved
-                  : summaryMetrics.completed;
-              const isActive = selectedFilter === seg.key;
-
-              return (
-                <Pressable
-                  key={seg.key}
-                  onPress={() => setSelectedFilter(seg.key)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isActive }}
-                  style={[
-                    styles.segmentBtn,
-                    isActive && (isDarkMode ? styles.darkSegmentBtnActive : styles.segmentBtnActive),
-                  ]}>
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.segmentText,
-                      isDarkMode && styles.darkSegmentText,
-                      isActive && (isDarkMode ? styles.darkSegmentTextActive : styles.segmentTextActive),
-                    ]}>
-                    {seg.label} ({count})
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        {/* Offline Notice */}
+        }
+      >
         <OfflineNotice
-          visible={isOffline}
+          visible={isOffline || isNetworkOffline}
           onRetry={handleRefresh}
           isRetrying={isRefreshing}
           style={{ marginBottom: 12 }}
         />
 
-        {/* Search Bar */}
-        <View style={[styles.searchBox, isDarkMode && styles.darkSearchBox]}>
-          <IconSymbol name="magnifyingglass" size={17} color={isDarkMode ? '#94A3B8' : '#64748B'} />
-          <TextInput
-            style={[styles.searchInput, isDarkMode && styles.darkSearchInput]}
-            placeholder="Search reference code, program, or department..."
-            placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-          {searchQuery.length > 0 ? (
-            <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn} hitSlop={8}>
-              <IconSymbol name="xmark" size={14} color={isDarkMode ? '#94A3B8' : '#64748B'} />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-
-        {/* Department Filter Pills Only */}
-        {availableDepartments.length > 1 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterScroll}>
-            {availableDepartments.map((dept) => {
-              const isSelected = selectedDepartment === dept;
-              return (
-                <TouchableOpacity
-                  key={dept}
-                  style={[
-                    styles.filterPill,
-                    isDarkMode && styles.darkFilterPill,
-                    isSelected && (isDarkMode ? styles.darkFilterPillActive : styles.filterPillActive),
-                  ]}
-                  onPress={() => setSelectedDepartment(dept)}
-                  activeOpacity={0.8}>
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.filterPillText,
-                      isDarkMode && styles.darkFilterPillText,
-                      isSelected && (isDarkMode ? styles.darkFilterPillTextActive : styles.filterPillTextActive),
-                    ]}>
-                    {getDepartmentLabel(dept)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        {/* Loading State */}
         {isLoading && !isRefreshing ? (
-          <View style={styles.loadingBox}>
-            <ActivityIndicator size="small" color={isDarkMode ? '#38BDF8' : '#176B87'} />
-            <Text style={[styles.loadingText, isDarkMode && styles.darkLoadingText]}>Loading transactions...</Text>
+          <View style={styles.sectionsStack}>
+            <View style={styles.sectionBlock}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={{ flex: 1, gap: 5 }}>
+                  <Skeleton width={132} height={16} borderRadius={6} />
+                  <Skeleton width={216} height={12} borderRadius={5} />
+                </View>
+              </View>
+
+              <View style={styles.appsStack}>
+                {[0, 1].map((idx) => (
+                  <View key={idx} style={[styles.txCard, isDarkMode && styles.darkTxCard]}>
+                    <View style={styles.txCardTopRow}>
+                      <Skeleton width={28} height={28} borderRadius={8} />
+                      <View style={styles.txCardTitleCol}>
+                        <Skeleton width="66%" height={15} borderRadius={5} />
+                        <Skeleton width="48%" height={12} borderRadius={5} style={{ marginTop: 4 }} />
+                      </View>
+                      <Skeleton width={16} height={16} borderRadius={4} />
+                    </View>
+
+                    <View style={styles.txProgressSection}>
+                      <Skeleton width="44%" height={12} borderRadius={5} style={{ marginBottom: 6 }} />
+                      <View style={styles.segmentedBarRow}>
+                        {[0, 1, 2, 3, 4].map((seg) => (
+                          <Skeleton
+                            key={seg}
+                            style={styles.segmentedBarStep}
+                            height={5}
+                            borderRadius={999}
+                          />
+                        ))}
+                      </View>
+                    </View>
+
+                    <View style={[styles.txCardFooterRow, isDarkMode && styles.darkTxCardFooterRow]}>
+                      <Skeleton width={120} height={12} borderRadius={5} />
+                      <Skeleton width={82} height={22} borderRadius={999} />
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </View>
           </View>
         ) : null}
 
-        {/* Error / Empty / Transaction Cards */}
         {!isLoading && isError ? (
           <View style={[styles.emptyContainer, isDarkMode && styles.darkEmptyContainer]}>
             <View style={[styles.emptyIconBox, isDarkMode && styles.darkEmptyIconBox]}>
               <IconSymbol name="exclamationmark.triangle.fill" size={24} color="#F59E0B" />
             </View>
-            <Text style={[styles.emptyTitle, isDarkMode && styles.darkEmptyTitle]}>Unable to Load Transactions</Text>
+            <Text style={[styles.emptyTitle, isDarkMode && styles.darkEmptyTitle]}>
+              Unable to Load Transactions
+            </Text>
             <Text style={[styles.emptySub, isDarkMode && styles.darkEmptySub]}>
               We couldn’t reach the server. Pull down to refresh or try again.
             </Text>
             <TouchableOpacity
               style={[styles.applyCtaBtn, isDarkMode && styles.darkApplyCtaBtn]}
               onPress={handleRefresh}
-              activeOpacity={0.85}>
+              activeOpacity={0.85}
+            >
               <Text style={styles.applyCtaText}>Retry</Text>
             </TouchableOpacity>
           </View>
-        ) : !isLoading && filteredApps.length === 0 ? (
+        ) : !isLoading && visibleCount === 0 ? (
           <View style={[styles.emptyContainer, isDarkMode && styles.darkEmptyContainer]}>
             <View style={[styles.emptyIconBox, isDarkMode && styles.darkEmptyIconBox]}>
-              <IconSymbol name="doc.text.fill" size={24} color={isDarkMode ? '#38BDF8' : '#176B87'} />
+              <IconSymbol name="doc.text.fill" size={24} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
             </View>
-            <Text style={[styles.emptyTitle, isDarkMode && styles.darkEmptyTitle]}>No transactions found</Text>
+            <Text style={[styles.emptyTitle, isDarkMode && styles.darkEmptyTitle]}>
+              No transactions found
+            </Text>
             <Text style={[styles.emptySub, isDarkMode && styles.darkEmptySub]}>
-              {searchQuery || selectedFilter !== 'All' || selectedDepartment !== 'All'
-                ? 'Try clearing your search or switching status filters.'
+              {searchQuery || selectedTab !== 'All' || selectedDepartment !== 'All'
+                ? 'Try clearing your search or switching tabs.'
                 : 'You currently have no active civic applications or requests.'}
             </Text>
             <TouchableOpacity
               style={[styles.applyCtaBtn, isDarkMode && styles.darkApplyCtaBtn]}
               onPress={() => router.push('/(tabs)/services')}
-              activeOpacity={0.85}>
+              activeOpacity={0.85}
+            >
               <Text style={styles.applyCtaText}>Browse Civic Services</Text>
               <IconSymbol name="arrow.right" size={14} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
         ) : (
-          <View style={styles.appsStack}>
-            {filteredApps.map((app) => {
-              const rawStatus = app.displayStatus || app.status;
-              const statusInfo = getStatusPresentation(rawStatus, isDarkMode);
-              const workflow = resolveWorkflowProgress(app);
-              const fillColor = getProgressBarColor(workflow.tone);
-              const isPressed = pressedCardId === app.id;
-              const appDomain = app.domain || app.domainId || 'education';
-              const deptLabel = getDepartmentLabel(appDomain);
-              const referenceCode = app.details?.reference_number || app.code || app.id;
-              const displayCode = app.code || app.id;
-              const isCopied = copiedId === app.id;
-
-              const metaParts = [deptLabel, app.type];
-              if (app.details?.academic_period) {
-                metaParts.push(app.details.academic_period);
-              }
-
-              return (
-                <TouchableOpacity
-                  key={app.id}
-                  style={[
-                    styles.appCard,
-                    isDarkMode && styles.darkAppCard,
-                    isPressed && (isDarkMode ? styles.darkAppCardPressed : styles.appCardPressed),
-                  ]}
-                  onPress={() => handleOpenDetails(app)}
-                  onPressIn={() => setPressedCardId(app.id)}
-                  onPressOut={() => setPressedCardId(null)}
-                  activeOpacity={0.9}>
-                  {/* Top Row: Monospace Code + Copy Icon | Status Badge */}
-                  <View style={styles.cardTopRow}>
-                    <TouchableOpacity
-                      style={styles.refCopyBtn}
-                      onPress={() => handleCopyReference(referenceCode, app.id)}
-                      hitSlop={{ top: 8, bottom: 8, left: 6, right: 12 }}
-                      activeOpacity={0.65}
-                      accessibilityLabel={`Copy reference code ${displayCode}`}>
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          styles.refCodeText,
-                          isDarkMode && styles.darkRefCodeText,
-                          isCopied && { color: isDarkMode ? '#4ADE80' : '#16A34A' },
-                        ]}>
-                        {displayCode}
-                      </Text>
-                      <IconSymbol
-                        name={isCopied ? 'checkmark' : 'clipboard'}
-                        size={13}
-                        color={isCopied ? (isDarkMode ? '#4ADE80' : '#16A34A') : (isDarkMode ? '#38BDF8' : '#176B87')}
-                      />
-                    </TouchableOpacity>
-
-                    <View
-                      style={[
-                        styles.statusBadge,
-                        { backgroundColor: statusInfo.bg, borderColor: statusInfo.border },
-                      ]}>
-                      <Text numberOfLines={1} style={[styles.statusBadgeText, { color: statusInfo.text }]}>
-                        {statusInfo.label}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Middle Row: Bold Title + Single-Line Metadata */}
-                  <Text numberOfLines={1} style={[styles.appTitleText, isDarkMode && styles.darkAppTitleText]}>
-                    {app.serviceTitle}
-                  </Text>
-                  <Text numberOfLines={1} style={[styles.appSubtitleText, isDarkMode && styles.darkAppSubtitleText]}>
-                    {metaParts.join(' • ')}
-                  </Text>
-
-                  {/* Dynamic Workflow Progress Bar (Scales cleanly across 3-6+ stages) */}
-                  <View style={styles.progressContainer}>
-                    <View style={styles.progressHeaderRow}>
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          styles.progressStageText,
-                          isDarkMode && styles.darkProgressStageText,
-                        ]}>
-                        {workflow.summaryText}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.progressPercentText,
-                          isDarkMode && styles.darkProgressPercentText,
-                          { color: fillColor },
-                        ]}>
-                        {workflow.percent}%
-                      </Text>
-                    </View>
-
-                    <View style={[styles.progressTrack, isDarkMode && styles.darkProgressTrack]}>
-                      <View
-                        style={[
-                          styles.progressFill,
-                          {
-                            width: `${workflow.percent}%`,
-                            backgroundColor: fillColor,
-                          },
-                        ]}
-                      />
-                    </View>
-                  </View>
-
-                  {/* Footer Row: Updated Date | View Details -> */}
-                  <View style={[styles.cardFooterRow, isDarkMode && styles.darkCardFooterRow]}>
-                    <Text style={[styles.updatedDateText, isDarkMode && styles.darkUpdatedDateText]}>
-                      Updated {formatDate(app.updatedAt || app.createdAt, 'Recently')}
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.viewDetailsBtn}
-                      onPress={() => handleOpenDetails(app)}
-                      hitSlop={{ top: 8, bottom: 8, left: 10, right: 6 }}
-                      activeOpacity={0.7}>
-                      <Text style={[styles.viewDetailsText, isDarkMode && styles.darkViewDetailsText]}>
-                        View Details
-                      </Text>
-                      <IconSymbol
-                        name="arrow.right"
-                        size={13}
-                        color={isDarkMode ? '#38BDF8' : '#176B87'}
-                      />
-                    </TouchableOpacity>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
+          <View style={styles.sectionsStack}>
+            {selectedTab === 'All' ? (
+              <>
+                {renderSection(
+                  'Action Needed',
+                  'Requests that require your attention or action',
+                  groupedBuckets.actionNeeded,
+                  'action_needed'
+                )}
+                {renderSection(
+                  'In Progress',
+                  'Requests that are currently being processed',
+                  groupedBuckets.inProgress,
+                  'in_progress'
+                )}
+                {renderSection(
+                  'Transaction History',
+                  'All of your past transactions and their details',
+                  groupedBuckets.history,
+                  'history',
+                  true
+                )}
+              </>
+            ) : selectedTab === 'Action Needed' ? (
+              renderSection(
+                'Action Needed',
+                'Requests that require your attention or action',
+                groupedBuckets.actionNeeded,
+                'action_needed'
+              )
+            ) : selectedTab === 'In Progress' ? (
+              renderSection(
+                'In Progress',
+                'Requests that are currently being processed',
+                groupedBuckets.inProgress,
+                'in_progress'
+              )
+            ) : (
+              renderSection(
+                'Transaction History',
+                'All of your past transactions and their details',
+                groupedBuckets.history,
+                'history'
+              )
+            )}
           </View>
         )}
       </ScrollView>
@@ -560,7 +1172,6 @@ export function TrackerScreen() {
         </Animated.View>
       ) : null}
 
-
       <TrackerDetailSheet
         selectedApp={selectedApp}
         setSelectedApp={setSelectedApp}
@@ -574,6 +1185,39 @@ export function TrackerScreen() {
         selectedModuleRoute={selectedModuleRoute}
         getProgressBarColor={getProgressBarColor}
         router={router}
+      />
+
+      <ComplianceUploadSheet
+        selectedItem={complianceTarget?.item || null}
+        complianceRequest={complianceTarget?.request}
+        reasonText={complianceTarget?.reason}
+        isDarkMode={isDarkMode}
+        insets={insets}
+        onClose={() => setComplianceTarget(null)}
+        onSubmitted={() => {
+          void fetchApplications();
+        }}
+      />
+
+      <GrantActionSheet
+        visible={isGrantActionOpen}
+        grantOverview={grantOverview}
+        isDarkMode={isDarkMode}
+        insets={insets}
+        onClose={() => setIsGrantActionOpen(false)}
+        onSubmitted={() => {
+          void fetchApplications();
+        }}
+        onFallbackToFullApplication={() => {
+          router.push('/education/grant/application?autostart=1' as any);
+        }}
+      />
+
+      <GrantClaimVoucherSheet
+        visible={activeVoucher !== null}
+        voucher={activeVoucher}
+        isDarkMode={isDarkMode}
+        onClose={() => setActiveVoucher(null)}
       />
     </View>
   );

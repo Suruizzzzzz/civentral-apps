@@ -79,7 +79,7 @@ export function HomeScreen() {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={handleRefresh}
-              tintColor="#176B87"
+              tintColor={C.blue}
             />
           ) : undefined
         }
@@ -133,10 +133,10 @@ export function HomeScreen() {
                 style={styles.viewAllRow}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.viewAllText, { color: dm ? "#38BDF8" : "#2563EB" }]}>
+                <Text style={[styles.viewAllText, { color: C.blue }]}>
                   View all
                 </Text>
-                <IconSymbol name="chevron.right" size={14} color={dm ? "#38BDF8" : "#2563EB"} />
+                <IconSymbol name="chevron.right" size={14} color={C.blue} />
               </TouchableOpacity>
             </View>
 

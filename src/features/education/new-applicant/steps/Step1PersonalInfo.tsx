@@ -86,8 +86,8 @@ export function Step1PersonalInfo({
         <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }, { marginBottom: 0 }]}>
           Personal & Identity Information
         </Text>
-        <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#0369A1' }]}>
-          <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BAE6FD' }]}>
+        <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#1E3A8A' }]}>
+          <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BFDBFE' }]}>
             Step 1 of 4
           </Text>
         </View>
@@ -111,7 +111,7 @@ export function Step1PersonalInfo({
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <IconSymbol name="checkmark.circle.fill" size={16} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+              <IconSymbol name="checkmark.circle.fill" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
               <Text style={{ fontSize: 13, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
                 Verified Resident
               </Text>
@@ -130,18 +130,18 @@ export function Step1PersonalInfo({
         <>
           {/* UNVERIFIED NOTICE */}
           {!isVerificationLoading && !isNoticeDismissed ? (
-            <View style={[styles.unverifiedTipBanner, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#0284C7' }]}>
+            <View style={[styles.unverifiedTipBanner, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#1E3A8A' }]}>
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-                <IconSymbol name="info.circle.fill" size={18} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                <IconSymbol name="info.circle.fill" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.unverifiedTipText, isDarkMode && { color: '#E0F2FE' }]}>
+                  <Text style={[styles.unverifiedTipText, isDarkMode && { color: '#EFF6FF' }]}>
                     Tip: Verify your Citizen ID to auto-fill details and speed up scholarship processing.
                   </Text>
                   <TouchableOpacity
                     onPress={onNavigateVerifyCitizen}
                     activeOpacity={0.7}
                   >
-                    <Text style={[styles.unverifiedTipLink, isDarkMode && { color: '#38BDF8' }]}>
+                    <Text style={[styles.unverifiedTipLink, isDarkMode && { color: '#BFDBFE' }]}>
                       Verify as Citizen Now →
                     </Text>
                   </TouchableOpacity>
@@ -359,7 +359,7 @@ export function Step1PersonalInfo({
                 style={[
                   styles.checkbox,
                   noMiddleName && styles.checkboxChecked,
-                  isDarkMode && { backgroundColor: noMiddleName ? '#0284C7' : '#0F172A', borderColor: '#334155' },
+                  isDarkMode && { backgroundColor: noMiddleName ? '#1E3A8A' : '#0F172A', borderColor: '#334155' },
                 ]}
               >
                 {noMiddleName ? <IconSymbol name="checkmark" size={12} color="#FFFFFF" /> : null}

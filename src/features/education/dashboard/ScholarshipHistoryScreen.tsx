@@ -12,19 +12,45 @@ import {
   View,
 } from 'react-native';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { useReducedMotion } from 'react-native-reanimated';
+import { RecordDetailBottomSheet } from './components/RecordDetailBottomSheet';
 import { styles } from './styles/ScholarshipHistory.styles';
 import {
   CERT_FILTER_TABS,
-  HISTORY_FILTER_TABS,
   HistoryRecord,
   OfficialCertificateRecord,
   useScholarshipHistory,
 } from './useScholarshipHistory';
 
 export type { OfficialCertificateRecord, HistoryRecord };
+
+function formatCompactPeriod(rawPeriod?: string | null): string {
+  if (!rawPeriod) return '';
+  const cleaned = rawPeriod
+    .replace(/\bA\.?Y\.?\s*/gi, '')
+    .replace(/\bSemester\b/gi, 'Sem')
+    .replace(/(\d{4})\s*-\s*(\d{4})/g, '$1–$2')
+    .trim();
+
+  const parts = cleaned
+    .split(/\s*[•·—]\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  if (parts.length === 2) {
+    const [first, second] = parts;
+    if (/^\d{4}–\d{4}$/.test(first)) {
+      return `${second} ${first}`;
+    }
+    return `${first} ${second}`;
+  }
+  return cleaned;
+}
 
 export function ScholarshipHistoryScreen() {
   const {
@@ -40,8 +66,6 @@ export function ScholarshipHistoryScreen() {
     isOffline,
     certFilter,
     setCertFilter,
-    historyFilter,
-    setHistoryFilter,
     certificates,
     historyRecords,
     actionLoadingKey,
@@ -58,14 +82,16 @@ export function ScholarshipHistoryScreen() {
     onRefresh,
     handleViewCertificate,
     filteredCertificates,
-    filteredHistory,
   } = useScholarshipHistory();
 
   const [segmentedWidth, setSegmentedWidth] = useState(0);
+  const [selectedHistoryRecord, setSelectedHistoryRecord] = useState<HistoryRecord | null>(null);
+  const reducedMotion = useReducedMotion();
   const pillSlideAnim = useRef(
     new Animated.Value(activeMode === 'certificates' ? 1 : 0)
   ).current;
   const contentAnim = useRef(new Animated.Value(1)).current;
+  const contentScaleAnim = useRef(new Animated.Value(1)).current;
   const isFirstRender = useRef(true);
 
   useEffect(() => {
@@ -81,27 +107,41 @@ export function ScholarshipHistoryScreen() {
       return;
     }
 
+    if (reducedMotion) {
+      contentAnim.setValue(1);
+      contentScaleAnim.setValue(1);
+      return;
+    }
+
     contentAnim.setValue(0);
-    Animated.timing(contentAnim, {
-      toValue: 1,
-      duration: 220,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [activeMode, pillSlideAnim, contentAnim]);
+    contentScaleAnim.setValue(0.96);
+    Animated.parallel([
+      Animated.timing(contentAnim, {
+        toValue: 1,
+        duration: 200,
+        easing: Easing.bezier(0.2, 0, 0, 1),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentScaleAnim, {
+        toValue: 1,
+        duration: 200,
+        easing: Easing.bezier(0.2, 0, 0, 1),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [activeMode, pillSlideAnim, contentAnim, contentScaleAnim, reducedMotion]);
 
   const tabWidth = segmentedWidth > 6 ? (segmentedWidth - 6) / 2 : 0;
   const pillTranslateX = pillSlideAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [0, tabWidth],
   });
-  const contentTranslateY = contentAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [8, 0],
-  });
 
   return (
-    <View style={[styles.safeArea, isDarkMode && { backgroundColor: '#0B132B' }]}>
+    <SharedAxisZView
+      animateOnBack
+      style={[styles.safeArea, isDarkMode && { backgroundColor: '#0B132B' }]}
+    >
       <ScrollView
         style={styles.container}
         contentContainerStyle={[
@@ -113,56 +153,39 @@ export function ScholarshipHistoryScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={isDarkMode ? '#A78BFA' : '#7C3AED'}
-            colors={['#7C3AED']}
+            tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+            colors={['#1E3A8A']}
           />
         }
       >
         {/* HEADER SECTION */}
-        <View style={styles.headerWrapper}>
-          <TouchableOpacity
-            style={styles.backBtn}
-            onPress={() => safeGoBack(router, '/education/dashboard')}
-            activeOpacity={0.7}
-          >
-            <IconSymbol
-              name="chevron.left"
-              size={15}
-              color={isDarkMode ? '#A78BFA' : '#6D28D9'}
-            />
-            <Text style={[styles.backBtnText, isDarkMode && { color: '#A78BFA' }]}>
-              Back to Dashboard
-            </Text>
-          </TouchableOpacity>
-
-          <View style={styles.headerTitleRow}>
-            <Text style={[styles.headerTitle, isDarkMode && { color: '#F8FAFC' }]}>
-              {activeMode === 'certificates' ? 'Official Certificates' : 'Scholarship History'}
-            </Text>
-          </View>
-
-          <Text style={[styles.headerSubtitle, isDarkMode && { color: '#94A3B8' }]}>
-            {activeMode === 'certificates'
+        <SeamlessBackHeader
+          label="Back to Dashboard"
+          onPress={() => safeGoBack(router, '/education/dashboard')}
+          title={activeMode === 'certificates' ? 'Official Certificates' : 'Scholarship History'}
+          subtitle={
+            activeMode === 'certificates'
               ? 'View and download certificates issued by the Scholarship Office.'
-              : 'Review your past academic term records, completed grants, and renewal history.'}
-          </Text>
-        </View>
+              : 'Review your past academic term records, completed grants, and renewal history.'
+          }
+          containerStyle={{ marginBottom: 12 }}
+        />
 
         {/* TOP SEGMENTED CONTROL (HISTORY FIRST | CERTIFICATES SECOND) */}
         {isLoading ? (
           <View
             style={{
-              height: 44,
+              height: 40,
               borderRadius: 12,
               backgroundColor: isDarkMode ? '#1C2541' : '#E2E8F0',
-              padding: 4,
+              padding: 3,
               flexDirection: 'row',
               gap: 6,
-              marginBottom: 14,
+              marginBottom: 10,
             }}
           >
-            <Skeleton width="49%" height={36} borderRadius={9} />
-            <Skeleton width="49%" height={36} borderRadius={9} />
+            <Skeleton width="49%" height={34} borderRadius={9} />
+            <Skeleton width="49%" height={34} borderRadius={9} />
           </View>
         ) : (
         <View
@@ -181,7 +204,7 @@ export function ScholarshipHistoryScreen() {
                   width: tabWidth,
                   transform: [{ translateX: pillTranslateX }],
                 },
-                isDarkMode && { backgroundColor: '#8B5CF6' },
+                isDarkMode && { backgroundColor: '#1E3A8A' },
               ]}
             />
           ) : null}
@@ -193,7 +216,7 @@ export function ScholarshipHistoryScreen() {
               tabWidth === 0 &&
                 activeMode === 'history' && [
                   styles.segmentedTabActive,
-                  isDarkMode && { backgroundColor: '#8B5CF6' },
+                  isDarkMode && { backgroundColor: '#1E3A8A' },
                 ],
             ]}
             onPress={() => setActiveMode('history')}
@@ -215,14 +238,14 @@ export function ScholarshipHistoryScreen() {
                 style={[
                   styles.segmentedTabBadge,
                   activeMode === 'history' && styles.segmentedTabBadgeActive,
-                  isDarkMode && activeMode !== 'history' && { backgroundColor: '#2E1065' },
+                  isDarkMode && activeMode !== 'history' && { backgroundColor: '#172554' },
                 ]}
               >
                 <Text
                   style={[
                     styles.segmentedTabBadgeText,
                     activeMode === 'history' && styles.segmentedTabBadgeTextActive,
-                    isDarkMode && activeMode !== 'history' && { color: '#A78BFA' },
+                    isDarkMode && activeMode !== 'history' && { color: '#BFDBFE' },
                   ]}
                 >
                   {historyRecords.length}
@@ -238,7 +261,7 @@ export function ScholarshipHistoryScreen() {
               tabWidth === 0 &&
                 activeMode === 'certificates' && [
                   styles.segmentedTabActive,
-                  isDarkMode && { backgroundColor: '#8B5CF6' },
+                  isDarkMode && { backgroundColor: '#1E3A8A' },
                 ],
             ]}
             onPress={() => setActiveMode('certificates')}
@@ -260,14 +283,14 @@ export function ScholarshipHistoryScreen() {
                 style={[
                   styles.segmentedTabBadge,
                   activeMode === 'certificates' && styles.segmentedTabBadgeActive,
-                  isDarkMode && activeMode !== 'certificates' && { backgroundColor: '#2E1065' },
+                  isDarkMode && activeMode !== 'certificates' && { backgroundColor: '#172554' },
                 ]}
               >
                 <Text
                   style={[
                     styles.segmentedTabBadgeText,
                     activeMode === 'certificates' && styles.segmentedTabBadgeTextActive,
-                    isDarkMode && activeMode !== 'certificates' && { color: '#A78BFA' },
+                    isDarkMode && activeMode !== 'certificates' && { color: '#BFDBFE' },
                   ]}
                 >
                   {certificates.length}
@@ -318,7 +341,7 @@ export function ScholarshipHistoryScreen() {
             </Text>
             <TouchableOpacity
               style={{
-                backgroundColor: isDarkMode ? '#8B5CF6' : '#7C3AED',
+                backgroundColor: '#1E3A8A',
                 paddingVertical: 8,
                 paddingHorizontal: 14,
                 borderRadius: 8,
@@ -338,12 +361,12 @@ export function ScholarshipHistoryScreen() {
 
         {/* LOADING SKELETON */}
         {isLoading ? (
-          <View style={{ gap: 14 }}>
-            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 4 }}>
-              <Skeleton width={60} height={30} borderRadius={999} />
-              <Skeleton width={90} height={30} borderRadius={999} />
-              <Skeleton width={76} height={30} borderRadius={999} />
-              <Skeleton width={84} height={30} borderRadius={999} />
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 2 }}>
+              <Skeleton width={60} height={28} borderRadius={999} />
+              <Skeleton width={90} height={28} borderRadius={999} />
+              <Skeleton width={76} height={28} borderRadius={999} />
+              <Skeleton width={84} height={28} borderRadius={999} />
             </View>
 
             {[0, 1].map((idx) => (
@@ -354,23 +377,23 @@ export function ScholarshipHistoryScreen() {
                   borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
                   borderWidth: 1,
                   borderRadius: 14,
-                  padding: 16,
-                  gap: 12,
+                  padding: 13,
+                  gap: 8,
                 }}
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Skeleton width={92} height={12} borderRadius={5} />
-                  <Skeleton width={96} height={22} borderRadius={6} />
+                  <Skeleton width={92} height={20} borderRadius={6} />
+                  <Skeleton width={76} height={12} borderRadius={4} />
                 </View>
 
-                <Skeleton width="74%" height={18} borderRadius={6} />
+                <Skeleton width="74%" height={17} borderRadius={6} />
 
                 <View
                   style={{
-                    backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
-                    borderRadius: 10,
-                    padding: 12,
-                    gap: 10,
+                    borderTopWidth: 1,
+                    borderTopColor: isDarkMode ? '#293548' : '#E2E8F0',
+                    paddingTop: 8,
+                    gap: 6,
                   }}
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -387,7 +410,7 @@ export function ScholarshipHistoryScreen() {
                   </View>
                 </View>
 
-                <Skeleton width="100%" height={40} borderRadius={10} />
+                <Skeleton width="100%" height={36} borderRadius={10} />
               </View>
             ))}
           </View>
@@ -395,7 +418,7 @@ export function ScholarshipHistoryScreen() {
           <Animated.View
             style={{
               opacity: contentAnim,
-              transform: [{ translateY: contentTranslateY }],
+              transform: reducedMotion ? undefined : [{ scale: contentScaleAnim }],
             }}
           >
             {activeMode === 'certificates' ? (
@@ -415,7 +438,7 @@ export function ScholarshipHistoryScreen() {
                         styles.filterTab,
                         isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
                         isActive && styles.filterTabActive,
-                        isActive && isDarkMode && { backgroundColor: '#8B5CF6', borderColor: '#8B5CF6' },
+                        isActive && isDarkMode && { backgroundColor: '#1E3A8A', borderColor: '#1E3A8A' },
                       ]}
                       onPress={() => setCertFilter(tab.key)}
                       activeOpacity={0.75}
@@ -443,13 +466,13 @@ export function ScholarshipHistoryScreen() {
                 <View
                   style={[
                     styles.emptyIconCircle,
-                    isDarkMode && { backgroundColor: '#2E1065' },
+                    isDarkMode && { backgroundColor: '#172554' },
                   ]}
                 >
                   <IconSymbol
                     name="doc.text"
                     size={26}
-                    color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                    color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                   />
                 </View>
                 <Text
@@ -475,139 +498,61 @@ export function ScholarshipHistoryScreen() {
               <View style={styles.cardsList}>
                 {filteredCertificates.map((cert) => {
                   const statusColors = getStatusColors(cert.status, isDarkMode);
+                  const compactPeriod = formatCompactPeriod(cert.period);
+                  const certMetaLine = [compactPeriod, cert.date].filter(Boolean).join(' · ');
 
                   return (
                     <View
                       key={cert.id}
                       style={[
-                        styles.historyCard,
+                        styles.compactCertCard,
                         isDarkMode && {
                           backgroundColor: '#1C2541',
                           borderColor: '#3A506B',
                         },
                       ]}
                     >
-                      {/* Top Row: Category Badge + Status Indicator */}
-                      <View style={styles.cardTopRow}>
-                        <View
-                          style={[
-                            styles.categoryBadgePill,
-                            isDarkMode && { backgroundColor: '#2E1065', borderColor: '#5B21B6' },
-                          ]}
-                        >
+                      <View>
+                        {/* Row 1: Single-line Title + Compact Status Label */}
+                        <View style={styles.compactHistoryTitleRow}>
                           <Text
                             style={[
-                              styles.categoryEyebrow,
-                              isDarkMode && { color: '#A78BFA' },
+                              styles.compactHistoryTitle,
+                              isDarkMode && { color: '#F8FAFC' },
                             ]}
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
                           >
-                            {cert.typeLabel.toUpperCase()}
+                            {cert.title}
                           </Text>
-                        </View>
 
-                        <View style={styles.statusIndicatorRow}>
-                          <View
-                            style={[
-                              styles.certStatusDot,
-                              { backgroundColor: statusColors.dotColor || '#16A34A' },
-                            ]}
-                          />
                           <Text
                             style={[
                               styles.certStatusText,
-                              isDarkMode && { color: '#F8FAFC' },
+                              { color: statusColors.textColor },
                             ]}
                           >
                             {cert.status.toUpperCase()}
                           </Text>
                         </View>
+
+                        {/* Row 2: Normalized Period · Issue Date */}
+                        <Text
+                          style={[
+                            styles.compactHistoryMetaLine,
+                            isDarkMode && { color: '#94A3B8' },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {certMetaLine}
+                        </Text>
                       </View>
 
-                      {/* Certificate Title */}
-                      <Text
-                        style={[
-                          styles.cardTitle,
-                          isDarkMode && { color: '#F8FAFC' },
-                        ]}
-                      >
-                        {cert.title}
-                      </Text>
-
-                      {/* Compact 3-Row Spec Table */}
-                      <View
-                        style={[
-                          styles.cardMetaBox,
-                          isDarkMode && {
-                            backgroundColor: '#0F172A',
-                            borderColor: '#293548',
-                          },
-                        ]}
-                      >
-                        <View style={styles.cardMetaRow}>
-                          <Text
-                            style={[
-                              styles.cardMetaLabel,
-                              isDarkMode && { color: '#94A3B8' },
-                            ]}
-                          >
-                            Certificate No.
-                          </Text>
-                          <Text
-                            style={[
-                              styles.cardMetaValue,
-                              styles.cardMetaValueMono,
-                              { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-                              isDarkMode && { color: '#F8FAFC' },
-                            ]}
-                          >
-                            {cert.documentNumber}
-                          </Text>
-                        </View>
-
-                        <View style={styles.cardMetaRow}>
-                          <Text
-                            style={[
-                              styles.cardMetaLabel,
-                              isDarkMode && { color: '#94A3B8' },
-                            ]}
-                          >
-                            Academic Period
-                          </Text>
-                          <Text
-                            style={[
-                              styles.cardMetaValue,
-                              isDarkMode && { color: '#F8FAFC' },
-                            ]}
-                          >
-                            {cert.period}
-                          </Text>
-                        </View>
-
-                        <View style={styles.cardMetaRow}>
-                          <Text
-                            style={[
-                              styles.cardMetaLabel,
-                              isDarkMode && { color: '#94A3B8' },
-                            ]}
-                          >
-                            Issue Date
-                          </Text>
-                          <Text
-                            style={[
-                              styles.cardMetaValue,
-                              isDarkMode && { color: '#F8FAFC' },
-                            ]}
-                          >
-                            {cert.date}
-                          </Text>
-                        </View>
-                      </View>
-
-                      {/* Rectangular Theme Action Button */}
+                      {/* Slim Royal Navy Blue Action Button */}
                       <TouchableOpacity
                         style={[
                           styles.certActionBtn,
-                          isDarkMode && { backgroundColor: '#8B5CF6' },
+                          isDarkMode && { backgroundColor: '#1E3A8A' },
                         ]}
                         onPress={() => handleViewCertificate(cert)}
                         activeOpacity={0.8}
@@ -637,53 +582,19 @@ export function ScholarshipHistoryScreen() {
           /* MODE 1: SCHOLARSHIP HISTORY DIRECTORY                          */
           /* ============================================================== */
           <>
-            {/* FILTER PILLS BAR */}
-            <View style={styles.filterSummaryRow}>
-              <View style={styles.filterTabsContainer}>
-                {HISTORY_FILTER_TABS.map((tab) => {
-                  const isActive = historyFilter === tab.key;
-                  return (
-                    <TouchableOpacity
-                      key={tab.key}
-                      style={[
-                        styles.filterTab,
-                        isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-                        isActive && styles.filterTabActive,
-                        isActive && isDarkMode && { backgroundColor: '#8B5CF6', borderColor: '#8B5CF6' },
-                      ]}
-                      onPress={() => setHistoryFilter(tab.key)}
-                      activeOpacity={0.75}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Filter by ${tab.label}`}
-                    >
-                      <Text
-                        style={[
-                          styles.filterTabText,
-                          isDarkMode && { color: '#94A3B8' },
-                          isActive && styles.filterTabTextActive,
-                        ]}
-                      >
-                        {tab.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
             {/* HISTORY RECORDS LIST */}
-            {filteredHistory.length === 0 ? (
+            {historyRecords.length === 0 ? (
               <View style={styles.emptyContainer}>
                 <View
                   style={[
                     styles.emptyIconCircle,
-                    isDarkMode && { backgroundColor: '#2E1065' },
+                    isDarkMode && { backgroundColor: '#172554' },
                   ]}
                 >
                   <IconSymbol
                     name="folder"
                     size={26}
-                    color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                    color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                   />
                 </View>
                 <Text
@@ -700,170 +611,73 @@ export function ScholarshipHistoryScreen() {
                     isDarkMode && { color: '#94A3B8' },
                   ]}
                 >
-                  {historyFilter === 'all'
-                    ? 'Your past academic term records, completed disbursements, and renewals will be archived here.'
-                    : `No ${historyFilter.toLowerCase()} records found in your archive.`}
+                  Your past academic term records, completed disbursements, and renewals will be archived here.
                 </Text>
               </View>
             ) : (
               <View style={styles.cardsList}>
-                {filteredHistory.map((rec) => {
+                {historyRecords.map((rec) => {
                   const statusColors = getStatusColors(rec.status, isDarkMode);
+                  const compactPeriod = formatCompactPeriod(rec.academicPeriod);
+                  const metaLine = [compactPeriod, rec.date].filter(Boolean).join(' · ');
 
                   return (
-                    <View
+                    <TouchableOpacity
                       key={rec.id}
                       style={[
-                        styles.historyCard,
+                        styles.compactHistoryCard,
                         isDarkMode && {
                           backgroundColor: '#1C2541',
                           borderColor: '#3A506B',
                         },
                       ]}
+                      onPress={() => setSelectedHistoryRecord(rec)}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`View details for ${rec.programTitle}`}
                     >
-                      {/* Top Row: Category Badge + Status Indicator */}
-                      <View style={styles.cardTopRow}>
-                        <View
-                          style={[
-                            styles.categoryBadgePill,
-                            isDarkMode && { backgroundColor: '#2E1065', borderColor: '#5B21B6' },
-                          ]}
-                        >
+                      <View style={styles.compactHistoryMainCol}>
+                        {/* Row 1: Single-line Title + Compact Status Dot & Label */}
+                        <View style={styles.compactHistoryTitleRow}>
                           <Text
                             style={[
-                              styles.categoryEyebrow,
-                              isDarkMode && { color: '#A78BFA' },
+                              styles.compactHistoryTitle,
+                              isDarkMode && { color: '#F8FAFC' },
                             ]}
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
                           >
-                            {rec.recordType.toUpperCase()}
+                            {rec.programTitle}
                           </Text>
-                        </View>
 
-                        <View style={styles.statusIndicatorRow}>
-                          <View
-                            style={[
-                              styles.certStatusDot,
-                              { backgroundColor: statusColors.dotColor || '#6D28D9' },
-                            ]}
-                          />
                           <Text
                             style={[
                               styles.certStatusText,
-                              isDarkMode && { color: '#F8FAFC' },
+                              { color: statusColors.textColor },
                             ]}
                           >
                             {rec.status.toUpperCase()}
                           </Text>
                         </View>
-                      </View>
 
-                      {/* Title */}
-                      <Text
-                        style={[
-                          styles.cardTitle,
-                          isDarkMode && { color: '#F8FAFC' },
-                        ]}
-                      >
-                        {rec.programTitle}
-                      </Text>
-
-                      {/* Compact 3-Row Spec Table */}
-                      <View
-                        style={[
-                          styles.cardMetaBox,
-                          isDarkMode && {
-                            backgroundColor: '#0F172A',
-                            borderColor: '#293548',
-                          },
-                        ]}
-                      >
-                        {rec.referenceCode ? (
-                          <View style={styles.cardMetaRow}>
-                            <Text
-                              style={[
-                                styles.cardMetaLabel,
-                                isDarkMode && { color: '#94A3B8' },
-                              ]}
-                            >
-                              Reference No.
-                            </Text>
-                            <Text
-                              style={[
-                                styles.cardMetaValue,
-                                styles.cardMetaValueMono,
-                                { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-                                isDarkMode && { color: '#F8FAFC' },
-                              ]}
-                            >
-                              {rec.referenceCode}
-                            </Text>
-                          </View>
-                        ) : null}
-
-                        <View style={styles.cardMetaRow}>
-                          <Text
-                            style={[
-                              styles.cardMetaLabel,
-                              isDarkMode && { color: '#94A3B8' },
-                            ]}
-                          >
-                            Academic Period
-                          </Text>
-                          <Text
-                            style={[
-                              styles.cardMetaValue,
-                              isDarkMode && { color: '#F8FAFC' },
-                            ]}
-                          >
-                            {rec.academicPeriod}
-                          </Text>
-                        </View>
-
-                        {rec.date ? (
-                          <View style={styles.cardMetaRow}>
-                            <Text
-                              style={[
-                                styles.cardMetaLabel,
-                                isDarkMode && { color: '#94A3B8' },
-                              ]}
-                            >
-                              Date
-                            </Text>
-                            <Text
-                              style={[
-                                styles.cardMetaValue,
-                                isDarkMode && { color: '#F8FAFC' },
-                              ]}
-                            >
-                              {rec.date}
-                            </Text>
-                          </View>
-                        ) : null}
-                      </View>
-
-                      {/* Hairline Divider + Right-Aligned View Details Link */}
-                      <View style={[styles.historyFooterDivider, isDarkMode && { backgroundColor: '#293548' }]} />
-                      <TouchableOpacity
-                        style={styles.historyDetailsLink}
-                        onPress={() =>
-                          router.push({
-                            pathname: '/education/dashboard/details',
-                            params: {
-                              recordType: rec.recordType,
-                              recordId: rec.referenceCode || rec.id,
-                              academicPeriod: rec.academicPeriod,
-                            },
-                          } as any)
-                        }
-                        activeOpacity={0.7}
-                        accessibilityRole="button"
-                        accessibilityLabel={`View details for ${rec.academicPeriod} ${rec.recordType}`}
-                      >
-                        <Text style={[styles.historyDetailsLinkText, isDarkMode && { color: '#A78BFA' }]}>
-                          View Details →
+                        {/* Row 2: Normalized Period · Date */}
+                        <Text
+                          style={[
+                            styles.compactHistoryMetaLine,
+                            isDarkMode && { color: '#94A3B8' },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {metaLine}
                         </Text>
-                      </TouchableOpacity>
-                    </View>
+                      </View>
+
+                      <IconSymbol
+                        name="chevron.right"
+                        size={16}
+                        color={isDarkMode ? '#64748B' : '#94A3B8'}
+                      />
+                    </TouchableOpacity>
                   );
                 })}
               </View>
@@ -873,6 +687,14 @@ export function ScholarshipHistoryScreen() {
           </Animated.View>
         )}
       </ScrollView>
+
+      {/* RECORD DETAILS BOTTOM SHEET */}
+      <RecordDetailBottomSheet
+        visible={selectedHistoryRecord !== null}
+        record={selectedHistoryRecord}
+        isDarkMode={isDarkMode}
+        onClose={() => setSelectedHistoryRecord(null)}
+      />
 
       {/* IN-APP DOCUMENT VIEWER MODAL */}
       <InAppDocumentViewerModal
@@ -886,7 +708,7 @@ export function ScholarshipHistoryScreen() {
         statusBadge={viewerStatus}
         date={viewerDate}
       />
-    </View>
+    </SharedAxisZView>
   );
 }
 

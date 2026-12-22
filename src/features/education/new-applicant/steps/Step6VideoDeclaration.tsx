@@ -99,7 +99,7 @@ export function Step6VideoDeclaration({
   const dividerColor = isDarkMode ? '#334155' : '#E2E8F0';
   const labelColor = isDarkMode ? '#94A3B8' : '#64748B';
   const valueColor = isDarkMode ? '#F8FAFC' : '#0F172A';
-  const editLinkColor = isDarkMode ? '#38BDF8' : '#0284C7';
+  const editLinkColor = isDarkMode ? '#BFDBFE' : '#1E3A8A';
 
   return (
     <View style={{ gap: 14 }}>
@@ -109,8 +109,8 @@ export function Step6VideoDeclaration({
           <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }, { marginBottom: 0 }]}>
             Final Verification
           </Text>
-          <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#0369A1' }]}>
-            <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BAE6FD' }]}>
+          <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#1E3A8A' }]}>
+            <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BFDBFE' }]}>
               Step 4 of 4
             </Text>
           </View>
@@ -284,8 +284,8 @@ export function Step6VideoDeclaration({
               borderWidth: 1,
               borderColor: isDeclarationChecked
                 ? isDarkMode
-                  ? '#38BDF8'
-                  : '#0284C7'
+                  ? '#BFDBFE'
+                  : '#1E3A8A'
                 : dividerColor,
               backgroundColor: isDeclarationChecked
                 ? isDarkMode
@@ -306,8 +306,8 @@ export function Step6VideoDeclaration({
                 color={
                   isDeclarationChecked
                     ? isDarkMode
-                      ? '#38BDF8'
-                      : '#0284C7'
+                      ? '#BFDBFE'
+                      : '#1E3A8A'
                     : isDarkMode
                       ? '#64748B'
                       : '#94A3B8'

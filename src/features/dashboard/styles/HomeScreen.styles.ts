@@ -185,7 +185,7 @@ export const styles = StyleSheet.create({
   sectionLink: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#176B87",
+    color: "#1E3A8A",
   },
   serviceGrid: {
     gap: 10,
@@ -367,7 +367,7 @@ export const styles = StyleSheet.create({
   readText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#176B87",
+    color: "#1E3A8A",
   },
   secondaryRow: {
     flexDirection: "row",
@@ -386,7 +386,7 @@ export const styles = StyleSheet.create({
   secondaryCategory: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#176B87",
+    color: "#1E3A8A",
     letterSpacing: 0.5,
     marginBottom: 3,
   },
@@ -456,7 +456,7 @@ export const styles = StyleSheet.create({
   qrCitizenId: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#176B87",
+    color: "#1E3A8A",
     marginBottom: 8,
   },
   qrBadgeWrapper: {
@@ -473,7 +473,7 @@ export const styles = StyleSheet.create({
     lineHeight: 18,
   },
   primaryModalBtn: {
-    backgroundColor: "#176B87",
+    backgroundColor: "#1E3A8A",
     borderRadius: 14,
     paddingVertical: 12,
     width: "100%",
@@ -499,7 +499,7 @@ export const styles = StyleSheet.create({
   ancModalDept: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#176B87",
+    color: "#1E3A8A",
     marginTop: 2,
   },
   ancModalDivider: {
@@ -516,7 +516,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#176B87",
+    backgroundColor: "#1E3A8A",
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 14,

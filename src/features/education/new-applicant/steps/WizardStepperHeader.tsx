@@ -140,7 +140,7 @@ export function WizardStepperHeader({
                       styles.stepLabel,
                       { fontSize: 11, marginTop: 5 },
                       isActive
-                        ? [styles.stepLabelActive, isDarkMode && { color: '#38BDF8' }]
+                        ? [styles.stepLabelActive, isDarkMode && { color: '#BFDBFE' }]
                         : isCompleted
                           ? [styles.stepLabelCompleted, isDarkMode && { color: '#4ADE80' }]
                           : [styles.stepLabelUpcoming, isDarkMode && { color: '#64748B' }],
@@ -176,9 +176,9 @@ export function WizardStepperHeader({
 
       {/* COMPACT PROGRAM SUBHEADER (Steps 2, 3, and 4) */}
       {currentStep > 1 ? (
-        <View style={[styles.programSubheader, isDarkMode && { backgroundColor: '#0B2942', borderColor: '#0369A1' }]}>
-          <IconSymbol name="book.closed.fill" size={15} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-          <Text style={[styles.programSubheaderText, isDarkMode && { color: '#E0F2FE' }]} numberOfLines={1}>
+        <View style={[styles.programSubheader, isDarkMode && { backgroundColor: '#0B2942', borderColor: '#1E3A8A' }]}>
+          <IconSymbol name="book.closed.fill" size={15} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+          <Text style={[styles.programSubheaderText, isDarkMode && { color: '#EFF6FF' }]} numberOfLines={1}>
             Applying for: <Text style={{ fontWeight: '700' }}>{program.program_name}</Text>
             {program.application_period ? ` (AY ${program.application_period.academic_year})` : ''}
           </Text>

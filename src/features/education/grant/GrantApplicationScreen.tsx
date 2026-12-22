@@ -1,4 +1,6 @@
 import React from 'react';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import {
   ActivityIndicator,
   Image,
@@ -26,25 +28,8 @@ interface GrantScreenBackButtonProps {
   label: string;
 }
 
-function GrantScreenBackButton({ onPress, isDarkMode, label }: GrantScreenBackButtonProps) {
-  return (
-    <TouchableOpacity
-      style={styles.backBtn}
-      onPress={onPress}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <IconSymbol
-        name="chevron.left"
-        size={16}
-        color={isDarkMode ? '#FB923C' : '#EA580C'}
-      />
-      <Text style={[styles.backText, { color: isDarkMode ? '#FB923C' : '#EA580C' }]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
+function GrantScreenBackButton({ onPress, label }: GrantScreenBackButtonProps) {
+  return <SeamlessBackHeader label={label} onPress={onPress} />;
 }
 
 export function GrantApplicationScreen() {
@@ -122,6 +107,7 @@ export function GrantApplicationScreen() {
   const isAnyDocBusy = Boolean(pickingDoc || uploadingDoc);
 
   return (
+    <SharedAxisZView animateOnBack>
     <View style={[styles.container, isDarkMode && { backgroundColor: '#0F172A' }]}>
       <ScrollView
         contentContainerStyle={[
@@ -401,18 +387,46 @@ export function GrantApplicationScreen() {
         </View>
 
         {/* ============================================================== */}
-        {/* 2. REQUIRED DOCUMENTS SECTION (OUTSIDE CARD, CLEAN ROWS)       */}
+        {/* 2. REQUIRED DOCUMENTS SECTION (BLUEPRINT CHECKLIST)            */}
         {/* ============================================================== */}
         {application && isDraft ? (
           <View style={{ marginBottom: 18 }}>
-            <View style={{ marginBottom: 12, paddingHorizontal: 2 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4, paddingHorizontal: 2 }}>
               <Text style={{ fontSize: 15, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
                 Required Documents
               </Text>
-              <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 2 }}>
-                PDF, PNG, JPG · Max 10MB
-              </Text>
+              {activeInstType === 'Private' ? (
+                <View
+                  style={{
+                    backgroundColor: soaDoc
+                      ? isDarkMode ? '#064E3B' : '#DCFCE7'
+                      : isDarkMode ? '#172554' : '#EFF6FF',
+                    borderWidth: 1,
+                    borderColor: soaDoc
+                      ? isDarkMode ? '#059669' : '#BBF7D0'
+                      : isDarkMode ? '#1E3A8A' : '#BFDBFE',
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                    borderRadius: 6,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '700',
+                      color: soaDoc
+                        ? isDarkMode ? '#4ADE80' : '#15803D'
+                        : isDarkMode ? '#BFDBFE' : '#1E3A8A',
+                    }}
+                  >
+                    {soaDoc ? '1 / 1 Uploaded' : '0 / 1 Uploaded'}
+                  </Text>
+                </View>
+              ) : null}
             </View>
+            <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginBottom: 12, paddingHorizontal: 2 }}>
+              PDF, PNG, JPG · Max 5 MB
+            </Text>
 
             <View style={{ gap: 10 }}>
               {/* SOA Row (Private) or Stipend-Only Note (Public) */}
@@ -434,7 +448,11 @@ export function GrantApplicationScreen() {
                         borderRadius: 10,
                         backgroundColor: soaDoc
                           ? isDarkMode ? 'rgba(22, 163, 74, 0.18)' : '#DCFCE7'
-                          : isDarkMode ? 'rgba(234, 88, 12, 0.14)' : '#FFF7ED',
+                          : isDarkMode ? '#172554' : '#EFF6FF',
+                        borderWidth: 1,
+                        borderColor: soaDoc
+                          ? isDarkMode ? '#059669' : '#BBF7D0'
+                          : isDarkMode ? '#1E3A8A' : '#BFDBFE',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
@@ -442,17 +460,35 @@ export function GrantApplicationScreen() {
                       <IconSymbol
                         name={soaDoc ? 'checkmark.circle.fill' : 'doc.text.fill'}
                         size={18}
-                        color={soaDoc ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#FB923C' : '#EA580C')}
+                        color={soaDoc ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#BFDBFE' : '#1E3A8A')}
                       />
                     </View>
 
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text
-                        style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}
-                        numberOfLines={1}
-                      >
-                        Statement of Account (SOA)
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text
+                          style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A', flexShrink: 1 }}
+                          numberOfLines={1}
+                        >
+                          Statement of Account (SOA)
+                        </Text>
+                        {!soaDoc ? (
+                          <View
+                            style={{
+                              backgroundColor: isDarkMode ? '#0F172A' : '#F1F5F9',
+                              borderWidth: 1,
+                              borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                              paddingHorizontal: 6,
+                              paddingVertical: 2,
+                              borderRadius: 5,
+                            }}
+                          >
+                            <Text style={{ fontSize: 9.5, fontWeight: '700', color: isDarkMode ? '#94A3B8' : '#475569' }}>
+                              REQUIRED
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
                       <Text
                         style={{
                           fontSize: 12,
@@ -463,7 +499,7 @@ export function GrantApplicationScreen() {
                         }}
                         numberOfLines={1}
                       >
-                        {soaDoc ? `✓ ${soaDoc.file_name}` : 'Not uploaded yet'}
+                        {soaDoc ? `✓ ${soaDoc.file_name}` : 'Not selected'}
                       </Text>
                     </View>
 
@@ -474,18 +510,18 @@ export function GrantApplicationScreen() {
                         borderRadius: 10,
                         backgroundColor: soaDoc
                           ? isDarkMode ? '#0F172A' : '#F8FAFC'
-                          : isDarkMode ? 'rgba(234, 88, 12, 0.14)' : '#FFF7ED',
+                          : '#1E3A8A',
                         borderWidth: 1,
                         borderColor: soaDoc
                           ? isDarkMode ? '#334155' : '#E2E8F0'
-                          : isDarkMode ? 'rgba(251, 146, 60, 0.4)' : '#FDBA74',
+                          : '#1E3A8A',
                       }}
                       onPress={() => handlePickAndUploadDocument('SOA')}
                       disabled={isAnyDocBusy}
                       activeOpacity={0.75}
                     >
                       {uploadingDoc === 'SOA' ? (
-                        <ActivityIndicator size="small" color={isDarkMode ? '#FB923C' : '#EA580C'} />
+                        <ActivityIndicator size="small" color={soaDoc ? (isDarkMode ? '#BFDBFE' : '#1E3A8A') : '#FFFFFF'} />
                       ) : (
                         <Text
                           style={{
@@ -493,10 +529,10 @@ export function GrantApplicationScreen() {
                             fontWeight: '700',
                             color: soaDoc
                               ? isDarkMode ? '#CBD5E1' : '#334155'
-                              : isDarkMode ? '#FB923C' : '#EA580C',
+                              : '#FFFFFF',
                           }}
                         >
-                          {soaDoc ? 'Replace' : 'Upload'}
+                          {soaDoc ? 'Replace' : 'Select'}
                         </Text>
                       )}
                     </TouchableOpacity>
@@ -898,6 +934,7 @@ export function GrantApplicationScreen() {
         setPreviewQrData={setPreviewQrData}
       />
     </View>
+    </SharedAxisZView>
   );
 }
 

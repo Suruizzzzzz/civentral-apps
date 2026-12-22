@@ -8,11 +8,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { safeGoBack } from '@/src/utils';
+import { formatDateNullable as formatDate, safeGoBack } from '@/src/utils';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { PressableScale } from '@/src/components/ui/PressableScale';
 import { OfflineNotice } from '@/src/components/common/OfflineNotice';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import {
   formatGrantTimeWindow,
   GrantClaimVoucherData,
@@ -26,6 +28,7 @@ import {
   StageDetailModal,
 } from './modals';
 import { ProgressStage } from './details/detailHelpers';
+import { ScholarshipFullDetailsSheet } from './components/ScholarshipFullDetailsSheet';
 import { ScholarshipDashboardSkeleton } from './ScholarshipDashboardSkeleton';
 import { useScholarshipDashboardData } from './useScholarshipDashboardData';
 
@@ -91,6 +94,7 @@ export function ScholarshipDashboardScreen() {
   } = useScholarshipDashboardData();
 
   const [selectedStage, setSelectedStage] = useState<ProgressStage | null>(null);
+  const [fullDetailsVisible, setFullDetailsVisible] = useState(false);
   const [activeVoucher, setActiveVoucher] = useState<GrantClaimVoucherData | null>(null);
   const activeStage = stages[currentStageIndex] || stages[0];
 
@@ -178,6 +182,7 @@ export function ScholarshipDashboardScreen() {
   };
 
   return (
+    <SharedAxisZView style={{ backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC' }}>
     <ScrollView
       contentContainerStyle={[
         styles.container,
@@ -191,33 +196,16 @@ export function ScholarshipDashboardScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#A78BFA' : '#7C3AED'}
-          colors={['#7C3AED']}
+          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+          colors={['#1E3A8A']}
         />
       }
     >
       {/* BACK NAVIGATION */}
-      <TouchableOpacity
-        style={styles.backButton}
+      <SeamlessBackHeader
+        label="Back to Education Hub"
         onPress={() => safeGoBack(router, '/education')}
-        activeOpacity={0.7}
-      >
-        <View
-          style={[
-            styles.backIconCircle,
-            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-          ]}
-        >
-          <IconSymbol
-            name="chevron.left"
-            size={16}
-            color={isDarkMode ? '#A78BFA' : '#6D28D9'}
-          />
-        </View>
-        <Text style={[styles.backText, isDarkMode && { color: '#A78BFA' }]}>
-          Back to Education Hub
-        </Text>
-      </TouchableOpacity>
+      />
 
       <OfflineNotice
         visible={(isOffline || isNetworkOffline) && !isLoading && !error}
@@ -259,7 +247,7 @@ export function ScholarshipDashboardScreen() {
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: isDarkMode ? '#8B5CF6' : '#6D28D9',
+              backgroundColor: '#1E3A8A',
               paddingVertical: 8,
               paddingHorizontal: 14,
               borderRadius: 8,
@@ -291,13 +279,13 @@ export function ScholarshipDashboardScreen() {
           <View
             style={[
               styles.emptyIconBox,
-              isDarkMode && { backgroundColor: '#2E1065' },
+              isDarkMode && { backgroundColor: '#172554' },
             ]}
           >
             <IconSymbol
               name="book.closed.fill"
               size={24}
-              color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
             />
           </View>
           <Text style={[styles.emptyTitle, isDarkMode && { color: '#F8FAFC' }]}>
@@ -310,7 +298,7 @@ export function ScholarshipDashboardScreen() {
           <TouchableOpacity
             style={[
               styles.emptyButton,
-              isDarkMode && { backgroundColor: '#8B5CF6' },
+              isDarkMode && { backgroundColor: '#1E3A8A' },
             ]}
             onPress={() =>
               router.push('/education/new-applicant/browse-scholarships' as any)
@@ -346,8 +334,8 @@ export function ScholarshipDashboardScreen() {
             style={[
               styles.scholarPassCard,
               isDarkMode && {
-                backgroundColor: '#4C1D95',
-                borderColor: '#7C3AED',
+                backgroundColor: '#172554',
+                borderColor: '#1E3A8A',
               },
             ]}
           >
@@ -407,12 +395,12 @@ export function ScholarshipDashboardScreen() {
                     elevation: 2,
                   }}
                 >
-                  <Ionicons name="qr-code-outline" size={30} color="#1E1B4B" />
+                  <Ionicons name="qr-code-outline" size={30} color="#1E3A8A" />
                   <Text
                     style={{
                       fontSize: 11,
                       fontWeight: '700',
-                      color: '#1E1B4B',
+                      color: '#1E3A8A',
                       letterSpacing: 0.2,
                     }}
                     numberOfLines={1}
@@ -462,18 +450,7 @@ export function ScholarshipDashboardScreen() {
               </Text>
               <TouchableOpacity
                 style={styles.milestoneDetailsLink}
-                onPress={() =>
-                  router.push({
-                    pathname: '/education/dashboard/details',
-                    params: {
-                      recordType: isRenewalActive ? 'Renewal' : 'Application',
-                      recordId: (isRenewalActive && activeRenewal?.renewal_code)
-                        ? activeRenewal.renewal_code
-                        : (application?.application_code || scholar?.scholar_code || '1'),
-                      academicPeriod: currentPeriodString,
-                    },
-                  } as any)
-                }
+                onPress={() => setFullDetailsVisible(true)}
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel="View Full Details"
@@ -481,7 +458,7 @@ export function ScholarshipDashboardScreen() {
                 <Text
                   style={[
                     styles.milestoneDetailsLinkText,
-                    isDarkMode && { color: '#A78BFA' },
+                    isDarkMode && { color: '#BFDBFE' },
                   ]}
                 >
                   View Full Details →
@@ -558,7 +535,7 @@ export function ScholarshipDashboardScreen() {
                               isDarkMode && { backgroundColor: '#334155' },
                               prevCompleted && [
                                 styles.hStepperHalfLineCompleted,
-                                isDarkMode && { backgroundColor: '#8B5CF6' },
+                                isDarkMode && { backgroundColor: '#1E3A8A' },
                               ],
                               isFirst && styles.hStepperHalfLineHidden,
                             ]}
@@ -572,11 +549,11 @@ export function ScholarshipDashboardScreen() {
                               },
                               isCompleted && [
                                 styles.hStepperNodeCompleted,
-                                isDarkMode && { backgroundColor: '#8B5CF6', borderColor: '#8B5CF6' },
+                                isDarkMode && { backgroundColor: '#1E3A8A', borderColor: '#1E3A8A' },
                               ],
                               isCurrent && [
                                 styles.hStepperNodeCurrent,
-                                isDarkMode && { backgroundColor: '#1C2541', borderColor: '#A78BFA' },
+                                isDarkMode && { backgroundColor: '#1C2541', borderColor: '#BFDBFE' },
                               ],
                               isStopped && [
                                 styles.hStepperNodeStopped,
@@ -590,7 +567,7 @@ export function ScholarshipDashboardScreen() {
                               <View
                                 style={[
                                   styles.hStepperNodeCurrentDot,
-                                  isDarkMode && { backgroundColor: '#A78BFA' },
+                                  isDarkMode && { backgroundColor: '#BFDBFE' },
                                 ]}
                               />
                             ) : isStopped ? (
@@ -603,7 +580,7 @@ export function ScholarshipDashboardScreen() {
                               isDarkMode && { backgroundColor: '#334155' },
                               isCompleted && [
                                 styles.hStepperHalfLineCompleted,
-                                isDarkMode && { backgroundColor: '#8B5CF6' },
+                                isDarkMode && { backgroundColor: '#1E3A8A' },
                               ],
                               isLast && styles.hStepperHalfLineHidden,
                             ]}
@@ -619,7 +596,7 @@ export function ScholarshipDashboardScreen() {
                             ],
                             isCurrent && [
                               styles.hStepperLabelCurrent,
-                              isDarkMode && { color: '#A78BFA' },
+                              isDarkMode && { color: '#BFDBFE' },
                             ],
                             !isCompleted && !isCurrent && !isStopped && [
                               styles.hStepperLabelUpcoming,
@@ -709,7 +686,7 @@ export function ScholarshipDashboardScreen() {
                   <Text
                     style={[
                       styles.certificatesHistoryLink,
-                      isDarkMode && { color: '#A78BFA' },
+                      isDarkMode && { color: '#BFDBFE' },
                     ]}
                   >
                     View All →
@@ -748,27 +725,27 @@ export function ScholarshipDashboardScreen() {
                         <View
                           style={[
                             styles.certRowIconBox,
-                            isDarkMode && { backgroundColor: '#2E1065', borderColor: '#5B21B6' },
+                            isDarkMode && { backgroundColor: '#172554', borderColor: '#1E3A8A' },
                           ]}
                         >
                           <IconSymbol
                             name="doc.text.fill"
                             size={15}
-                            color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                            color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                           />
                         </View>
 
                         {isRowLoading ? (
                           <ActivityIndicator
                             size="small"
-                            color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                            color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                           />
                         ) : (
                           <View style={styles.certRowPdfIndicator}>
                             <Text
                               style={[
                                 styles.certRowPdfText,
-                                isDarkMode && { color: '#A78BFA' },
+                                isDarkMode && { color: '#BFDBFE' },
                               ]}
                             >
                               PDF
@@ -776,7 +753,7 @@ export function ScholarshipDashboardScreen() {
                             <IconSymbol
                               name="chevron.right"
                               size={12}
-                              color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                             />
                           </View>
                         )}
@@ -812,8 +789,8 @@ export function ScholarshipDashboardScreen() {
               style={[
                 styles.historyOutlineBtn,
                 isDarkMode && {
-                  backgroundColor: '#2E1065',
-                  borderColor: '#5B21B6',
+                  backgroundColor: '#172554',
+                  borderColor: '#1E3A8A',
                 },
               ]}
               onPress={() =>
@@ -829,7 +806,7 @@ export function ScholarshipDashboardScreen() {
               <Text
                 style={[
                   styles.historyOutlineBtnText,
-                  isDarkMode && { color: '#DDD6FE' },
+                  isDarkMode && { color: '#BFDBFE' },
                 ]}
               >
                 View Scholarship History & Records →
@@ -917,7 +894,37 @@ export function ScholarshipDashboardScreen() {
         isDarkMode={isDarkMode}
         onClose={() => setActiveVoucher(null)}
       />
+
+      {/* ============================================================== */}
+      {/* 7. FULL SCHOLARSHIP & PAYOUT DETAILS BOTTOM SHEET              */}
+      {/* ============================================================== */}
+      <ScholarshipFullDetailsSheet
+        visible={fullDetailsVisible}
+        onClose={() => setFullDetailsVisible(false)}
+        isDarkMode={isDarkMode}
+        programName={scholarship?.program_name || 'Academic Scholarship Program'}
+        periodSubtitle={[currentPeriodString, scholarship?.category_name]
+          .filter(Boolean)
+          .join(' · ')}
+        statusLabel={currentStatusInfo.label.toUpperCase()}
+        grantAllocation={grantAllocationDisplay}
+        currentStage={activeStageDisplayName}
+        referenceNo={
+          (isRenewalActive && activeRenewal?.renewal_code)
+            ? activeRenewal.renewal_code
+            : (application?.application_code || scholar?.scholar_code || '—')
+        }
+        recordDate={
+          formatDate(
+            grantReleases?.[0]?.components?.[0]?.released_at ||
+              scholar?.admitted_at ||
+              application?.submitted_at
+          ) || '—'
+        }
+        stages={stages}
+      />
     </ScrollView>
+    </SharedAxisZView>
   );
 }
 

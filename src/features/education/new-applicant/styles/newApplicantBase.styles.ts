@@ -19,14 +19,14 @@ export const newApplicantBaseStyles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#E0F2FE",
-    borderColor: "#BAE6FD",
+    backgroundColor: "#EFF6FF",
+    borderColor: "#BFDBFE",
   },
 
   backIcon: {},
 
   backText: {
-    color: "#0284C7",
+    color: "#1E3A8A",
     fontSize: 14,
     fontWeight: "700",
   },
@@ -142,7 +142,7 @@ export const newApplicantBaseStyles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#0284C7",
+    borderColor: "#1E3A8A",
     backgroundColor: "#F0F9FF",
     gap: 8,
   },
@@ -155,7 +155,7 @@ export const newApplicantBaseStyles = StyleSheet.create({
   uploadText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0284C7",
+    color: "#1E3A8A",
   },
 
   fileNameText: {
@@ -165,7 +165,7 @@ export const newApplicantBaseStyles = StyleSheet.create({
   },
 
   submitButton: {
-    backgroundColor: "#0284C7",
+    backgroundColor: "#1E3A8A",
     borderRadius: 24,
     height: 50,
     justifyContent: "center",
@@ -273,7 +273,7 @@ export const newApplicantBaseStyles = StyleSheet.create({
     backgroundColor: "#F0F9FF",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
     padding: 12,
     marginBottom: 12,
   },
@@ -288,12 +288,12 @@ export const newApplicantBaseStyles = StyleSheet.create({
   videoGuideTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0369A1",
+    color: "#1E3A8A",
   },
 
   videoGuideSubtitle: {
     fontSize: 12,
-    color: "#0284C7",
+    color: "#1E3A8A",
     marginBottom: 10,
     lineHeight: 16,
   },
@@ -302,7 +302,7 @@ export const newApplicantBaseStyles = StyleSheet.create({
     borderRadius: 10,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
     backgroundColor: "#FFFFFF",
     marginBottom: 10,
     alignItems: "center",
@@ -321,7 +321,7 @@ export const newApplicantBaseStyles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 8,
-    backgroundColor: "#0284C7",
+    backgroundColor: "#1E3A8A",
     alignSelf: "flex-start",
     marginBottom: 10,
     gap: 6,

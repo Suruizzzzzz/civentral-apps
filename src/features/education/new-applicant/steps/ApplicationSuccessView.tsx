@@ -38,7 +38,7 @@ export function ApplicationSuccessView({
         <View style={[styles.metaBox, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
           <View style={[styles.metaRow, styles.metaRowDivider, isDarkMode && styles.darkMetaRowDivider]}>
             <Text style={[styles.metaLabel, isDarkMode && { color: '#94A3B8' }]}>Application Code</Text>
-            <Text style={[styles.metaValue, { color: '#0284C7' }]}>{submitResult.application_code}</Text>
+            <Text style={[styles.metaValue, { color: '#1E3A8A' }]}>{submitResult.application_code}</Text>
           </View>
 
           <View style={[styles.metaRow, styles.metaRowDivider, isDarkMode && styles.darkMetaRowDivider]}>

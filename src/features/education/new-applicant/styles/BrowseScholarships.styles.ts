@@ -20,17 +20,17 @@ export const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#E0F2FE",
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
   },
 
   backIcon: {},
 
   backText: {
-    color: "#0284C7",
+    color: "#1E3A8A",
     fontSize: 14,
     fontWeight: "700",
   },
@@ -62,7 +62,7 @@ export const styles = StyleSheet.create({
   },
 
   programCountText: {
-    color: "#2563EB",
+    color: "#1E3A8A",
     fontSize: 12,
     fontWeight: "700",
   },
@@ -100,7 +100,7 @@ export const styles = StyleSheet.create({
   },
 
   categoryText: {
-    color: "#2563EB",
+    color: "#1E3A8A",
     fontSize: 11,
     fontWeight: "700",
   },
@@ -170,7 +170,7 @@ export const styles = StyleSheet.create({
   },
 
   applyButton: {
-    backgroundColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
   },
 
   upcomingButton: {
@@ -229,7 +229,7 @@ export const styles = StyleSheet.create({
     marginTop: 18,
     paddingHorizontal: 22,
     paddingVertical: 11,
-    backgroundColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
     borderRadius: 22,
   },
 
@@ -267,8 +267,8 @@ export const styles = StyleSheet.create({
   },
 
   filterPillActive: {
-    backgroundColor: "#2563EB",
-    borderColor: "#2563EB",
+    backgroundColor: "#1E3A8A",
+    borderColor: "#1E3A8A",
   },
 
   filterPillInactive: {

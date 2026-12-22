@@ -19,31 +19,31 @@ export const styles = StyleSheet.create({
 
   /* Header Section */
   headerWrapper: {
-    marginBottom: 16,
+    marginBottom: 10,
   },
 
   backBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 6,
+    paddingVertical: 4,
     paddingHorizontal: 0,
     alignSelf: 'flex-start',
-    marginBottom: 8,
-    minHeight: 40,
+    marginBottom: 4,
+    minHeight: 34,
   },
 
   backBtnText: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#1E3A8A',
   },
 
   headerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    marginBottom: 2,
   },
 
   headerTitle: {
@@ -70,7 +70,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
     padding: 3,
-    marginBottom: 14,
+    marginBottom: 10,
     position: 'relative',
   },
 
@@ -80,7 +80,7 @@ export const styles = StyleSheet.create({
     bottom: 3,
     left: 3,
     borderRadius: 9,
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#1E3A8A',
   },
 
   segmentedTab: {
@@ -95,7 +95,7 @@ export const styles = StyleSheet.create({
   },
 
   segmentedTabActive: {
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#1E3A8A',
   },
 
   segmentedTabText: {
@@ -135,7 +135,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    marginBottom: 10,
   },
 
   filterTabsContainer: {
@@ -154,8 +154,8 @@ export const styles = StyleSheet.create({
   },
 
   filterTabActive: {
-    backgroundColor: '#7C3AED',
-    borderColor: '#7C3AED',
+    backgroundColor: '#1E3A8A',
+    borderColor: '#1E3A8A',
   },
 
   filterTabText: {
@@ -171,7 +171,17 @@ export const styles = StyleSheet.create({
 
   /* Record Cards List */
   cardsList: {
-    gap: 12,
+    gap: 10,
+  },
+
+  compactCertCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 10,
   },
 
   historyCard: {
@@ -179,22 +189,63 @@ export const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    padding: 16,
+    padding: 14,
+  },
+
+  compactHistoryCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+
+  compactHistoryMainCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+
+  compactHistoryTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 4,
+  },
+
+  compactHistoryTitle: {
+    fontSize: 14.5,
+    fontWeight: '700',
+    color: '#0F172A',
+    letterSpacing: -0.2,
+    flex: 1,
+  },
+
+  compactHistoryMetaLine: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#64748B',
+    lineHeight: 16,
   },
 
   categoryBadgePill: {
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
-    backgroundColor: '#F5F3FF',
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: '#DDD6FE',
+    borderColor: '#BFDBFE',
   },
 
   categoryEyebrow: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#1E3A8A',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
@@ -224,11 +275,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#7C3AED',
-    height: 40,
+    backgroundColor: '#1E3A8A',
+    paddingVertical: 9,
     paddingHorizontal: 14,
     borderRadius: 10,
-    marginTop: 2,
   },
 
   certActionBtnText: {
@@ -240,25 +290,24 @@ export const styles = StyleSheet.create({
   historyFooterDivider: {
     height: 1,
     backgroundColor: '#E2E8F0',
-    marginTop: 2,
   },
 
   historyDetailsLink: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    minHeight: 40,
     paddingTop: 8,
+    paddingBottom: 1,
   },
 
   historyDetailsLinkText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#1E3A8A',
   },
 
   historyCardCurrent: {
-    borderColor: '#C084FC',
+    borderColor: '#BFDBFE',
     borderWidth: 1.5,
   },
 
@@ -267,7 +316,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 6,
     flexWrap: 'wrap',
     gap: 6,
   },
@@ -281,7 +330,7 @@ export const styles = StyleSheet.create({
   cardPeriodText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#7E22CE',
+    color: '#1E3A8A',
   },
 
   cardTagsRow: {
@@ -291,9 +340,9 @@ export const styles = StyleSheet.create({
   },
 
   currentPeriodTag: {
-    backgroundColor: '#FAF5FF',
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: '#E9D5FF',
+    borderColor: '#BFDBFE',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -302,7 +351,7 @@ export const styles = StyleSheet.create({
   currentPeriodTagText: {
     fontSize: 9.5,
     fontWeight: '800',
-    color: '#7E22CE',
+    color: '#1E3A8A',
     letterSpacing: 0.3,
   },
 
@@ -314,14 +363,14 @@ export const styles = StyleSheet.create({
   },
 
   recordTypeTagApplication: {
-    backgroundColor: '#F3E8FF',
-    borderColor: '#E9D5FF',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
   },
 
   recordTypeTagApplicationText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#7E22CE',
+    color: '#1E3A8A',
   },
 
   recordTypeTagGrant: {
@@ -348,10 +397,10 @@ export const styles = StyleSheet.create({
 
   /* Card Title & Subtitle */
   cardTitle: {
-    fontSize: 16,
+    fontSize: 15.5,
     fontWeight: '700',
     color: '#0F172A',
-    marginBottom: 12,
+    marginBottom: 8,
     letterSpacing: -0.2,
   },
 
@@ -359,18 +408,16 @@ export const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '500',
     color: '#64748B',
-    marginBottom: 12,
+    marginBottom: 8,
   },
 
-  /* Card Meta Box */
+  /* Card Meta Rows (no nested grey box) */
   cardMetaBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: 12,
-    marginBottom: 12,
-    gap: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    paddingTop: 8,
+    marginBottom: 8,
+    gap: 5,
   },
 
   cardMetaRow: {
@@ -434,13 +481,13 @@ export const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 7,
-    backgroundColor: '#F3E8FF',
+    backgroundColor: '#EFF6FF',
   },
 
   cardDocumentsBtnText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#7E22CE',
+    color: '#1E3A8A',
   },
 
   cardDetailsBtn: {
@@ -450,7 +497,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: '#7E22CE',
+    backgroundColor: '#1E3A8A',
     minHeight: 38,
   },
 
@@ -529,7 +576,7 @@ export const styles = StyleSheet.create({
   docsModalTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#7E22CE',
+    color: '#1E3A8A',
     letterSpacing: -0.2,
   },
 
@@ -639,7 +686,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 10,
     borderRadius: 6,
-    backgroundColor: '#7E22CE',
+    backgroundColor: '#1E3A8A',
   },
 
   docsModalBtnPrimaryText: {
@@ -677,7 +724,7 @@ export const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#F3E8FF',
+    backgroundColor: '#EFF6FF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -700,7 +747,7 @@ export const styles = StyleSheet.create({
   },
 
   feedbackBtn: {
-    backgroundColor: '#7E22CE',
+    backgroundColor: '#1E3A8A',
     paddingVertical: 10,
     paddingHorizontal: 28,
     borderRadius: 8,

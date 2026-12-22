@@ -1,75 +1,25 @@
-import React, { useEffect, useState } from "react";
-import { Animated, ScrollView, View } from "react-native";
+import React from "react";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useTheme } from "@/src/context/ThemeContext";
+import Svg, { Path } from "react-native-svg";
+import { Skeleton } from "@/src/components/ui/Skeleton";
 import { styles } from "../../styles/ProfileScreen.styles";
 
-function SkeletonItem({
-  width,
-  height,
-  borderRadius = 8,
-  backgroundColor,
-  style,
-}: {
-  width?: number | string;
-  height: number;
-  borderRadius?: number;
-  backgroundColor?: string;
-  style?: any;
-}) {
-  const { isDarkMode } = useTheme();
-  const [opacity] = useState(() => new Animated.Value(0.35));
+const ACCOUNT_ROW_WIDTHS = [
+  { label: 118, value: 58 },
+  { label: 86, value: 148 },
+  { label: 92, value: 108 },
+];
 
-  useEffect(() => {
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 0.85,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, {
-          toValue: 0.35,
-          duration: 700,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    pulse.start();
-    return () => pulse.stop();
-  }, [opacity]);
-
-  const baseColor = backgroundColor || (isDarkMode ? "#2A3656" : "#E2E8F0");
-
-  return (
-    <Animated.View
-      style={[
-        {
-          width: width ?? "100%",
-          height,
-          borderRadius,
-          backgroundColor: baseColor,
-          opacity,
-        },
-        style,
-      ]}
-    />
-  );
-}
-
-const INFO_ROW_WIDTHS = [
-  { label: 74, value: 142 },
-  { label: 78, value: 126 },
-  { label: 96, value: 158 },
-  { label: 102, value: 118 },
-  { label: 86, value: 108 },
-  { label: 118, value: 112 },
-  { label: 68, value: 114 },
+const CIVIC_ROW_WIDTHS = [
+  { label: 82, value: 112 },
+  { label: 124, value: 96 },
+  { label: 66, value: 118 },
+  { label: 114, value: 170 },
 ];
 
 export function ProfileSkeletonLoading({ isDarkMode }: { isDarkMode: boolean }) {
   const insets = useSafeAreaInsets();
-  const dividerColor = isDarkMode ? "#2D3B5E" : "#E2E8F0";
 
   return (
     <View
@@ -77,123 +27,185 @@ export function ProfileSkeletonLoading({ isDarkMode }: { isDarkMode: boolean }) 
     >
       <ScrollView
         contentContainerStyle={[
-          styles.scrollContent,
+          styles.profileScrollContent,
           { paddingBottom: Math.max(insets.bottom + 124, 136) },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Civentral Pass Hero Card Skeleton (~195px) */}
-        <View
-          style={[
-            styles.residentPassCard,
-            isDarkMode && styles.residentPassCardDark,
-            { minHeight: 195 },
-          ]}
-        >
-          <View style={styles.passTopRow}>
-            <SkeletonItem
-              width={106}
-              height={11}
-              borderRadius={4}
-              backgroundColor="rgba(255,255,255,0.22)"
-            />
-            <SkeletonItem
+        {/* A. Centered Curved Top Hero & Overlapping Avatar */}
+        <View style={styles.curvedHeroWrapper}>
+          <View style={styles.curvedBackdropBox}>
+            <Svg
+              width="100%"
+              height={86}
+              viewBox="0 0 360 86"
+              preserveAspectRatio="none"
+            >
+              <Path
+                d="M 0,0 L 360,0 L 360,52 Q 180,94 0,52 Z"
+                fill={isDarkMode ? "#172554" : "#EFF6FF"}
+              />
+              <Path
+                d="M 0,52 Q 180,94 360,52"
+                stroke={isDarkMode ? "#1E3A8A" : "#BFDBFE"}
+                strokeWidth={1.2}
+                fill="none"
+              />
+            </Svg>
+          </View>
+
+          <View style={styles.avatarOuterWrapper}>
+            <View
+              style={[
+                styles.heroAvatarCircle,
+                isDarkMode && styles.heroAvatarCircleDark,
+              ]}
+            >
+              <Skeleton
+                width={84}
+                height={84}
+                borderRadius={42}
+                backgroundColor="rgba(255,255,255,0.20)"
+              />
+            </View>
+          </View>
+
+          <View style={styles.heroIdentityBlock}>
+            <Skeleton width={168} height={22} borderRadius={6} />
+            <Skeleton
               width={118}
-              height={22}
-              borderRadius={6}
-              backgroundColor="rgba(255,255,255,0.28)"
+              height={14}
+              borderRadius={5}
+              style={{ marginTop: 6 }}
             />
-          </View>
-
-          <View style={styles.passIdentityRow}>
-            <SkeletonItem
-              width={64}
-              height={64}
-              borderRadius={32}
-              backgroundColor="rgba(255,255,255,0.22)"
-            />
-            <View style={{ flex: 1, gap: 7 }}>
-              <SkeletonItem
-                width="74%"
-                height={20}
-                borderRadius={6}
-                backgroundColor="rgba(255,255,255,0.28)"
-              />
-              <SkeletonItem
-                width="48%"
-                height={13}
-                borderRadius={5}
-                backgroundColor="rgba(255,255,255,0.2)"
-              />
-              <SkeletonItem
-                width="62%"
-                height={12}
-                borderRadius={5}
-                backgroundColor="rgba(255,255,255,0.18)"
-              />
+            <View style={styles.heroStatusLocationRow}>
+              <Skeleton width={128} height={24} borderRadius={999} />
+              <Skeleton width={116} height={14} borderRadius={5} />
             </View>
-          </View>
-
-          <View style={styles.passFooterRow}>
-            <View style={{ gap: 5 }}>
-              <SkeletonItem
-                width={76}
-                height={10}
-                borderRadius={4}
-                backgroundColor="rgba(255,255,255,0.2)"
-              />
-              <SkeletonItem
-                width={94}
-                height={13}
-                borderRadius={4}
-                backgroundColor="rgba(255,255,255,0.25)"
-              />
-            </View>
-            <SkeletonItem
-              width={108}
-              height={34}
-              borderRadius={10}
-              backgroundColor="rgba(255,255,255,0.28)"
-            />
           </View>
         </View>
 
-        {/* Personal & Address Info Card Skeleton (7 compact rows + 1 stacked address row) */}
-        <View
-          style={[
-            styles.infoCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#2D3B5E",
-            },
-          ]}
-        >
-          <View style={styles.infoCardHeader}>
-            <SkeletonItem width={165} height={18} borderRadius={6} />
-            <SkeletonItem width={78} height={14} borderRadius={5} />
+        <View style={styles.dossierBodyStack}>
+          {/* Group 1: Digital Resident ID Card Skeleton */}
+          <View
+            style={[
+              styles.verifiedCredentialCard,
+              isDarkMode && styles.verifiedCredentialCardDark,
+            ]}
+          >
+            <View style={styles.credentialTopRow}>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Skeleton
+                  width={116}
+                  height={11}
+                  borderRadius={4}
+                  backgroundColor="rgba(255,255,255,0.22)"
+                />
+                <Skeleton
+                  width={176}
+                  height={16}
+                  borderRadius={5}
+                  backgroundColor="rgba(255,255,255,0.28)"
+                />
+              </View>
+              <View style={[styles.credentialMetaRight, { gap: 5 }]}>
+                <Skeleton
+                  width={78}
+                  height={11}
+                  borderRadius={4}
+                  backgroundColor="rgba(255,255,255,0.22)"
+                />
+                <Skeleton
+                  width={42}
+                  height={14}
+                  borderRadius={4}
+                  backgroundColor="rgba(255,255,255,0.28)"
+                />
+              </View>
+            </View>
+
+            <Skeleton
+              width="100%"
+              height={42}
+              borderRadius={12}
+              backgroundColor="rgba(255,255,255,0.24)"
+            />
           </View>
 
-          <View style={styles.kvList}>
-            {INFO_ROW_WIDTHS.map((row, index) => (
+          {/* Group 2: Account & Contact Skeleton */}
+          <View
+            style={[
+              styles.dossierCard,
+              isDarkMode && styles.dossierCardDark,
+            ]}
+          >
+            <View style={{ paddingTop: 10, paddingBottom: 4 }}>
+              <Skeleton width={112} height={11} borderRadius={4} />
+            </View>
+
+            {ACCOUNT_ROW_WIDTHS.map((row, idx) => (
               <View
-                key={index}
+                key={idx}
                 style={[
-                  styles.kvRow,
-                  styles.kvRowDivider,
-                  { borderBottomColor: dividerColor },
+                  styles.dossierRow,
+                  idx < ACCOUNT_ROW_WIDTHS.length - 1 && styles.dossierRowDivider,
+                  idx < ACCOUNT_ROW_WIDTHS.length - 1 &&
+                    isDarkMode &&
+                    styles.dossierRowDividerDark,
                 ]}
               >
-                <SkeletonItem width={row.label} height={13} borderRadius={5} />
-                <SkeletonItem width={row.value} height={13} borderRadius={5} />
+                <View
+                  style={[
+                    styles.dossierRowIconBox,
+                    isDarkMode && styles.dossierRowIconBoxDark,
+                  ]}
+                >
+                  <Skeleton width={16} height={16} borderRadius={4} />
+                </View>
+                <View style={styles.dossierRowContent}>
+                  <Skeleton width={row.label} height={13} borderRadius={5} />
+                  <Skeleton width={row.value} height={13} borderRadius={5} />
+                </View>
               </View>
             ))}
+          </View>
 
-            {/* Stacked Full-Width Residential Address Row */}
-            <View style={styles.kvStackedRow}>
-              <SkeletonItem width={120} height={12} borderRadius={5} />
-              <SkeletonItem width="94%" height={14} borderRadius={5} />
-              <SkeletonItem width="64%" height={14} borderRadius={5} />
+          {/* Group 3: Civic Residency & Identity Skeleton */}
+          <View
+            style={[
+              styles.dossierCard,
+              isDarkMode && styles.dossierCardDark,
+            ]}
+          >
+            <View style={{ paddingTop: 10, paddingBottom: 4 }}>
+              <Skeleton width={148} height={11} borderRadius={4} />
             </View>
+
+            {CIVIC_ROW_WIDTHS.map((row, idx) => (
+              <View
+                key={idx}
+                style={[
+                  styles.dossierRow,
+                  idx < CIVIC_ROW_WIDTHS.length - 1 && styles.dossierRowDivider,
+                  idx < CIVIC_ROW_WIDTHS.length - 1 &&
+                    isDarkMode &&
+                    styles.dossierRowDividerDark,
+                ]}
+              >
+                <View
+                  style={[
+                    styles.dossierRowIconBox,
+                    isDarkMode && styles.dossierRowIconBoxDark,
+                  ]}
+                >
+                  <Skeleton width={16} height={16} borderRadius={4} />
+                </View>
+                <View style={styles.dossierRowContent}>
+                  <Skeleton width={row.label} height={13} borderRadius={5} />
+                  <Skeleton width={row.value} height={13} borderRadius={5} />
+                </View>
+              </View>
+            ))}
           </View>
         </View>
       </ScrollView>

@@ -143,7 +143,7 @@ export function SchoolModal({
 
           {/* "School not listed? Enter manually" banner */}
           <TouchableOpacity
-            style={[styles.manualSchoolBanner, isDarkMode && { backgroundColor: '#082F49', borderColor: '#0369A1' }]}
+            style={[styles.manualSchoolBanner, isDarkMode && { backgroundColor: '#082F49', borderColor: '#1E3A8A' }]}
             onPress={onSelectManual}
             activeOpacity={0.7}
           >
@@ -152,15 +152,15 @@ export function SchoolModal({
                 <Ionicons name="pencil" size={14} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.manualSchoolTitle, isDarkMode && { color: '#38BDF8' }]}>
+                <Text style={[styles.manualSchoolTitle, isDarkMode && { color: '#BFDBFE' }]}>
                   School not listed? Enter manually
                 </Text>
-                <Text style={[styles.manualSchoolSubtitle, isDarkMode && { color: '#7DD3FC' }]}>
+                <Text style={[styles.manualSchoolSubtitle, isDarkMode && { color: '#BFDBFE' }]}>
                   Apply with any standard or non-partner school
                 </Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+            <Ionicons name="chevron-forward" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
           </TouchableOpacity>
 
           {/* Partner Schools List */}
@@ -197,8 +197,8 @@ export function SchoolModal({
                       <Text
                         style={[
                           styles.schoolItemName,
-                          isSelected && { color: '#0284C7' },
-                          isDarkMode && { color: isSelected ? '#38BDF8' : '#F8FAFC' },
+                          isSelected && { color: '#1E3A8A' },
+                          isDarkMode && { color: isSelected ? '#BFDBFE' : '#F8FAFC' },
                         ]}
                         numberOfLines={2}
                       >
@@ -210,12 +210,12 @@ export function SchoolModal({
                     </View>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <View style={[styles.schoolCodeBadge, isDarkMode && { backgroundColor: '#1E293B' }]}>
-                        <Text style={[styles.schoolCodeText, isDarkMode && { color: '#38BDF8' }]}>
+                        <Text style={[styles.schoolCodeText, isDarkMode && { color: '#BFDBFE' }]}>
                           {school.institution_code}
                         </Text>
                       </View>
                       {isSelected ? (
-                        <Ionicons name="checkmark-circle" size={18} color="#0284C7" />
+                        <Ionicons name="checkmark-circle" size={18} color="#1E3A8A" />
                       ) : null}
                     </View>
                   </TouchableOpacity>
@@ -313,7 +313,7 @@ export function CourseModal({
 
           {/* "Other / Enter custom course" banner */}
           <TouchableOpacity
-            style={[styles.manualSchoolBanner, isDarkMode && { backgroundColor: '#082F49', borderColor: '#0369A1' }]}
+            style={[styles.manualSchoolBanner, isDarkMode && { backgroundColor: '#082F49', borderColor: '#1E3A8A' }]}
             onPress={onSelectManual}
             activeOpacity={0.7}
           >
@@ -322,15 +322,15 @@ export function CourseModal({
                 <Ionicons name="pencil" size={14} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.manualSchoolTitle, isDarkMode && { color: '#38BDF8' }]}>
+                <Text style={[styles.manualSchoolTitle, isDarkMode && { color: '#BFDBFE' }]}>
                   Other / Enter custom course
                 </Text>
-                <Text style={[styles.manualSchoolSubtitle, isDarkMode && { color: '#7DD3FC' }]}>
+                <Text style={[styles.manualSchoolSubtitle, isDarkMode && { color: '#BFDBFE' }]}>
                   {"Can't find your specific strand or program? Enter manually"}
                 </Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+            <Ionicons name="chevron-forward" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
           </TouchableOpacity>
 
           {/* Course List */}
@@ -368,8 +368,8 @@ export function CourseModal({
                       <Text
                         style={[
                           styles.schoolItemName,
-                          isSelected && { color: '#0284C7' },
-                          isDarkMode && { color: isSelected ? '#38BDF8' : '#F8FAFC' },
+                          isSelected && { color: '#1E3A8A' },
+                          isDarkMode && { color: isSelected ? '#BFDBFE' : '#F8FAFC' },
                         ]}
                         numberOfLines={2}
                       >
@@ -382,13 +382,13 @@ export function CourseModal({
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       {course.code ? (
                         <View style={[styles.schoolCodeBadge, isDarkMode && { backgroundColor: '#1E293B' }]}>
-                          <Text style={[styles.schoolCodeText, isDarkMode && { color: '#38BDF8' }]}>
+                          <Text style={[styles.schoolCodeText, isDarkMode && { color: '#BFDBFE' }]}>
                             {course.code}
                           </Text>
                         </View>
                       ) : null}
                       {isSelected ? (
-                        <Ionicons name="checkmark-circle" size={18} color="#0284C7" />
+                        <Ionicons name="checkmark-circle" size={18} color="#1E3A8A" />
                       ) : null}
                     </View>
                   </TouchableOpacity>
@@ -451,13 +451,13 @@ export function SuffixModal({
                     styles.suffixModalItemText,
                     isDarkMode && { color: '#CBD5E1' },
                     isSelected && styles.suffixModalItemTextActive,
-                    isSelected && isDarkMode && { color: '#38BDF8' },
+                    isSelected && isDarkMode && { color: '#BFDBFE' },
                   ]}
                 >
                   {opt}
                 </Text>
                 {isSelected ? (
-                  <IconSymbol name="checkmark" size={16} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                  <IconSymbol name="checkmark" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                 ) : null}
               </TouchableOpacity>
             );

@@ -233,7 +233,7 @@ function isRenewalApproved(renewalStatus?: string | null): boolean {
 async function presentStatusNotification(
   title: string,
   body: string,
-  route: '/(tabs)/profile' | '/education/dashboard' | '/education/grant'
+  route: '/(tabs)/profile' | '/education/dashboard' | '/education/grant' | '/(tabs)/tracker?tab=action_needed'
 ): Promise<void> {
   try {
     if (Platform.OS === 'web') return;
@@ -396,8 +396,8 @@ async function runStatusTransitionCheck(options?: CheckTransitionsOptions): Prom
     if (!wasAppApproved && nowAppApproved) {
       await presentStatusNotification(
         'Scholarship Approved — Next Step',
-        'Congratulations! Your scholarship is approved. Go to Scholarship Grant and submit your enrollment requirements (COR/SOA) to receive your grant.',
-        '/education/grant'
+        'Congratulations! Your scholarship is approved. Go to Transactions → Action Needed to submit your enrollment requirements (COR/SOA) and receive your grant.',
+        '/(tabs)/tracker?tab=action_needed'
       );
     } else if (!wasSscDone && nowSscDone) {
       await presentStatusNotification(

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { Alert, AppState, Modal, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { useTheme } from '@/src/context/ThemeContext';
 import { AuthService } from '@/src/services/auth-service';
 import { styles } from './SessionTimeoutContext.styles';
 
@@ -32,6 +33,7 @@ const SessionTimeoutContext = createContext<SessionTimeoutContextType>({
 
 export function SessionTimeoutProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { isDarkMode } = useTheme();
 
   const [timeoutMs, setTimeoutMs] = useState(TOTAL_INACTIVITY_MS);
   const [remainingSeconds, setRemainingSeconds] = useState(Math.floor(TOTAL_INACTIVITY_MS / 1000));
@@ -191,33 +193,39 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
         onMoveShouldSetResponderCapture={handleTouchActivityCapture}>
         {children}
 
-        {/* HIGH-END 15-MINUTE INACTIVITY WARNING MODAL */}
+        {/* INACTIVITY COUNTDOWN WARNING MODAL */}
         <Modal
           visible={isWarningVisible && isLoggedIn}
           transparent
           animationType="fade"
           onRequestClose={handleKeepSignedIn}>
           <View style={styles.modalOverlay}>
-            <View style={styles.warningCard}>
-              {/* Warning Header Icon Badge with Pulsing Glow */}
-              <View style={styles.iconCircle}>
-                <View style={styles.iconGlow} />
-                <IconSymbol name="exclamationmark.triangle.fill" size={34} color="#D97706" />
+            <View style={[styles.warningCard, isDarkMode && styles.darkWarningCard]}>
+              {/* Centered 52x52 Icon Tile */}
+              <View style={[styles.iconTile, isDarkMode && styles.darkIconTile]}>
+                <IconSymbol
+                  name="clock.fill"
+                  size={24}
+                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                />
               </View>
 
               {/* Title & Description */}
-              <Text style={styles.modalTitle}>Are You Still There?</Text>
-              <Text style={styles.modalSub}>
-                Your session has been inactive for 15 minutes. For your security, you will be automatically logged out when the timer below reaches zero:
+              <Text style={[styles.modalTitle, isDarkMode && styles.darkModalTitle]}>
+                Session Expiring Soon
+              </Text>
+              <Text style={[styles.modalSub, isDarkMode && styles.darkModalSub]}>
+                You have been inactive for 15 minutes. For your security, you will be signed out automatically when the timer reaches zero.
               </Text>
 
-              {/* Live Digital Countdown Box */}
-              <View style={styles.timerBox}>
-                <Text style={styles.timerText}>{formatTime(remainingSeconds)}</Text>
-                <View style={styles.timerStatusRow}>
-                  <View style={styles.activeDot} />
-                  <Text style={styles.timerSubText}>Auto logout countdown active</Text>
-                </View>
+              {/* Live Digital Countdown */}
+              <View style={[styles.timerBox, isDarkMode && styles.darkTimerBox]}>
+                <Text style={[styles.timerText, isDarkMode && styles.darkTimerText]}>
+                  {formatTime(remainingSeconds)}
+                </Text>
+                <Text style={[styles.timerSubText, isDarkMode && styles.darkTimerSubText]}>
+                  Auto sign-out countdown
+                </Text>
               </View>
 
               {/* Modal Actions */}
@@ -225,16 +233,17 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
                 <TouchableOpacity
                   style={styles.keepBtn}
                   onPress={handleKeepSignedIn}
-                  activeOpacity={0.88}>
-                  <IconSymbol name="checkmark.seal.fill" size={18} color="#FFFFFF" />
-                  <Text style={styles.keepBtnText}>Keep Me Signed In</Text>
+                  activeOpacity={0.85}>
+                  <Text style={styles.keepBtnText}>Stay Signed In</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.logoutBtn}
+                  style={[styles.logoutBtn, isDarkMode && styles.darkLogoutBtn]}
                   onPress={handleSessionTimeout}
-                  activeOpacity={0.7}>
-                  <Text style={styles.logoutBtnText}>Sign Out Now</Text>
+                  activeOpacity={0.75}>
+                  <Text style={[styles.logoutBtnText, isDarkMode && styles.darkLogoutBtnText]}>
+                    Sign Out
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>

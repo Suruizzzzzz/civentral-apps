@@ -269,9 +269,12 @@ export async function validateDocumentClarity(imageUri: string): Promise<Clarity
     // Fallback: If base64 was omitted by platform, read using FileSystem
     let base64Data = '';
     try {
-      base64Data = await FileSystem.readAsStringAsync(manipulated.uri, {
-        encoding: 'base64',
-      });
+      const info = await FileSystem.getInfoAsync(manipulated.uri);
+      if (info.exists) {
+        base64Data = await FileSystem.readAsStringAsync(manipulated.uri, {
+          encoding: 'base64',
+        });
+      }
     } catch (fsErr) {
       console.warn('[validateDocumentClarity] Failed to read image base64:', fsErr);
     }

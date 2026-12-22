@@ -308,7 +308,15 @@ export function useHomeScreenData() {
     try {
       const items = await CivicApiService.getTrackedItems();
       if (items && items.length > 0) {
-        const mapped: ActivityItem[] = items.slice(0, 3).map((item) => ({
+        const filteredItems = items.filter((item) => {
+          const t = (item.type || '').toLowerCase();
+          const title = (item.serviceTitle || '').toLowerCase();
+          return (
+            t !== 'scholarship grant' &&
+            !title.includes('financial assistance & grant')
+          );
+        });
+        const mapped: ActivityItem[] = filteredItems.slice(0, 3).map((item) => ({
           id: item.id,
           serviceTitle: item.serviceTitle,
           status: (item.displayStatus as any) || 'Processing',
@@ -414,8 +422,8 @@ export function useHomeScreenData() {
     border: dm ? "#3A506B" : "#E5E7EB",
     textPrimary: dm ? "#F8FAFC" : "#111827",
     textSecondary: dm ? "#94A3B8" : "#667085",
-    blue: dm ? "#38BDF8" : "#176B87",
-    blueLight: dm ? "#0F2942" : "#EBF5FB",
+    blue: dm ? "#BFDBFE" : "#1E3A8A",
+    blueLight: dm ? "#172554" : "#EFF6FF",
   };
 
 

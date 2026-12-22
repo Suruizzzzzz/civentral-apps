@@ -25,12 +25,37 @@ export default function EducationLayout() {
           <Stack
             screenOptions={{
               headerShown: false,
-              animation: reducedMotion ? "none" : "slide_from_right",
-              animationDuration: reducedMotion ? 0 : 220,
+              animation: reducedMotion ? "none" : "fade",
+              animationDuration: reducedMotion ? 0 : 240,
               gestureEnabled: true,
               contentStyle: { backgroundColor: screenBg },
             }}
-          />
+          >
+            <Stack.Screen
+              name="dashboard/index"
+              options={{
+                animation: reducedMotion ? "none" : "fade",
+                animationDuration: reducedMotion ? 0 : 240,
+                gestureEnabled: true,
+              }}
+            />
+            <Stack.Screen
+              name="dashboard/history"
+              options={{
+                animation: reducedMotion ? "none" : "fade",
+                animationDuration: reducedMotion ? 0 : 240,
+                gestureEnabled: true,
+              }}
+            />
+            <Stack.Screen
+              name="dashboard/details"
+              options={{
+                animation: reducedMotion ? "none" : "fade",
+                animationDuration: reducedMotion ? 0 : 240,
+                gestureEnabled: true,
+              }}
+            />
+          </Stack>
         </ErrorBoundary>
       </View>
       <StandaloneTabBar />

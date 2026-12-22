@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
 import {
   ScrollView,
   StyleSheet,
@@ -143,9 +144,10 @@ export function SettingsScreen() {
     router.replace("/(auth)");
   };
 
-  const accentColor = isDarkMode ? "#38BDF8" : "#176B87";
+  const accentColor = isDarkMode ? "#BFDBFE" : "#1E3A8A";
 
   return (
+    <SharedAxisZView animateOnBack>
     <View
       style={[
         localStyles.container,
@@ -169,11 +171,20 @@ export function SettingsScreen() {
           activeOpacity={0.7}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 12 }}
         >
-          <Ionicons name="chevron-back" size={20} color={accentColor} />
+          <Ionicons name="chevron-back" size={18} color={accentColor} />
           <Text style={[localStyles.backText, { color: accentColor }]}>
             Back
           </Text>
         </TouchableOpacity>
+
+        <View
+          style={{
+            height: 1,
+            backgroundColor: isDarkMode ? "#1E293B" : "#E2E8F0",
+            marginTop: 4,
+            marginBottom: 10,
+          }}
+        />
 
         <Text
           style={[
@@ -309,6 +320,7 @@ export function SettingsScreen() {
 
       <LogoutLoadingModal visible={isLoggingOut} isDarkMode={isDarkMode} />
     </View>
+    </SharedAxisZView>
   );
 }
 

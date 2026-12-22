@@ -76,8 +76,8 @@ export function Step4FinancialDetails({
         <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }, { marginBottom: 0 }]}>
           Financial & Socioeconomic Details
         </Text>
-        <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#0369A1' }]}>
-          <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BAE6FD' }]}>
+        <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#1E3A8A' }]}>
+          <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BFDBFE' }]}>
             Step {stepNumber} of {totalSteps}
           </Text>
         </View>
@@ -106,7 +106,7 @@ export function Step4FinancialDetails({
                     paddingVertical: 12,
                     paddingHorizontal: 14,
                     minHeight: 48,
-                    borderColor: isSelected ? (isDarkMode ? '#38BDF8' : '#0284C7') : (isDarkMode ? '#334155' : '#E2E8F0'),
+                    borderColor: isSelected ? (isDarkMode ? '#BFDBFE' : '#1E3A8A') : (isDarkMode ? '#334155' : '#E2E8F0'),
                     backgroundColor: isSelected
                       ? (isDarkMode ? '#082F49' : '#F0F9FF')
                       : (isDarkMode ? '#0F172A' : '#FFFFFF'),
@@ -122,7 +122,7 @@ export function Step4FinancialDetails({
                       fontSize: 14,
                       fontWeight: isSelected ? '700' : '500',
                       color: isSelected
-                        ? (isDarkMode ? '#38BDF8' : '#0284C7')
+                        ? (isDarkMode ? '#BFDBFE' : '#1E3A8A')
                         : (isDarkMode ? '#F8FAFC' : '#1E293B'),
                     }}
                   >
@@ -139,7 +139,7 @@ export function Step4FinancialDetails({
                   </Text>
                 </View>
                 {isSelected ? (
-                  <IconSymbol name="checkmark.circle.fill" size={20} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                  <IconSymbol name="checkmark.circle.fill" size={20} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                 ) : (
                   <View
                     style={{
@@ -175,7 +175,7 @@ export function Step4FinancialDetails({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     minHeight: 44,
-                    borderColor: isSelected ? (isDarkMode ? '#38BDF8' : '#0284C7') : (isDarkMode ? '#334155' : '#E2E8F0'),
+                    borderColor: isSelected ? (isDarkMode ? '#BFDBFE' : '#1E3A8A') : (isDarkMode ? '#334155' : '#E2E8F0'),
                     backgroundColor: isSelected
                       ? (isDarkMode ? '#082F49' : '#F0F9FF')
                       : (isDarkMode ? '#0F172A' : '#FFFFFF'),
@@ -190,14 +190,14 @@ export function Step4FinancialDetails({
                     fontSize: 14,
                     fontWeight: isSelected ? '700' : '500',
                     color: isSelected
-                      ? (isDarkMode ? '#38BDF8' : '#0284C7')
+                      ? (isDarkMode ? '#BFDBFE' : '#1E3A8A')
                       : (isDarkMode ? '#F8FAFC' : '#1E293B'),
                   }}
                 >
                   {status}
                 </Text>
                 {isSelected ? (
-                  <IconSymbol name="checkmark.circle.fill" size={18} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                  <IconSymbol name="checkmark.circle.fill" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                 ) : null}
               </TouchableOpacity>
             );
@@ -230,7 +230,7 @@ export function Step4FinancialDetails({
                     justifyContent: 'space-between',
                     paddingVertical: 10,
                     minHeight: 52,
-                    borderColor: checked ? (isDarkMode ? '#38BDF8' : '#0284C7') : (isDarkMode ? '#334155' : '#E2E8F0'),
+                    borderColor: checked ? (isDarkMode ? '#BFDBFE' : '#1E3A8A') : (isDarkMode ? '#334155' : '#E2E8F0'),
                     backgroundColor: checked
                       ? (isDarkMode ? '#082F49' : '#F0F9FF')
                       : (isDarkMode ? '#0F172A' : '#FFFFFF'),
@@ -246,7 +246,7 @@ export function Step4FinancialDetails({
                       fontSize: 13,
                       fontWeight: checked ? '700' : '600',
                       color: checked
-                        ? (isDarkMode ? '#38BDF8' : '#0284C7')
+                        ? (isDarkMode ? '#BFDBFE' : '#1E3A8A')
                         : (isDarkMode ? '#F8FAFC' : '#1E293B'),
                     }}
                   >
@@ -259,7 +259,7 @@ export function Step4FinancialDetails({
                 <Ionicons
                   name={checked ? 'checkbox' : 'square-outline'}
                   size={20}
-                  color={checked ? (isDarkMode ? '#38BDF8' : '#0284C7') : (isDarkMode ? '#64748B' : '#94A3B8')}
+                  color={checked ? (isDarkMode ? '#BFDBFE' : '#1E3A8A') : (isDarkMode ? '#64748B' : '#94A3B8')}
                 />
               </TouchableOpacity>
             );

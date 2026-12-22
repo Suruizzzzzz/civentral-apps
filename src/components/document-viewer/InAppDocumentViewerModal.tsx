@@ -19,13 +19,17 @@ import { WebView, type WebViewProps } from 'react-native-webview';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
+import NetInfo from '@react-native-community/netinfo';
+import { Ionicons } from '@expo/vector-icons';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { useTheme } from '@/src/context/ThemeContext';
+import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { styles } from './InAppDocumentViewer.styles';
 import { PDFJS_LIB_BASE64, PDFJS_WORKER_BASE64 } from './pdfjs/pdfjsInline';
 import {
   handlePermanentDownload,
   invalidateDocumentCache,
+  validateFileIntegrity,
 } from '@/src/features/education/dashboard/api/citizenDocumentApi';
 
 // Safely parse configured API hosts at module scope — never throw on missing/malformed env vars
@@ -59,7 +63,7 @@ const ALLOWED_HTTPS_ORIGINS = [
 ];
 
 /**
- * Allows only local app URIs, data/blob URIs, or HTTPS URLs hosted on configured API domains / cdnjs.cloudflare.com.
+ * Allows only local app URIs, data/blob URIs, or HTTPS URLs hosted on configured API domains.
  */
 function isAllowedDocumentUri(uri: string | null): boolean {
   if (!uri) return false;
@@ -78,9 +82,8 @@ function isAllowedDocumentUri(uri: string | null): boolean {
     const parsed = new URL(uri);
     if (parsed.protocol !== 'https:') return false;
     const host = parsed.hostname.toLowerCase();
-    return (
-      host === 'cdnjs.cloudflare.com' ||
-      ALLOWED_ROOT_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`))
+    return ALLOWED_ROOT_DOMAINS.some(
+      (domain) => host === domain || host.endsWith(`.${domain}`)
     );
   } catch {
     return false;
@@ -91,6 +94,7 @@ export interface InAppDocumentViewerModalProps {
   visible: boolean;
   onClose: () => void;
   localUri: string | null;
+  remoteUrl?: string | null;
   filename: string;
   mimeType?: string;
   documentTitle?: string;
@@ -98,6 +102,7 @@ export interface InAppDocumentViewerModalProps {
   statusBadge?: string;
   date?: string;
   onDownloadSuccess?: () => void;
+  onRetry?: () => void;
 }
 
 export function InAppDocumentViewerModal(props: InAppDocumentViewerModalProps) {
@@ -111,6 +116,7 @@ function InAppDocumentViewerModalContent({
   visible,
   onClose,
   localUri,
+  remoteUrl,
   filename,
   mimeType,
   documentTitle,
@@ -118,15 +124,32 @@ function InAppDocumentViewerModalContent({
   statusBadge,
   date,
   onDownloadSuccess,
+  onRetry,
 }: InAppDocumentViewerModalProps) {
   const { isDarkMode } = useTheme();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
 
-  const backdropAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(windowHeight)).current;
   const contentFadeAnim = useRef(new Animated.Value(0)).current;
-  const isClosingRef = useRef(false);
+
+  const {
+    translateY: slideAnim,
+    backdropOpacity: backdropAnim,
+    panHandlers,
+    animateClose,
+  } = useBottomSheetDrag({
+    visible,
+    onClose: () => {
+      setPdfBase64(null);
+      setLoadError(null);
+      setIsOfflinePdfFallback(false);
+      setPageProgress(null);
+      setIsFullscreen(false);
+      isWebViewReadyRef.current = false;
+      onClose();
+    },
+    sheetHeight: windowHeight,
+  });
 
   const webViewRef = useRef<WebView<Record<string, unknown>>>(null);
   const SafeWebView = WebView as unknown as React.ComponentType<
@@ -138,11 +161,13 @@ function InAppDocumentViewerModalContent({
   const [, setIsLoadingPdf] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isMissingLocalFile, setIsMissingLocalFile] = useState(false);
+  const [resolvedUri, setResolvedUri] = useState<string | null>(localUri);
   const [isOfflinePdfFallback, setIsOfflinePdfFallback] = useState(false);
   const [pageProgress, setPageProgress] = useState<{ current: number; total: number } | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const isUriAllowed = isAllowedDocumentUri(localUri);
+  const isUriAllowed = isAllowedDocumentUri(resolvedUri || localUri);
 
   const cleanFilename = filename || 'document.pdf';
   const effectiveMimeType = (mimeType || '').toLowerCase();
@@ -178,15 +203,18 @@ function InAppDocumentViewerModalContent({
         setPdfBase64(null);
         setIsLoadingPdf(false);
         setLoadError(null);
+        setIsMissingLocalFile(false);
+        setResolvedUri(localUri);
         setIsOfflinePdfFallback(false);
         setPageProgress(null);
         isWebViewReadyRef.current = false;
         return;
       }
 
-      if (!isUriAllowed) {
+      if (!isAllowedDocumentUri(localUri)) {
         setPdfBase64(null);
         setIsLoadingPdf(false);
+        setIsMissingLocalFile(false);
         setIsOfflinePdfFallback(false);
         setLoadError('Blocked untrusted document source URL.');
         return;
@@ -195,38 +223,106 @@ function InAppDocumentViewerModalContent({
       if (isPdf && Platform.OS === 'android') {
         setIsLoadingPdf(true);
         setLoadError(null);
+        setIsMissingLocalFile(false);
         setIsOfflinePdfFallback(false);
         setPageProgress(null);
         isWebViewReadyRef.current = false;
 
-        FileSystem.readAsStringAsync(localUri, {
-          encoding: FileSystem.EncodingType.Base64,
-        })
-          .then((b64) => {
+        (async () => {
+          try {
+            let targetUri = localUri;
+            const isLocalFileUri = targetUri.startsWith('file://');
+
+            if (isLocalFileUri) {
+              const info = await FileSystem.getInfoAsync(targetUri);
+              if (!info.exists) {
+                const netState = await NetInfo.fetch().catch(() => null);
+                const isOfflineNow =
+                  netState !== null &&
+                  !(netState.isConnected === true && netState.isInternetReachable !== false);
+
+                if (isOfflineNow) {
+                  if (isMounted) {
+                    setIsMissingLocalFile(true);
+                    setLoadError("You're offline. Connect to the internet to download this document.");
+                    setIsLoadingPdf(false);
+                  }
+                  return;
+                }
+
+                const candidateRemote =
+                  remoteUrl && isAllowedDocumentUri(remoteUrl) ? remoteUrl : null;
+                if (candidateRemote && FileSystem.documentDirectory) {
+                  const docsDir = `${FileSystem.documentDirectory}civentral_docs/`;
+                  await FileSystem.makeDirectoryAsync(docsDir, { intermediates: true });
+                  const destPath = `${docsDir}${cleanFilename.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+                  const dlResult = await FileSystem.downloadAsync(candidateRemote, destPath);
+                  if (dlResult.status >= 200 && dlResult.status < 300) {
+                    targetUri = dlResult.uri;
+                    if (isMounted) setResolvedUri(targetUri);
+                  } else {
+                    throw new Error('MISSING_LOCAL_FILE');
+                  }
+                } else {
+                  if (isMounted) {
+                    setIsMissingLocalFile(true);
+                    setLoadError('This document is no longer cached on your device. Please download it again.');
+                    setIsLoadingPdf(false);
+                  }
+                  return;
+                }
+              }
+            }
+
+            const finalInfo = await FileSystem.getInfoAsync(targetUri);
+            if (!finalInfo.exists) {
+              if (isMounted) {
+                setIsMissingLocalFile(true);
+                setLoadError('This document is no longer cached on your device. Please download it again.');
+                setIsLoadingPdf(false);
+              }
+              return;
+            }
+
+            const isValid = await validateFileIntegrity(targetUri, 'application/pdf');
+            if (!isValid) {
+              await invalidateDocumentCache(cleanFilename);
+              if (isMounted) {
+                setIsMissingLocalFile(true);
+                setLoadError('This document is no longer cached on your device. Please download it again.');
+                setIsLoadingPdf(false);
+              }
+              return;
+            }
+
+            const b64 = await FileSystem.readAsStringAsync(targetUri, {
+              encoding: FileSystem.EncodingType.Base64,
+            });
             if (isMounted) {
               setPdfBase64(b64);
               if (isWebViewReadyRef.current) {
                 sendPdfToWebView(b64);
               }
             }
-          })
-          .catch((err) => {
+          } catch {
             if (isMounted) {
-              console.error('[InAppDocumentViewerModal] Base64 read error:', err);
-              setLoadError('Unable to prepare PDF preview. You can still download the document directly.');
+              setIsMissingLocalFile(true);
+              setLoadError('This document is no longer cached on your device. Please download it again.');
               setIsLoadingPdf(false);
             }
-          });
+          }
+        })();
       } else {
         setIsLoadingPdf(false);
         setLoadError(null);
+        setIsMissingLocalFile(false);
       }
     });
 
     return () => {
       isMounted = false;
     };
-  }, [visible, localUri, isPdf, isUriAllowed]);
+  }, [visible, localUri, remoteUrl, cleanFilename, isPdf]);
 
   const handleWebViewMessage = async (event: any) => {
     try {
@@ -245,20 +341,10 @@ function InAppDocumentViewerModalContent({
         setPageProgress({ current: data.pages, total: data.pages });
       } else if (data.type === 'PDF_ERROR') {
         const msg = String(data.message || '');
-        const isOfflineCdnIssue =
-          msg.includes('PDF.js') ||
-          msg.toLowerCase().includes('could not be loaded') ||
-          msg.toLowerCase().includes('network');
-        if (isOfflineCdnIssue && localUri) {
-          setIsOfflinePdfFallback(true);
-          setLoadError(null);
-          setIsLoadingPdf(false);
-        } else {
-          console.error('[InAppDocumentViewerModal] PDF error from WebView:', data);
-          await invalidateDocumentCache(cleanFilename);
-          setLoadError(`Unable to parse PDF pages: ${msg || 'Invalid PDF structure'}.`);
-          setIsLoadingPdf(false);
-        }
+        console.error('[InAppDocumentViewerModal] PDF error from WebView:', data);
+        await invalidateDocumentCache(cleanFilename);
+        setLoadError(`Unable to parse PDF pages: ${msg || 'Invalid PDF structure'}.`);
+        setIsLoadingPdf(false);
       }
     } catch (err) {
       console.warn('[InAppDocumentViewerModal] Message parsing warning:', err);
@@ -282,32 +368,9 @@ function InAppDocumentViewerModalContent({
     }
   };
 
-  // Animate sheet in smoothly on mount
-  useEffect(() => {
-    if (!visible) return;
-    isClosingRef.current = false;
-    backdropAnim.setValue(0);
-    slideAnim.setValue(windowHeight);
-    contentFadeAnim.setValue(0);
-
-    Animated.parallel([
-      Animated.timing(backdropAnim, {
-        toValue: 1,
-        duration: 240,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 280,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [visible, windowHeight, backdropAnim, slideAnim, contentFadeAnim]);
-
   useEffect(() => {
     if (localUri) {
+      contentFadeAnim.setValue(0);
       Animated.timing(contentFadeAnim, {
         toValue: 1,
         duration: 220,
@@ -318,34 +381,9 @@ function InAppDocumentViewerModalContent({
   }, [localUri, contentFadeAnim]);
 
   const handleClose = useCallback(() => {
-    if (isClosingRef.current) return;
-    isClosingRef.current = true;
     Haptics.selectionAsync();
-
-    Animated.parallel([
-      Animated.timing(backdropAnim, {
-        toValue: 0,
-        duration: 180,
-        easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: windowHeight,
-        duration: 210,
-        easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setPdfBase64(null);
-      setLoadError(null);
-      setIsOfflinePdfFallback(false);
-      setPageProgress(null);
-      setIsFullscreen(false);
-      isWebViewReadyRef.current = false;
-      isClosingRef.current = false;
-      onClose();
-    });
-  }, [backdropAnim, slideAnim, windowHeight, onClose]);
+    animateClose();
+  }, [animateClose]);
 
   const handleShareExternally = async () => {
     if (!localUri) return;
@@ -366,7 +404,11 @@ function InAppDocumentViewerModalContent({
 
   // Static HTML template without inlined dynamic Base64 data
   const renderPdfAndroidHtml = () => {
-    const bgColor = isDarkMode ? '#0F172A' : '#1E293B';
+    const bgColor = isDarkMode ? '#0F172A' : '#F1F5F9';
+    const canvasShadow = isDarkMode
+      ? '0 6px 20px rgba(0, 0, 0, 0.4)'
+      : '0 4px 16px rgba(15, 23, 42, 0.10)';
+    const canvasBorder = isDarkMode ? 'none' : '1px solid #E2E8F0';
     return `<!DOCTYPE html>
 <html>
 <head>
@@ -393,16 +435,17 @@ function InAppDocumentViewerModalContent({
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 16px 12px;
+      padding: 10px 10px;
     }
     .pdf-page-canvas {
       width: 100% !important;
       max-width: 850px;
       height: auto !important;
       display: block;
-      margin: 8px auto;
+      margin: 4px auto;
       border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      border: ${canvasBorder};
+      box-shadow: ${canvasShadow};
       background-color: #FFFFFF;
     }
     #status-msg {
@@ -415,7 +458,7 @@ function InAppDocumentViewerModalContent({
     .spinner {
       border: 3px solid rgba(255, 255, 255, 0.1);
       border-radius: 50%;
-      border-top: 3px solid #7C3AED;
+      border-top: 3px solid #1E3A8A;
       width: 32px;
       height: 32px;
       animation: spin 1s linear infinite;
@@ -598,32 +641,33 @@ function InAppDocumentViewerModalContent({
             { transform: [{ translateY: slideAnim }] },
           ]}
         >
-          {/* Drag Handle */}
-          {!isFullscreen ? (
-            <View style={styles.sheetHandleRow}>
-              <View
-                style={[
-                  styles.sheetHandle,
-                  isDarkMode && styles.sheetHandleDark,
-                ]}
-              />
-            </View>
-          ) : null}
+          {/* Draggable Handle & Header */}
+          <View {...panHandlers}>
+            {!isFullscreen ? (
+              <View style={[styles.sheetHandleRow, { paddingTop: 12, paddingBottom: 8 }]}>
+                <View
+                  style={[
+                    styles.sheetHandle,
+                    isDarkMode && styles.sheetHandleDark,
+                  ]}
+                />
+              </View>
+            ) : null}
 
-          {/* EXECUTIVE CLEAN HEADER */}
-          <View
-            style={[
-              styles.headerContainer,
-              isDarkMode ? styles.darkBorder : styles.lightBorder,
-            ]}
-          >
+            {/* EXECUTIVE CLEAN HEADER */}
+            <View
+              style={[
+                styles.headerContainer,
+                isDarkMode ? styles.darkBorder : styles.lightBorder,
+              ]}
+            >
             <View style={styles.headerInfoCol}>
               {/* Title Row */}
               <View style={styles.titleRow}>
                 <IconSymbol
                   name="doc.text.fill"
                   size={17}
-                  color={isDarkMode ? '#A78BFA' : '#6D28D9'}
+                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                 />
                 <Text
                   style={[
@@ -636,78 +680,64 @@ function InAppDocumentViewerModalContent({
                 </Text>
               </View>
 
-            {/* Subtitle Row (Reference & Date) */}
-            {(referenceNumber || date) ? (
-              <Text
-                style={[
-                  styles.referenceMetaText,
-                  isDarkMode ? styles.darkMutedText : styles.lightMutedText,
-                ]}
-                numberOfLines={1}
-              >
-                {referenceNumber ? `Ref: ${referenceNumber}` : ''}
-                {referenceNumber && date ? ' • ' : ''}
-                {date || ''}
-              </Text>
-            ) : null}
+            {/* Compact Meta Row (Ref & Date + Status & Page Pills) */}
+            {(referenceNumber || date || statusBadge || (pageProgress && pageProgress.total > 1)) ? (
+              <View style={styles.headerMetaRow}>
+                {(referenceNumber || date) ? (
+                  <Text
+                    style={[
+                      styles.referenceMetaText,
+                      isDarkMode ? styles.darkMutedText : styles.lightMutedText,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {referenceNumber ? `Ref: ${referenceNumber}` : ''}
+                    {referenceNumber && date ? ' · ' : ''}
+                    {date || ''}
+                  </Text>
+                ) : (
+                  <View style={{ flex: 1 }} />
+                )}
 
-            {/* Status & Format Pills Row */}
-            <View style={styles.pillsRow}>
-              {/* Format Badge */}
-              <View
-                style={[
-                  styles.pillBadge,
-                  isDarkMode ? styles.pillNeutralDark : styles.pillNeutralLight,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.pillText,
-                    isDarkMode ? styles.pillTextNeutralDark : styles.pillTextNeutralLight,
-                  ]}
-                >
-                  {isPdf ? 'PDF' : isImage ? 'IMG' : 'DOC'}
-                </Text>
+                <View style={styles.pillsRow}>
+                  {statusBadge ? (
+                    <View
+                      style={[
+                        styles.pillBadge,
+                        isDarkMode ? styles.pillSuccessDark : styles.pillSuccessLight,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.pillText,
+                          isDarkMode ? styles.pillTextSuccessDark : styles.pillTextSuccessLight,
+                        ]}
+                      >
+                        {statusBadge}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {pageProgress && pageProgress.total > 1 ? (
+                    <View
+                      style={[
+                        styles.pillBadge,
+                        isDarkMode ? styles.pillCountDark : styles.pillCountLight,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.pillText,
+                          isDarkMode ? styles.pillTextCountDark : styles.pillTextCountLight,
+                        ]}
+                      >
+                        {pageProgress.current}/{pageProgress.total} Pages
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
               </View>
-
-              {/* Status Badge */}
-              {statusBadge ? (
-                <View
-                  style={[
-                    styles.pillBadge,
-                    isDarkMode ? styles.pillSuccessDark : styles.pillSuccessLight,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.pillText,
-                      isDarkMode ? styles.pillTextSuccessDark : styles.pillTextSuccessLight,
-                    ]}
-                  >
-                    {statusBadge}
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* Page Indicator Chip */}
-              {pageProgress && pageProgress.total > 1 ? (
-                <View
-                  style={[
-                    styles.pillBadge,
-                    isDarkMode ? styles.pillCountDark : styles.pillCountLight,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.pillText,
-                      isDarkMode ? styles.pillTextCountDark : styles.pillTextCountLight,
-                    ]}
-                  >
-                    {pageProgress.current}/{pageProgress.total} Pages
-                  </Text>
-                </View>
-              ) : null}
-            </View>
+            ) : null}
           </View>
 
           {/* Pinned Circular Exit Button */}
@@ -727,16 +757,33 @@ function InAppDocumentViewerModalContent({
               color={isDarkMode ? '#E2E8F0' : '#475569'}
             />
           </TouchableOpacity>
-        </View>
+          </View>
+          </View>
 
         {/* POLISHED VIEWPORT CANVAS */}
-        <Animated.View style={[styles.viewportContainer, { opacity: localUri ? contentFadeAnim : 1 }]}>
+        <Animated.View
+          style={[
+            styles.viewportContainer,
+            isDarkMode && styles.viewportContainerDark,
+            { opacity: localUri ? contentFadeAnim : 1 },
+          ]}
+        >
           {loadError ? (
             <View style={styles.errorBox}>
               <IconSymbol name="exclamationmark.triangle.fill" size={36} color="#EF4444" />
               <Text style={styles.errorTitle}>Preview Unavailable</Text>
               <Text style={styles.errorSubtitle}>{loadError}</Text>
-              {isUriAllowed && localUri ? (
+              {isMissingLocalFile ? (
+                <TouchableOpacity
+                  style={styles.errorDownloadBtn}
+                  onPress={onRetry || handleClose}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.errorDownloadBtnText}>
+                    {onRetry ? 'Retry Download' : 'Close'}
+                  </Text>
+                </TouchableOpacity>
+              ) : isUriAllowed && (resolvedUri || localUri) ? (
                 <TouchableOpacity
                   style={styles.errorDownloadBtn}
                   onPress={handleDownloadPress}
@@ -749,7 +796,7 @@ function InAppDocumentViewerModalContent({
             </View>
           ) : isOfflinePdfFallback && localUri ? (
             <View style={styles.errorBox}>
-              <IconSymbol name="doc.fill" size={38} color="#7C3AED" />
+              <IconSymbol name="doc.fill" size={38} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
               <Text style={[styles.errorTitle, isDarkMode && { color: '#F8FAFC' }]}>
                 Cached Document Ready Offline
               </Text>
@@ -770,7 +817,7 @@ function InAppDocumentViewerModalContent({
             </View>
           ) : !localUri ? (
             <View style={styles.loadingBox}>
-              <ActivityIndicator size="large" color="#7C3AED" />
+              <ActivityIndicator size="large" color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
               <Text
                 style={[
                   styles.loadingText,
@@ -823,7 +870,7 @@ function InAppDocumentViewerModalContent({
             </ScrollView>
           ) : (
             <View style={styles.errorBox}>
-              <IconSymbol name="doc.fill" size={40} color="#7C3AED" />
+              <IconSymbol name="doc.fill" size={40} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
               <Text style={styles.errorTitle}>Unsupported Format</Text>
               <Text style={styles.errorSubtitle}>
                 This file type cannot be displayed in preview. Use the button below to download the file directly.
@@ -842,10 +889,16 @@ function InAppDocumentViewerModalContent({
 
         {/* SUBTLE ZOOM & FULLSCREEN AFFORDANCE BAR */}
         {localUri && !loadError && !isOfflinePdfFallback && (isPdf || isImage) ? (
-          <View style={styles.viewerToolbarBar}>
-            <View style={styles.zoomHintPill}>
-              <IconSymbol name="magnifyingglass" size={12} color="#94A3B8" />
-              <Text style={styles.zoomHintText}>Pinch to zoom</Text>
+          <View style={[styles.viewerToolbarBar, isDarkMode && styles.viewerToolbarBarDark]}>
+            <View style={[styles.zoomHintPill, isDarkMode && styles.zoomHintPillDark]}>
+              <IconSymbol
+                name="magnifyingglass"
+                size={12}
+                color={isDarkMode ? '#94A3B8' : '#475569'}
+              />
+              <Text style={[styles.zoomHintText, isDarkMode && styles.zoomHintTextDark]}>
+                Pinch to zoom
+              </Text>
             </View>
 
             <TouchableOpacity
@@ -855,12 +908,12 @@ function InAppDocumentViewerModalContent({
               accessibilityRole="button"
               accessibilityLabel={isFullscreen ? 'Exit fullscreen preview' : 'Enter fullscreen preview'}
             >
-              <IconSymbol
-                name={isFullscreen ? 'arrow.down.right.and.arrow.up.left' : 'arrow.up.left.and.arrow.down.right'}
-                size={13}
-                color="#DDD6FE"
+              <Ionicons
+                name={isFullscreen ? 'contract-outline' : 'expand-outline'}
+                size={14}
+                color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
               />
-              <Text style={styles.fullscreenToggleText}>
+              <Text style={[styles.fullscreenToggleText, isDarkMode && styles.fullscreenToggleTextDark]}>
                 {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
               </Text>
             </TouchableOpacity>
@@ -891,7 +944,7 @@ function InAppDocumentViewerModalContent({
               <IconSymbol
                 name="square.and.arrow.up"
                 size={16}
-                color={isDarkMode ? '#DDD6FE' : '#6D28D9'}
+                color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
               />
               <Text
                 style={[

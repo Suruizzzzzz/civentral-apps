@@ -1,9 +1,17 @@
-import React from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
+import React, { useEffect, useState } from 'react';
+import {
+  Animated,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { ProgressStage } from '../details/detailHelpers';
 import { styles } from '../styles/ScholarshipDashboard.styles';
 
@@ -24,8 +32,8 @@ function getStageStatusConfig(stage: ProgressStage, isDarkMode: boolean) {
     case 'current':
       return {
         label: stage.statusLabel || 'In Progress',
-        bg: isDarkMode ? '#3B0764' : '#F3E8FF',
-        text: isDarkMode ? '#C084FC' : '#7E22CE',
+        bg: isDarkMode ? '#172554' : '#EFF6FF',
+        text: isDarkMode ? '#BFDBFE' : '#1E3A8A',
       };
     case 'stopped':
       return {
@@ -54,45 +62,85 @@ export function StageDetailModal({
   isDarkMode,
 }: StageDetailModalProps) {
   const insets = useSafeAreaInsets();
-  const reducedMotion = useReducedMotion();
-  const statusConfig = stage ? getStageStatusConfig(stage, isDarkMode) : null;
+  const [cachedStage, setCachedStage] = useState<ProgressStage | null>(stage);
+
+  useEffect(() => {
+    if (stage) {
+      setCachedStage(stage);
+    }
+  }, [stage]);
+
+  const {
+    isMounted,
+    translateY,
+    backdropOpacity,
+    panHandlers,
+    animateClose,
+  } = useBottomSheetDrag({
+    visible: stage !== null,
+    onClose,
+  });
+
+  const displayStage = stage || cachedStage;
+  if (!isMounted || !displayStage) return null;
+
+  const statusConfig = getStageStatusConfig(displayStage, isDarkMode);
 
   return (
     <Modal
-      visible={stage !== null}
+      visible={isMounted}
       transparent
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={() => animateClose()}
     >
-      <View style={styles.progressModalOverlay} accessibilityViewIsModal={true}>
+      <View
+        style={[styles.progressModalOverlay, { backgroundColor: 'transparent' }]}
+        accessibilityViewIsModal={true}
+      >
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(180)}
-          style={StyleSheet.absoluteFill}
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: 'rgba(15, 23, 42, 0.55)', opacity: backdropOpacity },
+          ]}
         >
-          <TouchableOpacity
+          <Pressable
             style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={onClose}
+            onPress={() => animateClose()}
             accessibilityRole="button"
             accessibilityLabel="Dismiss stage detail modal"
           />
         </Animated.View>
-        {stage && statusConfig ? (
-          <Animated.View
-            entering={reducedMotion ? undefined : SlideInDown.duration(260)}
-            style={[
-              styles.progressModalSheet,
-              { paddingBottom: Math.max(insets.bottom + 12, 28) },
-              isDarkMode && {
-                backgroundColor: '#1C2541',
-                borderColor: '#3A506B',
-              },
-            ]}
-          >
-            {/* Header */}
+
+        <Animated.View
+          style={[
+            styles.progressModalSheet,
+            {
+              paddingBottom: Math.max(insets.bottom + 12, 24),
+              transform: [{ translateY }],
+            },
+            isDarkMode && {
+              backgroundColor: '#1C2541',
+              borderColor: '#3A506B',
+            },
+          ]}
+        >
+          {/* Draggable Handle + Header */}
+          <View {...panHandlers}>
+            <View style={{ alignItems: 'center', paddingTop: 12, paddingBottom: 6 }}>
+              <View
+                style={{
+                  width: 40,
+                  height: 4,
+                  borderRadius: 2,
+                  backgroundColor: isDarkMode ? '#475569' : '#CBD5E1',
+                }}
+              />
+            </View>
+
             <View
               style={[
                 styles.progressModalHeader,
+                { paddingTop: 6 },
                 isDarkMode && { borderBottomColor: '#293548' },
               ]}
             >
@@ -108,10 +156,10 @@ export function StageDetailModal({
                   <Text
                     style={[
                       styles.progressModalTitle,
-                      isDarkMode && { color: '#C084FC' },
+                      { color: isDarkMode ? '#F8FAFC' : '#1E3A8A' },
                     ]}
                   >
-                    {stage.title || stage.label}
+                    {displayStage.title || displayStage.label}
                   </Text>
                   <View
                     style={{
@@ -141,9 +189,9 @@ export function StageDetailModal({
                     isDarkMode && { color: '#94A3B8' },
                   ]}
                 >
-                  {stage.stageBadge
-                    ? `${stage.stageBadge}${stage.stageCategory ? ` • ${stage.stageCategory}` : ''}`
-                    : stage.label}
+                  {displayStage.stageBadge
+                    ? `${displayStage.stageBadge}${displayStage.stageCategory ? ` • ${displayStage.stageCategory}` : ''}`
+                    : displayStage.label}
                 </Text>
               </View>
 
@@ -152,7 +200,7 @@ export function StageDetailModal({
                   styles.progressModalCloseBtn,
                   isDarkMode && { backgroundColor: '#334155' },
                 ]}
-                onPress={onClose}
+                onPress={() => animateClose()}
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel="Close stage details"
@@ -160,15 +208,55 @@ export function StageDetailModal({
               >
                 <IconSymbol
                   name="xmark"
-                  size={20}
+                  size={18}
                   color={isDarkMode ? '#F8FAFC' : '#0F172A'}
                 />
               </TouchableOpacity>
             </View>
+          </View>
 
-            {/* Body */}
-            <View style={{ paddingHorizontal: 18, paddingTop: 16, gap: 12 }}>
-              {/* Date row */}
+          {/* Body */}
+          <View style={{ paddingHorizontal: 18, paddingTop: 14, gap: 10 }}>
+            {/* Date row */}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <Ionicons
+                name="calendar-outline"
+                size={15}
+                color={
+                  displayStage.date
+                    ? isDarkMode
+                      ? '#BFDBFE'
+                      : '#1E3A8A'
+                    : isDarkMode
+                    ? '#64748B'
+                    : '#94A3B8'
+                }
+              />
+              <Text
+                style={{
+                  fontSize: 13,
+                  fontWeight: '600',
+                  color: displayStage.date
+                    ? isDarkMode
+                      ? '#F8FAFC'
+                      : '#0F172A'
+                    : isDarkMode
+                    ? '#94A3B8'
+                    : '#64748B',
+                }}
+              >
+                {displayStage.date ? displayStage.date : 'Date pending'}
+              </Text>
+            </View>
+
+            {/* Evaluator row (only when present) */}
+            {displayStage.evaluatorName ? (
               <View
                 style={{
                   flexDirection: 'row',
@@ -177,124 +265,85 @@ export function StageDetailModal({
                 }}
               >
                 <Ionicons
-                  name="calendar-outline"
-                  size={15}
-                  color={
-                    stage.date
-                      ? isDarkMode
-                        ? '#4ADE80'
-                        : '#16A34A'
-                      : isDarkMode
-                      ? '#64748B'
-                      : '#94A3B8'
-                  }
+                  name="person-circle-outline"
+                  size={16}
+                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                 />
                 <Text
                   style={{
                     fontSize: 13,
                     fontWeight: '600',
-                    color: stage.date
-                      ? isDarkMode
-                        ? '#F8FAFC'
-                        : '#0F172A'
-                      : isDarkMode
-                      ? '#94A3B8'
-                      : '#64748B',
+                    color: isDarkMode ? '#CBD5E1' : '#334155',
+                    flex: 1,
                   }}
                 >
-                  {stage.date ? stage.date : 'Date pending'}
+                  Evaluated by {displayStage.evaluatorName}
                 </Text>
               </View>
+            ) : null}
 
-              {/* Evaluator row (only when present) */}
-              {stage.evaluatorName ? (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
-                >
-                  <Ionicons
-                    name="person-circle-outline"
-                    size={16}
-                    color={isDarkMode ? '#C084FC' : '#7E22CE'}
-                  />
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      fontWeight: '600',
-                      color: isDarkMode ? '#C084FC' : '#7E22CE',
-                      flex: 1,
-                    }}
-                  >
-                    Evaluated by {stage.evaluatorName}
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* Description & Notes Card */}
-              <View
+            {/* Description & Notes Card */}
+            <View
+              style={{
+                backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
+                borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                borderWidth: 1,
+                borderRadius: 12,
+                padding: 14,
+                gap: 8,
+                marginTop: 2,
+              }}
+            >
+              <Text
                 style={{
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                  borderWidth: 1,
-                  borderRadius: 12,
-                  padding: 14,
-                  gap: 8,
+                  fontSize: 13.5,
+                  fontWeight: '500',
+                  lineHeight: 19,
+                  color: isDarkMode ? '#E2E8F0' : '#334155',
                 }}
               >
+                {displayStage.description}
+              </Text>
+
+              {displayStage.subtitle ? (
                 <Text
                   style={{
-                    fontSize: 13.5,
-                    fontWeight: '500',
-                    lineHeight: 19,
-                    color: isDarkMode ? '#E2E8F0' : '#334155',
+                    fontSize: 12.5,
+                    fontWeight: '600',
+                    color: isDarkMode ? '#94A3B8' : '#64748B',
                   }}
                 >
-                  {stage.description}
+                  {displayStage.subtitle}
                 </Text>
+              ) : null}
 
-                {stage.subtitle ? (
-                  <Text
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: '600',
-                      color: isDarkMode ? '#94A3B8' : '#64748B',
-                    }}
-                  >
-                    {stage.subtitle}
-                  </Text>
-                ) : null}
+              {displayStage.reason ? (
+                <Text
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: '600',
+                    color: isDarkMode ? '#F87171' : '#DC2626',
+                  }}
+                >
+                  Reason: {displayStage.reason}
+                </Text>
+              ) : null}
 
-                {stage.reason ? (
-                  <Text
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: '600',
-                      color: isDarkMode ? '#F87171' : '#DC2626',
-                    }}
-                  >
-                    Reason: {stage.reason}
-                  </Text>
-                ) : null}
-
-                {stage.remarks ? (
-                  <Text
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: '500',
-                      lineHeight: 18,
-                      color: isDarkMode ? '#CBD5E1' : '#475569',
-                    }}
-                  >
-                    Remarks: {stage.remarks}
-                  </Text>
-                ) : null}
-              </View>
+              {displayStage.remarks ? (
+                <Text
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: '500',
+                    lineHeight: 18,
+                    color: isDarkMode ? '#CBD5E1' : '#475569',
+                  }}
+                >
+                  Remarks: {displayStage.remarks}
+                </Text>
+              ) : null}
             </View>
-          </Animated.View>
-        ) : null}
+          </View>
+        </Animated.View>
       </View>
     </Modal>
   );

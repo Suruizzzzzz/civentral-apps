@@ -264,7 +264,7 @@ export function MatchingResultsView({
                         style={{
                           flexDirection: 'row',
                           alignItems: 'center',
-                          backgroundColor: isDarkMode ? '#0F2942' : '#EFF6FF',
+                          backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
                           borderRadius: 20,
                           paddingHorizontal: 10,
                           paddingVertical: 4,
@@ -272,7 +272,7 @@ export function MatchingResultsView({
                           borderColor: isDarkMode ? '#1D4470' : '#BFDBFE',
                         }}
                       >
-                        <Text style={{ fontSize: 10, fontWeight: '600', color: isDarkMode ? '#7DD3FC' : '#2563EB', marginRight: 3 }}>
+                        <Text style={{ fontSize: 10, fontWeight: '600', color: isDarkMode ? '#BFDBFE' : '#1E3A8A', marginRight: 3 }}>
                           {chip.label}:
                         </Text>
                         <Text style={{ fontSize: 10, fontWeight: '700', color: isDarkMode ? '#F0F9FF' : '#1E3A5F' }}>
@@ -358,14 +358,14 @@ export function MatchingResultsView({
                             <View
                               style={{
                                 alignSelf: "flex-start",
-                                backgroundColor: isDarkMode ? "#0F2942" : "#E0F2FE",
+                                backgroundColor: isDarkMode ? "#172554" : "#EFF6FF",
                                 paddingHorizontal: 8,
                                 paddingVertical: 2,
                                 borderRadius: 6,
                                 marginBottom: 4,
                               }}
                             >
-                              <Text style={{ fontSize: 10, fontWeight: "700", color: isDarkMode ? "#38BDF8" : "#0284C7" }}>
+                              <Text style={{ fontSize: 10, fontWeight: "700", color: isDarkMode ? "#BFDBFE" : "#1E3A8A" }}>
                                 {program.category_name}
                               </Text>
                             </View>
@@ -792,7 +792,7 @@ export function MatchingResultsView({
                                 paddingVertical: 10,
                                 paddingHorizontal: 14,
                                 borderRadius: 8,
-                                backgroundColor: isDarkMode ? "#1D4ED8" : "#2563EB",
+                                backgroundColor: isDarkMode ? "#1E3A8A" : "#1E3A8A",
                                 gap: 6,
                               }}
                               onPress={() =>
@@ -860,7 +860,7 @@ export function MatchingResultsView({
                   style={{
                     fontSize: 13,
                     fontWeight: "700",
-                    color: isDarkMode ? "#38BDF8" : "#334155",
+                    color: isDarkMode ? "#BFDBFE" : "#334155",
                   }}
                 >
                   Retake Questionnaire

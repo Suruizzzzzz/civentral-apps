@@ -185,14 +185,14 @@ export const profileModalsStyles = StyleSheet.create({
     borderRadius: 46,
     borderWidth: 4,
     borderColor: "#F8FAFC",
-    backgroundColor: "#0F4C64",
+    backgroundColor: "#1E3A8A",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
   heroAvatarCircleDark: {
     borderColor: "#0B132B",
-    backgroundColor: "#0F2942",
+    backgroundColor: "#172554",
   },
   heroAvatarImage: {
     width: "100%",
@@ -211,14 +211,14 @@ export const profileModalsStyles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#176B87",
+    backgroundColor: "#1E3A8A",
     borderWidth: 2.5,
     borderColor: "#F8FAFC",
     alignItems: "center",
     justifyContent: "center",
   },
   avatarEditBadgeDark: {
-    backgroundColor: "#38BDF8",
+    backgroundColor: "#BFDBFE",
     borderColor: "#0B132B",
   },
   heroIdentityBlock: {
@@ -261,10 +261,10 @@ export const profileModalsStyles = StyleSheet.create({
   heroCopyIdText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#176B87",
+    color: "#1E3A8A",
   },
   heroCopyIdTextDark: {
-    color: "#38BDF8",
+    color: "#BFDBFE",
   },
   heroStatusLocationRow: {
     flexDirection: "row",
@@ -310,16 +310,16 @@ export const profileModalsStyles = StyleSheet.create({
 
   /* Group 1: Verified Digital ID Action Card */
   verifiedCredentialCard: {
-    backgroundColor: "#0F4C64",
+    backgroundColor: "#1E3A8A",
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#135D7A",
+    borderColor: "#172554",
     gap: 14,
   },
   verifiedCredentialCardDark: {
-    backgroundColor: "#0F2942",
-    borderColor: "#2D4B6E",
+    backgroundColor: "#172554",
+    borderColor: "#1E3A8A",
   },
   credentialTopRow: {
     flexDirection: "row",
@@ -359,12 +359,12 @@ export const profileModalsStyles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   credentialQrCtaBtnDark: {
-    backgroundColor: "#38BDF8",
+    backgroundColor: "#BFDBFE",
   },
   credentialQrCtaText: {
     fontSize: 13.5,
     fontWeight: "800",
-    color: "#0F4C64",
+    color: "#1E3A8A",
   },
   credentialQrCtaTextDark: {
     color: "#0B132B",
@@ -392,12 +392,12 @@ export const profileModalsStyles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "#EBF5FB",
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
   },
   verifyActionIconBoxDark: {
-    backgroundColor: "#0F2942",
+    backgroundColor: "#172554",
   },
   verifyActionTextCol: {
     flex: 1,
@@ -424,13 +424,13 @@ export const profileModalsStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#176B87",
+    backgroundColor: "#1E3A8A",
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 16,
   },
   verifyActionCtaBtnDark: {
-    backgroundColor: "#0284C7",
+    backgroundColor: "#1E3A8A",
   },
   verifyActionCtaText: {
     fontSize: 13.5,
@@ -492,12 +492,12 @@ export const profileModalsStyles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 9,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
   },
   dossierRowIconBoxDark: {
-    backgroundColor: "#0F2942",
+    backgroundColor: "#172554",
   },
   dossierRowContent: {
     flex: 1,
@@ -550,9 +550,9 @@ export const profileModalsStyles = StyleSheet.create({
   dossierActionHint: {
     fontSize: 12.5,
     fontWeight: "600",
-    color: "#176B87",
+    color: "#1E3A8A",
   },
   dossierActionHintDark: {
-    color: "#38BDF8",
+    color: "#BFDBFE",
   },
 });

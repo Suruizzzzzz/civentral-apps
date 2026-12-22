@@ -1,4 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
@@ -15,6 +16,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { safeGoBack } from '@/src/utils';
 import { Badge } from '@/src/components/ui/Badge';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Skeleton } from '@/src/components/ui/Skeleton';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { useTheme } from '@/src/context/ThemeContext';
 import { submitApplicationComplianceReplacement } from './api/newApplicantComplianceApi';
 import {
@@ -135,6 +138,7 @@ export function UnifiedComplianceScreen() {
   ];
 
   return (
+    <SharedAxisZView animateOnBack>
     <View style={{ flex: 1, backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC' }}>
       <ScrollView
         contentContainerStyle={{
@@ -147,47 +151,50 @@ export function UnifiedComplianceScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={isDarkMode ? '#38BDF8' : '#0284C7'}
+            tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+            colors={['#1E3A8A']}
           />
         }
       >
-        <TouchableOpacity
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 }}
+        <SeamlessBackHeader
+          label="Back to Education Hub"
           onPress={() => safeGoBack(router, '/education')}
-          activeOpacity={0.7}
-        >
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: isDarkMode ? '#1C2541' : '#E2E8F0',
-              borderWidth: 1,
-              borderColor: isDarkMode ? '#3A506B' : '#CBD5E1',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <IconSymbol name="chevron.left" size={18} color={isDarkMode ? '#38BDF8' : '#176B87'} />
-          </View>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: isDarkMode ? '#38BDF8' : '#176B87' }}>
-            Back to Education Hub
-          </Text>
-        </TouchableOpacity>
-
-        <Text style={{ fontSize: 22, fontWeight: '800', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
-          Scholarship Compliance
-        </Text>
-        <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 4, marginBottom: 16, lineHeight: 18 }}>
-          Review and resolve flagged documents or clarifications across your applications, renewals, and active grants.
-        </Text>
+          title="Scholarship Compliance"
+          subtitle="Review and resolve flagged documents or clarifications across your applications, renewals, and active grants."
+          containerStyle={{ marginBottom: 16 }}
+        />
 
         {isLoading ? (
-          <View style={{ paddingVertical: 48, alignItems: 'center', gap: 10 }}>
-            <ActivityIndicator size="large" color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-            <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
-              Checking compliance status...
-            </Text>
+          <View style={{ gap: 12 }}>
+            {[0, 1].map((idx) => (
+              <View
+                key={idx}
+                style={{
+                  backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
+                  borderRadius: 16,
+                  padding: 16,
+                  borderWidth: 1,
+                  borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+                  gap: 12,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                    <Skeleton width={40} height={40} borderRadius={10} />
+                    <View style={{ gap: 6, flex: 1 }}>
+                      <Skeleton width="68%" height={15} borderRadius={5} />
+                      <Skeleton width="45%" height={12} borderRadius={5} />
+                    </View>
+                  </View>
+                  <Skeleton width={76} height={22} borderRadius={6} />
+                </View>
+                <Skeleton width="100%" height={38} borderRadius={10} />
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Skeleton width={110} height={12} borderRadius={5} />
+                  <Skeleton width={116} height={34} borderRadius={9} />
+                </View>
+              </View>
+            ))}
           </View>
         ) : items.length === 0 ? (
           <View
@@ -265,7 +272,7 @@ export function UnifiedComplianceScreen() {
                       <TouchableOpacity
                         style={{
                           flex: 1,
-                          backgroundColor: isDarkMode ? '#0284C7' : '#176B87',
+                          backgroundColor: '#1E3A8A',
                           borderRadius: 10,
                           paddingVertical: 11,
                           alignItems: 'center',
@@ -299,7 +306,7 @@ export function UnifiedComplianceScreen() {
                       onPress={() => router.push(item.route as any)}
                       activeOpacity={0.85}
                     >
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: isDarkMode ? '#38BDF8' : '#0F172A' }}>
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: isDarkMode ? '#BFDBFE' : '#0F172A' }}>
                         Open {item.source} Form
                       </Text>
                     </TouchableOpacity>
@@ -354,7 +361,7 @@ export function UnifiedComplianceScreen() {
                         width: 32,
                         height: 32,
                         borderRadius: 10,
-                        backgroundColor: isDarkMode ? '#0B1120' : '#F1F5F9',
+                        backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
@@ -362,7 +369,7 @@ export function UnifiedComplianceScreen() {
                       <IconSymbol
                         name={scope.icon}
                         size={16}
-                        color={isDarkMode ? '#38BDF8' : '#176B87'}
+                        color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                       />
                     </View>
                     <Text style={{ fontSize: 13.5, fontWeight: '600', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
@@ -380,5 +387,6 @@ export function UnifiedComplianceScreen() {
         ) : null}
       </ScrollView>
     </View>
+    </SharedAxisZView>
   );
 }

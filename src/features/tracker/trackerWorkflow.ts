@@ -2,6 +2,141 @@ import { TrackedItem } from '@/src/services/api-client';
 import { formatDate } from '@/src/utils';
 
 export type StatusFilterKey = 'All' | 'Under Review' | 'Approved' | 'Completed';
+export type TransactionTabKey = 'All' | 'Action Needed' | 'In Progress' | 'History';
+export type TransactionBucket = 'action_needed' | 'in_progress' | 'history';
+
+export const TRANSACTION_TABS: readonly { key: TransactionTabKey; label: string }[] = [
+  { key: 'All', label: 'All' },
+  { key: 'Action Needed', label: 'Action Needed' },
+  { key: 'In Progress', label: 'In Progress' },
+  { key: 'History', label: 'History' },
+];
+
+export function classifyTransactionBucket(item: TrackedItem): TransactionBucket {
+  const combined = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
+
+  if (
+    combined.includes('complian') ||
+    combined.includes('return') ||
+    combined.includes('correction') ||
+    combined.includes('action required') ||
+    combined.includes('action needed') ||
+    combined.includes('missing') ||
+    combined.includes('payment') ||
+    combined.includes('unpaid') ||
+    combined.includes('settlement')
+  ) {
+    return 'action_needed';
+  }
+
+  if (
+    ((combined.includes('complet') ||
+      combined.includes('disburs') ||
+      combined.includes('releas') ||
+      combined.includes('paid') ||
+      combined.includes('issued') ||
+      combined.includes('settled') ||
+      combined.includes('confirm')) &&
+      !combined.includes('for release')) ||
+    combined.includes('disapprov') ||
+    combined.includes('reject') ||
+    combined.includes('withdraw') ||
+    combined.includes('cancel') ||
+    combined.includes('declin')
+  ) {
+    return 'history';
+  }
+
+  return 'in_progress';
+}
+
+export function getSemanticPillPresentation(
+  item: TrackedItem,
+  bucket: TransactionBucket,
+  isDarkMode: boolean
+) {
+  const combined = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
+
+  if (bucket === 'action_needed') {
+    return {
+      label: 'Action Needed',
+      bg: isDarkMode ? '#3B1D28' : '#FEE2E2',
+      border: isDarkMode ? '#991B1B' : '#FECACA',
+      text: isDarkMode ? '#F87171' : '#B91C1C',
+    };
+  }
+
+  if (bucket === 'in_progress') {
+    return {
+      label: 'In Progress',
+      bg: isDarkMode ? '#172554' : '#EFF6FF',
+      border: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+      text: isDarkMode ? '#BFDBFE' : '#1E3A8A',
+    };
+  }
+
+  if (combined.includes('cancel') || combined.includes('withdraw')) {
+    return {
+      label: 'Cancelled',
+      bg: isDarkMode ? '#1E293B' : '#F1F5F9',
+      border: isDarkMode ? '#334155' : '#E2E8F0',
+      text: isDarkMode ? '#CBD5E1' : '#475569',
+    };
+  }
+
+  if (
+    combined.includes('reject') ||
+    combined.includes('disapprov') ||
+    combined.includes('declin')
+  ) {
+    return {
+      label: 'Rejected',
+      bg: isDarkMode ? '#3B1D28' : '#FEE2E2',
+      border: isDarkMode ? '#991B1B' : '#FECACA',
+      text: isDarkMode ? '#F87171' : '#B91C1C',
+    };
+  }
+
+  return {
+    label: 'Completed',
+    bg: isDarkMode ? '#064E3B' : '#DCFCE7',
+    border: isDarkMode ? '#059669' : '#BBF7D0',
+    text: isDarkMode ? '#4ADE80' : '#15803D',
+  };
+}
+
+export function getTransactionReason(item: TrackedItem): string | null {
+  const detailsAny = (item.details || {}) as Record<string, any>;
+  const explicitReason =
+    detailsAny.reason ||
+    detailsAny.rejection_reason ||
+    detailsAny.compliance_reason ||
+    detailsAny.review_remarks ||
+    detailsAny.remarks;
+
+  if (typeof explicitReason === 'string' && explicitReason.trim().length > 0) {
+    return explicitReason.trim();
+  }
+
+  const combined = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
+  if (
+    combined.includes('complian') ||
+    combined.includes('return') ||
+    combined.includes('correction') ||
+    combined.includes('action required') ||
+    combined.includes('action needed')
+  ) {
+    return 'Updated or missing supporting document is required before review can continue.';
+  }
+  if (
+    combined.includes('reject') ||
+    combined.includes('disapprov') ||
+    combined.includes('declin')
+  ) {
+    return 'Request did not meet the required verification or eligibility criteria.';
+  }
+  return null;
+}
 
 export type WorkflowStageKey =
   | 'submitted'
@@ -40,7 +175,7 @@ export interface ResolvedWorkflow {
 }
 
 export const DEPARTMENT_LABELS: Record<string, string> = {
-  identity: 'Identity',
+  identity: 'Civil Registry',
   'social-services': 'Social Services',
   health: 'Health',
   education: 'Education',
@@ -301,6 +436,35 @@ export function getWorkflowTemplate(item: TrackedItem): WorkflowStageDef[] {
     );
 
     return stages;
+  }
+
+  if (domain === 'identity') {
+    return [
+      {
+        key: 'submitted',
+        shortLabel: 'Submitted',
+        title: 'Identity Verification Submitted',
+        pendingDesc: 'Awaiting KYC submission',
+        activeDesc: `Submitted ${createdLabel}`,
+        doneDesc: `Submitted ${createdLabel}`,
+      },
+      {
+        key: 'review',
+        shortLabel: 'Registry Review',
+        title: 'Civil Registry Verification',
+        pendingDesc: 'Pending identity & document check',
+        activeDesc: 'Civil Registry reviewing submitted ID and selfie',
+        doneDesc: 'Identity and residency verified',
+      },
+      {
+        key: 'completed',
+        shortLabel: 'Verified',
+        title: 'Resident Identity Approved',
+        pendingDesc: 'Pending final approval',
+        activeDesc: 'Finalizing digital resident ID',
+        doneDesc: 'Verified resident status active',
+      },
+    ];
   }
 
   if (domain === 'business') {

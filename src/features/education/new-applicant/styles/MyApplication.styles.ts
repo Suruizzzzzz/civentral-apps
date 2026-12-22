@@ -20,17 +20,17 @@ export const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EFF6FF',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#BFDBFE',
   },
 
   backText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#1E3A8A',
   },
 
   /* Header Context Card */
@@ -58,7 +58,7 @@ export const styles = StyleSheet.create({
   headerPreTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#1E3A8A',
     letterSpacing: 0.5,
   },
 
@@ -98,7 +98,7 @@ export const styles = StyleSheet.create({
   headerMetaCode: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#0284C7',
+    color: '#1E3A8A',
   },
 
   headerMetaVal: {
@@ -136,18 +136,18 @@ export const styles = StyleSheet.create({
   },
 
   trackerBadge: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EFF6FF',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#BFDBFE',
   },
 
   trackerBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#0284C7',
+    color: '#1E3A8A',
     letterSpacing: 0.5,
   },
 
@@ -252,7 +252,7 @@ export const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#0D9488',
+    borderColor: '#1E3A8A',
     padding: 18,
     marginBottom: 16,
     shadowColor: '#0F172A',
@@ -333,7 +333,7 @@ export const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EFF6FF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -366,7 +366,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     width: '100%',
     paddingVertical: 12,
     borderRadius: 14,
@@ -385,7 +385,7 @@ export const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: 'transparent',
     borderWidth: 1.5,
-    borderColor: '#0284C7',
+    borderColor: '#1E3A8A',
     width: '100%',
     paddingVertical: 11,
     borderRadius: 14,
@@ -394,7 +394,7 @@ export const styles = StyleSheet.create({
   secondaryActionBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#1E3A8A',
   },
 
   /* Withdrawal Section */

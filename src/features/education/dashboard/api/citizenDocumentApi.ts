@@ -388,6 +388,15 @@ export async function downloadOrViewCitizenRenewalCertificate(
 }
 
 export async function handlePermanentDownload(tempCacheUri: string, filename: string): Promise<void> {
+  const fileInfo = await FileSystem.getInfoAsync(tempCacheUri).catch(() => ({ exists: false }));
+  if (!fileInfo.exists) {
+    Alert.alert(
+      'File Unavailable',
+      'This document is no longer cached on your device. Please reload it before downloading.'
+    );
+    return;
+  }
+
   if (Platform.OS === 'android') {
     const { StorageAccessFramework } = FileSystem;
     try {

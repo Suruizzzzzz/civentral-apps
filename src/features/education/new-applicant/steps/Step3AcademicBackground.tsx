@@ -106,8 +106,8 @@ export function Step3AcademicBackground({
         <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }, { marginBottom: 0 }]}>
           Academic & School Information
         </Text>
-        <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#0369A1' }]}>
-          <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BAE6FD' }]}>
+        <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#1E3A8A' }]}>
+          <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BFDBFE' }]}>
             Step {stepNumber} of {totalSteps}
           </Text>
         </View>
@@ -129,7 +129,7 @@ export function Step3AcademicBackground({
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#0284C7' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#1E3A8A' }}>
                 Select Partner School
               </Text>
             </TouchableOpacity>
@@ -213,7 +213,7 @@ export function Step3AcademicBackground({
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#0284C7' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#1E3A8A' }}>
                 Select from list
               </Text>
             </TouchableOpacity>
@@ -350,7 +350,7 @@ export function Step3AcademicBackground({
                     paddingHorizontal: 8,
                     paddingVertical: 2,
                     borderRadius: 4,
-                    backgroundColor: gradingScale === 'point' ? (isDarkMode ? '#0369A1' : '#0284C7') : (isDarkMode ? '#334155' : '#E2E8F0'),
+                    backgroundColor: gradingScale === 'point' ? (isDarkMode ? '#1E3A8A' : '#1E3A8A') : (isDarkMode ? '#334155' : '#E2E8F0'),
                   }}
                 >
                   <Text style={{ fontSize: 11, fontWeight: '600', color: gradingScale === 'point' ? '#FFFFFF' : (isDarkMode ? '#94A3B8' : '#64748B') }}>
@@ -363,7 +363,7 @@ export function Step3AcademicBackground({
                     paddingHorizontal: 8,
                     paddingVertical: 2,
                     borderRadius: 4,
-                    backgroundColor: gradingScale === 'percentage' ? (isDarkMode ? '#0369A1' : '#0284C7') : (isDarkMode ? '#334155' : '#E2E8F0'),
+                    backgroundColor: gradingScale === 'percentage' ? (isDarkMode ? '#1E3A8A' : '#1E3A8A') : (isDarkMode ? '#334155' : '#E2E8F0'),
                   }}
                 >
                   <Text style={{ fontSize: 11, fontWeight: '600', color: gradingScale === 'percentage' ? '#FFFFFF' : (isDarkMode ? '#94A3B8' : '#64748B') }}>

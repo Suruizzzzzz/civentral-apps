@@ -97,8 +97,8 @@ export function SearchableAnchoredDropdown({
           borderWidth: 1,
           borderColor: isOpen
             ? isDarkMode
-              ? '#38BDF8'
-              : '#0284C7'
+              ? '#BFDBFE'
+              : '#1E3A8A'
             : isDarkMode
               ? '#334155'
               : '#CBD5E1',
@@ -277,8 +277,8 @@ export function SearchableAnchoredDropdown({
                                 fontWeight: isSelected ? '700' : '500',
                                 color: isSelected
                                   ? isDarkMode
-                                    ? '#38BDF8'
-                                    : '#0284C7'
+                                    ? '#BFDBFE'
+                                    : '#1E3A8A'
                                   : isDarkMode
                                     ? '#E2E8F0'
                                     : '#1E293B',
@@ -300,7 +300,7 @@ export function SearchableAnchoredDropdown({
                             ) : null}
                           </View>
                           {isSelected ? (
-                            <IconSymbol name="checkmark" size={14} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                            <IconSymbol name="checkmark" size={14} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                           ) : null}
                         </TouchableOpacity>
                       );

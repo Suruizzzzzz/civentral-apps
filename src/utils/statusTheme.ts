@@ -27,7 +27,7 @@ export function getStatusColor(status?: string | null): SimpleStatusColor {
     case 'Approved':
       return { bg: '#DCFCE7', text: '#15803D' };
     case 'Completed':
-      return { bg: '#DBEAFE', text: '#1D4ED8' };
+      return { bg: '#DCFCE7', text: '#15803D' };
     case 'Processing':
       return { bg: '#FEF3C7', text: '#B45309' };
     default:

@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
+import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
+import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import React, { useCallback, useState } from "react";
+import React, { useState } from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -15,10 +17,6 @@ import { safeGoBack } from "@/src/utils";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
-import {
-  CitizenGrantOverviewData,
-  fetchCitizenGrantOverview,
-} from "../grant/api/grantApi";
 
 import { styles } from "./styles/NewApplicant.styles";
 
@@ -41,36 +39,14 @@ export function NewApplicantScreen() {
 
   const [isLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [grantOverview, setGrantOverview] = useState<CitizenGrantOverviewData | null>(null);
 
-  const loadGrantOverview = useCallback(async () => {
-    try {
-      const overview = await fetchCitizenGrantOverview();
-      setGrantOverview(overview);
-    } catch {
-      setGrantOverview(null);
-    }
+  const onRefresh = React.useCallback(() => {
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 300);
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadGrantOverview();
-    }, [loadGrantOverview])
-  );
-
-  const onRefresh = React.useCallback(async () => {
-    setRefreshing(true);
-    await loadGrantOverview();
-    setRefreshing(false);
-  }, [loadGrantOverview]);
-
-  const canSubmitGrantRequirements = Boolean(
-    grantOverview?.eligible &&
-      (!grantOverview?.has_existing_application ||
-        grantOverview?.application?.grant_status === "Draft")
-  );
-
   return (
+    <SharedAxisZView animateOnBack>
     <ScrollView
       contentContainerStyle={[
         styles.container,
@@ -84,40 +60,16 @@ export function NewApplicantScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? "#38BDF8" : "#2563EB"}
-          colors={["#2563EB"]}
+          tintColor={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
+          colors={["#1E3A8A"]}
         />
       }
     >
       {/* BACK BUTTON */}
-      <TouchableOpacity
-        style={styles.backButton}
+      <SeamlessBackHeader
+        label="Back to Education Hub"
         onPress={() => safeGoBack(router, "/education")}
-        activeOpacity={0.7}
-      >
-        <View
-          style={[
-            styles.backIconCircle,
-            isDarkMode && { backgroundColor: "#1C2541", borderColor: "#3A506B" },
-          ]}
-        >
-          <IconSymbol
-            name="chevron.left"
-            size={18}
-            color={isDarkMode ? "#38BDF8" : "#0284C7"}
-          />
-        </View>
-        <Text
-          style={[
-            styles.backText,
-            isDarkMode && {
-              color: "#38BDF8",
-            },
-          ]}
-        >
-          Back to Education Hub
-        </Text>
-      </TouchableOpacity>
+      />
 
       {/* SKELETON LOADING OR CONTENT */}
       {isLoading ? (
@@ -277,81 +229,6 @@ export function NewApplicantScreen() {
             />
           </View>
 
-          {/* PRIORITY CARD: SUBMIT GRANT REQUIREMENTS (APPROVED NEW APPLICANT) */}
-          {canSubmitGrantRequirements ? (
-            <View
-              style={[
-                styles.optionCard,
-                {
-                  borderColor: isDarkMode ? "rgba(245, 158, 11, 0.35)" : "#F59E0B",
-                  backgroundColor: isDarkMode ? "#1A202C" : "#FFFFFF",
-                },
-              ]}
-            >
-              <View style={styles.optionCardTopRow}>
-                <View
-                  style={[
-                    styles.optionIconBadgeAmber,
-                    isDarkMode && {
-                      backgroundColor: "rgba(245, 158, 11, 0.16)",
-                      borderColor: "rgba(245, 158, 11, 0.35)",
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="document-attach-outline"
-                    size={20}
-                    color={isDarkMode ? "#FBBF24" : "#B45309"}
-                  />
-                </View>
-
-                <View
-                  style={[
-                    styles.optionRecTag,
-                    {
-                      backgroundColor: isDarkMode
-                        ? "rgba(245, 158, 11, 0.16)"
-                        : "#FEF3C7",
-                      borderWidth: 1,
-                      borderColor: isDarkMode
-                        ? "rgba(245, 158, 11, 0.35)"
-                        : "#FCD34D",
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.optionRecTagText,
-                      { color: isDarkMode ? "#FBBF24" : "#B45309" },
-                    ]}
-                  >
-                    1 ACTION REQUIRED
-                  </Text>
-                </View>
-              </View>
-
-              <Text style={[styles.optionCardTitle, isDarkMode && { color: "#F8FAFC" }]}>
-                Submit Grant Requirements
-              </Text>
-
-              <Text style={[styles.optionCardDesc, isDarkMode && { color: "#CBD5E1" }]}>
-                Your scholarship is approved. Upload your Certificate of Registration (COR) and Statement of Account (SOA) to start your grant payout.
-              </Text>
-
-              <TouchableOpacity
-                style={[styles.optionPrimaryBtn, { backgroundColor: "#D97706" }]}
-                onPress={() =>
-                  router.push("/education/grant/application?autostart=1" as any)
-                }
-                activeOpacity={0.8}
-              >
-                <Text style={styles.optionPrimaryBtnText}>
-                  Start Grant Application →
-                </Text>
-              </TouchableOpacity>
-            </View>
-          ) : null}
-
           {/* CARD 1: SCHOLARSHIP MATCHING */}
           <View
             style={[
@@ -366,20 +243,20 @@ export function NewApplicantScreen() {
               <View
                 style={[
                   styles.optionIconBadgeBlue,
-                  isDarkMode && { backgroundColor: "#1E3A8A", borderColor: "#1D4ED8" },
+                  isDarkMode && { backgroundColor: "#1E3A8A", borderColor: "#1E3A8A" },
                 ]}
               >
                 <Ionicons
                   name="sparkles-outline"
                   size={20}
-                  color={isDarkMode ? "#60A5FA" : "#2563EB"}
+                  color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
                 />
               </View>
 
               <View
                 style={[
                   styles.optionRecTag,
-                  isDarkMode && { backgroundColor: "#3B82F6" },
+                  isDarkMode && { backgroundColor: "#1E3A8A" },
                 ]}
               >
                 <Text style={styles.optionRecTagText}>RECOMMENDED</Text>
@@ -397,7 +274,7 @@ export function NewApplicantScreen() {
             <TouchableOpacity
               style={[
                 styles.optionPrimaryBtn,
-                isDarkMode && { backgroundColor: "#3B82F6" },
+                isDarkMode && { backgroundColor: "#1E3A8A" },
               ]}
               onPress={() => router.push('/education/new-applicant/matching' as any)}
               activeOpacity={0.8}
@@ -420,13 +297,13 @@ export function NewApplicantScreen() {
               <View
                 style={[
                   styles.optionIconBadgeTeal,
-                  isDarkMode && { backgroundColor: "#0C4A6E", borderColor: "#0284C7" },
+                  isDarkMode && { backgroundColor: "#0C4A6E", borderColor: "#1E3A8A" },
                 ]}
               >
                 <Ionicons
                   name="search-outline"
                   size={20}
-                  color={isDarkMode ? "#38BDF8" : "#0284C7"}
+                  color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
                 />
               </View>
             </View>
@@ -444,7 +321,7 @@ export function NewApplicantScreen() {
                 styles.optionSecondaryBtn,
                 isDarkMode && {
                   backgroundColor: "#0F172A",
-                  borderColor: "#38BDF8",
+                  borderColor: "#BFDBFE",
                 },
               ]}
               onPress={() => router.push('/education/new-applicant/browse-scholarships' as any)}
@@ -453,7 +330,7 @@ export function NewApplicantScreen() {
               <Text
                 style={[
                   styles.optionSecondaryBtnText,
-                  isDarkMode && { color: "#38BDF8" },
+                  isDarkMode && { color: "#BFDBFE" },
                 ]}
               >
                 Explore Programs →
@@ -463,5 +340,6 @@ export function NewApplicantScreen() {
         </>
       )}
     </ScrollView>
+    </SharedAxisZView>
   );
 }

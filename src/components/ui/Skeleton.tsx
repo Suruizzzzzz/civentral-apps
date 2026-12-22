@@ -6,6 +6,7 @@ export interface SkeletonProps {
   width?: number | string;
   height?: number;
   borderRadius?: number;
+  backgroundColor?: string;
   style?: ViewStyle | ViewStyle[];
 }
 
@@ -13,6 +14,7 @@ export function Skeleton({
   width = "100%",
   height = 20,
   borderRadius = 8,
+  backgroundColor,
   style,
 }: SkeletonProps) {
   const { isDarkMode } = useTheme();
@@ -37,7 +39,7 @@ export function Skeleton({
     return () => animation.stop();
   }, [opacity]);
 
-  const baseColor = isDarkMode ? "#334155" : "#CBD5E1";
+  const baseColor = backgroundColor || (isDarkMode ? "#334155" : "#CBD5E1");
 
   return (
     <Animated.View

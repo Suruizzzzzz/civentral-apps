@@ -2,6 +2,8 @@ import React from 'react';
 import { ActivityIndicator, Modal, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { safeGoBack } from '@/src/utils';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { styles } from './styles/RenewalCompliance.styles';
@@ -40,6 +42,7 @@ export function RenewalComplianceScreen() {
   } = useRenewalCompliance();
 
   return (
+    <SharedAxisZView animateOnBack>
     <ScrollView
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
@@ -50,37 +53,19 @@ export function RenewalComplianceScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#38BDF8' : '#0284C7'}
-          colors={['#0284C7']}
+          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+          colors={['#1E3A8A']}
         />
       }
     >
       {/* BACK BUTTON */}
-      <TouchableOpacity
-        style={styles.backBtn}
+      <SeamlessBackHeader
+        label="Back to Overview"
         onPress={() => safeGoBack(router, '/education/renewal')}
-        activeOpacity={0.7}
-      >
-        <IconSymbol
-          name="chevron.right"
-          size={16}
-          color={isDarkMode ? '#34D399' : '#16A34A'}
-          style={styles.backIcon}
-        />
-        <Text style={[styles.backText, isDarkMode && { color: '#34D399' }]}>
-          Back to Overview
-        </Text>
-      </TouchableOpacity>
-
-      {/* HEADER */}
-      <View style={styles.header}>
-        <Text style={[styles.title, isDarkMode && { color: '#F8FAFC' }]}>
-          Renewal Required Action
-        </Text>
-        <Text style={[styles.subtitle, isDarkMode && { color: '#94A3B8' }]}>
-          Provide the requested compliance information or replacement documents.
-        </Text>
-      </View>
+        title="Renewal Required Action"
+        subtitle="Provide the requested compliance information or replacement documents."
+        containerStyle={{ marginBottom: 18 }}
+      />
 
       {/* SKELETON / ERROR / SUCCESS / MAIN CONTENT */}
       {loading ? (
@@ -122,7 +107,7 @@ export function RenewalComplianceScreen() {
               Your scholarship renewal has no outstanding compliance requests.
             </Text>
             <TouchableOpacity
-              style={{ backgroundColor: isDarkMode ? '#059669' : '#16A34A', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
+              style={{ backgroundColor: '#1E3A8A', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
               onPress={() => router.replace('/education/renewal' as any)}
             >
               <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Return to Overview</Text>
@@ -144,7 +129,7 @@ export function RenewalComplianceScreen() {
               {fetchError}
             </Text>
             <TouchableOpacity
-              style={{ backgroundColor: '#0284C7', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8, alignSelf: 'flex-start' }}
+              style={{ backgroundColor: '#1E3A8A', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8, alignSelf: 'flex-start' }}
               onPress={() => {
                 setLoading(true);
                 loadData();
@@ -527,6 +512,7 @@ export function RenewalComplianceScreen() {
         </View>
       </Modal>
     </ScrollView>
+    </SharedAxisZView>
   );
 }
 

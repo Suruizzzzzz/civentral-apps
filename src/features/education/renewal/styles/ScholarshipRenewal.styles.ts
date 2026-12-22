@@ -21,17 +21,17 @@ export const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: "#BFDBFE",
   },
 
   backText: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#059669",
+    color: "#1E3A8A",
   },
 
   /* Typographic Header */
@@ -84,7 +84,7 @@ export const styles = StyleSheet.create({
   },
 
   retryBtn: {
-    backgroundColor: "#059669",
+    backgroundColor: "#1E3A8A",
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 10,
@@ -125,9 +125,9 @@ export const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 11,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: "#EFF6FF",
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: "#BFDBFE",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -148,7 +148,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#059669",
+    backgroundColor: "#1E3A8A",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
@@ -233,7 +233,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#059669",
+    backgroundColor: "#1E3A8A",
     width: "100%",
     paddingVertical: 11,
     borderRadius: 12,
@@ -261,6 +261,6 @@ export const styles = StyleSheet.create({
   reviewLinkText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#059669",
+    color: "#1E3A8A",
   },
 });

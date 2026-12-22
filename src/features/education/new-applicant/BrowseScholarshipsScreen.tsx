@@ -1,4 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, LayoutAnimation, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TouchableOpacity, UIManager, View } from 'react-native';
@@ -409,7 +411,7 @@ export function BrowseScholarshipsScreen() {
   }, [programs, selectedCategory, activePeriodKey]);
 
   return (
-    <>
+    <SharedAxisZView animateOnBack>
     <ScrollView
       contentContainerStyle={[
         styles.container,
@@ -424,33 +426,16 @@ export function BrowseScholarshipsScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#38BDF8' : '#0284C7'}
-          colors={['#0284C7']}
+          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+          colors={['#1E3A8A']}
         />
       }
     >
       {/* BACK BUTTON */}
-      <TouchableOpacity
-        style={styles.backButton}
+      <SeamlessBackHeader
+        label="Back to Education Hub"
         onPress={() => safeGoBack(router, '/education/new-applicant')}
-        activeOpacity={0.7}
-      >
-        <View
-          style={[
-            styles.backIconCircle,
-            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-          ]}
-        >
-          <IconSymbol
-            name="chevron.left"
-            size={18}
-            color={isDarkMode ? '#38BDF8' : '#0284C7'}
-          />
-        </View>
-        <Text style={[styles.backText, isDarkMode && { color: '#38BDF8' }]}>
-          Back to Education Hub
-        </Text>
-      </TouchableOpacity>
+      />
 
       {/* HEADER */}
       <View style={styles.header}>
@@ -488,8 +473,8 @@ export function BrowseScholarshipsScreen() {
                 borderWidth: 1,
                 borderColor: isPeriodModalOpen
                   ? isDarkMode
-                    ? '#38BDF8'
-                    : '#0284C7'
+                    ? '#BFDBFE'
+                    : '#1E3A8A'
                   : isDarkMode
                     ? '#3A506B'
                     : '#E2E8F0',
@@ -508,7 +493,7 @@ export function BrowseScholarshipsScreen() {
               }}
               activeOpacity={0.8}
             >
-              <IconSymbol name="calendar" size={16} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+              <IconSymbol name="calendar" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
               <Text
                 numberOfLines={1}
                 ellipsizeMode="tail"
@@ -609,7 +594,7 @@ export function BrowseScholarshipsScreen() {
                         },
                       ]}
                     >
-                      <Text style={[styles.categoryText, isDarkMode && { color: '#7DD3FC' }]}>
+                      <Text style={[styles.categoryText, isDarkMode && { color: '#BFDBFE' }]}>
                         {program.category_name || (program as any).category?.category_name || 'General'}
                       </Text>
                     </View>
@@ -642,7 +627,7 @@ export function BrowseScholarshipsScreen() {
 
                 {period && (period.academic_year || period.term) ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                    <IconSymbol name="calendar" size={12} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                    <IconSymbol name="calendar" size={12} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                     <Text style={{ fontSize: 11, fontWeight: '600', color: isDarkMode ? '#94A3B8' : '#64748B' }}>
                       AY {period.academic_year || ''} • {period.term || ''}
                     </Text>
@@ -741,8 +726,8 @@ export function BrowseScholarshipsScreen() {
                   fontWeight: !activePeriodKey ? '700' : '500',
                   color: !activePeriodKey
                     ? isDarkMode
-                      ? '#38BDF8'
-                      : '#0284C7'
+                      ? '#BFDBFE'
+                      : '#1E3A8A'
                     : isDarkMode
                       ? '#E2E8F0'
                       : '#1E293B',
@@ -751,7 +736,7 @@ export function BrowseScholarshipsScreen() {
                 All Active Periods
               </Text>
               {!activePeriodKey ? (
-                <IconSymbol name="checkmark" size={15} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                <IconSymbol name="checkmark" size={15} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
               ) : null}
             </TouchableOpacity>
 
@@ -786,8 +771,8 @@ export function BrowseScholarshipsScreen() {
                       fontWeight: isSelected ? '700' : '500',
                       color: isSelected
                         ? isDarkMode
-                          ? '#38BDF8'
-                          : '#0284C7'
+                          ? '#BFDBFE'
+                          : '#1E3A8A'
                         : isDarkMode
                           ? '#E2E8F0'
                           : '#1E293B',
@@ -796,7 +781,7 @@ export function BrowseScholarshipsScreen() {
                     {period.label}
                   </Text>
                   {isSelected ? (
-                    <IconSymbol name="checkmark" size={15} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
+                    <IconSymbol name="checkmark" size={15} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
                   ) : null}
                 </TouchableOpacity>
               );
@@ -834,6 +819,6 @@ export function BrowseScholarshipsScreen() {
         router.push('/(auth)/verify-citizen' as any);
       }}
     />
-    </>
+    </SharedAxisZView>
   );
 }

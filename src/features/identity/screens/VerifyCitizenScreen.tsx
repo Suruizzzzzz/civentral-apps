@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -53,6 +55,7 @@ export function VerifyCitizenScreen() {
     isVerifiedCardView;
 
   return (
+    <SharedAxisZView animateOnBack>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: dmBg }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -70,21 +73,12 @@ export function VerifyCitizenScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {/* Header Navigation */}
-          <View style={styles.headerRow}>
-            <TouchableOpacity
-              style={[styles.backButton, isDarkMode && { backgroundColor: '#1C2541' }]}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-            >
-              <IconSymbol name="chevron.left" size={20} color={isDarkMode ? '#FFFFFF' : '#0F172A'} />
-            </TouchableOpacity>
-            <Text style={[styles.headerTitle, { color: dmText }]}>
-              {isVerifiedCardView ? 'Civentral Citizen Card' : 'Verify Citizenship'}
-            </Text>
-            <View style={styles.headerRightPlaceholder} />
-          </View>
+          <SeamlessBackHeader
+            label="Back"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
+            title={isVerifiedCardView ? 'Civentral Citizen Card' : 'Verify Citizenship'}
+            containerStyle={{ marginBottom: 12 }}
+          />
 
           {/* STATUS GUARDS (Guest, In Review, Approved) */}
           {isGuarded ? (
@@ -447,5 +441,6 @@ export function VerifyCitizenScreen() {
         isDarkMode={isDarkMode}
       />
     </SafeAreaView>
+    </SharedAxisZView>
   );
 }

@@ -69,11 +69,11 @@ export const styles = StyleSheet.create({
   },
   segmentBtnActive: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#176B87',
+    borderColor: '#1E3A8A',
   },
   darkSegmentBtnActive: {
-    backgroundColor: '#0F2942',
-    borderColor: '#38BDF8',
+    backgroundColor: '#172554',
+    borderColor: '#BFDBFE',
   },
   segmentText: {
     fontSize: 12,
@@ -84,11 +84,11 @@ export const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   segmentTextActive: {
-    color: '#176B87',
+    color: '#1E3A8A',
     fontWeight: '700',
   },
   darkSegmentTextActive: {
-    color: '#38BDF8',
+    color: '#BFDBFE',
     fontWeight: '700',
   },
 
@@ -140,11 +140,11 @@ export const styles = StyleSheet.create({
   },
   filterPillActive: {
     backgroundColor: '#EBF5FB',
-    borderColor: '#176B87',
+    borderColor: '#1E3A8A',
   },
   darkFilterPillActive: {
-    backgroundColor: '#0F2942',
-    borderColor: '#38BDF8',
+    backgroundColor: '#172554',
+    borderColor: '#BFDBFE',
   },
   filterPillText: {
     fontSize: 12,
@@ -155,11 +155,11 @@ export const styles = StyleSheet.create({
     color: '#CBD5E1',
   },
   filterPillTextActive: {
-    color: '#176B87',
+    color: '#1E3A8A',
     fontWeight: '700',
   },
   darkFilterPillTextActive: {
-    color: '#38BDF8',
+    color: '#BFDBFE',
     fontWeight: '700',
   },
 
@@ -173,11 +173,11 @@ export const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 13,
-    color: '#176B87',
+    color: '#1E3A8A',
     fontWeight: '600',
   },
   darkLoadingText: {
-    color: '#38BDF8',
+    color: '#BFDBFE',
   },
   emptyContainer: {
     backgroundColor: '#FFFFFF',
@@ -202,7 +202,7 @@ export const styles = StyleSheet.create({
     marginBottom: 12,
   },
   darkEmptyIconBox: {
-    backgroundColor: '#0F2942',
+    backgroundColor: '#172554',
   },
   emptyTitle: {
     fontSize: 15,
@@ -224,7 +224,7 @@ export const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   applyCtaBtn: {
-    backgroundColor: '#176B87',
+    backgroundColor: '#1E3A8A',
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
@@ -233,7 +233,7 @@ export const styles = StyleSheet.create({
     gap: 6,
   },
   darkApplyCtaBtn: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
   },
   applyCtaText: {
     color: '#FFFFFF',
@@ -257,12 +257,12 @@ export const styles = StyleSheet.create({
     borderColor: '#3A506B',
   },
   appCardPressed: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#176B87',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#1E3A8A',
   },
   darkAppCardPressed: {
-    backgroundColor: '#0F2942',
-    borderColor: '#38BDF8',
+    backgroundColor: '#172554',
+    borderColor: '#BFDBFE',
   },
 
   // Card Row 1: Reference Code + Status Badge
@@ -347,11 +347,11 @@ export const styles = StyleSheet.create({
   progressPercentText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#176B87',
+    color: '#1E3A8A',
     fontVariant: ['tabular-nums'],
   },
   darkProgressPercentText: {
-    color: '#38BDF8',
+    color: '#BFDBFE',
   },
   progressTrack: {
     height: 5,
@@ -360,7 +360,7 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   darkProgressTrack: {
-    backgroundColor: '#0F2942',
+    backgroundColor: '#172554',
   },
   progressFill: {
     height: '100%',
@@ -395,10 +395,10 @@ export const styles = StyleSheet.create({
   viewDetailsText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#176B87',
+    color: '#1E3A8A',
   },
   darkViewDetailsText: {
-    color: '#38BDF8',
+    color: '#BFDBFE',
   },
 
   // Copied Toast
@@ -523,26 +523,26 @@ export const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   sheetAmountCard: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EFF6FF',
     borderRadius: 12,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#BFDBFE',
     marginTop: 14,
   },
   darkSheetAmountCard: {
-    backgroundColor: '#0F2942',
-    borderColor: '#176B87',
+    backgroundColor: '#172554',
+    borderColor: '#1E3A8A',
   },
   sheetAmountLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#176B87',
+    color: '#1E3A8A',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
   darkSheetAmountLabel: {
-    color: '#38BDF8',
+    color: '#BFDBFE',
   },
   sheetAmountValue: {
     fontSize: 18,
@@ -610,20 +610,20 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   milestoneIconCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   milestoneIconDone: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#15803D',
   },
   milestoneIconActive: {
-    backgroundColor: '#176B87',
+    backgroundColor: '#1E3A8A',
   },
   darkMilestoneIconActive: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
   },
   milestoneIconWarning: {
     backgroundColor: '#D97706',
@@ -635,7 +635,7 @@ export const styles = StyleSheet.create({
     backgroundColor: '#E2E8F0',
   },
   darkMilestoneIconPending: {
-    backgroundColor: '#0F2942',
+    backgroundColor: '#172554',
     borderWidth: 1,
     borderColor: '#3A506B',
   },
@@ -647,7 +647,7 @@ export const styles = StyleSheet.create({
     borderRadius: 1,
   },
   milestoneConnectorDone: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#BBF7D0',
   },
   milestoneConnectorPending: {
     backgroundColor: '#E2E8F0',
@@ -657,8 +657,8 @@ export const styles = StyleSheet.create({
   },
   milestoneContent: {
     flex: 1,
-    marginLeft: 12,
-    paddingBottom: 18,
+    marginLeft: 10,
+    paddingBottom: 14,
   },
   milestoneContentLast: {
     paddingBottom: 0,
@@ -683,13 +683,14 @@ export const styles = StyleSheet.create({
 
   // Sheet Footer Actions
   sheetActionsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 18,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
   },
   sheetPrimaryBtn: {
     flex: 1,
-    backgroundColor: '#176B87',
+    backgroundColor: '#1E3A8A',
     paddingVertical: 13,
     paddingHorizontal: 16,
     borderRadius: 12,
@@ -699,7 +700,7 @@ export const styles = StyleSheet.create({
     gap: 6,
   },
   darkSheetPrimaryBtn: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
   },
   sheetPrimaryBtnText: {
     color: '#FFFFFF',
@@ -707,25 +708,288 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
   },
   sheetSecondaryBtn: {
-    paddingVertical: 13,
-    paddingHorizontal: 18,
+    width: '100%',
+    height: 46,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
   darkSheetSecondaryBtn: {
-    borderColor: '#3A506B',
-    backgroundColor: '#0B132B',
+    borderColor: '#334155',
+    backgroundColor: '#0F172A',
   },
   sheetSecondaryBtnText: {
-    color: '#475569',
+    color: '#0F172A',
     fontSize: 14,
     fontWeight: '600',
   },
   darkSheetSecondaryBtnText: {
     color: '#CBD5E1',
+  },
+
+  // Pinned Sub-Header
+  pinnedSubHeader: {
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  darkPinnedSubHeader: {
+    backgroundColor: '#0B132B',
+    borderBottomColor: '#1E293B',
+  },
+  subHeaderTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    color: '#0F172A',
+    marginBottom: 10,
+  },
+  darkSubHeaderTitle: {
+    color: '#F8FAFC',
+  },
+  searchFilterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
+  },
+  searchBoxCompact: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 11,
+    paddingHorizontal: 11,
+    height: 40,
+  },
+  darkSearchBoxCompact: {
+    backgroundColor: '#1C2541',
+    borderColor: '#3A506B',
+  },
+  filterSortBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  darkFilterSortBtn: {
+    backgroundColor: '#1C2541',
+    borderColor: '#3A506B',
+  },
+  filterSortBtnActive: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#1E3A8A',
+  },
+  darkFilterSortBtnActive: {
+    backgroundColor: '#172554',
+    borderColor: '#BFDBFE',
+  },
+
+  // Underline Tabs
+  underlineTabsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 18,
+  },
+  underlineTabBtn: {
+    paddingVertical: 9,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  underlineTabBtnActive: {
+    borderBottomColor: '#1E3A8A',
+  },
+  darkUnderlineTabBtnActive: {
+    borderBottomColor: '#BFDBFE',
+  },
+  underlineTabText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  darkUnderlineTabText: {
+    color: '#94A3B8',
+  },
+  underlineTabTextActive: {
+    color: '#1E3A8A',
+    fontWeight: '700',
+  },
+  darkUnderlineTabTextActive: {
+    color: '#BFDBFE',
+    fontWeight: '700',
+  },
+
+  // Grouped Sections
+  sectionsStack: {
+    gap: 20,
+  },
+  sectionBlock: {
+    gap: 10,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    gap: 8,
+  },
+  sectionTitle: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    color: '#0F172A',
+    letterSpacing: -0.2,
+  },
+  darkSectionTitle: {
+    color: '#F8FAFC',
+  },
+  sectionSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  darkSectionSubtitle: {
+    color: '#94A3B8',
+  },
+  sectionViewAllText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#1E3A8A',
+  },
+  darkSectionViewAllText: {
+    color: '#BFDBFE',
+  },
+
+  // Redesigned Transaction Card
+  txCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  darkTxCard: {
+    backgroundColor: '#1C2541',
+    borderColor: '#3A506B',
+  },
+  txCardPressed: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#1E3A8A',
+  },
+  darkTxCardPressed: {
+    backgroundColor: '#172554',
+    borderColor: '#BFDBFE',
+  },
+  txCardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  txCardIconWrap: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  txCardTitleCol: {
+    flex: 1,
+  },
+  txCardTitle: {
+    fontSize: 14.5,
+    fontWeight: '700',
+    color: '#0F172A',
+    letterSpacing: -0.2,
+  },
+  darkTxCardTitle: {
+    color: '#F8FAFC',
+  },
+  txCardMeta: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  darkTxCardMeta: {
+    color: '#94A3B8',
+  },
+
+  // Segmented Progress Bar
+  txProgressSection: {
+    marginBottom: 12,
+  },
+  txProgressLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#334155',
+    marginBottom: 6,
+  },
+  darkTxProgressLabel: {
+    color: '#CBD5E1',
+  },
+  segmentedBarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  segmentedBarStep: {
+    flex: 1,
+    height: 5,
+    borderRadius: 999,
+  },
+
+  // Inline Reason Box
+  reasonBox: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 12,
+  },
+  darkReasonBox: {
+    backgroundColor: '#2B1620',
+    borderColor: '#7F1D1D',
+  },
+  reasonText: {
+    fontSize: 12,
+    color: '#991B1B',
+    lineHeight: 17,
+  },
+  darkReasonText: {
+    color: '#FCA5A5',
+  },
+
+  // Card Footer
+  txCardFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  darkTxCardFooterRow: {
+    borderTopColor: 'rgba(58, 80, 107, 0.5)',
+  },
+  semanticPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  semanticPillText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
 });

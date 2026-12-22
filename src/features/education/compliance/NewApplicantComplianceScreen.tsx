@@ -1,5 +1,6 @@
 import { formatDate } from '@/utils/dateUtils';
 import { useRouter } from 'expo-router';
+import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import React from 'react';
 import {
   ActivityIndicator,
@@ -13,6 +14,7 @@ import {
 } from 'react-native';
 
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -53,6 +55,7 @@ export function NewApplicantComplianceScreen() {
   const requests = complianceData?.compliance_requests || [];
 
   return (
+    <SharedAxisZView animateOnBack>
     <ScrollView
       contentContainerStyle={[styles.container, { paddingBottom: 120 }]}
       showsVerticalScrollIndicator={false}
@@ -61,14 +64,14 @@ export function NewApplicantComplianceScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#C084FC' : '#7E22CE'}
-          colors={['#7E22CE']}
+          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+          colors={['#1E3A8A']}
         />
       }
     >
       {/* BACK BUTTON */}
-      <TouchableOpacity
-        style={styles.backButton}
+      <SeamlessBackHeader
+        label="Back to New Applicant"
         onPress={() => {
           if (router.canGoBack()) {
             router.back();
@@ -76,36 +79,10 @@ export function NewApplicantComplianceScreen() {
             router.replace('/education/new-applicant' as any);
           }
         }}
-        activeOpacity={0.7}
-      >
-        <View
-          style={[
-            styles.backIconCircle,
-            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-          ]}
-        >
-          <IconSymbol
-            name="chevron.left"
-            size={18}
-            color={isDarkMode ? '#38BDF8' : '#0284C7'}
-          />
-        </View>
-        <Text
-          style={[
-            styles.backText,
-            isDarkMode && { color: '#38BDF8' },
-          ]}
-        >
-          Back to New Applicant
-        </Text>
-      </TouchableOpacity>
-
-      <Text style={[styles.screenTitle, isDarkMode && { color: '#F8FAFC' }]}>
-        Application Compliance
-      </Text>
-      <Text style={[styles.screenSub, isDarkMode && { color: '#CBD5E1' }]}>
-        Submit document corrections requested by the Scholarship Secretariat.
-      </Text>
+        title="Application Compliance"
+        subtitle="Submit document corrections requested by the Scholarship Secretariat."
+        containerStyle={{ marginBottom: 20 }}
+      />
 
       {/* ERROR STATE */}
       {error ? (
@@ -118,7 +95,7 @@ export function NewApplicantComplianceScreen() {
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: '#0284C7',
+              backgroundColor: '#1E3A8A',
               paddingVertical: 8,
               paddingHorizontal: 16,
               borderRadius: 8,
@@ -134,8 +111,30 @@ export function NewApplicantComplianceScreen() {
         </View>
       ) : isLoading ? (
         <View style={{ gap: 16 }}>
-          <Skeleton height={140} borderRadius={16} />
-          <Skeleton height={200} borderRadius={16} />
+          {[0, 1].map((idx) => (
+            <View
+              key={idx}
+              style={[
+                styles.card,
+                isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+                { gap: 12 },
+              ]}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <View style={{ gap: 6, flex: 1 }}>
+                  <Skeleton width="72%" height={16} borderRadius={5} />
+                  <Skeleton width="48%" height={12} borderRadius={5} />
+                </View>
+                <Skeleton width={82} height={22} borderRadius={6} />
+              </View>
+              <Skeleton width="100%" height={44} borderRadius={10} />
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4 }}>
+                <Skeleton width="52%" height={13} borderRadius={5} />
+                <Skeleton width={88} height={34} borderRadius={8} />
+              </View>
+              <Skeleton width="100%" height={44} borderRadius={10} />
+            </View>
+          ))}
         </View>
       ) : requests.length === 0 ? (
         <View
@@ -323,7 +322,7 @@ export function NewApplicantComplianceScreen() {
                       styles.pickerBtn,
                       pickedFile && styles.pickerBtnActive,
                       isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' },
-                      pickedFile && isDarkMode && { backgroundColor: '#0C4A6E', borderColor: '#38BDF8' },
+                      pickedFile && isDarkMode && { backgroundColor: '#172554', borderColor: '#BFDBFE' },
                     ]}
                     onPress={() => handlePickDocument(item)}
                     activeOpacity={0.8}
@@ -337,9 +336,9 @@ export function NewApplicantComplianceScreen() {
                             : 'arrow.up.circle.fill'
                       }
                       size={18}
-                      color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                      color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                     />
-                    <Text style={[styles.pickerBtnText, isDarkMode && { color: '#38BDF8' }]}>
+                    <Text style={[styles.pickerBtnText, isDarkMode && { color: '#BFDBFE' }]}>
                       {pickedFile
                         ? 'Change Selected File'
                         : isVideoRequirement(item)
@@ -420,6 +419,7 @@ export function NewApplicantComplianceScreen() {
         date={viewerDate}
       />
     </ScrollView>
+    </SharedAxisZView>
   );
 }
 
@@ -437,9 +437,9 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#0284C7',
+    color: '#1E3A8A',
   },
   screenTitle: {
     fontSize: 22,
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
@@ -608,13 +608,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   pickerBtnActive: {
-    borderColor: '#0284C7',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#1E3A8A',
+    backgroundColor: '#EFF6FF',
   },
   pickerBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#0284C7',
+    color: '#1E3A8A',
   },
   fileMetaBox: {
     flexDirection: 'row',
@@ -641,7 +641,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 10,

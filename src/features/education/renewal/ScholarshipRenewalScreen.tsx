@@ -1,4 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
+import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
+import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
@@ -15,10 +17,6 @@ import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
 import {
-  CitizenGrantOverviewData,
-  fetchCitizenGrantOverview,
-} from "../grant/api/grantApi";
-import {
   CitizenRenewalOverview,
   fetchCitizenRenewalOverview,
 } from "./api/renewalApi";
@@ -33,21 +31,12 @@ export function ScholarshipRenewalScreen() {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<CitizenRenewalOverview | null>(null);
-  const [grantOverview, setGrantOverview] = useState<CitizenGrantOverviewData | null>(null);
 
   const loadData = useCallback(async () => {
     try {
       setError(null);
-      const [overviewRes, grantRes] = await Promise.allSettled([
-        fetchCitizenRenewalOverview(),
-        fetchCitizenGrantOverview(),
-      ]);
-      if (overviewRes.status === "fulfilled") {
-        setData(overviewRes.value);
-      } else {
-        throw overviewRes.reason;
-      }
-      setGrantOverview(grantRes.status === "fulfilled" ? grantRes.value : null);
+      const overview = await fetchCitizenRenewalOverview();
+      setData(overview);
     } catch (err: any) {
       console.error("[ScholarshipRenewalScreen] fetch error:", err);
       setError(
@@ -93,6 +82,7 @@ export function ScholarshipRenewalScreen() {
     : "Next Period";
 
   return (
+    <SharedAxisZView animateOnBack>
     <ScrollView
       contentContainerStyle={[
         styles.container,
@@ -106,39 +96,19 @@ export function ScholarshipRenewalScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? "#10B981" : "#059669"}
-          colors={["#059669"]}
+          tintColor={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
+          colors={["#1E3A8A"]}
         />
       }
     >
       {/* BACK BUTTON */}
-      <TouchableOpacity
-        style={[styles.backBtn, { gap: 4, minHeight: 32, marginBottom: 12 }]}
+      <SeamlessBackHeader
+        label="Back to Education Hub"
         onPress={() => safeGoBack(router, "/education")}
-        activeOpacity={0.7}
-      >
-        <IconSymbol
-          name="chevron.left"
-          size={16}
-          color={isDarkMode ? "#34D399" : "#059669"}
-        />
-        <Text style={[styles.backText, isDarkMode && { color: "#34D399" }]}>
-          Back to Education Hub
-        </Text>
-      </TouchableOpacity>
-
-      {/* CLEAN TYPOGRAPHIC HEADER */}
-      <View style={styles.headerBlock} accessible={true} accessibilityRole="header">
-        <Text style={[styles.headerTitle, isDarkMode && { color: "#F8FAFC" }]}>
-          Scholarship Renewal
-        </Text>
-        <Text
-          style={[styles.headerSubtitle, isDarkMode && { color: "#94A3B8" }]}
-          numberOfLines={1}
-        >
-          Manage semestral renewal and document compliance.
-        </Text>
-      </View>
+        title="Scholarship Renewal"
+        subtitle="Manage semestral renewal and document compliance."
+        containerStyle={{ marginBottom: 16 }}
+      />
 
       {/* LOADING STATE */}
       {loading ? (
@@ -183,7 +153,7 @@ export function ScholarshipRenewalScreen() {
           <Text style={styles.errorTitle}>Unable to Load Renewal</Text>
           <Text style={[styles.errorText, isDarkMode && { color: "#CBD5E1" }]}>{error}</Text>
           <TouchableOpacity
-            style={[styles.retryBtn, isDarkMode && { backgroundColor: "#10B981" }]}
+            style={[styles.retryBtn, isDarkMode && { backgroundColor: "#1E3A8A" }]}
             onPress={loadData}
           >
             <Text style={styles.retryBtnText}>Retry</Text>
@@ -207,13 +177,13 @@ export function ScholarshipRenewalScreen() {
                 <View
                   style={[
                     styles.iconBadge,
-                    isDarkMode && { backgroundColor: "#064E3B", borderColor: "#065F46" },
+                    isDarkMode && { backgroundColor: "#172554", borderColor: "#1E3A8A" },
                   ]}
                 >
                   <Ionicons
                     name="document-text-outline"
                     size={20}
-                    color={isDarkMode ? "#10B981" : "#059669"}
+                    color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
                   />
                 </View>
                 <Text
@@ -239,7 +209,7 @@ export function ScholarshipRenewalScreen() {
                 <View
                   style={[
                     styles.recBadge,
-                    isDarkMode && { backgroundColor: "#10B981" },
+                    isDarkMode && { backgroundColor: "#1E3A8A" },
                   ]}
                 >
                   <Text style={styles.recBadgeText}>
@@ -341,7 +311,7 @@ export function ScholarshipRenewalScreen() {
               <TouchableOpacity
                 style={[
                   styles.primaryActionBtn,
-                  isDarkMode && { backgroundColor: "#10B981" },
+                  isDarkMode && { backgroundColor: "#1E3A8A" },
                 ]}
                 onPress={() => router.push("/education/renewal/application" as any)}
                 activeOpacity={0.8}
@@ -350,95 +320,9 @@ export function ScholarshipRenewalScreen() {
               </TouchableOpacity>
             )}
           </View>
-
-          {/* POST-APPROVAL CONTINUATION: GRANT & SOA */}
-          {(data.renewal?.renewal_status === "Approved" ||
-            data.renewal?.renewal_status === "Completed") && (() => {
-            const isGrantNotStartedOrDraft = Boolean(
-              grantOverview?.eligible &&
-                (!grantOverview?.has_existing_application ||
-                  grantOverview?.application?.grant_status === "Draft")
-            );
-            const grantTargetRoute = isGrantNotStartedOrDraft
-              ? "/education/grant/application?autostart=1"
-              : "/education/grant";
-            const grantBtnLabel = isGrantNotStartedOrDraft
-              ? "Start Grant Application →"
-              : "View Grant & Payout →";
-
-            return (
-            <View
-              style={[
-                styles.card,
-                {
-                  borderColor: isDarkMode ? "#0D9488" : "#99F6E4",
-                },
-                isDarkMode && {
-                  backgroundColor: "#1C2541",
-                },
-              ]}
-            >
-              <View style={styles.cardHeaderRow}>
-                <View style={styles.cardTitleGroup}>
-                  <View
-                    style={[
-                      styles.iconBadge,
-                      {
-                        backgroundColor: isDarkMode ? "#134E4A" : "#F0FDFA",
-                        borderColor: isDarkMode ? "#0D9488" : "#99F6E4",
-                      },
-                    ]}
-                  >
-                    <IconSymbol
-                      name="wallet.pass.fill"
-                      size={18}
-                      color={isDarkMode ? "#2DD4BF" : "#0F766E"}
-                    />
-                  </View>
-                  <Text
-                    style={[styles.cardTitle, isDarkMode && { color: "#F8FAFC" }]}
-                    numberOfLines={1}
-                  >
-                    Submit Grant Requirements
-                  </Text>
-                </View>
-
-                <View
-                  style={[
-                    styles.successBadge,
-                    isDarkMode && { backgroundColor: "#064E3B", borderColor: "#065F46" },
-                  ]}
-                >
-                  <Text style={[styles.successBadgeText, isDarkMode && { color: "#34D399" }]}>
-                    {isGrantNotStartedOrDraft ? "Action Required" : "Active"}
-                  </Text>
-                </View>
-              </View>
-
-              <Text
-                style={[styles.cardSub, isDarkMode && { color: "#CBD5E1" }]}
-                numberOfLines={2}
-              >
-                {isGrantNotStartedOrDraft
-                  ? "Your renewal is approved. Submit your grant requirements to start your payout."
-                  : "Track your grant review status, release schedule, and digital claim voucher."}
-              </Text>
-
-              <TouchableOpacity
-                style={[
-                  styles.primaryActionBtn,
-                  { backgroundColor: isDarkMode ? "#0D9488" : "#0F766E" },
-                ]}
-                onPress={() => router.push(grantTargetRoute as any)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.primaryActionBtnText}>{grantBtnLabel}</Text>
-              </TouchableOpacity>
-            </View>
-            );
-          })()}
         </>
       ) : null}
     </ScrollView>
+    </SharedAxisZView>
   );
 }

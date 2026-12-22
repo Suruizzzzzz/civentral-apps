@@ -1,4 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
+import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
+import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
 import React, { useCallback, useState } from "react";
 import {
   RefreshControl,
@@ -63,6 +65,7 @@ export function DistributionScheduleScreen() {
   }, [loadData]);
 
   return (
+    <SharedAxisZView animateOnBack>
     <ScrollView
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
@@ -79,27 +82,10 @@ export function DistributionScheduleScreen() {
       }
     >
       {/* BACK BUTTON */}
-      <TouchableOpacity
-        style={styles.backButton}
+      <SeamlessBackHeader
+        label="Back to Education Hub"
         onPress={() => safeGoBack(router, "/education")}
-        activeOpacity={0.7}
-      >
-        <View
-          style={[
-            styles.backIconCircle,
-            isDarkMode && { backgroundColor: "#1C2541", borderColor: "#3A506B" },
-          ]}
-        >
-          <IconSymbol
-            name="chevron.left"
-            size={18}
-            color={isDarkMode ? "#FB923C" : "#EA580C"}
-          />
-        </View>
-        <Text style={[styles.backText, isDarkMode && { color: "#FB923C" }]}>
-          Back to Education Hub
-        </Text>
-      </TouchableOpacity>
+      />
 
       {/* PAGE HEADER */}
       <View style={styles.header}>
@@ -643,5 +629,6 @@ export function DistributionScheduleScreen() {
         onClose={() => setPreviewQrData(null)}
       />
     </ScrollView>
+    </SharedAxisZView>
   );
 }

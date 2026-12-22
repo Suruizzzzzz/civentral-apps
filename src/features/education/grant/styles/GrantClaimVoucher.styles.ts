@@ -61,10 +61,10 @@ export const styles = StyleSheet.create({
     backgroundColor: '#1E293B',
   },
   switcherPillActive: {
-    backgroundColor: '#EA580C',
+    backgroundColor: '#1E3A8A',
   },
   switcherPillActiveDark: {
-    backgroundColor: '#EA580C',
+    backgroundColor: '#1E3A8A',
   },
   switcherPillText: {
     fontSize: 12,
@@ -107,17 +107,17 @@ export const styles = StyleSheet.create({
     marginBottom: 8,
   },
   programTag: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#EFF6FF',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#BFDBFE',
   },
   programTagText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#EA580C',
+    color: '#1E3A8A',
     letterSpacing: 0.5,
   },
   programName: {
@@ -286,12 +286,12 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'Courier',
-    color: '#0F172A',
+    color: '#1E3A8A',
     letterSpacing: 1,
     marginTop: 1,
   },
   copyHintPill: {
-    backgroundColor: '#EA580C',
+    backgroundColor: '#1E3A8A',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -516,7 +516,7 @@ export const styles = StyleSheet.create({
   refreshBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EA580C',
+    backgroundColor: '#1E3A8A',
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 10,

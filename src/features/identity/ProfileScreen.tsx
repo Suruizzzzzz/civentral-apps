@@ -210,7 +210,7 @@ export function ProfileScreen() {
               ctaLabel: "Verify Identity to Unlock QR →",
             };
 
-  const iconTint = isDarkMode ? "#38BDF8" : "#176B87";
+  const iconTint = isDarkMode ? "#BFDBFE" : "#1E3A8A";
 
   return (
     <View
@@ -227,7 +227,7 @@ export function ProfileScreen() {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={handleRefresh}
-              tintColor={isDarkMode ? "#38BDF8" : "#176B87"}
+              tintColor={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
             />
           ) : undefined
         }
@@ -243,11 +243,11 @@ export function ProfileScreen() {
             >
               <Path
                 d="M 0,0 L 360,0 L 360,52 Q 180,94 0,52 Z"
-                fill={isDarkMode ? "#1C2541" : "#EBF5FB"}
+                fill={isDarkMode ? "#172554" : "#EFF6FF"}
               />
               <Path
                 d="M 0,52 Q 180,94 360,52"
-                stroke={isDarkMode ? "#2D3B5E" : "#D3E7F4"}
+                stroke={isDarkMode ? "#1E3A8A" : "#BFDBFE"}
                 strokeWidth={1.2}
                 fill="none"
               />
@@ -313,63 +313,40 @@ export function ProfileScreen() {
               {displayName}
             </Text>
 
-            {userProfile.email || displayId ? (
+            {displayId ? (
               <View style={styles.heroContactSubRow}>
-                {userProfile.email ? (
+                <TouchableOpacity
+                  style={styles.heroCopyChip}
+                  onPress={handleCopyCitizenId}
+                  activeOpacity={0.65}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Copy ID ${displayId}`}
+                >
                   <Text
                     style={[
-                      styles.heroContactText,
-                      isDarkMode && styles.heroContactTextDark,
+                      styles.heroCopyIdText,
+                      isDarkMode && styles.heroCopyIdTextDark,
+                      copiedId && {
+                        color: isDarkMode ? "#4ADE80" : "#15803D",
+                      },
                     ]}
                     numberOfLines={1}
                   >
-                    {userProfile.email}
+                    {copiedId ? "Copied" : displayId}
                   </Text>
-                ) : null}
-                {userProfile.email && displayId ? (
-                  <Text
-                    style={[
-                      styles.heroContactText,
-                      isDarkMode && styles.heroContactTextDark,
-                    ]}
-                  >
-                    |
-                  </Text>
-                ) : null}
-                {displayId ? (
-                  <TouchableOpacity
-                    style={styles.heroCopyChip}
-                    onPress={handleCopyCitizenId}
-                    activeOpacity={0.65}
-                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Copy ID ${displayId}`}
-                  >
-                    <Text
-                      style={[
-                        styles.heroCopyIdText,
-                        isDarkMode && styles.heroCopyIdTextDark,
-                        copiedId && {
-                          color: isDarkMode ? "#4ADE80" : "#15803D",
-                        },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {copiedId ? "Copied" : displayId}
-                    </Text>
-                    <Ionicons
-                      name={copiedId ? "checkmark" : "copy-outline"}
-                      size={12}
-                      color={
-                        copiedId
-                          ? isDarkMode
-                            ? "#4ADE80"
-                            : "#15803D"
-                          : iconTint
-                      }
-                    />
-                  </TouchableOpacity>
-                ) : null}
+                  <Ionicons
+                    name={copiedId ? "checkmark" : "copy-outline"}
+                    size={12}
+                    color={
+                      copiedId
+                        ? isDarkMode
+                          ? "#4ADE80"
+                          : "#15803D"
+                        : iconTint
+                    }
+                  />
+                </TouchableOpacity>
               </View>
             ) : null}
 
@@ -467,7 +444,7 @@ export function ProfileScreen() {
                 <Ionicons
                   name="qr-code-outline"
                   size={17}
-                  color={isDarkMode ? "#0B132B" : "#0F4C64"}
+                  color={isDarkMode ? "#0B132B" : "#1E3A8A"}
                 />
                 <Text
                   style={[

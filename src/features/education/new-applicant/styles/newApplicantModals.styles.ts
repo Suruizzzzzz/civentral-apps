@@ -17,7 +17,7 @@ export const newApplicantModalsStyles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#F0F9FF",
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 14,
@@ -26,7 +26,7 @@ export const newApplicantModalsStyles = StyleSheet.create({
   },
   programSubheaderText: {
     fontSize: 13,
-    color: "#0369A1",
+    color: "#1E3A8A",
     flex: 1,
   },
 
@@ -64,7 +64,7 @@ export const newApplicantModalsStyles = StyleSheet.create({
     backgroundColor: "#F0F9FF",
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
     padding: 14,
     marginBottom: 16,
   },
@@ -75,12 +75,12 @@ export const newApplicantModalsStyles = StyleSheet.create({
     marginBottom: 10,
     paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#BAE6FD",
+    borderBottomColor: "#BFDBFE",
   },
   reviewSummaryTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#0369A1",
+    color: "#1E3A8A",
   },
   reviewRow: {
     flexDirection: "row",
@@ -102,7 +102,7 @@ export const newApplicantModalsStyles = StyleSheet.create({
   },
   reviewNote: {
     fontSize: 11,
-    color: "#0284C7",
+    color: "#1E3A8A",
     fontStyle: "italic",
     marginTop: 6,
   },
@@ -182,8 +182,8 @@ export const newApplicantModalsStyles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   checkboxChecked: {
-    borderColor: "#0284C7",
-    backgroundColor: "#0284C7",
+    borderColor: "#1E3A8A",
+    backgroundColor: "#1E3A8A",
   },
   checkboxLabel: {
     fontSize: 13,
@@ -287,7 +287,7 @@ export const newApplicantModalsStyles = StyleSheet.create({
   suffixModalItemTextActive: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#0284C7",
+    color: "#1E3A8A",
   },
 
   // Partner School Modal
@@ -354,7 +354,7 @@ export const newApplicantModalsStyles = StyleSheet.create({
     justifyContent: "space-between",
     backgroundColor: "#F0F9FF",
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
     borderRadius: 12,
     padding: 12,
     marginBottom: 14,
@@ -363,18 +363,18 @@ export const newApplicantModalsStyles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#0284C7",
+    backgroundColor: "#1E3A8A",
     alignItems: "center",
     justifyContent: "center",
   },
   manualSchoolTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0369A1",
+    color: "#1E3A8A",
   },
   manualSchoolSubtitle: {
     fontSize: 11,
-    color: "#0284C7",
+    color: "#1E3A8A",
     marginTop: 1,
   },
   schoolListItem: {
@@ -391,7 +391,7 @@ export const newApplicantModalsStyles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   schoolCodeBadge: {
-    backgroundColor: "#E0F2FE",
+    backgroundColor: "#EFF6FF",
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -399,7 +399,7 @@ export const newApplicantModalsStyles = StyleSheet.create({
   schoolCodeText: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#0284C7",
+    color: "#1E3A8A",
   },
   schoolItemName: {
     fontSize: 14,

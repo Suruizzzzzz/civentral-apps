@@ -81,7 +81,7 @@ export const styles = StyleSheet.create({
     flex: 1,
   },
   categoryPill: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EFF6FF',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -89,7 +89,7 @@ export const styles = StyleSheet.create({
   categoryPillText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0369A1',
+    color: '#1E3A8A',
   },
   codePill: {
     backgroundColor: '#F1F5F9',
@@ -218,16 +218,16 @@ export const styles = StyleSheet.create({
     bottom: 4,
     left: 4,
     borderRadius: 9,
-    backgroundColor: '#0284C7',
-    shadowColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
+    shadowColor: '#1E3A8A',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.22,
     shadowRadius: 4,
     elevation: 2,
   },
   darkSegmentIndicator: {
-    backgroundColor: '#0284C7',
-    shadowColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
+    shadowColor: '#1E3A8A',
     shadowOpacity: 0.28,
   },
   segmentTab: {
@@ -343,7 +343,7 @@ export const styles = StyleSheet.create({
     lineHeight: 16,
   },
   primaryCtaBtn: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     borderRadius: 12,
     minHeight: 46,
     paddingVertical: 12,

@@ -129,7 +129,7 @@ export function CustomTabBar({
           label = "Profile";
         }
 
-        const activeColor = isDarkMode ? "#38BDF8" : "#176B87";
+        const activeColor = isDarkMode ? "#BFDBFE" : "#1E3A8A";
         const inactiveColor = isDarkMode ? "#64748B" : "#94A3B8";
         const currentColor = isFocused ? activeColor : inactiveColor;
 
