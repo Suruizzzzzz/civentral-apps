@@ -219,13 +219,10 @@ export const newApplicantStepsStyles = StyleSheet.create({
 
   // Progressive Wizard Stepper Styles
   stepperCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    marginBottom: 16,
+    backgroundColor: "transparent",
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    marginBottom: 12,
   },
   stepperRow: {
     flexDirection: "row",

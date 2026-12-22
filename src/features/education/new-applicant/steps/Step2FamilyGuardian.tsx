@@ -6,6 +6,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { styles } from '../styles/NewApplicantApplication.styles';
 
 export interface Step2FamilyGuardianProps {
@@ -223,11 +224,12 @@ export function Step2FamilyGuardian({
 
           {onNext && (
             <TouchableOpacity
-              style={styles.wizardNextBtn}
+              style={[styles.wizardNextBtn, { gap: 8 }]}
               onPress={onNext}
               activeOpacity={0.8}
             >
-              <Text style={styles.wizardNextBtnText}>Next →</Text>
+              <Text style={styles.wizardNextBtnText}>Continue</Text>
+              <IconSymbol name="arrow.right" size={18} color="#FFFFFF" />
             </TouchableOpacity>
           )}
         </View>

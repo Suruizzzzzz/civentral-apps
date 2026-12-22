@@ -4,7 +4,6 @@ import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import {
   ActivityIndicator,
-  Modal,
   RefreshControl,
   ScrollView,
   Text,
@@ -12,10 +11,12 @@ import {
   View,
 } from 'react-native';
 
+import { AppDialog } from '@/src/components/ui/AppDialog';
 import { Badge } from '@/src/components/ui/Badge';
 import { OcrValidationBadge } from '@/src/components/common/OcrValidationBadge';
 import { getStatusBadgeVariant } from '@/src/utils/statusTheme';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { styles } from './styles/RenewalApplication.styles';
 import {
@@ -87,6 +88,7 @@ export function RenewalApplicationScreen() {
     handleConfirmSubmit,
     formatFileSize,
     canApply,
+    dialogProps,
     handleGoBack,
     getHeaderBadgeText,
     periodText,
@@ -437,131 +439,39 @@ export function RenewalApplicationScreen() {
 
                 {/* 1. PROOF OF ENROLLMENT (COR) */}
                 <View style={{ paddingVertical: 14 }}>
-                  <View style={styles.docHeader}>
-                    <View style={styles.docHeaderLeft}>
-                      <View style={[styles.docIconWrapper, isDarkMode && { backgroundColor: '#172554', borderColor: '#1E3A8A' }]}>
-                        <IconSymbol name="doc.text.fill" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
-                      </View>
-                      <Text style={[styles.docTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                        Proof of Enrollment
-                      </Text>
-                    </View>
-                    <View style={[styles.docCodeBadge, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
-                      <Text style={[styles.docCodeText, isDarkMode && { color: '#94A3B8' }]}>REQUIRED</Text>
-                    </View>
-                  </View>
-                  <Text style={[styles.docDesc, isDarkMode && { color: '#94A3B8' }]}>
-                    Certificate of Registration (COR) for the upcoming term.
-                  </Text>
-
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                    <View style={styles.fileInfo}>
-                      <Text
-                        style={[
-                          styles.fileName,
-                          { color: files.cor ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#94A3B8' : '#64748B') },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {files.cor ? files.cor.name : 'Not selected'}
-                      </Text>
-                      {files.cor?.size ? (
-                        <Text style={[styles.fileSize, isDarkMode && { color: '#A7F3D0' }]}>
-                          {formatFileSize(files.cor.size)}
-                        </Text>
-                      ) : null}
-                    </View>
-
-                    <TouchableOpacity
-                      style={[
-                        files.cor ? styles.replaceBtn : styles.pickBtn,
-                        { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
-                        isDarkMode && files.cor && { backgroundColor: '#064E3B', borderColor: '#059669' },
-                      ]}
-                      onPress={() => handlePickDocument('cor')}
-                      activeOpacity={0.8}
-                    >
-                      <IconSymbol
-                        name={files.cor ? 'arrow.triangle.2.circlepath' : 'doc.badge.plus'}
-                        size={14}
-                        color={files.cor ? (isDarkMode ? '#4ADE80' : '#15803D') : '#FFFFFF'}
+                  <FileUploadField
+                    title="Proof of Enrollment"
+                    description="Certificate of Registration (COR) for the upcoming term."
+                    required
+                    file={files.cor ? { name: files.cor.name, size: files.cor.size } : null}
+                    onPress={() => handlePickDocument('cor')}
+                    statusHint={
+                      <OcrValidationBadge
+                        validation={docValidations.cor}
+                        hasFile={Boolean(files.cor)}
+                        label="Proof of Enrollment (COR)"
+                        isDarkMode={isDarkMode}
                       />
-                      <Text style={[files.cor ? styles.replaceBtnText : styles.pickBtnText, isDarkMode && files.cor && { color: '#4ADE80' }]}>
-                        {files.cor ? 'Replace' : 'Select'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  <OcrValidationBadge
-                    validation={docValidations.cor}
-                    hasFile={Boolean(files.cor)}
-                    label="Proof of Enrollment (COR)"
-                    isDarkMode={isDarkMode}
+                    }
                   />
                 </View>
 
                 {/* 2. ACADEMIC RECORD (COG) */}
                 <View style={{ paddingVertical: 14, borderTopWidth: 1, borderTopColor: isDarkMode ? '#334155' : '#E2E8F0' }}>
-                  <View style={styles.docHeader}>
-                    <View style={styles.docHeaderLeft}>
-                      <View style={[styles.docIconWrapper, isDarkMode && { backgroundColor: '#172554', borderColor: '#1E3A8A' }]}>
-                        <IconSymbol name="chart.bar.fill" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
-                      </View>
-                      <Text style={[styles.docTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                        Academic Record
-                      </Text>
-                    </View>
-                    <View style={[styles.docCodeBadge, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
-                      <Text style={[styles.docCodeText, isDarkMode && { color: '#94A3B8' }]}>REQUIRED</Text>
-                    </View>
-                  </View>
-                  <Text style={[styles.docDesc, isDarkMode && { color: '#94A3B8' }]}>
-                    Certificate of Grades (COG) or official transcript.
-                  </Text>
-
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                    <View style={styles.fileInfo}>
-                      <Text
-                        style={[
-                          styles.fileName,
-                          { color: files.cog ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#94A3B8' : '#64748B') },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {files.cog ? files.cog.name : 'Not selected'}
-                      </Text>
-                      {files.cog?.size ? (
-                        <Text style={[styles.fileSize, isDarkMode && { color: '#A7F3D0' }]}>
-                          {formatFileSize(files.cog.size)}
-                        </Text>
-                      ) : null}
-                    </View>
-
-                    <TouchableOpacity
-                      style={[
-                        files.cog ? styles.replaceBtn : styles.pickBtn,
-                        { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
-                        isDarkMode && files.cog && { backgroundColor: '#064E3B', borderColor: '#059669' },
-                      ]}
-                      onPress={() => handlePickDocument('cog')}
-                      activeOpacity={0.8}
-                    >
-                      <IconSymbol
-                        name={files.cog ? 'arrow.triangle.2.circlepath' : 'doc.badge.plus'}
-                        size={14}
-                        color={files.cog ? (isDarkMode ? '#4ADE80' : '#15803D') : '#FFFFFF'}
+                  <FileUploadField
+                    title="Academic Record"
+                    description="Certificate of Grades (COG) or official transcript."
+                    required
+                    file={files.cog ? { name: files.cog.name, size: files.cog.size } : null}
+                    onPress={() => handlePickDocument('cog')}
+                    statusHint={
+                      <OcrValidationBadge
+                        validation={docValidations.cog}
+                        hasFile={Boolean(files.cog)}
+                        label="Academic Record (COG)"
+                        isDarkMode={isDarkMode}
                       />
-                      <Text style={[files.cog ? styles.replaceBtnText : styles.pickBtnText, isDarkMode && files.cog && { color: '#4ADE80' }]}>
-                        {files.cog ? 'Replace' : 'Select'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  <OcrValidationBadge
-                    validation={docValidations.cog}
-                    hasFile={Boolean(files.cog)}
-                    label="Academic Record (COG)"
-                    isDarkMode={isDarkMode}
+                    }
                   />
                 </View>
               </View>
@@ -608,44 +518,27 @@ export function RenewalApplicationScreen() {
         </>
       )}
 
-      {/* CONFIRMATION MODAL */}
-      <Modal
+      {/* CONFIRMATION DIALOG */}
+      <AppDialog
         visible={showConfirmModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowConfirmModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, isDarkMode && { backgroundColor: '#1E293B' }]}>
-            <Text style={[styles.modalTitle, isDarkMode && { color: '#F8FAFC' }]}>
-              Apply for Renewal?
-            </Text>
-            <Text style={[styles.modalMessage, isDarkMode && { color: '#CBD5E1' }]}>
-              Please confirm that the uploaded Proof of Enrollment and Academic Record are accurate. After submission, your application will be reviewed by the scholarship coordinator.
-            </Text>
-
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity
-                style={[styles.modalCancelBtn, isDarkMode && { borderColor: '#475569' }]}
-                onPress={() => setShowConfirmModal(false)}
-              >
-                <Text style={[styles.modalCancelText, isDarkMode && { color: '#94A3B8' }]}>
-                  Cancel
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.modalConfirmBtn}
-                onPress={handleConfirmSubmit}
-              >
-                <Text style={styles.modalConfirmText}>
-                  Confirm & Apply
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        title="Apply for Renewal?"
+        message="Please confirm that the uploaded Proof of Enrollment and Academic Record are accurate. After submission, your application will be reviewed by the scholarship coordinator."
+        tone="info"
+        icon="doc.text.fill"
+        secondaryAction={{
+          label: 'Cancel',
+          onPress: () => setShowConfirmModal(false),
+        }}
+        primaryAction={{
+          label: 'Confirm & Apply',
+          onPress: () => {
+            setShowConfirmModal(false);
+            void handleConfirmSubmit();
+          },
+        }}
+        onDismiss={() => setShowConfirmModal(false)}
+      />
+      <AppDialog {...dialogProps} />
     </ScrollView>
     </SharedAxisZView>
   );

@@ -33,33 +33,34 @@ export const newApplicantBaseStyles = StyleSheet.create({
 
   headerCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "#E2E8F0",
-    padding: 18,
-    marginBottom: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    marginBottom: 10,
   },
 
   badgeRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginBottom: 12,
+    marginBottom: 8,
   },
 
   programTitle: {
-    fontSize: 20,
+    fontSize: 19,
     fontWeight: "800",
     color: "#0F172A",
-    marginBottom: 6,
-    lineHeight: 26,
+    marginBottom: 3,
+    lineHeight: 24,
   },
 
   programCode: {
     fontSize: 12,
     fontWeight: "600",
     color: "#64748B",
-    marginBottom: 8,
+    marginBottom: 0,
   },
 
   sectionCard: {

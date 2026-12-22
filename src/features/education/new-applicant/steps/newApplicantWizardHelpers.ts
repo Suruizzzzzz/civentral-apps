@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import { AppDialogConfig } from '@/src/components/ui/AppDialog';
 import { validateFileSize } from '@/src/utils/fileValidation';
 import { isIdPhotoRequirement, pickSquareIdPhoto } from '@/src/utils/idPhotoPicker';
 import {
@@ -53,13 +54,21 @@ export interface PickWizardDocumentContext {
   setDocValidations: React.Dispatch<React.SetStateAction<Record<string, DocumentValidationState>>>;
   setFiles: React.Dispatch<React.SetStateAction<Record<string, SelectedFileState>>>;
   clearFieldError: (key: string) => void;
+  showDialog?: (config: AppDialogConfig) => void;
 }
 
 export async function pickWizardDocument(
   doc: ScholarshipRequiredDocument,
   ctx: PickWizardDocumentContext
 ): Promise<void> {
-  const { programId, program, docValidations, setDocValidations, setFiles } = ctx;
+  const { programId, program, docValidations, setDocValidations, setFiles, showDialog } = ctx;
+  const notify = (title: string, message: string, tone: 'info' | 'warning' | 'danger' = 'warning', primaryLabel = 'Got it') => {
+    if (showDialog) {
+      showDialog({ title, message, tone, primaryAction: { label: primaryLabel } });
+    } else {
+      Alert.alert(title, message);
+    }
+  };
     const code = (doc.document_code || '').toUpperCase();
     const name = (doc.document_name || '').toUpperCase();
     const isVideo = code.includes('VIDEO') || name.includes('VIDEO');
@@ -108,7 +117,7 @@ export async function pickWizardDocument(
         if (!isIdPhoto) {
           const validation = validateFileSize(asset, maxLimitMb, doc.document_name);
           if (!validation.valid) {
-            Alert.alert('File Too Large', validation.errorMessage || `The selected ${doc.document_name} file exceeds the maximum limit of ${maxLimitMb}MB. Please choose a smaller file.`);
+            notify('File Too Large', validation.errorMessage || `The selected ${doc.document_name} file exceeds the maximum limit of ${maxLimitMb}MB. Please choose a smaller file.`, 'warning');
             return;
           }
         }
@@ -128,10 +137,11 @@ export async function pickWizardDocument(
 
           clarityResult = await validateDocumentClarity(processedAsset.uri);
           if (clarityResult.isBlurry) {
-            Alert.alert(
+            notify(
               'Document May Be Blurry',
               `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
-              [{ text: 'Proceed Anyway', style: 'default' }]
+              'warning',
+              'Proceed Anyway'
             );
           }
         }
@@ -227,6 +237,6 @@ export async function pickWizardDocument(
       }
     } catch (err) {
       console.error('[NewApplicantApplicationScreen] document picker error:', err);
-      Alert.alert('Error', 'Unable to pick document. Please try again.');
+      notify('Error', 'Unable to pick document. Please try again.', 'danger');
     }
 }

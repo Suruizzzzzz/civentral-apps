@@ -128,12 +128,12 @@ export const dashboardSectionsStyles = StyleSheet.create({
   },
 
   currentMetaChipViolet: {
-    backgroundColor: "#F3E8FF",
-    borderColor: "#E9D5FF",
+    backgroundColor: "#EFF6FF",
+    borderColor: "#BFDBFE",
   },
 
   currentMetaChipVioletText: {
-    color: "#7E22CE",
+    color: "#1E3A8A",
     fontWeight: "700",
   },
 
@@ -347,9 +347,9 @@ export const dashboardSectionsStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#F3E8FF",
+    backgroundColor: "#EFF6FF",
     borderWidth: 1,
-    borderColor: "#D8B4FE",
+    borderColor: "#BFDBFE",
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 9999,
@@ -358,7 +358,7 @@ export const dashboardSectionsStyles = StyleSheet.create({
   inProgressMiniPillText: {
     fontSize: 10.5,
     fontWeight: "700",
-    color: "#7E22CE",
+    color: "#1E3A8A",
   },
 
   evaluatorRow: {

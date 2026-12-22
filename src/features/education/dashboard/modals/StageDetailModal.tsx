@@ -255,8 +255,11 @@ export function StageDetailModal({
               </Text>
             </View>
 
-            {/* Evaluator row (only when present) */}
-            {displayStage.evaluatorName ? (
+            {/* Evaluator row (only for reached/evaluated stages) */}
+            {displayStage.evaluatorName &&
+            (displayStage.state === 'completed' ||
+              displayStage.state === 'current' ||
+              displayStage.state === 'stopped') ? (
               <View
                 style={{
                   flexDirection: 'row',

@@ -14,6 +14,7 @@ import Svg, { Path } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/src/context/ThemeContext";
 import { OfflineNotice } from "@/src/components/common/OfflineNotice";
+import { usePressLock } from "@/src/hooks/usePressLock";
 import { formatDate } from "@/src/utils";
 import { resolveCitizenCategory } from "./components/OfficialCitizenCard";
 import { ProfileSkeletonLoading } from "./profile/components";
@@ -51,6 +52,7 @@ export function ProfileScreen() {
   } = useProfileData(params);
 
   const { isDarkMode } = useTheme();
+  const { runWithLock } = usePressLock();
   const [isQrModalVisible, setIsQrModalVisible] = useState(false);
   const [isEditProfileModalVisible, setIsEditProfileModalVisible] =
     useState(false);
@@ -153,11 +155,13 @@ export function ProfileScreen() {
     : displayCity;
 
   const handleOpenVerification = () => {
-    if (isGuestMode) {
-      router.push("/(auth)" as any);
-      return;
-    }
-    router.push("/(auth)/verify-citizen" as any);
+    runWithLock(() => {
+      if (isGuestMode) {
+        router.push("/(auth)" as any);
+        return;
+      }
+      router.push("/(auth)/verify-citizen" as any);
+    });
   };
 
   const handleCopyCitizenId = () => {
@@ -257,7 +261,7 @@ export function ProfileScreen() {
           <TouchableOpacity
             style={styles.avatarOuterWrapper}
             onPress={() => {
-              if (!isGuestMode) setIsEditProfileModalVisible(true);
+              if (!isGuestMode) runWithLock(() => setIsEditProfileModalVisible(true));
             }}
             disabled={isGuestMode}
             activeOpacity={0.85}
@@ -436,7 +440,7 @@ export function ProfileScreen() {
                   styles.credentialQrCtaBtn,
                   isDarkMode && styles.credentialQrCtaBtnDark,
                 ]}
-                onPress={() => setIsQrModalVisible(true)}
+                onPress={() => runWithLock(() => setIsQrModalVisible(true))}
                 activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel="Open Digital ID and QR"
@@ -577,7 +581,7 @@ export function ProfileScreen() {
                   styles.dossierRowDivider,
                   isDarkMode && styles.dossierRowDividerDark,
                 ]}
-                onPress={() => setIsEditProfileModalVisible(true)}
+                onPress={() => runWithLock(() => setIsEditProfileModalVisible(true))}
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel="Edit Profile Information"

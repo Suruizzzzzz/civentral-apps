@@ -21,7 +21,7 @@ export const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#1E3A8A',
   },
 
   /* TOP SUMMARY HEADER (EDITORIAL TYPOGRAPHIC) */
@@ -40,15 +40,15 @@ export const styles = StyleSheet.create({
   headerEyebrow: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#1E3A8A',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
 
   headerStatusBadge: {
-    backgroundColor: '#F5F3FF',
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: '#DDD6FE',
+    borderColor: '#BFDBFE',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -57,7 +57,7 @@ export const styles = StyleSheet.create({
   headerStatusBadgeText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#1E3A8A',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
@@ -124,7 +124,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#7C3AED',
+    backgroundColor: '#1E3A8A',
     height: 40,
     borderRadius: 10,
     marginBottom: 14,

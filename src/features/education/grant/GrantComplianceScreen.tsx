@@ -5,13 +5,13 @@ import { formatDate } from '@/utils/dateUtils';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { validateFileSize } from '@/src/utils/fileValidation';
@@ -31,6 +31,7 @@ import { styles } from './styles/ScholarshipGrant.styles';
 export default function GrantComplianceScreen() {
   const router = useRouter();
   const { isDarkMode } = useTheme();
+  const { showDialog, dialogProps } = useAppDialog();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -64,12 +65,16 @@ export default function GrantComplianceScreen() {
       }
     } catch (err: any) {
       console.warn('[GrantComplianceScreen] load error:', err);
-      Alert.alert('Error', sanitizeErrorMessage(err?.message, 'Failed to load grant compliance status.'));
+      showDialog({
+        title: 'Error',
+        message: sanitizeErrorMessage(err?.message, 'Failed to load grant compliance status.'),
+        tone: 'danger',
+      });
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [showDialog]);
 
   useFocusEffect(
     useCallback(() => {
@@ -84,7 +89,7 @@ export default function GrantComplianceScreen() {
 
   const handlePickAndUploadDocument = async (docType: 'COR' | 'SOA') => {
     if (!application) {
-      Alert.alert('Error', 'No grant application found.');
+      showDialog({ title: 'Error', message: 'No grant application found.', tone: 'danger' });
       return;
     }
 
@@ -100,7 +105,11 @@ export default function GrantComplianceScreen() {
         // 10MB file size limit validation
         const validation = validateFileSize(asset, 10, docType);
         if (!validation.valid) {
-          Alert.alert('File Too Large', validation.errorMessage || `The selected ${docType} file exceeds the maximum limit of 10MB.`);
+          showDialog({
+            title: 'File Too Large',
+            message: validation.errorMessage || `The selected ${docType} file exceeds the maximum limit of 10MB.`,
+            tone: 'warning',
+          });
           return;
         }
 
@@ -115,11 +124,19 @@ export default function GrantComplianceScreen() {
         );
 
         setApplication(updatedApp);
-        Alert.alert('Replacement Submitted', `Your replacement ${docType} document has been uploaded for Secretariat review.`);
+        showDialog({
+          title: 'Replacement Submitted',
+          message: `Your replacement ${docType} document has been uploaded for Secretariat review.`,
+          tone: 'success',
+        });
       }
     } catch (err: any) {
       console.error('[GrantComplianceScreen] Pick/Upload error:', err);
-      Alert.alert('Upload Failed', sanitizeErrorMessage(err?.message, `Failed to upload replacement ${docType}.`));
+      showDialog({
+        title: 'Upload Failed',
+        message: sanitizeErrorMessage(err?.message, `Failed to upload replacement ${docType}.`),
+        tone: 'danger',
+      });
     } finally {
       setUploadingDoc(null);
     }
@@ -323,6 +340,7 @@ export default function GrantComplianceScreen() {
           </View>
         )}
       </ScrollView>
+    <AppDialog {...dialogProps} />
     </View>
     </SharedAxisZView>
   );

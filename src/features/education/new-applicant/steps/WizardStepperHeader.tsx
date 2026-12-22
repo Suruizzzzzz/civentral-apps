@@ -8,7 +8,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { Badge } from '@/src/components/ui/Badge';
 import { IconSymbol, IconSymbolName } from '@/src/components/ui/icon-symbol';
 import { ScholarshipProgram } from '../api/ScholarshipProgramApi';
 import { styles } from '../styles/NewApplicantApplication.styles';
@@ -81,31 +80,31 @@ export function WizardStepperHeader({
 }: WizardStepperHeaderProps) {
   return (
     <>
-      {/* HEADER CARD (Step 1 only - full presentation) */}
+      {/* COMPACT BORDERLESS TITLE + CODE (Step 1 only) */}
       {currentStep === 1 ? (
         <Animated.View
-          entering={FadeInDown.duration(200)}
-          exiting={FadeOutUp.duration(150)}
-          style={[styles.headerCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}
+          entering={FadeInDown.duration(180)}
+          exiting={FadeOutUp.duration(140)}
+          style={{ paddingTop: 2, paddingBottom: 8 }}
         >
-          <View style={styles.badgeRow}>
-            <Badge variant="info" label={program.category_name || 'General'} />
-            {program.application_period ? (
-              <Badge variant="neutral" label={`AY ${program.application_period.academic_year}`} />
-            ) : null}
-          </View>
-
-          <Text style={[styles.programTitle, isDarkMode && { color: '#F8FAFC' }]}>
+          <Text
+            style={[
+              styles.programTitle,
+              { fontSize: 17, lineHeight: 22, marginBottom: 2 },
+              isDarkMode && { color: '#F8FAFC' },
+            ]}
+            numberOfLines={1}
+          >
             New Application: {program.program_name}
           </Text>
-          <Text style={[styles.programCode, isDarkMode && { color: '#94A3B8' }]}>
+          <Text style={[styles.programCode, { marginBottom: 0 }, isDarkMode && { color: '#94A3B8' }]}>
             Code: {program.program_code}
           </Text>
         </Animated.View>
       ) : null}
 
       {/* PROGRESSIVE 4-STEP STEPPER HEADER */}
-      <View style={[styles.stepperCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+      <View style={[styles.stepperCard, { paddingVertical: 4, marginBottom: 2 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {WIZARD_STEPS.map((item, idx) => {
             const isCompleted = currentStep > item.step;
@@ -174,16 +173,6 @@ export function WizardStepperHeader({
         </View>
       </View>
 
-      {/* COMPACT PROGRAM SUBHEADER (Steps 2, 3, and 4) */}
-      {currentStep > 1 ? (
-        <View style={[styles.programSubheader, isDarkMode && { backgroundColor: '#0B2942', borderColor: '#1E3A8A' }]}>
-          <IconSymbol name="book.closed.fill" size={15} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
-          <Text style={[styles.programSubheaderText, isDarkMode && { color: '#EFF6FF' }]} numberOfLines={1}>
-            Applying for: <Text style={{ fontWeight: '700' }}>{program.program_name}</Text>
-            {program.application_period ? ` (AY ${program.application_period.academic_year})` : ''}
-          </Text>
-        </View>
-      ) : null}
     </>
   );
 }

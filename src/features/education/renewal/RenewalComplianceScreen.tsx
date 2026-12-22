@@ -5,6 +5,7 @@ import { safeGoBack } from '@/src/utils';
 import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { styles } from './styles/RenewalCompliance.styles';
 import { useRenewalCompliance } from './useRenewalCompliance';
@@ -261,143 +262,38 @@ export function RenewalComplianceScreen() {
 
               {/* COR REPLACEMENT CARD */}
               {isCorRequested && (
-                <View style={[styles.docCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-                  <View style={styles.docHeader}>
-                    <View style={styles.docBadge}>
-                      <Text style={styles.docBadgeText}>COR</Text>
-                    </View>
-                    <Text style={[styles.docTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                      Certificate of Registration (Replacement Required)
-                    </Text>
-                  </View>
-
-                  <View style={[styles.currentFileBox, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
-                    <Text style={styles.currentFileLabel}>Status: Needs Replacement • PDF, PNG, JPG up to 10MB</Text>
-                  </View>
-
-                  <View style={[
-                    styles.fileStatusBox,
-                    files.cor ? styles.fileStatusSelected : styles.fileStatusUnselected,
-                    isDarkMode && !files.cor && { backgroundColor: '#0F172A', borderColor: '#334155' },
-                    isDarkMode && files.cor && { backgroundColor: '#064E3B', borderColor: '#059669' },
-                  ]}>
-                    <View style={styles.fileInfo}>
-                      <Text style={[styles.fileName, isDarkMode && { color: '#F8FAFC' }]} numberOfLines={1}>
-                        {files.cor ? files.cor.name : 'Choose replacement COR file (PDF, PNG, JPG up to 10MB)'}
-                      </Text>
-                      {files.cor?.size ? (
-                        <Text style={[styles.fileSize, isDarkMode && { color: '#A7F3D0' }]}>
-                          {formatFileSize(files.cor.size)}
-                        </Text>
-                      ) : null}
-                    </View>
-
-                    <TouchableOpacity
-                      style={styles.pickBtn}
-                      onPress={() => handlePickDocument('cor')}
-                      activeOpacity={0.8}
-                    >
-                      <IconSymbol name={files.cor ? 'arrow.triangle.2.circlepath' : 'doc.badge.plus'} size={14} color="#FFFFFF" />
-                      <Text style={styles.pickBtnText}>
-                        {files.cor ? 'Replace' : 'Choose File'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
+                <FileUploadField
+                  title="Certificate of Registration (COR)"
+                  description="Replacement required · PDF, PNG, JPG up to 10MB"
+                  required
+                  file={files.cor ? { name: files.cor.name, size: files.cor.size } : null}
+                  emptyLabel="Select replacement COR"
+                  onPress={() => handlePickDocument('cor')}
+                />
               )}
 
               {/* COG REPLACEMENT CARD */}
               {isCogRequested && (
-                <View style={[styles.docCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-                  <View style={styles.docHeader}>
-                    <View style={styles.docBadge}>
-                      <Text style={styles.docBadgeText}>COG</Text>
-                    </View>
-                    <Text style={[styles.docTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                      Certificate of Grades (Replacement Required)
-                    </Text>
-                  </View>
-
-                  <View style={[styles.currentFileBox, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
-                    <Text style={styles.currentFileLabel}>Status: Needs Replacement • PDF, PNG, JPG up to 10MB</Text>
-                  </View>
-
-                  <View style={[
-                    styles.fileStatusBox,
-                    files.cog ? styles.fileStatusSelected : styles.fileStatusUnselected,
-                    isDarkMode && !files.cog && { backgroundColor: '#0F172A', borderColor: '#334155' },
-                    isDarkMode && files.cog && { backgroundColor: '#064E3B', borderColor: '#059669' },
-                  ]}>
-                    <View style={styles.fileInfo}>
-                      <Text style={[styles.fileName, isDarkMode && { color: '#F8FAFC' }]} numberOfLines={1}>
-                        {files.cog ? files.cog.name : 'Choose replacement COG file (PDF, PNG, JPG up to 10MB)'}
-                      </Text>
-                      {files.cog?.size ? (
-                        <Text style={[styles.fileSize, isDarkMode && { color: '#A7F3D0' }]}>
-                          {formatFileSize(files.cog.size)}
-                        </Text>
-                      ) : null}
-                    </View>
-
-                    <TouchableOpacity
-                      style={styles.pickBtn}
-                      onPress={() => handlePickDocument('cog')}
-                      activeOpacity={0.8}
-                    >
-                      <IconSymbol name={files.cog ? 'arrow.triangle.2.circlepath' : 'doc.badge.plus'} size={14} color="#FFFFFF" />
-                      <Text style={styles.pickBtnText}>
-                        {files.cog ? 'Replace' : 'Choose File'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
+                <FileUploadField
+                  title="Certificate of Grades (COG)"
+                  description="Replacement required · PDF, PNG, JPG up to 10MB"
+                  required
+                  file={files.cog ? { name: files.cog.name, size: files.cog.size } : null}
+                  emptyLabel="Select replacement COG"
+                  onPress={() => handlePickDocument('cog')}
+                />
               )}
 
               {/* SOA REPLACEMENT CARD */}
               {isSoaRequested && (
-                <View style={[styles.docCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-                  <View style={styles.docHeader}>
-                    <View style={styles.docBadge}>
-                      <Text style={styles.docBadgeText}>SOA</Text>
-                    </View>
-                    <Text style={[styles.docTitle, isDarkMode && { color: '#F8FAFC' }]}>
-                      Statement of Account (Replacement Required)
-                    </Text>
-                  </View>
-
-                  <View style={[styles.currentFileBox, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
-                    <Text style={styles.currentFileLabel}>Status: Needs Replacement • PDF, PNG, JPG up to 10MB</Text>
-                  </View>
-
-                  <View style={[
-                    styles.fileStatusBox,
-                    files.soa ? styles.fileStatusSelected : styles.fileStatusUnselected,
-                    isDarkMode && !files.soa && { backgroundColor: '#0F172A', borderColor: '#334155' },
-                    isDarkMode && files.soa && { backgroundColor: '#064E3B', borderColor: '#059669' },
-                  ]}>
-                    <View style={styles.fileInfo}>
-                      <Text style={[styles.fileName, isDarkMode && { color: '#F8FAFC' }]} numberOfLines={1}>
-                        {files.soa ? files.soa.name : 'Choose replacement SOA file (PDF, PNG, JPG up to 10MB)'}
-                      </Text>
-                      {files.soa?.size ? (
-                        <Text style={[styles.fileSize, isDarkMode && { color: '#A7F3D0' }]}>
-                          {formatFileSize(files.soa.size)}
-                        </Text>
-                      ) : null}
-                    </View>
-
-                    <TouchableOpacity
-                      style={styles.pickBtn}
-                      onPress={() => handlePickDocument('soa')}
-                      activeOpacity={0.8}
-                    >
-                      <IconSymbol name={files.soa ? 'arrow.triangle.2.circlepath' : 'doc.badge.plus'} size={14} color="#FFFFFF" />
-                      <Text style={styles.pickBtnText}>
-                        {files.soa ? 'Replace' : 'Choose File'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
+                <FileUploadField
+                  title="Statement of Account (SOA)"
+                  description="Replacement required · PDF, PNG, JPG up to 10MB"
+                  required
+                  file={files.soa ? { name: files.soa.name, size: files.soa.size } : null}
+                  emptyLabel="Select replacement SOA"
+                  onPress={() => handlePickDocument('soa')}
+                />
               )}
             </>
           )}

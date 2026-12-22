@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Modal,
   Pressable,
@@ -11,15 +10,18 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import * as DocumentPicker from 'expo-document-picker';
 import { EdgeInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import {
   ApplicationComplianceItem,
   submitApplicationComplianceReplacement,
 } from '@/src/features/education/compliance/api/newApplicantComplianceApi';
 import { validateFileSize } from '@/src/utils/fileValidation';
+import { compressImageIfNeeded } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { MergedTrackedItem } from './TrackerDetailSheet';
 import { styles as trackerStyles } from './styles/TrackerScreen.styles';
@@ -53,6 +55,7 @@ export function ComplianceUploadSheet({
   const [cachedItem, setCachedItem] = useState<MergedTrackedItem | null>(selectedItem);
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { showDialog, dialogProps } = useAppDialog();
 
   useEffect(() => {
     if (selectedItem) {
@@ -109,19 +112,34 @@ export function ComplianceUploadSheet({
       if (asset.size) {
         const check = validateFileSize({ size: asset.size, name: asset.name }, 5);
         if (!check.valid) {
-          Alert.alert('File Too Large', check.errorMessage || 'Maximum file size is 5 MB.');
+          showDialog({
+            title: 'File Too Large',
+            message: check.errorMessage || 'Maximum file size is 5 MB.',
+            tone: 'warning',
+          });
           return;
         }
       }
 
-      setSelectedFile({
+      const compressed = await compressImageIfNeeded({
         uri: asset.uri,
         name: asset.name || `compliance_${Date.now()}.pdf`,
         size: asset.size,
         mimeType: asset.mimeType || 'application/pdf',
       });
+
+      setSelectedFile({
+        uri: compressed.uri,
+        name: compressed.name,
+        size: compressed.size,
+        mimeType: compressed.mimeType,
+      });
     } catch (err: any) {
-      Alert.alert('Picker Error', sanitizeErrorMessage(err?.message, 'Unable to select document.'));
+      showDialog({
+        title: 'Picker Error',
+        message: sanitizeErrorMessage(err?.message, 'Unable to select document.'),
+        tone: 'danger',
+      });
     }
   };
 
@@ -142,24 +160,32 @@ export function ComplianceUploadSheet({
         );
       }
 
-      Alert.alert(
-        'Document Submitted',
-        'Your compliance document has been uploaded for review.',
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              onSubmitted();
-              animateClose();
-            },
+      const fileSizeLabel = selectedFile.size
+        ? selectedFile.size >= 1024 * 1024
+          ? `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(selectedFile.size / 1024))} KB`
+        : null;
+
+      showDialog({
+        title: 'Document Submitted',
+        message: 'Your compliance document has been uploaded and is now pending coordinator review.',
+        tone: 'success',
+        centered: true,
+        metaChip: fileSizeLabel ? `${selectedFile.name} • ${fileSizeLabel}` : selectedFile.name,
+        primaryAction: {
+          label: 'Done',
+          onPress: () => {
+            onSubmitted();
+            animateClose();
           },
-        ]
-      );
+        },
+      });
     } catch (err: any) {
-      Alert.alert(
-        'Upload Failed',
-        sanitizeErrorMessage(err?.message, 'Unable to submit document. Please try again.')
-      );
+      showDialog({
+        title: 'Upload Failed',
+        message: sanitizeErrorMessage(err?.message, 'Unable to submit document. Please try again.'),
+        tone: 'danger',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -286,92 +312,14 @@ export function ComplianceUploadSheet({
                 isDarkMode && localStyles.checklistCardDark,
               ]}
             >
-              <View style={localStyles.checklistHeader}>
-                <Text
-                  style={[
-                    localStyles.checklistHeading,
-                    isDarkMode && localStyles.checklistHeadingDark,
-                  ]}
-                >
-                  Compliance Document
-                </Text>
-                <Text
-                  style={[
-                    localStyles.checklistFormatHint,
-                    isDarkMode && localStyles.checklistFormatHintDark,
-                  ]}
-                >
-                  PDF, PNG, JPG · Max 5 MB
-                </Text>
-              </View>
-
-              <View style={localStyles.checklistRow}>
-                <View
-                  style={[
-                    localStyles.docIconTile,
-                    isDarkMode && localStyles.docIconTileDark,
-                  ]}
-                >
-                  <IconSymbol
-                    name="doc.text.fill"
-                    size={18}
-                    color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-                  />
-                </View>
-
-                <View style={localStyles.docInfoCol}>
-                  <View style={localStyles.docTitleRow}>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        localStyles.docTitle,
-                        isDarkMode && localStyles.docTitleDark,
-                      ]}
-                    >
-                      {docTitle}
-                    </Text>
-                    <View
-                      style={[
-                        localStyles.requiredPill,
-                        isDarkMode && localStyles.requiredPillDark,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          localStyles.requiredPillText,
-                          isDarkMode && localStyles.requiredPillTextDark,
-                        ]}
-                      >
-                        REQUIRED
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      localStyles.fileStatusText,
-                      isDarkMode && localStyles.fileStatusTextDark,
-                      selectedFile && {
-                        color: isDarkMode ? '#4ADE80' : '#15803D',
-                        fontWeight: '600',
-                      },
-                    ]}
-                  >
-                    {selectedFile ? selectedFile.name : 'Not selected'}
-                  </Text>
-                </View>
-
-                <TouchableOpacity
-                  style={localStyles.selectBtn}
-                  onPress={handlePickDocument}
-                  activeOpacity={0.85}
-                >
-                  <Text style={localStyles.selectBtnText}>
-                    {selectedFile ? 'Change' : 'Select'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              <FileUploadField
+                title={docTitle}
+                required
+                file={selectedFile}
+                disabled={isSubmitting}
+                onPress={handlePickDocument}
+                onRemove={() => setSelectedFile(null)}
+              />
             </View>
           </ScrollView>
 
@@ -413,6 +361,7 @@ export function ComplianceUploadSheet({
           </View>
         </Animated.View>
       </View>
+      <AppDialog {...dialogProps} />
     </Modal>
   );
 }

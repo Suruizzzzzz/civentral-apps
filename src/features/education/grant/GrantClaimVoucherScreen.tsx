@@ -2,7 +2,6 @@ import React, { useCallback, useState } from 'react';
 import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import {
-  Alert,
   Dimensions,
   RefreshControl,
   ScrollView,
@@ -10,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -63,6 +63,7 @@ export default function GrantClaimVoucherScreen() {
     component_id?: string;
   }>();
   const { isDarkMode } = useTheme();
+  const { showDialog, dialogProps } = useAppDialog();
   const insets = useSafeAreaInsets();
 
   const [loading, setLoading] = useState(true);
@@ -165,7 +166,11 @@ export default function GrantClaimVoucherScreen() {
       }
     } catch (err: any) {
       console.error('[GrantClaimVoucherScreen] Failed to load releases:', err);
-      Alert.alert('Notice', sanitizeErrorMessage(err?.message, 'Unable to load grant release voucher.'));
+      showDialog({
+        title: 'Notice',
+        message: sanitizeErrorMessage(err?.message, 'Unable to load grant release voucher.'),
+        tone: 'warning',
+      });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -665,6 +670,7 @@ export default function GrantClaimVoucherScreen() {
           </Text>
         </View>
       </ScrollView>
+    <AppDialog {...dialogProps} />
     </View>
     </SharedAxisZView>
   );

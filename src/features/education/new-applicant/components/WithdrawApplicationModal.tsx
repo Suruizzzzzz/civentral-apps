@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   Modal,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import { DialogCard } from '@/src/components/ui/DialogCard';
 import { styles } from '../styles/MyApplication.styles';
 
@@ -39,6 +39,7 @@ export function WithdrawApplicationModal({
 }: WithdrawApplicationModalProps) {
   const [withdrawReason, setWithdrawReason] = useState(WITHDRAWAL_REASONS[0]);
   const [otherReasonText, setOtherReasonText] = useState('');
+  const { showDialog, dialogProps } = useAppDialog();
 
   const handleClose = () => {
     if (!isSubmitting) {
@@ -51,7 +52,11 @@ export function WithdrawApplicationModal({
     if (withdrawReason === 'Other') {
       const trimmed = otherReasonText.trim();
       if (!trimmed) {
-        Alert.alert('Reason Required', 'Please provide specific details for "Other" reason.');
+        showDialog({
+          title: 'Reason Required',
+          message: 'Please provide specific details for "Other" reason.',
+          tone: 'warning',
+        });
         return;
       }
       finalReason = `Other: ${trimmed}`;
@@ -277,6 +282,7 @@ export function WithdrawApplicationModal({
           </View>
         </DialogCard>
       </View>
+      <AppDialog {...dialogProps} />
     </Modal>
   );
 }

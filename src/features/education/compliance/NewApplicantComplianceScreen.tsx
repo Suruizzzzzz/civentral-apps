@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
@@ -302,85 +303,50 @@ export function NewApplicantComplianceScreen() {
                 </View>
               ) : isPending ? (
                 <View style={{ marginTop: 14 }}>
-                  <Text style={[styles.sectionSubtitle, isDarkMode && { color: '#F8FAFC' }]}>
-                    {isVideoRequirement(item)
-                      ? 'Upload Video Replacement'
-                      : isIdPhotoRequirement(item)
-                        ? 'Upload 1x1 ID Photo Replacement'
-                        : 'Upload Document Replacement'}
-                  </Text>
-                  <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginBottom: 8, marginTop: 2 }}>
-                    {isVideoRequirement(item)
-                      ? 'MP4, MOV, WEBM up to 60MB'
-                      : isIdPhotoRequirement(item)
-                        ? 'PNG, JPG up to 5MB (1:1 square)'
-                        : 'PDF, PNG, JPG up to 10MB'}
-                  </Text>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.pickerBtn,
-                      pickedFile && styles.pickerBtnActive,
-                      isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' },
-                      pickedFile && isDarkMode && { backgroundColor: '#172554', borderColor: '#BFDBFE' },
-                    ]}
+                  <FileUploadField
+                    title={
+                      isVideoRequirement(item)
+                        ? 'Upload Video Replacement'
+                        : isIdPhotoRequirement(item)
+                          ? 'Upload 1x1 ID Photo Replacement'
+                          : 'Upload Document Replacement'
+                    }
+                    description={
+                      isVideoRequirement(item)
+                        ? 'MP4, MOV, WEBM up to 60MB'
+                        : isIdPhotoRequirement(item)
+                          ? 'PNG, JPG up to 5MB (1:1 square)'
+                          : 'PDF, PNG, JPG up to 10MB'
+                    }
+                    required
+                    file={pickedFile ? { name: pickedFile.name, size: pickedFile.size } : null}
+                    emptyLabel={
+                      isVideoRequirement(item)
+                        ? 'Select replacement video'
+                        : isIdPhotoRequirement(item)
+                          ? 'Select 1x1 ID photo'
+                          : 'Select replacement file'
+                    }
+                    statusHint={
+                      isIdPhotoRequirement(item) && pickedFile?.uri ? (
+                        <View style={{ marginTop: 8 }}>
+                          <Image
+                            source={{ uri: pickedFile.uri }}
+                            style={{
+                              width: 52,
+                              height: 52,
+                              borderRadius: 8,
+                              borderWidth: 1,
+                              borderColor: isDarkMode ? '#34D399' : '#16A34A',
+                              backgroundColor: '#FFFFFF',
+                            }}
+                            resizeMode="cover"
+                          />
+                        </View>
+                      ) : null
+                    }
                     onPress={() => handlePickDocument(item)}
-                    activeOpacity={0.8}
-                  >
-                    <IconSymbol
-                      name={
-                        isVideoRequirement(item)
-                          ? 'video.fill'
-                          : isIdPhotoRequirement(item)
-                            ? 'person.crop.square'
-                            : 'arrow.up.circle.fill'
-                      }
-                      size={18}
-                      color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-                    />
-                    <Text style={[styles.pickerBtnText, isDarkMode && { color: '#BFDBFE' }]}>
-                      {pickedFile
-                        ? 'Change Selected File'
-                        : isVideoRequirement(item)
-                          ? 'Select Replacement Video (MP4, MOV, WEBM up to 60MB)'
-                          : isIdPhotoRequirement(item)
-                            ? 'Select 1x1 ID Photo (PNG, JPG up to 5MB)'
-                            : 'Select Replacement File (PDF, PNG, JPG up to 10MB)'}
-                    </Text>
-                  </TouchableOpacity>
-
-                  {pickedFile ? (
-                    <View style={[styles.fileMetaBox, isDarkMode && { backgroundColor: '#064E3B' }]}>
-                      {isIdPhotoRequirement(item) && pickedFile.uri ? (
-                        <Image
-                          source={{ uri: pickedFile.uri }}
-                          style={{
-                            width: 48,
-                            height: 48,
-                            borderRadius: 6,
-                            borderWidth: 1,
-                            borderColor: isDarkMode ? '#34D399' : '#16A34A',
-                            backgroundColor: '#FFFFFF',
-                          }}
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <IconSymbol
-                          name={isVideoRequirement(item) ? 'video.fill' : 'doc.text.fill'}
-                          size={16}
-                          color="#16A34A"
-                        />
-                      )}
-                      <Text style={[styles.fileMetaName, isDarkMode && { color: '#A7F3D0' }]} numberOfLines={1}>
-                        {pickedFile.name}
-                      </Text>
-                      {pickedFile.size ? (
-                        <Text style={[styles.fileMetaSize, isDarkMode && { color: '#6EE7B7' }]}>
-                          ({(pickedFile.size / 1024).toFixed(0)} KB)
-                        </Text>
-                      ) : null}
-                    </View>
-                  ) : null}
+                  />
 
                   <TouchableOpacity
                     style={[

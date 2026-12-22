@@ -264,7 +264,7 @@ export function ApplicationTimelineSection({
                   ) : null}
 
                   {/* Evaluated by metadata tag */}
-                  {stg.evaluatorName ? (
+                  {!isNotReached && stg.evaluatorName ? (
                     <View
                       style={{
                         flexDirection: "row",

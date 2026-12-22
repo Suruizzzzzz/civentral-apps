@@ -1,6 +1,7 @@
 import { ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, ScrollView } from 'react-native';
+import { BackHandler, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
+import { AppDialogConfig, useAppDialog } from '@/src/components/ui/AppDialog';
 import { safeGoBack } from '@/src/utils';
 import { useNewApplicantDraftHydration } from './useNewApplicantDraftHydration';
 import { AuthService } from '@/src/services/auth-service';
@@ -58,6 +59,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
     null;
 
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { showDialog, dialogProps } = useAppDialog();
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
   const [isDeclarationChecked, setIsDeclarationChecked] = useState(false);
 
@@ -114,6 +116,12 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
   const [isCourseSuggestionSelected, setIsCourseSuggestionSelected] = useState(false);
   const [yearLevel, setYearLevel] = useState('');
   const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
+  const [gwa, setGwa] = useState('');
+  const [gradingScale, setGradingScale] = useState<'point' | 'percentage'>('point');
+  const [studentIdLrn, setStudentIdLrn] = useState('');
+  const [unitsEnrolled, setUnitsEnrolled] = useState('');
+  const [enrollmentType, setEnrollmentType] = useState('Regular');
+  const [noFailingGradesDeclared, setNoFailingGradesDeclared] = useState(false);
 
   // Citizen verification status & Fast-Track autofill
   const [verificationStatus, setVerificationStatus] = useState<CitizenVerificationStatusType | null>(null);
@@ -236,6 +244,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
       setDocValidations,
       setFiles,
       clearFieldError,
+      showDialog,
     });
 
 
@@ -371,18 +380,18 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
     } else if (targetStep === 2) {
       if (!isStep1Valid) {
         if (firstName.trim().length < 2) {
-          Alert.alert('First Name Required', 'Please enter your First Name before proceeding.');
+          showDialog({ title: 'First Name Required', message: 'Please enter your First Name before proceeding.', tone: 'warning' });
           return;
         }
         if (lastName.trim().length < 2) {
-          Alert.alert('Last Name Required', 'Please enter your Last Name before proceeding.');
+          showDialog({ title: 'Last Name Required', message: 'Please enter your Last Name before proceeding.', tone: 'warning' });
           return;
         }
         if (!noMiddleName && middleName.trim().length === 1) {
-          Alert.alert('Invalid Middle Name', 'Middle Name must be at least 2 characters long, or select "I have no middle name".');
+          showDialog({ title: 'Invalid Middle Name', message: 'Middle Name must be at least 2 characters long, or select "I have no middle name".', tone: 'warning' });
           return;
         }
-        Alert.alert('Missing Address', 'Please provide your current Residential Address before proceeding.');
+        showDialog({ title: 'Missing Address', message: 'Please provide your current Residential Address before proceeding.', tone: 'warning' });
         return;
       }
       setCurrentStep(2);
@@ -390,20 +399,20 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
     } else if (targetStep === 3) {
       if (!isStep1Valid) {
         if (firstName.trim().length < 2) {
-          Alert.alert('First Name Required', 'Please enter your First Name before proceeding.');
+          showDialog({ title: 'First Name Required', message: 'Please enter your First Name before proceeding.', tone: 'warning' });
         } else if (lastName.trim().length < 2) {
-          Alert.alert('Last Name Required', 'Please enter your Last Name before proceeding.');
+          showDialog({ title: 'Last Name Required', message: 'Please enter your Last Name before proceeding.', tone: 'warning' });
         } else if (!noMiddleName && middleName.trim().length === 1) {
-          Alert.alert('Invalid Middle Name', 'Middle Name must be at least 2 characters long, or select "I have no middle name".');
+          showDialog({ title: 'Invalid Middle Name', message: 'Middle Name must be at least 2 characters long, or select "I have no middle name".', tone: 'warning' });
         } else {
-          Alert.alert('Missing Address', 'Please provide your current Residential Address before proceeding.');
+          showDialog({ title: 'Missing Address', message: 'Please provide your current Residential Address before proceeding.', tone: 'warning' });
         }
         setCurrentStep(1);
         scrollViewRef.current?.scrollTo({ y: 0, animated: true });
         return;
       }
       if (!isStep2Valid) {
-        Alert.alert('Missing Academic Info', 'Please enter your school and year level before proceeding to documents.');
+        showDialog({ title: 'Missing Academic Info', message: 'Please enter your school and year level before proceeding to documents.', tone: 'warning' });
         setCurrentStep(2);
         scrollViewRef.current?.scrollTo({ y: 0, animated: true });
         return;
@@ -417,13 +426,18 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
         return;
       }
       if (!isStep2Valid) {
-        Alert.alert('Missing Academic Info', 'Please enter your school and year level before proceeding.');
+        showDialog({ title: 'Missing Academic Info', message: 'Please enter your school and year level before proceeding.', tone: 'warning' });
         setCurrentStep(2);
         scrollViewRef.current?.scrollTo({ y: 0, animated: true });
         return;
       }
       if (!isStep3Valid) {
-        Alert.alert('Missing Documents', 'Please attach all required documents before proceeding to final verification.');
+        showDialog({
+          title: 'Missing Documents',
+          message: 'Please attach all required documents before proceeding to final verification.',
+          tone: 'warning',
+          primaryAction: { label: 'Got it' },
+        });
         setCurrentStep(3);
         scrollViewRef.current?.scrollTo({ y: 0, animated: true });
         return;
@@ -435,19 +449,19 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
 
   const handleNextFromStep1 = () => {
     if (firstName.trim().length < 2) {
-      Alert.alert('First Name Required', 'Please enter your First Name (at least 2 characters).');
+      showDialog({ title: 'First Name Required', message: 'Please enter your First Name (at least 2 characters).', tone: 'warning' });
       return;
     }
     if (lastName.trim().length < 2) {
-      Alert.alert('Last Name Required', 'Please enter your Last Name (at least 2 characters).');
+      showDialog({ title: 'Last Name Required', message: 'Please enter your Last Name (at least 2 characters).', tone: 'warning' });
       return;
     }
     if (!noMiddleName && middleName.trim().length === 1) {
-      Alert.alert('Invalid Middle Name', 'Middle Name must be at least 2 characters long, or select "I have no middle name".');
+      showDialog({ title: 'Invalid Middle Name', message: 'Middle Name must be at least 2 characters long, or select "I have no middle name".', tone: 'warning' });
       return;
     }
     if (residentialAddress.trim().length === 0) {
-      Alert.alert('Missing Address', 'Please enter your current Residential Address before proceeding.');
+      showDialog({ title: 'Missing Address', message: 'Please enter your current Residential Address before proceeding.', tone: 'warning' });
       return;
     }
     setCurrentStep(2);
@@ -461,11 +475,11 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
 
   const handleNextFromStep2 = () => {
     if (institutionName.trim().length === 0) {
-      Alert.alert('Missing Field', 'Please enter your current School or Institution Name.');
+      showDialog({ title: 'Missing Field', message: 'Please enter your current School or Institution Name.', tone: 'warning' });
       return;
     }
     if (yearLevel.trim().length === 0) {
-      Alert.alert('Missing Field', 'Please select or enter your current Grade or Year Level.');
+      showDialog({ title: 'Missing Field', message: 'Please select or enter your current Grade or Year Level.', tone: 'warning' });
       return;
     }
     setCurrentStep(3);
@@ -479,10 +493,12 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
 
   const handleNextFromStep3 = () => {
     if (!isStep3Valid) {
-      Alert.alert(
-        'Missing Documents',
-        `Please attach all required documents before proceeding (${missingDocs.length} remaining).`
-      );
+      showDialog({
+        title: 'Missing Documents',
+        message: `Please attach all required documents before proceeding (${missingDocs.length} remaining).`,
+        tone: 'warning',
+        primaryAction: { label: 'Got it' },
+      });
       return;
     }
     setCurrentStep(4);
@@ -498,27 +514,26 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
 
   const handleSubmitPress = () => {
     if (!isVerifiedCitizen) {
-      Alert.alert(
-        'Verification Required',
-        'Verified resident status is required before applying for a scholarship.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Verify Account',
-            onPress: () => router.push('/(auth)/verify-citizen' as any),
-          },
-        ]
-      );
+      showDialog({
+        title: 'Verification Required',
+        message: 'Verified resident status is required before applying for a scholarship.',
+        tone: 'warning',
+        secondaryAction: { label: 'Cancel' },
+        primaryAction: {
+          label: 'Verify Account',
+          onPress: () => router.push('/(auth)/verify-citizen' as any),
+        },
+      });
       return;
     }
 
     if (!isStep1Valid) {
       if (firstName.trim().length < 2) {
-        Alert.alert('Incomplete Profile', 'Please enter your First Name in Step 1 before submitting.');
+        showDialog({ title: 'Incomplete Profile', message: 'Please enter your First Name in Step 1 before submitting.', tone: 'warning' });
       } else if (lastName.trim().length < 2) {
-        Alert.alert('Incomplete Profile', 'Please enter your Last Name in Step 1 before submitting.');
+        showDialog({ title: 'Incomplete Profile', message: 'Please enter your Last Name in Step 1 before submitting.', tone: 'warning' });
       } else {
-        Alert.alert('Missing Address', 'Please enter your Residential Address in Step 1 before submitting.');
+        showDialog({ title: 'Missing Address', message: 'Please enter your Residential Address in Step 1 before submitting.', tone: 'warning' });
       }
       setCurrentStep(1);
       scrollViewRef.current?.scrollTo({ y: 0, animated: true });
@@ -526,17 +541,19 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
     }
 
     if (!isStep2Valid) {
-      Alert.alert('Missing Field', 'Please enter your school and year level.');
+      showDialog({ title: 'Missing Field', message: 'Please enter your school and year level.', tone: 'warning' });
       setCurrentStep(2);
       scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }
 
     if (missingDocs.length > 0) {
-      Alert.alert(
-        'Incomplete Documents',
-        `Please upload all required documents (${missingDocs.map((d) => d.document_name).join(', ')}) before submitting.`
-      );
+      showDialog({
+        title: 'Incomplete Documents',
+        message: `Please upload all required documents (${missingDocs.map((d) => d.document_name).join(', ')}) before submitting.`,
+        tone: 'warning',
+        primaryAction: { label: 'Got it' },
+      });
       return;
     }
 
@@ -548,7 +565,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
       applicationDraft?.program_id;
 
     if (!checkProgramId || isNaN(Number(checkProgramId)) || Number(checkProgramId) <= 0) {
-      Alert.alert('Missing Program', 'No valid scholarship program was detected. Please select a program to continue.');
+      showDialog({ title: 'Missing Program', message: 'No valid scholarship program was detected. Please select a program to continue.', tone: 'warning' });
       return;
     }
 
@@ -571,6 +588,13 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
       selectedPartnerSchoolId,
       courseProgram,
       yearLevel,
+      studentIdLrn,
+      gwa,
+      gradingScale,
+      unitsEnrolled,
+      enrollmentType,
+      noFailingGradesDeclared,
+      isDeclarationChecked,
       residentialAddress,
       citizenVerificationData,
       firstName,
@@ -587,6 +611,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
       setSubmitError,
       setFieldErrors,
       setSubmitResult,
+      showDialog,
     });
 
 
@@ -645,6 +670,18 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
     isSeniorHighProgram,
     yearLevel,
     setYearLevel,
+    studentIdLrn,
+    setStudentIdLrn,
+    gwa,
+    setGwa,
+    gradingScale,
+    setGradingScale,
+    unitsEnrolled,
+    setUnitsEnrolled,
+    enrollmentType,
+    setEnrollmentType,
+    noFailingGradesDeclared,
+    setNoFailingGradesDeclared,
     availableYearLevels,
     isYearDropdownOpen,
     setIsYearDropdownOpen,
@@ -683,6 +720,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
     handleConfirmSubmit,
     loadData,
     onRefresh,
+    dialogProps,
   };
 }
 

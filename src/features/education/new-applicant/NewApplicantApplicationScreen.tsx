@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { safeGoBack } from '@/src/utils';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { AppDialog } from '@/src/components/ui/AppDialog';
 import { DirectionalStepView } from '@/src/components/ui/DirectionalStepView';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -70,36 +71,69 @@ export function NewApplicantApplicationScreen() {
 
   return (
     <SharedAxisZView animateOnBack>
-    <ScrollView
-      ref={scrollViewRef}
-      contentContainerStyle={[
-        styles.container,
-        { paddingBottom: Math.max(insets.bottom + 124, 136) },
-      ]}
-      showsVerticalScrollIndicator={false}
-      style={{ backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC' }}
-      refreshControl={
-        <RefreshControl
-          refreshing={w.refreshing}
-          onRefresh={w.onRefresh}
-          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-          colors={['#1E3A8A']}
+    <View style={{ flex: 1, backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC' }}>
+      {/* PINNED BACK HEADER & STEPPER */}
+      <View
+        style={{
+          backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
+          paddingHorizontal: 16,
+          paddingTop: 10,
+          paddingBottom: 6,
+          borderBottomWidth: 1,
+          borderBottomColor: isDarkMode ? '#1E293B' : '#E2E8F0',
+        }}
+      >
+        <SeamlessBackHeader
+          label={
+            w.currentStep === 1
+              ? 'Back to Details'
+              : w.currentStep === 2
+                ? 'Back to Personal'
+                : w.currentStep === 3
+                  ? 'Back to Academic'
+                  : 'Back to Documents'
+          }
+          onPress={w.handleTopBackPress}
+          containerStyle={{ marginBottom: w.program && !w.fetchError ? 4 : 0 }}
         />
-      }
-    >
-      {/* BACK BUTTON */}
-      <SeamlessBackHeader
-        label={
-          w.currentStep === 1
-            ? 'Back to Details'
-            : w.currentStep === 2
-              ? 'Back to Personal'
-              : w.currentStep === 3
-                ? 'Back to Academic'
-                : 'Back to Documents'
+
+        {w.program && !w.fetchError && !w.isVerificationLoading && w.isVerifiedCitizen ? (
+          <WizardStepperHeader
+            program={w.program}
+            currentStep={w.currentStep}
+            isDarkMode={isDarkMode}
+            onGoToStep={w.handleGoToStep}
+          />
+        ) : null}
+      </View>
+
+      <ScrollView
+        ref={scrollViewRef}
+        contentContainerStyle={[
+          styles.container,
+          { paddingTop: 14, paddingBottom: Math.max(insets.bottom + 124, 136) },
+        ]}
+        showsVerticalScrollIndicator={false}
+        style={{
+          flex: 1,
+          backgroundColor:
+            w.currentStep === 4
+              ? isDarkMode
+                ? '#0B1120'
+                : '#F4F6F9'
+              : isDarkMode
+                ? '#0B132B'
+                : '#F8FAFC',
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={w.refreshing}
+            onRefresh={w.onRefresh}
+            tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+            colors={['#1E3A8A']}
+          />
         }
-        onPress={w.handleTopBackPress}
-      />
+      >
 
       {/* ERROR STATE */}
       {w.fetchError ? (
@@ -224,14 +258,6 @@ export function NewApplicantApplicationScreen() {
             </View>
           ) : null}
 
-          {/* STEPPER & PROGRAM HEADER */}
-          <WizardStepperHeader
-            program={w.program}
-            currentStep={w.currentStep}
-            isDarkMode={isDarkMode}
-            onGoToStep={w.handleGoToStep}
-          />
-
           <DirectionalStepView step={w.currentStep}>
             {/* STEP 1: PERSONAL INFORMATION */}
             {w.currentStep === 1 ? (
@@ -291,6 +317,18 @@ export function NewApplicantApplicationScreen() {
               setYearLevel={w.setYearLevel}
               isYearDropdownOpen={w.isYearDropdownOpen}
               setIsYearDropdownOpen={w.setIsYearDropdownOpen}
+              gwa={w.gwa}
+              studentIdLrn={w.studentIdLrn}
+              setStudentIdLrn={w.setStudentIdLrn}
+              setGwa={w.setGwa}
+              gradingScale={w.gradingScale}
+              setGradingScale={w.setGradingScale}
+              unitsEnrolled={w.unitsEnrolled}
+              setUnitsEnrolled={w.setUnitsEnrolled}
+              enrollmentType={w.enrollmentType}
+              setEnrollmentType={w.setEnrollmentType}
+              noFailingGradesDeclared={w.noFailingGradesDeclared}
+              setNoFailingGradesDeclared={w.setNoFailingGradesDeclared}
               isSubmitting={w.isSubmitting}
               insets={insets}
               onBack={w.handleBackToStep1}
@@ -339,6 +377,12 @@ export function NewApplicantApplicationScreen() {
               selectedPartnerSchool={w.selectedPartnerSchool}
               courseProgram={w.courseProgram}
               yearLevel={w.yearLevel}
+              studentIdLrn={w.studentIdLrn}
+              gwa={w.gwa}
+              gradingScale={w.gradingScale}
+              unitsEnrolled={w.unitsEnrolled}
+              enrollmentType={w.enrollmentType}
+              noFailingGradesDeclared={w.noFailingGradesDeclared}
               requiredDocsList={w.requiredDocsList}
               files={w.files}
               isDeclarationChecked={w.isDeclarationChecked}
@@ -420,6 +464,8 @@ export function NewApplicantApplicationScreen() {
         }}
       />
     </ScrollView>
+    <AppDialog {...w.dialogProps} />
+    </View>
     </SharedAxisZView>
   );
 }

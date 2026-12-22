@@ -4,13 +4,13 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { safeGoBack } from '@/src/utils';
@@ -41,6 +41,7 @@ export function UnifiedComplianceScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isDarkMode } = useTheme();
+  const { showDialog, dialogProps } = useAppDialog();
 
   const [items, setItems] = useState<UnifiedComplianceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -94,10 +95,18 @@ export function UnifiedComplianceScreen() {
         },
         item.targetDocumentId
       );
-      Alert.alert('Submitted', 'Replacement document uploaded successfully.');
+      showDialog({
+        title: 'Submitted',
+        message: 'Replacement document uploaded successfully.',
+        tone: 'success',
+      });
       await loadCompliance();
     } catch (err: any) {
-      Alert.alert('Upload Failed', err?.message || 'Unable to submit replacement document.');
+      showDialog({
+        title: 'Upload Failed',
+        message: err?.message || 'Unable to submit replacement document.',
+        tone: 'danger',
+      });
     } finally {
       setUploadingKey(null);
     }
@@ -386,6 +395,7 @@ export function UnifiedComplianceScreen() {
           </View>
         ) : null}
       </ScrollView>
+    <AppDialog {...dialogProps} />
     </View>
     </SharedAxisZView>
   );

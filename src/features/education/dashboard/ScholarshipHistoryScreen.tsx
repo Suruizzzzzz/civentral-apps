@@ -17,6 +17,7 @@ import { Skeleton } from '@/src/components/ui/Skeleton';
 import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
 import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { usePressLock } from '@/src/hooks/usePressLock';
 import { useReducedMotion } from 'react-native-reanimated';
 import { RecordDetailBottomSheet } from './components/RecordDetailBottomSheet';
 import { styles } from './styles/ScholarshipHistory.styles';
@@ -53,6 +54,7 @@ function formatCompactPeriod(rawPeriod?: string | null): string {
 }
 
 export function ScholarshipHistoryScreen() {
+  const { runWithLock } = usePressLock();
   const {
     router,
     isDarkMode,
@@ -554,7 +556,7 @@ export function ScholarshipHistoryScreen() {
                           styles.certActionBtn,
                           isDarkMode && { backgroundColor: '#1E3A8A' },
                         ]}
-                        onPress={() => handleViewCertificate(cert)}
+                        onPress={() => runWithLock(() => handleViewCertificate(cert))}
                         activeOpacity={0.8}
                         disabled={actionLoadingKey === cert.id}
                         accessibilityRole="button"
@@ -631,7 +633,7 @@ export function ScholarshipHistoryScreen() {
                           borderColor: '#3A506B',
                         },
                       ]}
-                      onPress={() => setSelectedHistoryRecord(rec)}
+                      onPress={() => runWithLock(() => setSelectedHistoryRecord(rec))}
                       activeOpacity={0.75}
                       accessibilityRole="button"
                       accessibilityLabel={`View details for ${rec.programTitle}`}

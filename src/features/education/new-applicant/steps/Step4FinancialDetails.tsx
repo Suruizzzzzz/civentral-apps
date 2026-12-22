@@ -283,11 +283,12 @@ export function Step4FinancialDetails({
 
           {onNext ? (
             <TouchableOpacity
-              style={styles.wizardNextBtn}
+              style={[styles.wizardNextBtn, { gap: 8 }]}
               onPress={onNext}
               activeOpacity={0.8}
             >
-              <Text style={styles.wizardNextBtnText}>Next →</Text>
+              <Text style={styles.wizardNextBtnText}>Continue</Text>
+              <IconSymbol name="arrow.right" size={18} color="#FFFFFF" />
             </TouchableOpacity>
           ) : null}
         </View>

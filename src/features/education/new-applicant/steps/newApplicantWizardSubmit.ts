@@ -1,5 +1,6 @@
 import React from 'react';
 import { Alert } from 'react-native';
+import { AppDialogConfig } from '@/src/components/ui/AppDialog';
 import { useRouter } from 'expo-router';
 import { AuthService } from '@/src/services/auth-service';
 import { FormDraftService } from '@/src/services/form-draft-service';
@@ -26,6 +27,13 @@ export interface SubmitWizardContext {
   selectedPartnerSchoolId: number | null;
   courseProgram: string;
   yearLevel: string;
+  studentIdLrn?: string;
+  gwa?: string;
+  gradingScale?: 'point' | 'percentage';
+  unitsEnrolled?: string;
+  enrollmentType?: string;
+  noFailingGradesDeclared?: boolean;
+  isDeclarationChecked?: boolean;
   residentialAddress: string;
   citizenVerificationData: any;
   firstName: string;
@@ -42,6 +50,7 @@ export interface SubmitWizardContext {
   setSubmitError: (v: string | null) => void;
   setFieldErrors: (v: Record<string, string[]>) => void;
   setSubmitResult: (v: SubmitApplicationResult | null) => void;
+  showDialog?: (config: AppDialogConfig) => void;
 }
 
 export async function submitWizardApplication(ctx: SubmitWizardContext): Promise<void> {
@@ -58,6 +67,13 @@ export async function submitWizardApplication(ctx: SubmitWizardContext): Promise
     selectedPartnerSchoolId,
     courseProgram,
     yearLevel,
+    studentIdLrn,
+    gwa,
+    gradingScale,
+    unitsEnrolled,
+    enrollmentType,
+    noFailingGradesDeclared,
+    isDeclarationChecked,
     residentialAddress,
     citizenVerificationData,
     firstName,
@@ -74,19 +90,33 @@ export async function submitWizardApplication(ctx: SubmitWizardContext): Promise
     setSubmitError,
     setFieldErrors,
     setSubmitResult,
+    showDialog,
   } = ctx;
     if (!isVerifiedCitizen) {
-      Alert.alert(
-        'Verification Required',
-        'Verified resident status is required before applying for a scholarship.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Verify Account',
+      if (showDialog) {
+        showDialog({
+          title: 'Verification Required',
+          message: 'Verified resident status is required before applying for a scholarship.',
+          tone: 'warning',
+          secondaryAction: { label: 'Cancel' },
+          primaryAction: {
+            label: 'Verify Account',
             onPress: () => router.push('/(auth)/verify-citizen' as any),
           },
-        ]
-      );
+        });
+      } else {
+        Alert.alert(
+          'Verification Required',
+          'Verified resident status is required before applying for a scholarship.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Verify Account',
+              onPress: () => router.push('/(auth)/verify-citizen' as any),
+            },
+          ]
+        );
+      }
       return;
     }
 
@@ -132,6 +162,15 @@ export async function submitWizardApplication(ctx: SubmitWizardContext): Promise
       }
       if (courseProgram.trim()) formData.append('course_program', courseProgram.trim());
       if (yearLevel.trim()) formData.append('year_level', yearLevel.trim());
+      if (studentIdLrn && studentIdLrn.trim()) formData.append('student_id_lrn', studentIdLrn.trim());
+      if (gwa && gwa.trim()) formData.append('gwa', gwa.trim());
+      if (gradingScale) formData.append('grading_scale', gradingScale);
+      if (unitsEnrolled && unitsEnrolled.trim()) formData.append('units_enrolled', unitsEnrolled.trim());
+      if (enrollmentType && enrollmentType.trim()) formData.append('enrollment_type', enrollmentType.trim());
+      if (noFailingGradesDeclared !== undefined) {
+        formData.append('no_failing_grades_declared', noFailingGradesDeclared ? '1' : '0');
+      }
+      formData.append('declaration_accepted', isDeclarationChecked ? '1' : '0');
       formData.append('residential_address', residentialAddress.trim());
 
       // Fast-Track Verified Citizen Snapshot
@@ -207,32 +246,57 @@ export async function submitWizardApplication(ctx: SubmitWizardContext): Promise
         ) {
           loadVerificationStatus();
           setSubmitError('Verified resident status is required before applying for a scholarship.');
-          Alert.alert(
-            'Verification Required',
-            'Verified resident status is required before applying for a scholarship.',
-            [
-              { text: 'Cancel', style: 'cancel' },
-              {
-                text: 'Verify Account',
+          if (showDialog) {
+            showDialog({
+              title: 'Verification Required',
+              message: 'Verified resident status is required before applying for a scholarship.',
+              tone: 'warning',
+              secondaryAction: { label: 'Cancel' },
+              primaryAction: {
+                label: 'Verify Account',
                 onPress: () => router.push('/(auth)/verify-citizen' as any),
               },
-            ]
-          );
+            });
+          } else {
+            Alert.alert(
+              'Verification Required',
+              'Verified resident status is required before applying for a scholarship.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Verify Account',
+                  onPress: () => router.push('/(auth)/verify-citizen' as any),
+                },
+              ]
+            );
+          }
         } else if (
           errMsg.includes('ACTIVE_APPLICATION_EXISTS') ||
           errMsg.includes('already have an active application') ||
           errMsg.includes('Citizens may only have one active application')
         ) {
-          Alert.alert(
-            'Active Application Exists',
-            'You already have an active scholarship application. Citizens may only have one active application at a time.',
-            [
-              {
-                text: 'Go to Dashboard',
+          if (showDialog) {
+            showDialog({
+              title: 'Active Application Exists',
+              message: 'You already have an active scholarship application. Citizens may only have one active application at a time.',
+              tone: 'info',
+              primaryAction: {
+                label: 'Go to Dashboard',
                 onPress: () => router.replace('/education/dashboard' as any),
               },
-            ]
-          );
+            });
+          } else {
+            Alert.alert(
+              'Active Application Exists',
+              'You already have an active scholarship application. Citizens may only have one active application at a time.',
+              [
+                {
+                  text: 'Go to Dashboard',
+                  onPress: () => router.replace('/education/dashboard' as any),
+                },
+              ]
+            );
+          }
         } else {
           const lowerErr = errMsg.toLowerCase();
           const isTimeoutOrNetwork =

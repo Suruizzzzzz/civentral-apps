@@ -276,8 +276,8 @@ export function ScholarshipProgressModal({
                                 : isCurrent
                                 ? {
                                     backgroundColor: isDarkMode
-                                      ? '#3B0764'
-                                      : '#F3E8FF',
+                                      ? '#172554'
+                                      : '#EFF6FF',
                                   }
                                 : {
                                     backgroundColor: isDarkMode

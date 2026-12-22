@@ -33,12 +33,20 @@ export interface Step3AcademicBackgroundProps {
   availableYearLevels: string[];
   yearLevel: string;
   setYearLevel: (val: string) => void;
+  studentIdLrn?: string;
+  setStudentIdLrn?: (val: string) => void;
   isYearDropdownOpen: boolean;
   setIsYearDropdownOpen: React.Dispatch<React.SetStateAction<boolean>>;
   gwa?: string;
   setGwa?: (val: string) => void;
   gradingScale?: 'point' | 'percentage';
   setGradingScale?: (val: 'point' | 'percentage') => void;
+  unitsEnrolled?: string;
+  setUnitsEnrolled?: (val: string) => void;
+  enrollmentType?: string;
+  setEnrollmentType?: (val: string) => void;
+  noFailingGradesDeclared?: boolean;
+  setNoFailingGradesDeclared?: (val: boolean) => void;
   isSubmitting: boolean;
   insets: { bottom: number; top: number; left: number; right: number };
   onOpenSchoolModal?: () => void;
@@ -70,10 +78,18 @@ export function Step3AcademicBackground({
   availableYearLevels,
   yearLevel,
   setYearLevel,
+  studentIdLrn,
+  setStudentIdLrn,
   gwa,
   setGwa,
   gradingScale = 'point',
   setGradingScale,
+  unitsEnrolled,
+  setUnitsEnrolled,
+  enrollmentType = 'Regular',
+  setEnrollmentType,
+  noFailingGradesDeclared = false,
+  setNoFailingGradesDeclared,
   isSubmitting,
   insets,
   onBack,
@@ -101,8 +117,8 @@ export function Step3AcademicBackground({
     label: lvl,
   }));
   return (
-    <View style={[styles.sectionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-      <View style={styles.stepHeaderRow}>
+    <View style={{ paddingTop: 4 }}>
+      <View style={[styles.stepHeaderRow, { marginBottom: 14 }]}>
         <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }, { marginBottom: 0 }]}>
           Academic & School Information
         </Text>
@@ -112,15 +128,38 @@ export function Step3AcademicBackground({
           </Text>
         </View>
       </View>
-      <Text style={[styles.sectionSubtitle, isDarkMode && { color: '#94A3B8' }]}>
-        Provide your current school, academic program, and year level.
-      </Text>
+
+      {/* STUDENT ID / LRN */}
+      {setStudentIdLrn ? (
+        <View style={styles.inputGroup}>
+          <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+            Student ID / LRN
+          </Text>
+          <TextInput
+            style={[
+              styles.textInput,
+              isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+            ]}
+            value={studentIdLrn || ''}
+            onChangeText={(text) => {
+              const digitsOnly = text.replace(/\D/g, '').slice(0, 12);
+              setStudentIdLrn(digitsOnly);
+              clearFieldError('student_id_lrn');
+            }}
+            placeholder="e.g. 123456 (ID) or 109283746512 (LRN)"
+            placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+            keyboardType="number-pad"
+            maxLength={12}
+            editable={!isSubmitting}
+          />
+        </View>
+      ) : null}
 
       {/* SCHOOL / INSTITUTION */}
       <View style={styles.inputGroup}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
           <Text style={[styles.inputLabel, { marginBottom: 0 }, isDarkMode && { color: '#F8FAFC' }]}>
-            School / Institution *
+            School / Institution
           </Text>
           {isManualSchool ? (
             <TouchableOpacity
@@ -129,7 +168,7 @@ export function Step3AcademicBackground({
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#1E3A8A' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#93C5FD' : '#1E3A8A' }}>
                 Select Partner School
               </Text>
             </TouchableOpacity>
@@ -141,7 +180,7 @@ export function Step3AcademicBackground({
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '600', color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#93C5FD' : '#1E3A8A' }}>
                 Enter manually
               </Text>
             </TouchableOpacity>
@@ -204,7 +243,7 @@ export function Step3AcademicBackground({
       <View style={styles.inputGroup}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
           <Text style={[styles.inputLabel, { marginBottom: 0 }, isDarkMode && { color: '#F8FAFC' }]}>
-            {isSeniorHighProgram ? 'Strand / Track *' : 'Course / Program *'}
+            {isSeniorHighProgram ? 'Strand / Track' : 'Course / Program'}
           </Text>
           {isManualCourse ? (
             <TouchableOpacity
@@ -213,7 +252,7 @@ export function Step3AcademicBackground({
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#1E3A8A' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#93C5FD' : '#1E3A8A' }}>
                 Select from list
               </Text>
             </TouchableOpacity>
@@ -224,7 +263,7 @@ export function Step3AcademicBackground({
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '600', color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#93C5FD' : '#1E3A8A' }}>
                 Enter custom course
               </Text>
             </TouchableOpacity>
@@ -292,13 +331,11 @@ export function Step3AcademicBackground({
                   {isSeniorHighProgram ? 'Accredited SHS Strand' : 'Recognized Academic Program'}
                 </Text>
               </View>
-            ) : (
+            ) : isSeniorHighProgram ? (
               <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 4 }}>
-                {isSeniorHighProgram
-                  ? 'Choose from available SHS strands or enter custom track.'
-                  : 'Choose your undergraduate program from the list.'}
+                Choose from available SHS strands or enter custom track.
               </Text>
-            )}
+            ) : null}
           </>
         )}
       </View>
@@ -306,7 +343,7 @@ export function Step3AcademicBackground({
       {/* GRADE / YEAR LEVEL */}
       <View style={styles.inputGroup}>
         <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
-          Grade / Year Level *
+          Grade / Year Level
         </Text>
         {availableYearLevels.length > 0 ? (
           <SearchableAnchoredDropdown
@@ -335,64 +372,132 @@ export function Step3AcademicBackground({
         )}
       </View>
 
-      {/* GWA INPUTS & GRADE SCALES (OPTIONAL / EXTENSIBLE) */}
+      {/* GWA & SCALE (2-COLUMN ROW) */}
       {setGwa ? (
-        <View style={styles.inputGroup}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-            <Text style={[styles.inputLabel, { marginBottom: 0 }, isDarkMode && { color: '#F8FAFC' }]}>
-              General Weighted Average (GWA)
+        <View style={[styles.inputGroup, { flexDirection: 'row', gap: 12 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+              GWA / Latest Grade
             </Text>
-            {setGradingScale ? (
-              <View style={{ flexDirection: 'row', gap: 6 }}>
-                <TouchableOpacity
-                  onPress={() => setGradingScale('point')}
-                  style={{
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                    borderRadius: 4,
-                    backgroundColor: gradingScale === 'point' ? (isDarkMode ? '#1E3A8A' : '#1E3A8A') : (isDarkMode ? '#334155' : '#E2E8F0'),
-                  }}
-                >
-                  <Text style={{ fontSize: 11, fontWeight: '600', color: gradingScale === 'point' ? '#FFFFFF' : (isDarkMode ? '#94A3B8' : '#64748B') }}>
-                    1.0 - 5.0
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => setGradingScale('percentage')}
-                  style={{
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                    borderRadius: 4,
-                    backgroundColor: gradingScale === 'percentage' ? (isDarkMode ? '#1E3A8A' : '#1E3A8A') : (isDarkMode ? '#334155' : '#E2E8F0'),
-                  }}
-                >
-                  <Text style={{ fontSize: 11, fontWeight: '600', color: gradingScale === 'percentage' ? '#FFFFFF' : (isDarkMode ? '#94A3B8' : '#64748B') }}>
-                    Percentage (%)
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
+            <TextInput
+              style={[
+                styles.textInput,
+                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+              ]}
+              value={gwa || ''}
+              onChangeText={setGwa}
+              placeholder={gradingScale === 'point' ? 'e.g. 1.50' : 'e.g. 92.5'}
+              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              keyboardType="decimal-pad"
+              editable={!isSubmitting}
+            />
           </View>
-          <TextInput
-            style={[
-              styles.textInput,
-              isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
-            ]}
-            value={gwa || ''}
-            onChangeText={setGwa}
-            placeholder={gradingScale === 'point' ? 'e.g. 1.25, 1.75' : 'e.g. 92.5%'}
-            placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
-            keyboardType="decimal-pad"
-            editable={!isSubmitting}
-          />
-          <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 4 }}>
-            Enter your most recent semester or academic year general weighted average.
-          </Text>
+
+          {setGradingScale ? (
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+                Scale
+              </Text>
+              <SearchableAnchoredDropdown
+                options={[
+                  { value: 'point', label: '1.00–5.00' },
+                  { value: 'percentage', label: 'Percentage (%)' },
+                ]}
+                selectedValue={gradingScale}
+                placeholder="Select scale"
+                disabled={isSubmitting}
+                isDarkMode={isDarkMode}
+                onSelect={(opt) => setGradingScale(opt.value as 'point' | 'percentage')}
+              />
+            </View>
+          ) : null}
         </View>
       ) : null}
 
+      {/* ENROLLMENT STATUS & UNITS ENROLLED (2-COLUMN ROW) */}
+      {setEnrollmentType || setUnitsEnrolled ? (
+        <View style={[styles.inputGroup, { flexDirection: 'row', gap: 12 }]}>
+          {setEnrollmentType ? (
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+                Enrollment Status
+              </Text>
+              <SearchableAnchoredDropdown
+                options={[
+                  { value: 'Regular', label: 'Regular' },
+                  { value: 'Irregular', label: 'Irregular' },
+                ]}
+                selectedValue={enrollmentType}
+                placeholder="Select status"
+                disabled={isSubmitting}
+                isDarkMode={isDarkMode}
+                onSelect={(opt) => setEnrollmentType(opt.value)}
+              />
+            </View>
+          ) : null}
+
+          {setUnitsEnrolled ? (
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+                Units Enrolled
+              </Text>
+              <TextInput
+                style={[
+                  styles.textInput,
+                  isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+                ]}
+                value={unitsEnrolled || ''}
+                onChangeText={(t) => setUnitsEnrolled(t.replace(/\D/g, '').slice(0, 2))}
+                placeholder="e.g. 21"
+                placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                keyboardType="number-pad"
+                maxLength={2}
+                editable={!isSubmitting}
+              />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* NO FAILING / INC / DROPPED GRADES CHECKBOX */}
+      {setNoFailingGradesDeclared ? (
+        <TouchableOpacity
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            marginBottom: 18,
+            paddingVertical: 4,
+            paddingRight: 48,
+          }}
+          onPress={() => {
+            if (!isSubmitting) setNoFailingGradesDeclared(!noFailingGradesDeclared);
+          }}
+          activeOpacity={0.8}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: noFailingGradesDeclared }}
+        >
+          <Ionicons
+            name={noFailingGradesDeclared ? 'checkbox' : 'square-outline'}
+            size={20}
+            color={
+              noFailingGradesDeclared
+                ? isDarkMode
+                  ? '#BFDBFE'
+                  : '#1E3A8A'
+                : isDarkMode
+                  ? '#64748B'
+                  : '#94A3B8'
+            }
+          />
+          <Text style={{ fontSize: 13.5, fontWeight: '600', color: isDarkMode ? '#CBD5E1' : '#334155', flex: 1 }}>
+            No failing, INC, or dropped grades
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+
       {/* STEP NAVIGATION BUTTONS */}
-      <View style={[styles.wizardNavRow, { paddingBottom: Math.max(32, insets.bottom + 16) }]}>
+      <View style={[styles.wizardNavRow, { paddingBottom: 16 }]}>
         <TouchableOpacity
           style={[styles.wizardBackBtn, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}
           onPress={onBack}
@@ -403,11 +508,12 @@ export function Step3AcademicBackground({
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.wizardNextBtn}
+          style={[styles.wizardNextBtn, { gap: 8 }]}
           onPress={onNext}
           activeOpacity={0.8}
         >
-          <Text style={styles.wizardNextBtnText}>Next: Documents →</Text>
+          <Text style={styles.wizardNextBtnText}>Continue</Text>
+          <IconSymbol name="arrow.right" size={18} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
     </View>

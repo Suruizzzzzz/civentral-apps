@@ -16,6 +16,7 @@ import { safeGoBack } from "@/src/utils";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
+import { usePressLock } from "@/src/hooks/usePressLock";
 import {
   CitizenRenewalOverview,
   fetchCitizenRenewalOverview,
@@ -26,6 +27,7 @@ export function ScholarshipRenewalScreen() {
   const router = useRouter();
   const { isDarkMode } = useTheme();
   const insets = useSafeAreaInsets();
+  const { runWithLock } = usePressLock();
 
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -81,12 +83,19 @@ export function ScholarshipRenewalScreen() {
         .join(" • ")
     : "Next Period";
 
+  const isNotScholar = !loading && data?.state === "NOT_A_SCHOLAR";
+
   return (
     <SharedAxisZView animateOnBack>
     <ScrollView
       contentContainerStyle={[
         styles.container,
-        { paddingBottom: Math.max(insets.bottom + 124, 136) },
+        {
+          flexGrow: 1,
+          paddingBottom: isNotScholar
+            ? Math.max(insets.bottom + 72, 80)
+            : Math.max(insets.bottom + 124, 136),
+        },
       ]}
       showsVerticalScrollIndicator={false}
       style={{
@@ -105,8 +114,12 @@ export function ScholarshipRenewalScreen() {
       <SeamlessBackHeader
         label="Back to Education Hub"
         onPress={() => safeGoBack(router, "/education")}
-        title="Scholarship Renewal"
-        subtitle="Manage semestral renewal and document compliance."
+        title={isNotScholar ? undefined : "Scholarship Renewal"}
+        subtitle={
+          isNotScholar
+            ? undefined
+            : "Manage semestral renewal and document compliance."
+        }
         containerStyle={{ marginBottom: 16 }}
       />
 
@@ -157,6 +170,85 @@ export function ScholarshipRenewalScreen() {
             onPress={loadData}
           >
             <Text style={styles.retryBtnText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : data && data.state === "NOT_A_SCHOLAR" ? (
+        <View
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: 24,
+            paddingBottom: 24,
+          }}
+        >
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 28,
+              backgroundColor: isDarkMode ? "#172554" : "#EFF6FF",
+              alignItems: "center",
+              justifyContent: "center",
+              marginBottom: 16,
+            }}
+          >
+            <IconSymbol
+              name="lock.fill"
+              size={24}
+              color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
+            />
+          </View>
+
+          <Text
+            style={{
+              fontSize: 19,
+              fontWeight: "700",
+              color: isDarkMode ? "#F8FAFC" : "#0F172A",
+              textAlign: "center",
+              marginBottom: 8,
+            }}
+          >
+            Scholars Only
+          </Text>
+
+          <Text
+            style={{
+              fontSize: 14,
+              lineHeight: 21,
+              color: isDarkMode ? "#94A3B8" : "#64748B",
+              textAlign: "center",
+              maxWidth: 290,
+              marginBottom: 22,
+            }}
+          >
+            Scholarship renewal is exclusively available to verified scholars. Apply for a scholarship first to unlock semestral renewals.
+          </Text>
+
+          <TouchableOpacity
+            style={{
+              backgroundColor: "#1E3A8A",
+              height: 48,
+              borderRadius: 12,
+              paddingHorizontal: 24,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+            }}
+            onPress={() =>
+              runWithLock(() =>
+                router.push("/education/new-applicant/browse-scholarships" as any)
+              )
+            }
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Browse Available Scholarships"
+          >
+            <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>
+              Browse Available Scholarships
+            </Text>
+            <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       ) : data ? (
@@ -289,36 +381,18 @@ export function ScholarshipRenewalScreen() {
               </Text>
             </View>
 
-            {/* Action Button */}
-            {data.state === "NOT_A_SCHOLAR" ? (
-              <View
-                style={[
-                  styles.primaryActionBtn,
-                  {
-                    backgroundColor: isDarkMode ? "#1E293B" : "#F1F5F9",
-                    borderColor: isDarkMode ? "#334155" : "#CBD5E1",
-                    borderWidth: 1,
-                    opacity: 0.85,
-                  },
-                ]}
-              >
-                <IconSymbol name="lock.fill" size={13} color={isDarkMode ? "#94A3B8" : "#64748B"} />
-                <Text style={[styles.primaryActionBtnText, { color: isDarkMode ? "#94A3B8" : "#64748B" }]}>
-                  Renewal Restricted (Scholars Only)
-                </Text>
-              </View>
-            ) : (
               <TouchableOpacity
                 style={[
                   styles.primaryActionBtn,
                   isDarkMode && { backgroundColor: "#1E3A8A" },
                 ]}
-                onPress={() => router.push("/education/renewal/application" as any)}
+                onPress={() =>
+                  runWithLock(() => router.push("/education/renewal/application" as any))
+                }
                 activeOpacity={0.8}
               >
                 <Text style={styles.primaryActionBtnText}>View Renewal Application →</Text>
               </TouchableOpacity>
-            )}
           </View>
         </>
       ) : null}

@@ -44,12 +44,10 @@ export function TrackerDetailSheet({
   selectedWorkflow,
 }: TrackerDetailSheetProps) {
   const [cachedApp, setCachedApp] = useState<MergedTrackedItem | null>(selectedApp);
-  const [cachedWorkflow, setCachedWorkflow] = useState<ResolvedWorkflow | null>(selectedWorkflow);
 
   useEffect(() => {
     if (selectedApp) setCachedApp(selectedApp);
-    if (selectedWorkflow) setCachedWorkflow(selectedWorkflow);
-  }, [selectedApp, selectedWorkflow]);
+  }, [selectedApp]);
 
   const {
     isMounted,
@@ -63,14 +61,14 @@ export function TrackerDetailSheet({
   });
 
   const displayApp = selectedApp || cachedApp;
-  const displayWorkflow = selectedWorkflow || cachedWorkflow;
+  const displayWorkflow = displayApp ? resolveWorkflowProgress(displayApp) : selectedWorkflow;
 
   if (!isMounted || !displayApp || !displayWorkflow) {
     return null;
   }
 
   const statusInfo = getStatusPresentation(
-    displayApp.displayStatus || displayApp.status,
+    displayApp.status || displayApp.displayStatus,
     isDarkMode
   );
   const attachedGrant = displayApp.attachedGrant || null;

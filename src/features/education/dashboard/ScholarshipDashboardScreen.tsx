@@ -15,6 +15,7 @@ import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
 import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { usePressLock } from '@/src/hooks/usePressLock';
 import {
   formatGrantTimeWindow,
   GrantClaimVoucherData,
@@ -93,6 +94,7 @@ export function ScholarshipDashboardScreen() {
     handleOpenCertificateOneTap,
   } = useScholarshipDashboardData();
 
+  const { runWithLock } = usePressLock();
   const [selectedStage, setSelectedStage] = useState<ProgressStage | null>(null);
   const [fullDetailsVisible, setFullDetailsVisible] = useState(false);
   const [activeVoucher, setActiveVoucher] = useState<GrantClaimVoucherData | null>(null);
@@ -186,7 +188,13 @@ export function ScholarshipDashboardScreen() {
     <ScrollView
       contentContainerStyle={[
         styles.container,
-        { paddingBottom: Math.max(insets.bottom + 128, 140) },
+        {
+          flexGrow: 1,
+          paddingBottom:
+            !isLoading && dashboardData?.state === 'NO_SCHOLARSHIP' && historyList.length === 0
+              ? Math.max(insets.bottom + 72, 80)
+              : Math.max(insets.bottom + 128, 140),
+        },
       ]}
       showsVerticalScrollIndicator={false}
       style={{
@@ -269,13 +277,8 @@ export function ScholarshipDashboardScreen() {
       {isLoading ? (
         <ScholarshipDashboardSkeleton isDarkMode={isDarkMode} />
       ) : dashboardData?.state === 'NO_SCHOLARSHIP' && historyList.length === 0 ? (
-        /* NO SCHOLARSHIP FOUND VIEW */
-        <View
-          style={[
-            styles.emptyContainer,
-            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-          ]}
-        >
+        /* NO SCHOLARSHIP FOUND VIEW (BOXLESS) */
+        <View style={styles.emptyContainer}>
           <View
             style={[
               styles.emptyIconBox,
@@ -284,24 +287,23 @@ export function ScholarshipDashboardScreen() {
           >
             <IconSymbol
               name="book.closed.fill"
-              size={24}
+              size={26}
               color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
             />
           </View>
           <Text style={[styles.emptyTitle, isDarkMode && { color: '#F8FAFC' }]}>
             No Active Scholarship Found
           </Text>
-          <Text style={[styles.emptySubtitle, isDarkMode && { color: '#CBD5E1' }]}>
+          <Text style={[styles.emptySubtitle, isDarkMode && { color: '#94A3B8' }]}>
             Your scholarship progress, official documents, and grant disbursement
             records will appear here once an application is submitted or approved.
           </Text>
           <TouchableOpacity
-            style={[
-              styles.emptyButton,
-              isDarkMode && { backgroundColor: '#1E3A8A' },
-            ]}
+            style={styles.emptyButton}
             onPress={() =>
-              router.push('/education/new-applicant/browse-scholarships' as any)
+              runWithLock(() =>
+                router.push('/education/new-applicant/browse-scholarships' as any)
+              )
             }
             activeOpacity={0.8}
           >
@@ -450,7 +452,7 @@ export function ScholarshipDashboardScreen() {
               </Text>
               <TouchableOpacity
                 style={styles.milestoneDetailsLink}
-                onPress={() => setFullDetailsVisible(true)}
+                onPress={() => runWithLock(() => setFullDetailsVisible(true))}
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel="View Full Details"
@@ -522,7 +524,7 @@ export function ScholarshipDashboardScreen() {
                       <TouchableOpacity
                         key={stg.id}
                         style={styles.hStepperCol}
-                        onPress={() => setSelectedStage(stg)}
+                        onPress={() => runWithLock(() => setSelectedStage(stg))}
                         activeOpacity={0.75}
                         hitSlop={{ top: 6, bottom: 6 }}
                         accessibilityRole="button"
@@ -674,10 +676,12 @@ export function ScholarshipDashboardScreen() {
               {dashboardCertificates.length > 2 ? (
                 <TouchableOpacity
                   onPress={() =>
-                    router.push({
-                      pathname: '/education/dashboard/history',
-                      params: { view: 'certificates' },
-                    } as any)
+                    runWithLock(() =>
+                      router.push({
+                        pathname: '/education/dashboard/history',
+                        params: { view: 'certificates' },
+                      } as any)
+                    )
                   }
                   activeOpacity={0.7}
                   accessibilityRole="button"
@@ -715,7 +719,7 @@ export function ScholarshipDashboardScreen() {
                           borderColor: '#334155',
                         },
                       ]}
-                      onPress={() => handleOpenCertificateOneTap(cert)}
+                      onPress={() => runWithLock(() => handleOpenCertificateOneTap(cert))}
                       activeOpacity={0.75}
                       disabled={isRowLoading}
                       accessibilityRole="button"
@@ -794,10 +798,12 @@ export function ScholarshipDashboardScreen() {
                 },
               ]}
               onPress={() =>
-                router.push({
-                  pathname: '/education/dashboard/history',
-                  params: { view: 'history' },
-                } as any)
+                runWithLock(() =>
+                  router.push({
+                    pathname: '/education/dashboard/history',
+                    params: { view: 'history' },
+                  } as any)
+                )
               }
               activeOpacity={0.75}
               accessibilityRole="button"

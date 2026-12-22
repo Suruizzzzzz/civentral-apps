@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Modal,
   Pressable,
@@ -11,9 +10,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import * as DocumentPicker from 'expo-document-picker';
 import { EdgeInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import {
   CitizenGrantOverviewData,
@@ -22,6 +23,7 @@ import {
   uploadGrantDocument,
 } from '@/src/features/education/grant/api/grantApi';
 import { validateFileSize } from '@/src/utils/fileValidation';
+import { compressImageIfNeeded } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { styles as trackerStyles } from './styles/TrackerScreen.styles';
 
@@ -54,6 +56,7 @@ export function GrantActionSheet({
   const [corFile, setCorFile] = useState<PickedDoc | null>(null);
   const [soaFile, setSoaFile] = useState<PickedDoc | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { showDialog, dialogProps } = useAppDialog();
 
   useEffect(() => {
     if (visible) {
@@ -121,22 +124,37 @@ export function GrantActionSheet({
       if (asset.size) {
         const check = validateFileSize({ size: asset.size, name: asset.name }, 5);
         if (!check.valid) {
-          Alert.alert('File Too Large', check.errorMessage || 'Maximum file size is 5 MB.');
+          showDialog({
+            title: 'File Too Large',
+            message: check.errorMessage || 'Maximum file size is 5 MB.',
+            tone: 'warning',
+          });
           return;
         }
       }
 
-      const picked: PickedDoc = {
+      const compressed = await compressImageIfNeeded({
         uri: asset.uri,
         name: asset.name || `${docType.toLowerCase()}_${Date.now()}.pdf`,
         size: asset.size,
         mimeType: asset.mimeType || 'application/pdf',
+      });
+
+      const picked: PickedDoc = {
+        uri: compressed.uri,
+        name: compressed.name,
+        size: compressed.size,
+        mimeType: compressed.mimeType,
       };
 
       if (docType === 'COR') setCorFile(picked);
       else setSoaFile(picked);
     } catch (err: any) {
-      Alert.alert('Picker Error', sanitizeErrorMessage(err?.message, 'Unable to select document.'));
+      showDialog({
+        title: 'Picker Error',
+        message: sanitizeErrorMessage(err?.message, 'Unable to select document.'),
+        tone: 'danger',
+      });
     }
   };
 
@@ -182,26 +200,26 @@ export function GrantActionSheet({
         await submitGrantApplication(targetAppId);
       }
 
-      Alert.alert(
-        isForCompliance ? 'Grant Documents Updated' : 'Grant Requirements Submitted',
-        isForCompliance
+      showDialog({
+        title: isForCompliance ? 'Grant Documents Updated' : 'Grant Requirements Submitted',
+        message: isForCompliance
           ? 'Your updated grant document(s) have been uploaded for review.'
           : 'Your scholarship grant requirements (COR & SOA) have been submitted for review.',
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              onSubmitted();
-              animateClose();
-            },
+        tone: 'success',
+        primaryAction: {
+          label: 'OK',
+          onPress: () => {
+            onSubmitted();
+            animateClose();
           },
-        ]
-      );
+        },
+      });
     } catch (err: any) {
-      Alert.alert(
-        'Submission Failed',
-        sanitizeErrorMessage(err?.message, 'Unable to submit grant requirements. Please try again.')
-      );
+      showDialog({
+        title: 'Submission Failed',
+        message: sanitizeErrorMessage(err?.message, 'Unable to submit grant requirements. Please try again.'),
+        tone: 'danger',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -215,83 +233,29 @@ export function GrantActionSheet({
   ) => {
     const needsReplace =
       existing?.review_status === 'Invalid' || existing?.review_status === 'Needs Replacement';
-    const statusText = picked
-      ? picked.name
-      : needsReplace
-      ? `Replacement needed (${existing?.file_name || 'previous file'})`
-      : existing
-      ? `Uploaded: ${existing.file_name}`
-      : 'Not selected';
+    const displayFile = picked
+      ? { name: picked.name, size: picked.size }
+      : existing && !needsReplace
+      ? { name: existing.file_name }
+      : null;
 
     return (
-      <View style={localStyles.docRow}>
-        <View
-          style={[
-            localStyles.docIconTile,
-            isDarkMode && localStyles.docIconTileDark,
-          ]}
-        >
-          <IconSymbol
-            name="doc.text.fill"
-            size={18}
-            color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-          />
-        </View>
-
-        <View style={localStyles.docInfoCol}>
-          <View style={localStyles.docTitleRow}>
-            <Text
-              numberOfLines={1}
-              style={[localStyles.docTitle, isDarkMode && localStyles.docTitleDark]}
-            >
-              {title}
-            </Text>
-            <View
-              style={[
-                localStyles.requiredPill,
-                isDarkMode && localStyles.requiredPillDark,
-              ]}
-            >
-              <Text
-                style={[
-                  localStyles.requiredPillText,
-                  isDarkMode && localStyles.requiredPillTextDark,
-                ]}
-              >
-                REQUIRED
-              </Text>
-            </View>
-          </View>
-
-          <Text
-            numberOfLines={1}
-            style={[
-              localStyles.fileStatusText,
-              isDarkMode && localStyles.fileStatusTextDark,
-              picked && {
-                color: isDarkMode ? '#4ADE80' : '#15803D',
-                fontWeight: '600',
-              },
-              !picked && needsReplace && {
-                color: isDarkMode ? '#F87171' : '#B91C1C',
-                fontWeight: '600',
-              },
-            ]}
-          >
-            {statusText}
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          style={localStyles.selectBtn}
-          onPress={() => handlePickDoc(docType)}
-          activeOpacity={0.85}
-        >
-          <Text style={localStyles.selectBtnText}>
-            {picked ? 'Change' : 'Select'}
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <FileUploadField
+        title={title}
+        required
+        file={displayFile}
+        errorText={needsReplace && !picked ? `Replacement needed (${existing?.file_name || 'previous file'})` : null}
+        disabled={isSubmitting}
+        onPress={() => handlePickDoc(docType)}
+        onRemove={
+          picked
+            ? () => {
+                if (docType === 'COR') setCorFile(null);
+                else setSoaFile(null);
+              }
+            : undefined
+        }
+      />
     );
   };
 
@@ -540,6 +504,7 @@ export function GrantActionSheet({
           </View>
         </Animated.View>
       </View>
+      <AppDialog {...dialogProps} />
     </Modal>
   );
 }

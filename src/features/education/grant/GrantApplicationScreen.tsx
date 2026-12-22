@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { formatDate, formatCurrency, getStatusBadgeVariant } from '@/src/utils';
 import { Badge } from '@/src/components/ui/Badge';
+import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { OcrValidationBadge } from '@/src/components/common/OcrValidationBadge';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
@@ -431,124 +432,23 @@ export function GrantApplicationScreen() {
             <View style={{ gap: 10 }}>
               {/* SOA Row (Private) or Stipend-Only Note (Public) */}
               {activeInstType === 'Private' ? (
-                <View
-                  style={{
-                    backgroundColor: isDarkMode ? '#1A202C' : '#FFFFFF',
-                    borderRadius: 14,
-                    borderWidth: 1,
-                    borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                    padding: 14,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <View
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: 10,
-                        backgroundColor: soaDoc
-                          ? isDarkMode ? 'rgba(22, 163, 74, 0.18)' : '#DCFCE7'
-                          : isDarkMode ? '#172554' : '#EFF6FF',
-                        borderWidth: 1,
-                        borderColor: soaDoc
-                          ? isDarkMode ? '#059669' : '#BBF7D0'
-                          : isDarkMode ? '#1E3A8A' : '#BFDBFE',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <IconSymbol
-                        name={soaDoc ? 'checkmark.circle.fill' : 'doc.text.fill'}
-                        size={18}
-                        color={soaDoc ? (isDarkMode ? '#4ADE80' : '#15803D') : (isDarkMode ? '#BFDBFE' : '#1E3A8A')}
-                      />
-                    </View>
-
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text
-                          style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A', flexShrink: 1 }}
-                          numberOfLines={1}
-                        >
-                          Statement of Account (SOA)
-                        </Text>
-                        {!soaDoc ? (
-                          <View
-                            style={{
-                              backgroundColor: isDarkMode ? '#0F172A' : '#F1F5F9',
-                              borderWidth: 1,
-                              borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                              paddingHorizontal: 6,
-                              paddingVertical: 2,
-                              borderRadius: 5,
-                            }}
-                          >
-                            <Text style={{ fontSize: 9.5, fontWeight: '700', color: isDarkMode ? '#94A3B8' : '#475569' }}>
-                              REQUIRED
-                            </Text>
-                          </View>
-                        ) : null}
-                      </View>
-                      <Text
-                        style={{
-                          fontSize: 12,
-                          color: soaDoc
-                            ? isDarkMode ? '#4ADE80' : '#15803D'
-                            : isDarkMode ? '#94A3B8' : '#64748B',
-                          marginTop: 2,
-                        }}
-                        numberOfLines={1}
-                      >
-                        {soaDoc ? `✓ ${soaDoc.file_name}` : 'Not selected'}
-                      </Text>
-                    </View>
-
-                    <TouchableOpacity
-                      style={{
-                        paddingHorizontal: 14,
-                        paddingVertical: 8,
-                        borderRadius: 10,
-                        backgroundColor: soaDoc
-                          ? isDarkMode ? '#0F172A' : '#F8FAFC'
-                          : '#1E3A8A',
-                        borderWidth: 1,
-                        borderColor: soaDoc
-                          ? isDarkMode ? '#334155' : '#E2E8F0'
-                          : '#1E3A8A',
-                      }}
-                      onPress={() => handlePickAndUploadDocument('SOA')}
-                      disabled={isAnyDocBusy}
-                      activeOpacity={0.75}
-                    >
-                      {uploadingDoc === 'SOA' ? (
-                        <ActivityIndicator size="small" color={soaDoc ? (isDarkMode ? '#BFDBFE' : '#1E3A8A') : '#FFFFFF'} />
-                      ) : (
-                        <Text
-                          style={{
-                            fontSize: 12.5,
-                            fontWeight: '700',
-                            color: soaDoc
-                              ? isDarkMode ? '#CBD5E1' : '#334155'
-                              : '#FFFFFF',
-                          }}
-                        >
-                          {soaDoc ? 'Replace' : 'Select'}
-                        </Text>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-
-                  <OcrValidationBadge
-                    validation={docValidations.SOA}
-                    label="Statement of Account (SOA)"
-                    isDarkMode={isDarkMode}
-                  />
-                  {(fieldErrors.soa || fieldErrors.soa_document) ? (
-                    <Text style={{ color: '#EF4444', fontSize: 12, marginTop: 6 }}>
-                      {(fieldErrors.soa || fieldErrors.soa_document)?.[0]}
-                    </Text>
-                  ) : null}
-                </View>
+                <FileUploadField
+                  title="Statement of Account (SOA)"
+                  description="Official tuition assessment or billing statement"
+                  required
+                  file={soaDoc ? { name: soaDoc.file_name } : null}
+                  emptyLabel={uploadingDoc === 'SOA' ? 'Uploading Statement of Account...' : 'Select Statement of Account'}
+                  disabled={isAnyDocBusy}
+                  errorText={(fieldErrors.soa || fieldErrors.soa_document)?.[0] || null}
+                  statusHint={
+                    <OcrValidationBadge
+                      validation={docValidations.SOA}
+                      label="Statement of Account (SOA)"
+                      isDarkMode={isDarkMode}
+                    />
+                  }
+                  onPress={() => handlePickAndUploadDocument('SOA')}
+                />
               ) : (
                 <View
                   style={{

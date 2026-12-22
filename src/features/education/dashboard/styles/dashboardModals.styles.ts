@@ -204,13 +204,13 @@ export const dashboardModalsStyles = StyleSheet.create({
   historyViewAllLink: {
     fontSize: 12.5,
     fontWeight: "600",
-    color: "#7E22CE",
+    color: "#1E3A8A",
   },
 
   historyCountBadge: {
-    backgroundColor: "#F3E8FF",
+    backgroundColor: "#EFF6FF",
     borderWidth: 1,
-    borderColor: "#E9D5FF",
+    borderColor: "#BFDBFE",
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: 4,
@@ -219,7 +219,7 @@ export const dashboardModalsStyles = StyleSheet.create({
   historyCountBadgeText: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#7E22CE",
+    color: "#1E3A8A",
   },
 
   historyPreviewBox: {
@@ -346,13 +346,13 @@ export const dashboardModalsStyles = StyleSheet.create({
     paddingVertical: 3.5,
     paddingHorizontal: 8,
     borderRadius: 5,
-    backgroundColor: "#F3E8FF",
+    backgroundColor: "#EFF6FF",
   },
 
   historyDocumentsLinkText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#7E22CE",
+    color: "#1E3A8A",
   },
 
   /* ============================================================== */
@@ -492,37 +492,49 @@ export const dashboardModalsStyles = StyleSheet.create({
 
   /* EMPTY SCHOLARSHIP STATE */
   emptyContainer: {
-    ...commonEducationStyles.emptyContainer,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+    backgroundColor: "transparent",
   },
 
   emptyIconBox: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: "#F3E8FF",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#EFF6FF",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 14,
+    marginBottom: 16,
   },
 
   emptyTitle: {
-    ...commonEducationStyles.emptyTitle,
+    fontSize: 19,
+    fontWeight: "700",
+    color: "#0F172A",
+    textAlign: "center",
+    marginBottom: 8,
   },
 
   emptySubtitle: {
-    ...commonEducationStyles.emptySubtitle,
-    lineHeight: 19,
-    marginBottom: 18,
-    maxWidth: 300,
+    fontSize: 14,
+    lineHeight: 21,
+    color: "#64748B",
+    textAlign: "center",
+    marginBottom: 22,
+    maxWidth: 280,
   },
 
   emptyButton: {
-    backgroundColor: "#6D28D9",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    backgroundColor: "#1E3A8A",
+    height: 48,
+    paddingHorizontal: 24,
+    borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 8,
   },
 

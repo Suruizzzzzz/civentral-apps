@@ -67,8 +67,12 @@ export function getSemanticPillPresentation(
   }
 
   if (bucket === 'in_progress') {
+    const label =
+      combined.includes('eval') || combined.includes('ssc')
+        ? 'For SSC Evaluation'
+        : 'In Progress';
     return {
-      label: 'In Progress',
+      label,
       bg: isDarkMode ? '#172554' : '#EFF6FF',
       border: isDarkMode ? '#1E3A8A' : '#BFDBFE',
       text: isDarkMode ? '#BFDBFE' : '#1E3A8A',
@@ -256,12 +260,16 @@ export function getStatusPresentation(status: string, isDarkMode: boolean) {
     lower.includes('for release') ||
     lower.includes('schedul')
   ) {
+    const displayLabel =
+      lower === 'for evaluation' || lower === 'ready for ssc'
+        ? 'For SSC Evaluation'
+        : normalized;
     return {
-      label: normalized,
+      label: displayLabel,
       tone: 'info' as const,
-      bg: isDarkMode ? '#0F2942' : '#E0F2FE',
-      border: isDarkMode ? '#176B87' : '#BAE6FD',
-      text: isDarkMode ? '#38BDF8' : '#0369A1',
+      bg: isDarkMode ? '#172554' : '#EFF6FF',
+      border: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+      text: isDarkMode ? '#BFDBFE' : '#1E3A8A',
     };
   }
 
@@ -397,7 +405,7 @@ export function getWorkflowTemplate(item: TrackedItem): WorkflowStageDef[] {
       },
       {
         key: 'assessment',
-        shortLabel: hasInterview ? 'Interview' : 'Assessment',
+        shortLabel: hasInterview ? 'Interview' : 'SSC Evaluation',
         title: hasInterview ? 'Interview & Committee Assessment' : 'Committee Evaluation & Assessment',
         pendingDesc: hasInterview ? 'Pending interview & committee assessment' : 'Pending committee evaluation',
         activeDesc: hasInterview ? 'Interview & qualification assessment in progress' : 'Under committee evaluation',
@@ -520,52 +528,11 @@ export function getWorkflowTemplate(item: TrackedItem): WorkflowStageDef[] {
 }
 
 export function resolveWorkflowProgress(item: TrackedItem): ResolvedWorkflow {
-  const detailsAny = (item.details || {}) as Record<string, any>;
-  const apiStages = Array.isArray((item as any).stages)
-    ? (item as any).stages
-    : Array.isArray(detailsAny.stages)
-    ? detailsAny.stages
-    : null;
-
-  if (apiStages && apiStages.length >= 2) {
-    const mapped: ResolvedMilestone[] = apiStages.map((s: any, idx: number) => ({
-      step: idx + 1,
-      key: String(s.key || idx + 1),
-      shortLabel: String(s.short_label || s.label || s.title || `Stage ${idx + 1}`),
-      title: String(s.title || s.label || `Stage ${idx + 1}`),
-      state: s.is_terminal
-        ? 'danger'
-        : s.is_completed
-        ? 'done'
-        : s.is_current
-        ? 'active'
-        : 'pending',
-      description: String(s.subtitle || s.description || s.status_label || ''),
-    }));
-    const total = mapped.length;
-    const completedCount = mapped.filter((m) => m.state === 'done').length;
-    const currentIdx = mapped.findIndex((m) => m.state === 'active' || m.state === 'danger');
-    const allDone = completedCount === total;
-    const activeStage = currentIdx >= 0 ? mapped[currentIdx] : mapped[Math.max(completedCount - 1, 0)];
-    const stageNum = allDone ? total : currentIdx >= 0 ? currentIdx + 1 : Math.max(completedCount, 1);
-    const hasDanger = mapped.some((m) => m.state === 'danger');
-    return {
-      stages: mapped,
-      totalStages: total,
-      currentStageNumber: stageNum,
-      summaryText: allDone
-        ? `Completed · ${total} of ${total} stages`
-        : `Stage ${stageNum} of ${total} · ${activeStage.shortLabel}`,
-      percent: allDone ? 100 : Math.round((stageNum / total) * 100),
-      tone: hasDanger ? 'danger' : allDone ? 'success' : 'info',
-    };
-  }
-
   const template = getWorkflowTemplate(item);
   const total = template.length;
   const rawStatus = (item.status || item.displayStatus || '').trim();
   const displayStatus = (item.displayStatus || item.status || '').trim();
-  const combined = `${rawStatus} ${displayStatus}`.toLowerCase();
+  const combined = `${rawStatus} ${displayStatus}`.toLowerCase().replace(/[_-]+/g, ' ');
 
   const findIndex = (keys: WorkflowStageKey[], fallbackIdx: number) => {
     const idx = template.findIndex((s) => keys.includes(s.key));
@@ -650,98 +617,208 @@ export function resolveWorkflowProgress(item: TrackedItem): ResolvedWorkflow {
     };
   };
 
-  if (
-    (combined.includes('complet') ||
-      combined.includes('disburs') ||
-      combined.includes('releas') ||
-      combined.includes('paid') ||
-      combined.includes('issued') ||
-      combined.includes('settled') ||
-      combined.includes('confirm')) &&
-    !combined.includes('for release')
-  ) {
-    return buildFromIndex(total - 1, 'completed');
-  }
+  const resolveStatusFallback = (): ResolvedWorkflow => {
+    if (
+      (combined.includes('complet') ||
+        combined.includes('disburs') ||
+        combined.includes('releas') ||
+        combined.includes('paid') ||
+        combined.includes('issued') ||
+        combined.includes('settled') ||
+        combined.includes('confirm')) &&
+      !combined.includes('for release')
+    ) {
+      return buildFromIndex(total - 1, 'completed');
+    }
 
-  if (
-    combined.includes('disapprov') ||
-    combined.includes('reject') ||
-    combined.includes('withdraw') ||
-    combined.includes('cancel') ||
-    combined.includes('declin')
-  ) {
-    const reachedAssessment =
+    if (
+      combined.includes('disapprov') ||
+      combined.includes('reject') ||
+      combined.includes('withdraw') ||
+      combined.includes('cancel') ||
+      combined.includes('declin')
+    ) {
+      const reachedAssessment =
+        combined.includes('interview') ||
+        combined.includes('assess') ||
+        combined.includes('eval') ||
+        combined.includes('ssc');
+      const stopIdx = reachedAssessment
+        ? findIndex(['assessment', 'review'], 1)
+        : findIndex(['review', 'assessment'], 1);
+      return buildFromIndex(stopIdx, 'danger', rawStatus || displayStatus);
+    }
+
+    if (
+      combined.includes('for ssc evaluation') ||
+      combined.includes('endorsed to ssc') ||
+      combined.includes('for evaluation') ||
+      combined.includes('ready for ssc')
+    ) {
+      const assessIdx = findIndex(['assessment', 'review'], 1);
+      return buildFromIndex(assessIdx, 'active', 'For SSC Evaluation');
+    }
+
+    if (
+      combined.includes('complian') ||
+      combined.includes('return') ||
+      combined.includes('correction') ||
+      combined.includes('action required')
+    ) {
+      const reviewIdx = findIndex(['review', 'assessment'], 1);
+      return buildFromIndex(reviewIdx, 'warning', 'Action Required');
+    }
+
+    if (combined.includes('draft')) {
+      return buildFromIndex(0, 'warning', 'Draft', Math.max(10, Math.round((1 / total) * 50)));
+    }
+
+    if (
+      combined.includes('for release') ||
+      combined.includes('payroll') ||
+      combined.includes('schedul') ||
+      combined.includes('for certificate')
+    ) {
+      const releaseIdx = findIndex(['release', 'completed'], total - 1);
+      return buildFromIndex(releaseIdx, 'active', 'For Release', releaseIdx === total - 1 ? 90 : undefined);
+    }
+
+    if (combined.includes('orient')) {
+      const orientIdx = findIndex(['orientation', 'approved'], total - 2);
+      return buildFromIndex(orientIdx, 'active', 'Orientation');
+    }
+
+    if (
+      combined.includes('approv') ||
+      combined.includes('post-approval') ||
+      combined.includes('recommended') ||
+      combined.includes('active')
+    ) {
+      const approvedIdx = findIndex(['approved', 'release'], Math.max(total - 2, 1));
+      return buildFromIndex(approvedIdx, 'approved', 'Approved');
+    }
+
+    if (
       combined.includes('interview') ||
       combined.includes('assess') ||
       combined.includes('eval') ||
-      combined.includes('ssc');
-    const stopIdx = reachedAssessment
-      ? findIndex(['assessment', 'review'], 1)
-      : findIndex(['review', 'assessment'], 1);
-    return buildFromIndex(stopIdx, 'danger', rawStatus || displayStatus);
+      combined.includes('ssc') ||
+      combined.includes('inspect') ||
+      combined.includes('triage')
+    ) {
+      const assessIdx = findIndex(['assessment', 'review'], 1);
+      const label = combined.includes('interview')
+        ? 'Interview'
+        : combined.includes('eval') || combined.includes('ssc')
+        ? 'For SSC Evaluation'
+        : template[assessIdx].shortLabel;
+      return buildFromIndex(assessIdx, 'active', label);
+    }
+
+    if (
+      combined.includes('review') ||
+      combined.includes('verif') ||
+      combined.includes('processing')
+    ) {
+      const reviewIdx = findIndex(['review', 'assessment'], 1);
+      return buildFromIndex(reviewIdx, 'active');
+    }
+
+    // Submitted / Initial state
+    return buildFromIndex(0, 'active', 'Submitted');
+  };
+
+  const statusFallback = resolveStatusFallback();
+
+  const detailsAny = (item.details || {}) as Record<string, any>;
+  const apiStages = Array.isArray((item as any).stages)
+    ? (item as any).stages
+    : Array.isArray(detailsAny.stages)
+    ? detailsAny.stages
+    : null;
+
+  if (apiStages && apiStages.length >= 2) {
+    const mapped: ResolvedMilestone[] = apiStages.map((s: any, idx: number) => ({
+      step: idx + 1,
+      key: String(s.key || idx + 1),
+      shortLabel: String(s.short_label || s.label || s.title || `Stage ${idx + 1}`),
+      title: String(s.title || s.label || `Stage ${idx + 1}`),
+      state: s.is_terminal
+        ? 'danger'
+        : s.is_completed
+        ? 'done'
+        : s.is_current
+        ? 'active'
+        : 'pending',
+      description: String(s.subtitle || s.description || s.status_label || ''),
+    }));
+    const apiTotal = mapped.length;
+    const hasDanger = mapped.some((m) => m.state === 'danger');
+    let completedCount = mapped.filter((m) => m.state === 'done').length;
+    let currentIdx = mapped.findIndex((m) => m.state === 'active' || m.state === 'danger');
+    let allDone = completedCount === apiTotal;
+    let stageNum = allDone ? apiTotal : currentIdx >= 0 ? currentIdx + 1 : Math.max(completedCount, 1);
+
+    // Align with Dashboard stage logic: if raw status indicates a further active/completed stage
+    // (e.g. 'For Evaluation' -> Stage 3 SSC Evaluation while apiStages still marks Stage 2 current),
+    // advance the active stage instead of staying stuck on an earlier step.
+    if (!hasDanger && !allDone && statusFallback.tone !== 'danger' && statusFallback.tone !== 'warning') {
+      const targetStageNum =
+        statusFallback.tone === 'success'
+          ? apiTotal
+          : Math.min(statusFallback.currentStageNumber, apiTotal);
+
+      if (targetStageNum > stageNum) {
+        const isSscTarget =
+          combined.includes('for ssc evaluation') ||
+          combined.includes('endorsed to ssc') ||
+          combined.includes('for evaluation') ||
+          combined.includes('ready for ssc') ||
+          combined.includes('ssc') ||
+          combined.includes('eval');
+        const matchedSscIdx = isSscTarget
+          ? mapped.findIndex(
+              (m) =>
+                m.key.toLowerCase().includes('ssc') ||
+                m.key.toLowerCase().includes('eval') ||
+                m.key.toLowerCase().includes('assess') ||
+                m.title.toLowerCase().includes('ssc') ||
+                m.title.toLowerCase().includes('eval')
+            )
+          : -1;
+        const targetIdx = matchedSscIdx >= 0 ? matchedSscIdx : targetStageNum - 1;
+
+        for (let i = 0; i < mapped.length; i++) {
+          if (statusFallback.tone === 'success') {
+            mapped[i] = { ...mapped[i], state: 'done' };
+          } else if (i < targetIdx) {
+            mapped[i] = { ...mapped[i], state: 'done' };
+          } else if (i === targetIdx) {
+            mapped[i] = { ...mapped[i], state: 'active' };
+          } else {
+            mapped[i] = { ...mapped[i], state: 'pending' };
+          }
+        }
+
+        completedCount = mapped.filter((m) => m.state === 'done').length;
+        currentIdx = mapped.findIndex((m) => m.state === 'active');
+        allDone = completedCount === apiTotal;
+        stageNum = allDone ? apiTotal : currentIdx >= 0 ? currentIdx + 1 : targetIdx + 1;
+      }
+    }
+
+    const activeStage = currentIdx >= 0 ? mapped[currentIdx] : mapped[Math.max(completedCount - 1, 0)];
+    return {
+      stages: mapped,
+      totalStages: apiTotal,
+      currentStageNumber: stageNum,
+      summaryText: allDone
+        ? `Completed · ${apiTotal} of ${apiTotal} stages`
+        : `Stage ${stageNum} of ${apiTotal} · ${activeStage.shortLabel}`,
+      percent: allDone ? 100 : Math.round((stageNum / apiTotal) * 100),
+      tone: hasDanger ? 'danger' : allDone ? 'success' : 'info',
+    };
   }
 
-  if (
-    combined.includes('complian') ||
-    combined.includes('return') ||
-    combined.includes('correction') ||
-    combined.includes('action required')
-  ) {
-    const reviewIdx = findIndex(['review', 'assessment'], 1);
-    return buildFromIndex(reviewIdx, 'warning', 'Action Required');
-  }
-
-  if (combined.includes('draft')) {
-    return buildFromIndex(0, 'warning', 'Draft', Math.max(10, Math.round((1 / total) * 50)));
-  }
-
-  if (
-    combined.includes('for release') ||
-    combined.includes('payroll') ||
-    combined.includes('schedul') ||
-    combined.includes('for certificate')
-  ) {
-    const releaseIdx = findIndex(['release', 'completed'], total - 1);
-    return buildFromIndex(releaseIdx, 'active', 'For Release', releaseIdx === total - 1 ? 90 : undefined);
-  }
-
-  if (combined.includes('orient')) {
-    const orientIdx = findIndex(['orientation', 'approved'], total - 2);
-    return buildFromIndex(orientIdx, 'active', 'Orientation');
-  }
-
-  if (
-    combined.includes('approv') ||
-    combined.includes('post-approval') ||
-    combined.includes('recommended') ||
-    combined.includes('active')
-  ) {
-    const approvedIdx = findIndex(['approved', 'release'], Math.max(total - 2, 1));
-    return buildFromIndex(approvedIdx, 'approved', 'Approved');
-  }
-
-  if (
-    combined.includes('interview') ||
-    combined.includes('assess') ||
-    combined.includes('eval') ||
-    combined.includes('ssc') ||
-    combined.includes('inspect') ||
-    combined.includes('triage')
-  ) {
-    const assessIdx = findIndex(['assessment', 'review'], 1);
-    const label = combined.includes('interview') ? 'Interview' : template[assessIdx].shortLabel;
-    return buildFromIndex(assessIdx, 'active', label);
-  }
-
-  if (
-    combined.includes('review') ||
-    combined.includes('verif') ||
-    combined.includes('processing')
-  ) {
-    const reviewIdx = findIndex(['review', 'assessment'], 1);
-    return buildFromIndex(reviewIdx, 'active');
-  }
-
-  // Submitted / Initial state
-  return buildFromIndex(0, 'active', 'Submitted');
+  return statusFallback;
 }

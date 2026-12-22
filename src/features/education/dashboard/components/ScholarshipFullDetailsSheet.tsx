@@ -233,7 +233,7 @@ export function ScholarshipFullDetailsSheet({
                       sheetStyles.summaryValue,
                       isDarkMode && { color: '#F8FAFC' },
                     ]}
-                    numberOfLines={1}
+                    numberOfLines={2}
                   >
                     {currentStage}
                   </Text>
@@ -415,7 +415,7 @@ export function ScholarshipFullDetailsSheet({
                           ) : null}
                         </View>
 
-                        {stg.evaluatorName ? (
+                        {(isCompleted || isCurrent || isStopped) && stg.evaluatorName ? (
                           <Text
                             style={[
                               sheetStyles.stageEvaluator,

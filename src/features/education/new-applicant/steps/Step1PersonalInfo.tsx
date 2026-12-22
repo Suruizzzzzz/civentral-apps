@@ -81,8 +81,8 @@ export function Step1PersonalInfo({
   ];
 
   return (
-    <View style={[styles.sectionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-      <View style={styles.stepHeaderRow}>
+    <View style={{ paddingTop: 4 }}>
+      <View style={[styles.stepHeaderRow, { marginBottom: 14 }]}>
         <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }, { marginBottom: 0 }]}>
           Personal & Identity Information
         </Text>
@@ -92,39 +92,34 @@ export function Step1PersonalInfo({
           </Text>
         </View>
       </View>
-      <Text style={[styles.sectionSubtitle, isDarkMode && { color: '#94A3B8' }]}>
-        Review your identity profile and confirm your registered municipal residency.
-      </Text>
 
       {isVerifiedCitizen ? (
         <View
           style={{
-            backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
+            backgroundColor: isDarkMode ? '#0F172A' : '#EFF6FF',
             borderWidth: 1,
-            borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-            borderRadius: 12,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
+            borderColor: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+            borderRadius: 10,
+            paddingHorizontal: 12,
+            paddingVertical: 10,
             marginBottom: 16,
-            gap: 4,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <IconSymbol name="checkmark.circle.fill" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
-              <Text style={{ fontSize: 13, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
-                Verified Resident
-              </Text>
-            </View>
-            {normalizedCitizenId ? (
-              <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#94A3B8' : '#475569' }}>
-                {normalizedCitizenId}
-              </Text>
-            ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <IconSymbol name="checkmark.circle.fill" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+            <Text style={{ fontSize: 13, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
+              Verified Resident
+            </Text>
           </View>
-          <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', lineHeight: 17 }}>
-            Synced from your verified Citizen Registry profile and locked for accuracy.
-          </Text>
+          {normalizedCitizenId ? (
+            <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#BFDBFE' : '#1E3A8A', fontVariant: ['tabular-nums'] }}>
+              {normalizedCitizenId}
+            </Text>
+          ) : null}
         </View>
       ) : (
         <>
@@ -201,7 +196,10 @@ export function Step1PersonalInfo({
         <View
           style={[
             styles.phoneInputContainer,
-            isVerifiedCitizen && lockedFieldStyle,
+            isVerifiedCitizen && {
+              backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
+              borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+            },
             isDarkMode && !isVerifiedCitizen && { backgroundColor: '#0F172A', borderColor: '#334155' },
           ]}
         >
@@ -238,7 +236,7 @@ export function Step1PersonalInfo({
         <View style={styles.rowFields}>
           <View style={styles.firstNameContainer}>
             <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
-              First Name *
+              {isVerifiedCitizen ? 'First Name' : 'First Name *'}
             </Text>
             {isVerifiedCitizen ? (
               <View style={lockedFieldStyle}>
@@ -375,7 +373,7 @@ export function Step1PersonalInfo({
       {/* 5. LAST NAME */}
       <View style={styles.inputGroup}>
         <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
-          Last Name *
+          {isVerifiedCitizen ? 'Last Name' : 'Last Name *'}
         </Text>
         {isVerifiedCitizen ? (
           <View style={lockedFieldStyle}>
@@ -439,7 +437,7 @@ export function Step1PersonalInfo({
       {/* 6. RESIDENTIAL ADDRESS */}
       <View style={[styles.inputGroup, { marginBottom: 6 }]}>
         <Text style={[styles.inputLabel, { marginBottom: 6 }, isDarkMode && { color: '#F8FAFC' }]}>
-          Residential Address *
+          {isVerifiedCitizen ? 'Residential Address' : 'Residential Address *'}
         </Text>
         {isVerifiedCitizen ? (
           <View
@@ -463,36 +461,37 @@ export function Step1PersonalInfo({
             />
           </View>
         ) : (
-          <TextInput
-            style={[
-              styles.textInput,
-              { minHeight: 52, textAlignVertical: 'top', paddingTop: 10 },
-              isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
-            ]}
-            value={residentialAddress}
-            onChangeText={setResidentialAddress}
-            placeholder="Enter complete residential address (Street, Barangay, City)..."
-            placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
-            autoCapitalize="words"
-            multiline={true}
-            editable={!isSubmitting}
-          />
+          <>
+            <TextInput
+              style={[
+                styles.textInput,
+                { minHeight: 52, textAlignVertical: 'top', paddingTop: 10 },
+                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+              ]}
+              value={residentialAddress}
+              onChangeText={setResidentialAddress}
+              placeholder="Enter complete residential address (Street, Barangay, City)..."
+              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              autoCapitalize="words"
+              multiline={true}
+              editable={!isSubmitting}
+            />
+            <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 4 }}>
+              Enter complete residential address (e.g. Street, Barangay, City).
+            </Text>
+          </>
         )}
-        <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 4 }}>
-          {isVerifiedCitizen
-            ? 'Locked to your registered municipal citizen address.'
-            : 'Enter complete residential address (e.g. Street, Barangay, City).'}
-        </Text>
       </View>
 
       {/* STEP 1 NAVIGATION BUTTON */}
-      <View style={[styles.wizardNavRow, { paddingBottom: Math.max(24, insets.bottom + 12) }]}>
+      <View style={[styles.wizardNavRow, { paddingBottom: 16 }]}>
         <TouchableOpacity
-          style={[styles.wizardNextBtnFull, { minHeight: 48, borderRadius: 12 }]}
+          style={[styles.wizardNextBtnFull, { height: 48, borderRadius: 12, gap: 8 }]}
           onPress={onNext}
           activeOpacity={0.85}
         >
-          <Text style={styles.wizardNextBtnText}>Next: Academic Details →</Text>
+          <Text style={styles.wizardNextBtnText}>Continue</Text>
+          <IconSymbol name="arrow.right" size={18} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
     </View>

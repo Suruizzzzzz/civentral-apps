@@ -10,8 +10,8 @@ import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { safeGoBack } from '@/src/utils';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppDialog } from '@/src/components/ui/AppDialog';
 import { useTheme } from '@/src/context/ThemeContext';
 import { isApiValidationError } from '@/src/services/api-client';
 import { AuthService } from '@/src/services/auth-service';
@@ -121,6 +121,7 @@ export function useRenewalApplication() {
   });
 
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
+  const { showDialog, dialogProps } = useAppDialog();
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -243,7 +244,11 @@ export function useRenewalApplication() {
       // Validate file size (<= 10MB)
       const sizeValidation = validateFileSize(asset, 10, docType.toUpperCase());
       if (!sizeValidation.valid) {
-        Alert.alert('File Too Large', sizeValidation.errorMessage || 'The selected file exceeds the 10MB limit.');
+        showDialog({
+          title: 'File Too Large',
+          message: sizeValidation.errorMessage || 'The selected file exceeds the 10MB limit.',
+          tone: 'warning',
+        });
         return;
       }
 
@@ -264,11 +269,12 @@ export function useRenewalApplication() {
         // Assess document clarity via edge-contrast & entropy gradient variance
         clarityResult = await validateDocumentClarity(processedAsset.uri);
         if (clarityResult.isBlurry) {
-          Alert.alert(
-            'Document May Be Blurry',
-            `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
-            [{ text: 'Proceed Anyway', style: 'default' }]
-          );
+          showDialog({
+            title: 'Document May Be Blurry',
+            message: `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
+            tone: 'warning',
+            primaryAction: { label: 'Proceed Anyway' },
+          });
         }
       }
 
@@ -288,7 +294,11 @@ export function useRenewalApplication() {
       runDocumentPreValidation(docType, processedAsset, clarityResult);
     } catch (err: any) {
       console.error('[RenewalApplicationScreen] File pick error:', err);
-      Alert.alert('File Selection Failed', sanitizeErrorMessage(err?.message, 'Could not select the specified file.'));
+      showDialog({
+        title: 'File Selection Failed',
+        message: sanitizeErrorMessage(err?.message, 'Could not select the specified file.'),
+        tone: 'danger',
+      });
     }
   };
 
@@ -356,20 +366,26 @@ export function useRenewalApplication() {
 
   const handleSubmitPress = () => {
     if (!isFormComplete) {
-      Alert.alert('Missing Documents', 'Please select both your Proof of Enrollment (COR) and Academic Record (COG) before applying.');
+      showDialog({
+        title: 'Missing Documents',
+        message: 'Please select both your Proof of Enrollment (COR) and Academic Record (COG) before applying.',
+        tone: 'warning',
+      });
       return;
     }
 
     const hasMismatch = docValidations.cor.status === 'MISMATCH' || docValidations.cog.status === 'MISMATCH';
     if (hasMismatch) {
-      Alert.alert(
-        'Document Type Advisory',
-        'One or more uploaded documents appear to differ from what is expected. You can still submit your renewal, but your application may be delayed or returned if the documents are incorrect.\n\nDo you want to proceed?',
-        [
-          { text: 'Review Files', style: 'cancel' },
-          { text: 'Proceed', onPress: () => setShowConfirmModal(true) },
-        ]
-      );
+      showDialog({
+        title: 'Document Type Advisory',
+        message: 'One or more uploaded documents appear to differ from what is expected. You can still submit your renewal, but your application may be delayed or returned if the documents are incorrect.\n\nDo you want to proceed?',
+        tone: 'warning',
+        secondaryAction: { label: 'Review Files' },
+        primaryAction: {
+          label: 'Proceed',
+          onPress: () => setShowConfirmModal(true),
+        },
+      });
       return;
     }
 
@@ -653,5 +669,6 @@ export function useRenewalApplication() {
     currentPeriod,
     periodText,
     statusConfig,
+    dialogProps,
   };
 }

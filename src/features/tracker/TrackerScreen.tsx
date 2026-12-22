@@ -17,6 +17,7 @@ import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useTheme } from '@/src/context/ThemeContext';
 import { useNetworkRecovery } from '@/src/hooks/useNetworkRecovery';
+import { usePressLock } from '@/src/hooks/usePressLock';
 import {
   ApplicationComplianceItem,
   fetchApplicationCompliance,
@@ -338,6 +339,7 @@ export function TrackerScreen() {
   }, []);
 
   const { isNetworkOffline } = useNetworkRecovery(fetchApplications);
+  const { runWithLock } = usePressLock();
 
   useEffect(() => {
     async function loadData() {
@@ -372,10 +374,8 @@ export function TrackerScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (applications.length > 0) {
-        void markTrackerItemsSeen(applications);
-      }
-    }, [applications])
+      void fetchApplications();
+    }, [fetchApplications])
   );
 
   const handleRefresh = async () => {
@@ -578,65 +578,67 @@ export function TrackerScreen() {
   };
 
   const handleCardPress = (item: MergedTrackedItem, bucket: TransactionBucket) => {
-    if (item.id === '__GRANT_ACTION__') {
-      setIsGrantActionOpen(true);
-      return;
-    }
-
-    if (item.id === '__CITIZEN_VERIFICATION__') {
-      if (bucket === 'action_needed') {
-        router.push('/(auth)/verify-citizen' as any);
-      } else {
-        setSelectedApp(item);
-      }
-      return;
-    }
-
-    const codeUpper = (item.code || item.id || '').toUpperCase();
-    const statusLower = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
-    const isActiveRelease =
-      (codeUpper.startsWith('REL-') || (item.type || '').toLowerCase().includes('grant')) &&
-      (statusLower.includes('schedul') ||
-        statusLower.includes('for release') ||
-        statusLower.includes('ready for claim'));
-
-    if (isActiveRelease) {
-      const matchedRelease =
-        grantReleases.find(
-          (r) =>
-            r.release_code?.toUpperCase() === codeUpper ||
-            (item.raw_id && r.grant_release_id === item.raw_id)
-        ) || grantReleases[0];
-
-      const f2fComp = matchedRelease?.components?.find((c) => c.f2f_schedule);
-      const sched = f2fComp?.f2f_schedule;
-      if (sched && (sched.qr_claim_payload || sched.claim_reference)) {
-        setActiveVoucher({
-          qrValue: sched.qr_claim_payload || sched.claim_reference || matchedRelease.release_code,
-          claimRef: sched.claim_reference,
-          releaseCode: matchedRelease.release_code,
-          claimStatus: sched.claim_status,
-          isReleased: sched.claim_status === 'Released',
-          amount: f2fComp?.amount ?? matchedRelease.authorized_amount,
-          venueName: sched.venue_name,
-          venueAddress: sched.complete_address,
-          releaseDate: sched.release_date,
-          timeWindow: formatGrantTimeWindow(sched.start_time, sched.end_time),
-        });
+    runWithLock(() => {
+      if (item.id === '__GRANT_ACTION__') {
+        setIsGrantActionOpen(true);
         return;
       }
-    }
 
-    if (bucket === 'action_needed') {
-      const matchedReq = findMatchingComplianceRequest(item);
-      const reason =
-        matchedReq?.instructions ||
-        matchedReq?.target_document?.review_remarks ||
-        getTransactionReason(item);
-      setComplianceTarget({ item, request: matchedReq, reason });
-      return;
-    }
-    setSelectedApp(item);
+      if (item.id === '__CITIZEN_VERIFICATION__') {
+        if (bucket === 'action_needed') {
+          router.push('/(auth)/verify-citizen' as any);
+        } else {
+          setSelectedApp(item);
+        }
+        return;
+      }
+
+      const codeUpper = (item.code || item.id || '').toUpperCase();
+      const statusLower = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
+      const isActiveRelease =
+        (codeUpper.startsWith('REL-') || (item.type || '').toLowerCase().includes('grant')) &&
+        (statusLower.includes('schedul') ||
+          statusLower.includes('for release') ||
+          statusLower.includes('ready for claim'));
+
+      if (isActiveRelease) {
+        const matchedRelease =
+          grantReleases.find(
+            (r) =>
+              r.release_code?.toUpperCase() === codeUpper ||
+              (item.raw_id && r.grant_release_id === item.raw_id)
+          ) || grantReleases[0];
+
+        const f2fComp = matchedRelease?.components?.find((c) => c.f2f_schedule);
+        const sched = f2fComp?.f2f_schedule;
+        if (sched && (sched.qr_claim_payload || sched.claim_reference)) {
+          setActiveVoucher({
+            qrValue: sched.qr_claim_payload || sched.claim_reference || matchedRelease.release_code,
+            claimRef: sched.claim_reference,
+            releaseCode: matchedRelease.release_code,
+            claimStatus: sched.claim_status,
+            isReleased: sched.claim_status === 'Released',
+            amount: f2fComp?.amount ?? matchedRelease.authorized_amount,
+            venueName: sched.venue_name,
+            venueAddress: sched.complete_address,
+            releaseDate: sched.release_date,
+            timeWindow: formatGrantTimeWindow(sched.start_time, sched.end_time),
+          });
+          return;
+        }
+      }
+
+      if (bucket === 'action_needed') {
+        const matchedReq = findMatchingComplianceRequest(item);
+        const reason =
+          matchedReq?.instructions ||
+          matchedReq?.target_document?.review_remarks ||
+          getTransactionReason(item);
+        setComplianceTarget({ item, request: matchedReq, reason });
+        return;
+      }
+      setSelectedApp(item);
+    });
   };
 
   const selectedDetailRows = useMemo(() => {
@@ -839,9 +841,14 @@ export function TrackerScreen() {
     );
   };
 
+  const totalBucketCount =
+    groupedBuckets.actionNeeded.length +
+    groupedBuckets.inProgress.length +
+    groupedBuckets.history.length;
+
   const visibleCount =
     selectedTab === 'All'
-      ? filteredAndSortedApps.length
+      ? totalBucketCount
       : selectedTab === 'Action Needed'
       ? groupedBuckets.actionNeeded.length
       : selectedTab === 'In Progress'
