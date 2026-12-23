@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  getUnseenTrackerBadgeCount,
+  getActionNeededBadgeCount,
   subscribeTrackerBadgeChange,
 } from "@/src/utils/trackerBadge";
 
@@ -28,25 +28,18 @@ export function CustomTabBar({
     validTabNames.includes(r.name),
   );
 
-  const focusedRouteName = state.routes[state.index]?.name;
-  const isTrackerFocused = focusedRouteName === "tracker";
-
-  // Compute unseen/actionable transaction badge count
+  // Compute live Action Needed transaction badge count
   useEffect(() => {
     let mounted = true;
     async function computeBadgeCount() {
-      if (isTrackerFocused) {
-        if (mounted) setTrackerBadgeCount(0);
-        return;
-      }
       try {
-        const unseenCount = await getUnseenTrackerBadgeCount();
-        if (mounted) setTrackerBadgeCount(unseenCount);
+        const count = await getActionNeededBadgeCount();
+        if (mounted) setTrackerBadgeCount(count);
       } catch {
         if (mounted) setTrackerBadgeCount(0);
       }
     }
-    computeBadgeCount();
+    void computeBadgeCount();
     const unsubscribe = subscribeTrackerBadgeChange(() => {
       void computeBadgeCount();
     });
@@ -54,7 +47,7 @@ export function CustomTabBar({
       mounted = false;
       unsubscribe();
     };
-  }, [isTrackerFocused, state.index]);
+  }, [state.index]);
 
   return (
     <View

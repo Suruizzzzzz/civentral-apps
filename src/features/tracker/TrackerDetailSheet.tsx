@@ -16,6 +16,7 @@ import {
 
 export type MergedTrackedItem = TrackedItem & {
   attachedGrant?: TrackedItem | null;
+  isGrantAction?: boolean;
 };
 
 export interface TrackerDetailSheetProps {
@@ -67,20 +68,73 @@ export function TrackerDetailSheet({
     return null;
   }
 
-  const statusInfo = getStatusPresentation(
-    displayApp.status || displayApp.displayStatus,
-    isDarkMode
-  );
   const attachedGrant = displayApp.attachedGrant || null;
   const grantWorkflow = attachedGrant ? resolveWorkflowProgress(attachedGrant) : null;
+
+  const attachedStatusOnly = `${attachedGrant?.status || ''} ${attachedGrant?.displayStatus || ''}`.toLowerCase();
+  const isPreApprovalGrant =
+    Boolean(attachedGrant) &&
+    (attachedStatusOnly.includes('submit') ||
+      attachedStatusOnly.includes('under review') ||
+      attachedStatusOnly.includes('in review') ||
+      attachedStatusOnly.includes('pending') ||
+      attachedStatusOnly.includes('verif') ||
+      attachedStatusOnly.includes('draft') ||
+      attachedStatusOnly.includes('complian') ||
+      attachedStatusOnly.includes('action required'));
+
+  const statusInfo = getStatusPresentation(
+    isPreApprovalGrant
+      ? 'For Review'
+      : displayApp.displayStatus || displayApp.status,
+    isDarkMode
+  );
 
   const appRefCode = displayApp.details?.reference_number || displayApp.code || displayApp.id;
   const appUpdatedDate = formatDate(displayApp.updatedAt || displayApp.createdAt, 'Recently');
   const grantRefCode = attachedGrant
     ? attachedGrant.details?.reference_number || attachedGrant.code || attachedGrant.id
     : '';
+  const grantDetails = (attachedGrant?.details || displayApp.details || {}) as Record<string, any>;
+  const parseNumeric = (val: unknown): number | null => {
+    if (val === null || val === undefined || val === '') return null;
+    const num = Number(val);
+    return Number.isFinite(num) ? num : null;
+  };
+  const tuitionAmount = parseNumeric(
+    grantDetails.tuition_grant_amount ??
+      grantDetails.actual_tuition_grant_entitlement ??
+      grantDetails.tuition_amount
+  );
+  const stipendAmount = parseNumeric(
+    grantDetails.stipend_amount ?? grantDetails.stipend_entitlement
+  );
+  const rawTotal = parseNumeric(
+    attachedGrant?.details?.total_amount ?? displayApp.details?.total_amount
+  );
+  const hasBreakdown = tuitionAmount !== null || stipendAmount !== null;
   const amountValue =
-    attachedGrant?.details?.total_amount ?? displayApp.details?.total_amount ?? null;
+    rawTotal ??
+    (hasBreakdown ? (tuitionAmount || 0) + (stipendAmount || 0) : null);
+
+  const grantStatusText = `${attachedGrant?.status || ''} ${attachedGrant?.displayStatus || ''} ${displayApp.status || ''} ${displayApp.displayStatus || ''}`.toLowerCase();
+  const isGrantCompleted =
+    (grantStatusText.includes('complet') ||
+      grantStatusText.includes('releas') ||
+      grantStatusText.includes('disburs') ||
+      grantStatusText.includes('paid') ||
+      grantStatusText.includes('settl')) &&
+    !grantStatusText.includes('for release') &&
+    !grantStatusText.includes('schedul') &&
+    !grantStatusText.includes('ready for claim');
+
+  const totalLabel = hasBreakdown
+    ? isGrantCompleted
+      ? 'Total Released'
+      : 'Total Grant Allocation'
+    : isGrantCompleted
+    ? 'Amount Released'
+    : 'Total Grant Allocation';
 
   return (
     <Modal
@@ -238,13 +292,64 @@ export function TrackerDetailSheet({
                 </>
               ) : null}
 
-              {/* Amount Released */}
-              {amountValue ? (
+              {/* Grant Allocation / Breakdown */}
+              {isPreApprovalGrant ? (
                 <>
                   <View style={{ height: 1, backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' }} />
                   <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
                     <Text style={[styles.sheetDetailLabel, isDarkMode && styles.darkSheetDetailLabel]}>
-                      Amount Released
+                      Grant Allocation
+                    </Text>
+                    <Text
+                      style={[
+                        styles.sheetDetailValue,
+                        { fontWeight: '700', color: isDarkMode ? '#94A3B8' : '#64748B' },
+                      ]}
+                    >
+                      Pending
+                    </Text>
+                  </View>
+                </>
+              ) : amountValue !== null ? (
+                <>
+                  {tuitionAmount !== null ? (
+                    <>
+                      <View style={{ height: 1, backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' }} />
+                      <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
+                        <Text style={[styles.sheetDetailLabel, isDarkMode && styles.darkSheetDetailLabel]}>
+                          Tuition Grant
+                        </Text>
+                        <Text style={[styles.sheetDetailValue, isDarkMode && styles.darkSheetDetailValue]}>
+                          {formatCurrency(tuitionAmount)}
+                        </Text>
+                      </View>
+                    </>
+                  ) : null}
+
+                  {stipendAmount !== null ? (
+                    <>
+                      <View style={{ height: 1, backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' }} />
+                      <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
+                        <Text style={[styles.sheetDetailLabel, isDarkMode && styles.darkSheetDetailLabel]}>
+                          Stipend
+                        </Text>
+                        <Text style={[styles.sheetDetailValue, isDarkMode && styles.darkSheetDetailValue]}>
+                          {formatCurrency(stipendAmount)}
+                        </Text>
+                      </View>
+                    </>
+                  ) : null}
+
+                  <View style={{ height: 1, backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' }} />
+                  <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
+                    <Text
+                      style={[
+                        styles.sheetDetailLabel,
+                        isDarkMode && styles.darkSheetDetailLabel,
+                        hasBreakdown && { fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' },
+                      ]}
+                    >
+                      {totalLabel}
                     </Text>
                     <Text style={[styles.sheetDetailValue, { fontWeight: '800', color: isDarkMode ? '#BFDBFE' : '#1E3A8A' }]}>
                       {formatCurrency(amountValue)}

@@ -37,6 +37,7 @@ const MAPPING: IconMapping = {
   'person.fill': 'person',
   'magnifyingglass': 'search',
   'exclamationmark.triangle.fill': 'warning',
+  'exclamationmark.circle.fill': 'error',
   'flame.fill': 'local-fire-department',
   'qrcode': 'qr-code',
   'lock.fill': 'lock',

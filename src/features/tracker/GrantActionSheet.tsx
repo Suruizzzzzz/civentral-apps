@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -56,6 +56,8 @@ export function GrantActionSheet({
   const [corFile, setCorFile] = useState<PickedDoc | null>(null);
   const [soaFile, setSoaFile] = useState<PickedDoc | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPicking, setIsPicking] = useState(false);
+  const isPickingRef = useRef(false);
   const { showDialog, dialogProps } = useAppDialog();
 
   useEffect(() => {
@@ -83,6 +85,12 @@ export function GrantActionSheet({
   const app = grantOverview.application || null;
   const grantStatus = app?.grant_status || 'Not Started';
   const isForCompliance = grantStatus === 'For Compliance';
+  const rawInstType =
+    app?.institution_type ||
+    grantOverview.institution?.institution_type ||
+    (grantOverview.scholar as any)?.institution_type ||
+    (grantOverview.scholar as any)?.school_type;
+  const isPrivateSchool = String(rawInstType || '').trim().toLowerCase() === 'private';
   const needsInstitutionSelection =
     !grantOverview.has_existing_application && grantOverview.institution_resolved === false;
 
@@ -109,6 +117,9 @@ export function GrantActionSheet({
     : 'Current Academic Period';
 
   const handlePickDoc = async (docType: 'COR' | 'SOA') => {
+    if (isPickingRef.current || isSubmitting) return;
+    isPickingRef.current = true;
+    setIsPicking(true);
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: ['application/pdf', 'image/*'],
@@ -128,6 +139,7 @@ export function GrantActionSheet({
             title: 'File Too Large',
             message: check.errorMessage || 'Maximum file size is 5 MB.',
             tone: 'warning',
+            centered: true,
           });
           return;
         }
@@ -150,18 +162,29 @@ export function GrantActionSheet({
       if (docType === 'COR') setCorFile(picked);
       else setSoaFile(picked);
     } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('different document picking in progress')) {
+        return;
+      }
       showDialog({
-        title: 'Picker Error',
-        message: sanitizeErrorMessage(err?.message, 'Unable to select document.'),
+        title: 'Unable to Open File Picker',
+        message: 'Please wait for the current file selection to finish, then try again.',
         tone: 'danger',
+        icon: 'exclamationmark.triangle.fill',
+        centered: true,
       });
+    } finally {
+      isPickingRef.current = false;
+      setIsPicking(false);
     }
   };
 
   const hasCorReady = Boolean(corFile || (existingCor && existingCor.review_status !== 'Invalid' && existingCor.review_status !== 'Needs Replacement'));
-  const hasSoaReady = Boolean(soaFile || (existingSoa && existingSoa.review_status !== 'Invalid' && existingSoa.review_status !== 'Needs Replacement'));
+  const hasSoaReady =
+    !isPrivateSchool ||
+    Boolean(soaFile || (existingSoa && existingSoa.review_status !== 'Invalid' && existingSoa.review_status !== 'Needs Replacement'));
   const canSubmit = isForCompliance
-    ? Boolean(corFile || soaFile)
+    ? Boolean(corFile || (isPrivateSchool && soaFile))
     : Boolean(hasCorReady && hasSoaReady && !needsInstitutionSelection);
 
   const handleSubmit = async () => {
@@ -186,7 +209,7 @@ export function GrantActionSheet({
         );
       }
 
-      if (soaFile) {
+      if (isPrivateSchool && soaFile) {
         await uploadGrantDocument(
           targetAppId,
           'SOA',
@@ -204,10 +227,14 @@ export function GrantActionSheet({
         title: isForCompliance ? 'Grant Documents Updated' : 'Grant Requirements Submitted',
         message: isForCompliance
           ? 'Your updated grant document(s) have been uploaded for review.'
-          : 'Your scholarship grant requirements (COR & SOA) have been submitted for review.',
+          : isPrivateSchool
+          ? 'Your scholarship grant requirements (COR and SOA) have been submitted for review.'
+          : 'Your scholarship grant requirement (COR) has been submitted for review.',
         tone: 'success',
+        centered: true,
+        dismissable: false,
         primaryAction: {
-          label: 'OK',
+          label: 'Done',
           onPress: () => {
             onSubmitted();
             animateClose();
@@ -219,6 +246,7 @@ export function GrantActionSheet({
         title: 'Submission Failed',
         message: sanitizeErrorMessage(err?.message, 'Unable to submit grant requirements. Please try again.'),
         tone: 'danger',
+        centered: true,
       });
     } finally {
       setIsSubmitting(false);
@@ -245,7 +273,7 @@ export function GrantActionSheet({
         required
         file={displayFile}
         errorText={needsReplace && !picked ? `Replacement needed (${existing?.file_name || 'previous file'})` : null}
-        disabled={isSubmitting}
+        disabled={isSubmitting || isPicking}
         onPress={() => handlePickDoc(docType)}
         onRemove={
           picked
@@ -385,7 +413,9 @@ export function GrantActionSheet({
                     isDarkMode && localStyles.infoCalloutTextDark,
                   ]}
                 >
-                  Upload your Certificate of Registration (COR) and Statement of Account (SOA) to start your scholarship grant payout.
+                  {isPrivateSchool
+                    ? 'Upload your Certificate of Registration (COR) and Statement of Account (SOA) to start your scholarship grant payout.'
+                    : 'Upload your Certificate of Registration (COR) to start your scholarship grant payout.'}
                 </Text>
               </View>
             )}
@@ -452,13 +482,17 @@ export function GrantActionSheet({
                 </View>
 
                 {renderDocRow('COR', 'Certificate of Registration (COR)', corFile, existingCor)}
-                <View
-                  style={[
-                    localStyles.rowDivider,
-                    isDarkMode && localStyles.rowDividerDark,
-                  ]}
-                />
-                {renderDocRow('SOA', 'Statement of Account (SOA)', soaFile, existingSoa)}
+                {isPrivateSchool ? (
+                  <>
+                    <View
+                      style={[
+                        localStyles.rowDivider,
+                        isDarkMode && localStyles.rowDividerDark,
+                      ]}
+                    />
+                    {renderDocRow('SOA', 'Statement of Account (SOA)', soaFile, existingSoa)}
+                  </>
+                ) : null}
               </View>
             )}
           </ScrollView>

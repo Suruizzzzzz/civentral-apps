@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -58,7 +58,7 @@ export function AppDialog({
   message,
   tone = 'info',
   icon,
-  centered = false,
+  centered = true,
   metaChip,
   primaryAction,
   secondaryAction,
@@ -76,11 +76,13 @@ export function AppDialog({
         return {
           bg: isDarkMode ? 'rgba(220, 38, 38, 0.18)' : '#FEE2E2',
           fg: isDarkMode ? '#FCA5A5' : '#DC2626',
+          ring: isDarkMode ? 'rgba(220, 38, 38, 0.35)' : '#FECACA',
         };
       case 'warning':
         return {
           bg: isDarkMode ? 'rgba(217, 119, 6, 0.18)' : '#FEF3C7',
           fg: isDarkMode ? '#FCD34D' : '#B45309',
+          ring: isDarkMode ? 'rgba(217, 119, 6, 0.35)' : '#FDE68A',
         };
       case 'success':
         return {
@@ -93,6 +95,7 @@ export function AppDialog({
         return {
           bg: isDarkMode ? '#172554' : '#EFF6FF',
           fg: isDarkMode ? '#BFDBFE' : '#1E3A8A',
+          ring: isDarkMode ? 'rgba(30, 58, 138, 0.45)' : '#DBEAFE',
         };
     }
   })();
@@ -201,6 +204,7 @@ export function AppDialog({
               <TouchableOpacity
                 style={[
                   styles.button,
+                  centered && styles.buttonCentered,
                   styles.secondaryButton,
                   {
                     backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9',
@@ -274,6 +278,36 @@ export function useAppDialog() {
     hideDialog,
     dialogProps,
   };
+}
+
+type GlobalDialogListener = (next: AppDialogConfig | null) => void;
+const globalDialogListeners = new Set<GlobalDialogListener>();
+
+export function showAppDialog(config: AppDialogConfig): void {
+  globalDialogListeners.forEach((listener) => {
+    try {
+      listener(config);
+    } catch {
+      // Ignore listener errors
+    }
+  });
+}
+
+export function AppDialogHost() {
+  const { showDialog, hideDialog, dialogProps } = useAppDialog();
+
+  useEffect(() => {
+    const listener: GlobalDialogListener = (next) => {
+      if (next) showDialog(next);
+      else hideDialog();
+    };
+    globalDialogListeners.add(listener);
+    return () => {
+      globalDialogListeners.delete(listener);
+    };
+  }, [hideDialog, showDialog]);
+
+  return <AppDialog {...dialogProps} />;
 }
 
 const styles = StyleSheet.create({

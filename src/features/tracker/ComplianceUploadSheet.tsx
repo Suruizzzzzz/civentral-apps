@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -55,6 +55,8 @@ export function ComplianceUploadSheet({
   const [cachedItem, setCachedItem] = useState<MergedTrackedItem | null>(selectedItem);
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPicking, setIsPicking] = useState(false);
+  const isPickingRef = useRef(false);
   const { showDialog, dialogProps } = useAppDialog();
 
   useEffect(() => {
@@ -97,6 +99,9 @@ export function ComplianceUploadSheet({
     'Please upload a clear replacement document to proceed with your request.';
 
   const handlePickDocument = async () => {
+    if (isPickingRef.current || isSubmitting) return;
+    isPickingRef.current = true;
+    setIsPicking(true);
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: ['application/pdf', 'image/*'],
@@ -116,6 +121,7 @@ export function ComplianceUploadSheet({
             title: 'File Too Large',
             message: check.errorMessage || 'Maximum file size is 5 MB.',
             tone: 'warning',
+            centered: true,
           });
           return;
         }
@@ -135,11 +141,20 @@ export function ComplianceUploadSheet({
         mimeType: compressed.mimeType,
       });
     } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('different document picking in progress')) {
+        return;
+      }
       showDialog({
-        title: 'Picker Error',
-        message: sanitizeErrorMessage(err?.message, 'Unable to select document.'),
+        title: 'Unable to Open File Picker',
+        message: 'Please wait for the current file selection to finish, then try again.',
         tone: 'danger',
+        icon: 'exclamationmark.triangle.fill',
+        centered: true,
       });
+    } finally {
+      isPickingRef.current = false;
+      setIsPicking(false);
     }
   };
 
@@ -171,6 +186,7 @@ export function ComplianceUploadSheet({
         message: 'Your compliance document has been uploaded and is now pending coordinator review.',
         tone: 'success',
         centered: true,
+        dismissable: false,
         metaChip: fileSizeLabel ? `${selectedFile.name} • ${fileSizeLabel}` : selectedFile.name,
         primaryAction: {
           label: 'Done',
@@ -185,6 +201,7 @@ export function ComplianceUploadSheet({
         title: 'Upload Failed',
         message: sanitizeErrorMessage(err?.message, 'Unable to submit document. Please try again.'),
         tone: 'danger',
+        centered: true,
       });
     } finally {
       setIsSubmitting(false);
@@ -316,7 +333,7 @@ export function ComplianceUploadSheet({
                 title={docTitle}
                 required
                 file={selectedFile}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isPicking}
                 onPress={handlePickDocument}
                 onRemove={() => setSelectedFile(null)}
               />

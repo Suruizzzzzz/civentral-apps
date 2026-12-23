@@ -1,3 +1,4 @@
+import { showAppDialog } from "@/src/components/ui/AppDialog";
 import { Badge } from "@/src/components/ui/Badge";
 import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
 import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
@@ -11,7 +12,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
-  Alert,
   RefreshControl,
   ScrollView,
   Text,
@@ -105,13 +105,14 @@ export default function ScholarshipGrantScreen() {
       }
     } catch (err: any) {
       console.error("[ScholarshipGrantScreen] Load overview error:", err);
-      Alert.alert(
-        "Error",
-        sanitizeErrorMessage(
+      showAppDialog({
+        title: "Unable to Load Grant",
+        message: sanitizeErrorMessage(
           err?.message,
           "Failed to load grant application context.",
         ),
-      );
+        tone: "danger",
+      });
     } finally {
       setLoading(false);
       setRefreshing(false);

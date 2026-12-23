@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
+import { showAppDialog } from '@/src/components/ui/AppDialog';
 import {
   validateFileSize,
   DEFAULT_MAX_DOC_SIZE_MB,
@@ -193,10 +193,11 @@ export function useComplianceForm() {
         // Guard for non-image files (PDFs) that exceed 10 MB limit
         if (!isVideo && !isImageFile(file)) {
           if (typeof file.size === 'number' && file.size > maxLimitMb * 1024 * 1024) {
-            Alert.alert(
-              'File Too Large',
-              'Selected file exceeds the maximum 10MB limit. Please choose a smaller document.'
-            );
+            showAppDialog({
+              title: 'File Too Large',
+              message: 'Selected file exceeds the maximum 10MB limit. Please choose a smaller document.',
+              tone: 'warning',
+            });
             return;
           }
         }
@@ -209,22 +210,25 @@ export function useComplianceForm() {
           // Assess document clarity via edge-contrast & entropy gradient variance
           const clarityResult = await validateDocumentClarity(processedFile.uri);
           if (clarityResult.isBlurry) {
-            Alert.alert(
-              'Document May Be Blurry',
-              `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
-              [{ text: 'Proceed Anyway', style: 'default' }]
-            );
+            showAppDialog({
+              title: 'Document May Be Blurry',
+              message: `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
+              tone: 'warning',
+              primaryAction: { label: 'Proceed Anyway' },
+            });
           }
         }
 
         // 10MB (docs) / 20MB (video) file size limit validation using shared utility
         const validation = validateFileSize(processedFile, maxLimitMb, docLabel);
         if (!validation.valid) {
-          Alert.alert(
-            'File Too Large',
-            validation.errorMessage ||
-              `The selected ${docLabel} file exceeds the maximum limit of ${maxLimitMb}MB. Please choose a smaller file.`
-          );
+          showAppDialog({
+            title: 'File Too Large',
+            message:
+              validation.errorMessage ||
+              `The selected ${docLabel} file exceeds the maximum limit of ${maxLimitMb}MB. Please choose a smaller file.`,
+            tone: 'warning',
+          });
           return;
         }
 
@@ -239,8 +243,17 @@ export function useComplianceForm() {
         }));
       }
     } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('different document picking in progress')) {
+        return;
+      }
       console.warn('[useComplianceForm] document picker error:', err);
-      Alert.alert('File Selection Failed', 'Unable to select file. Please try again.');
+      showAppDialog({
+        title: 'Unable to Open File Picker',
+        message: 'Please wait for the current file selection to finish, then try again.',
+        tone: 'danger',
+        icon: 'exclamationmark.triangle.fill',
+      });
     }
   };
 
@@ -266,10 +279,11 @@ export function useComplianceForm() {
       }
     } catch (err: any) {
       console.warn('[handleOriginalDocAction] error:', err);
-      Alert.alert(
-        'Unable to Process Document',
-        sanitizeErrorMessage(err?.message, 'Please check your connection and try again.')
-      );
+      showAppDialog({
+        title: 'Unable to Process Document',
+        message: sanitizeErrorMessage(err?.message, 'Please check your connection and try again.'),
+        tone: 'danger',
+      });
     } finally {
       setActionLoadingDocKey(null);
     }
@@ -278,7 +292,11 @@ export function useComplianceForm() {
   const handleSubmitReplacement = async (item: ApplicationComplianceItem) => {
     const picked = selectedFiles[item.compliance_id];
     if (!picked) {
-      Alert.alert('File Required', 'Please select a replacement file before submitting.');
+      showAppDialog({
+        title: 'File Required',
+        message: 'Please select a replacement file before submitting.',
+        tone: 'warning',
+      });
       return;
     }
 
@@ -307,10 +325,12 @@ export function useComplianceForm() {
       });
 
       setComplianceData(updatedData);
-      Alert.alert(
-        'Replacement Submitted',
-        'Your replacement document has been submitted and is awaiting review.'
-      );
+      showAppDialog({
+        title: 'Replacement Submitted',
+        message: 'Your replacement document has been submitted and is awaiting review.',
+        tone: 'success',
+        primaryAction: { label: 'Done' },
+      });
     } catch (err: any) {
       console.warn('[handleSubmitReplacement] error:', err);
       const isRateLimited =
@@ -319,15 +339,17 @@ export function useComplianceForm() {
         /429|too many requests|rate limit/i.test(err?.message || '');
 
       if (isRateLimited) {
-        Alert.alert(
-          'Submission Rate Limit',
-          "You've made multiple submission attempts. Please wait 60 seconds before trying again."
-        );
+        showAppDialog({
+          title: 'Submission Rate Limit',
+          message: "You've made multiple submission attempts. Please wait 60 seconds before trying again.",
+          tone: 'warning',
+        });
       } else {
-        Alert.alert(
-          'Submission Failed',
-          sanitizeErrorMessage(err?.message, 'Unable to submit replacement document. Please try again.')
-        );
+        showAppDialog({
+          title: 'Submission Failed',
+          message: sanitizeErrorMessage(err?.message, 'Unable to submit replacement document. Please try again.'),
+          tone: 'danger',
+        });
       }
     } finally {
       setIsSubmittingCompId(null);

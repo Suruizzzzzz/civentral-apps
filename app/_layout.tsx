@@ -23,6 +23,7 @@ import {
 } from '@/src/services/status-notification-service';
 import { AnimatedSplashScreen } from '@/src/components/common/AnimatedSplashScreen';
 import { ErrorBoundary } from '@/src/components/common/ErrorBoundary';
+import { AppDialogHost } from '@/src/components/ui/AppDialog';
 
 // Hold native splash screen at module scope until the app and session are ready
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -173,6 +174,7 @@ export default function RootLayout() {
               <ErrorBoundary title="Application Error">
                 <RootLayoutNav />
               </ErrorBoundary>
+              <AppDialogHost />
               <StatusBar style="auto" />
               {!splashAnimationDone && (
                 <AnimatedSplashScreen

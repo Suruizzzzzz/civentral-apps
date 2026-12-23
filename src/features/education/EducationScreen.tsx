@@ -10,8 +10,6 @@ import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { useTheme } from "@/src/context/ThemeContext";
 import { AuthService } from "@/src/services/auth-service";
-import { fetchCitizenDashboard } from "./dashboard/api/scholarshipDashboardApi";
-import { fetchCitizenGrantOverview } from "./grant/api/grantApi";
 import { ScholarshipConsentModal } from "./new-applicant/components/ScholarshipConsentModal";
 import { styles } from "./EducationScreen.styles";
 
@@ -21,53 +19,10 @@ export function EducationScreen() {
   const insets = useSafeAreaInsets();
   const isNavigatingRef = useRef(false);
   const [isConsentModalVisible, setIsConsentModalVisible] = useState(false);
-  const [newApplicantBadgeCount, setNewApplicantBadgeCount] = useState(0);
-  const [renewalBadgeCount, setRenewalBadgeCount] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
       isNavigatingRef.current = false;
-      let isMounted = true;
-
-      const currentUser = AuthService.getCurrentUser();
-      if (currentUser.isGuest || !currentUser.citizen_user_id) {
-        setNewApplicantBadgeCount(0);
-        setRenewalBadgeCount(0);
-        return;
-      }
-
-      Promise.allSettled([
-        fetchCitizenGrantOverview(),
-        fetchCitizenDashboard(),
-      ]).then(([grantRes, dashRes]) => {
-        if (!isMounted) return;
-
-        const grantOverview =
-          grantRes.status === "fulfilled" ? grantRes.value : null;
-        const dashData = dashRes.status === "fulfilled" ? dashRes.value : null;
-
-        const needsGrantAction = Boolean(
-          grantOverview?.eligible &&
-            (!grantOverview.has_existing_application ||
-              grantOverview.application?.grant_status === "Draft")
-        );
-        const renewalStatus = (
-          dashData?.renewal?.renewal_status || ""
-        )
-          .trim()
-          .toLowerCase();
-        const isRenewalGrantPath =
-          renewalStatus === "approved" || renewalStatus === "completed";
-
-        setNewApplicantBadgeCount(
-          needsGrantAction && !isRenewalGrantPath ? 1 : 0
-        );
-        setRenewalBadgeCount(needsGrantAction && isRenewalGrantPath ? 1 : 0);
-      });
-
-      return () => {
-        isMounted = false;
-      };
     }, [])
   );
 
@@ -250,38 +205,12 @@ export function EducationScreen() {
                     color={navyAccent}
                   />
                 </View>
-                {newApplicantBadgeCount > 0 ? (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <View
-                      style={{
-                        minWidth: 22,
-                        height: 22,
-                        borderRadius: 11,
-                        backgroundColor: "#1E3A8A",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        paddingHorizontal: 6,
-                      }}
-                    >
-                      <Text style={{ fontSize: 11, fontWeight: "800", color: "#FFFFFF" }}>
-                        {newApplicantBadgeCount}
-                      </Text>
-                    </View>
-                    <Badge
-                      label={`${newApplicantBadgeCount} ACTION`}
-                      variant="info"
-                      style={navyBadgeStyle}
-                      textStyle={navyBadgeTextStyle}
-                    />
-                  </View>
-                ) : (
-                  <Badge
-                    label="APPLY ONLINE"
-                    variant="info"
-                    style={navyBadgeStyle}
-                    textStyle={navyBadgeTextStyle}
-                  />
-                )}
+                <Badge
+                  label="APPLY ONLINE"
+                  variant="info"
+                  style={navyBadgeStyle}
+                  textStyle={navyBadgeTextStyle}
+                />
               </View>
               <Text
                 style={[
@@ -344,38 +273,12 @@ export function EducationScreen() {
                     color={navyAccent}
                   />
                 </View>
-                {renewalBadgeCount > 0 ? (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <View
-                      style={{
-                        minWidth: 22,
-                        height: 22,
-                        borderRadius: 11,
-                        backgroundColor: "#1E3A8A",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        paddingHorizontal: 6,
-                      }}
-                    >
-                      <Text style={{ fontSize: 11, fontWeight: "800", color: "#FFFFFF" }}>
-                        {renewalBadgeCount}
-                      </Text>
-                    </View>
-                    <Badge
-                      label={`${renewalBadgeCount} ACTION`}
-                      variant="info"
-                      style={navyBadgeStyle}
-                      textStyle={navyBadgeTextStyle}
-                    />
-                  </View>
-                ) : (
-                  <Badge
-                    label="FOR SCHOLARS"
-                    variant="info"
-                    style={navyBadgeStyle}
-                    textStyle={navyBadgeTextStyle}
-                  />
-                )}
+                <Badge
+                  label="FOR SCHOLARS"
+                  variant="info"
+                  style={navyBadgeStyle}
+                  textStyle={navyBadgeTextStyle}
+                />
               </View>
               <Text
                 style={[

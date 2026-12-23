@@ -650,6 +650,82 @@ export function ScholarshipDashboardScreen() {
                     ) : null}
                   </View>
                 ) : null}
+
+                {/* Next-Step Callout when Scholarship is Approved and COR/SOA upload is pending */}
+                {(() => {
+                  const grantAppStatus = grantOverview?.application?.grant_status || '';
+                  const needsGrantUpload = Boolean(
+                    grantOverview?.eligible &&
+                      (!grantOverview.has_existing_application ||
+                        grantAppStatus === 'Draft' ||
+                        grantAppStatus === 'For Compliance')
+                  );
+                  const stageText = (
+                    activeStage?.title ||
+                    activeStage?.label ||
+                    activeStageDisplayName ||
+                    ''
+                  ).toLowerCase();
+                  if (!stageText.includes('scholarship approved') || !needsGrantUpload) {
+                    return null;
+                  }
+                  const rawInstType =
+                    grantOverview?.application?.institution_type ||
+                    grantOverview?.institution?.institution_type ||
+                    (grantOverview?.scholar as any)?.institution_type ||
+                    (grantOverview?.scholar as any)?.school_type;
+                  const isPrivateSchool =
+                    String(rawInstType || '').trim().toLowerCase() === 'private';
+                  return (
+                    <View
+                      style={{
+                        marginTop: 10,
+                        padding: 12,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
+                        borderColor: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+                        gap: 8,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 12.5,
+                          lineHeight: 18,
+                          color: isDarkMode ? '#E2E8F0' : '#1E293B',
+                        }}
+                      >
+                        Next step: Please go to{' '}
+                        <Text style={{ fontWeight: '700' }}>Transactions</Text> to upload your{' '}
+                        {isPrivateSchool
+                          ? 'Certificate of Registration (COR) and Statement of Account (SOA)'
+                          : 'Certificate of Registration (COR)'}{' '}
+                        to start your grant payout.
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() =>
+                          runWithLock(() =>
+                            router.push('/(tabs)/tracker?tab=action_needed' as any)
+                          )
+                        }
+                        activeOpacity={0.75}
+                        accessibilityRole="button"
+                        accessibilityLabel="Go to Transactions"
+                        style={{ alignSelf: 'flex-start', paddingVertical: 2 }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: '700',
+                            color: isDarkMode ? '#93C5FD' : '#1E3A8A',
+                          }}
+                        >
+                          Go to Transactions →
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })()}
               </>
             )}
           </View>

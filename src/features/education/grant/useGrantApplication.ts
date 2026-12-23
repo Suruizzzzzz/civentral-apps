@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated } from 'react-native';
+import { Animated } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import { showAppDialog } from '@/src/components/ui/AppDialog';
 import { validateFileSize } from '@/src/utils/fileValidation';
 import {
   compressImageIfNeeded,
@@ -112,7 +113,11 @@ export function useGrantApplication() {
       }
     } catch (err: any) {
       console.error('[GrantApplicationScreen] Load overview error:', err);
-      Alert.alert('Error', sanitizeErrorMessage(err?.message, 'Failed to load grant application context.'));
+      showAppDialog({
+        title: 'Unable to Load Grant',
+        message: sanitizeErrorMessage(err?.message, 'Failed to load grant application context.'),
+        tone: 'danger',
+      });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -141,15 +146,27 @@ export function useGrantApplication() {
       const app = await createGrantApplication();
       setApplication(app);
       if (!options?.silent) {
-        Alert.alert('Application Started', 'Your grant application draft has been initiated. Please upload the required document(s).');
+        showAppDialog({
+          title: 'Application Started',
+          message: 'Your grant application draft has been initiated. Please upload the required document(s).',
+          tone: 'success',
+        });
       }
     } catch (err: any) {
       if (isApiValidationError(err)) {
         setFieldErrors(err.errors || {});
         const topErrors = err.getAllErrors().slice(0, 2).join(', ');
-        Alert.alert('Draft Creation Incomplete', `Please check the highlighted fields: ${topErrors}`);
+        showAppDialog({
+          title: 'Draft Creation Incomplete',
+          message: `Please check the highlighted fields: ${topErrors}`,
+          tone: 'warning',
+        });
       } else {
-        Alert.alert('Error', sanitizeErrorMessage(err?.message, 'Failed to create grant application draft.'));
+        showAppDialog({
+          title: 'Unable to Start Draft',
+          message: sanitizeErrorMessage(err?.message, 'Failed to create grant application draft.'),
+          tone: 'danger',
+        });
       }
     } finally {
       setSubmitting(false);
@@ -175,7 +192,11 @@ export function useGrantApplication() {
   // Upload Document (COR or SOA) with pre-submission replacement and OCR validation
   const handlePickAndUploadDocument = async (docType: 'COR' | 'SOA') => {
     if (!application) {
-      Alert.alert('Error', 'Please start the grant application draft first.');
+      showAppDialog({
+        title: 'Draft Required',
+        message: 'Please start the grant application draft first.',
+        tone: 'warning',
+      });
       return;
     }
 
@@ -198,7 +219,11 @@ export function useGrantApplication() {
         // 10MB file size limit validation
         const validation = validateFileSize(asset, 10, docType);
         if (!validation.valid) {
-          Alert.alert('File Too Large', validation.errorMessage || `The selected ${docType} file exceeds the maximum limit of 10MB.`);
+          showAppDialog({
+            title: 'File Too Large',
+            message: validation.errorMessage || `The selected ${docType} file exceeds the maximum limit of 10MB.`,
+            tone: 'warning',
+          });
           return;
         }
 
@@ -219,11 +244,12 @@ export function useGrantApplication() {
           // Assess document clarity via edge-contrast & entropy gradient variance
           clarityResult = await validateDocumentClarity(processedAsset.uri);
           if (clarityResult.isBlurry) {
-            Alert.alert(
-              'Document May Be Blurry',
-              `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
-              [{ text: 'Proceed Anyway', style: 'default' }]
-            );
+            showAppDialog({
+              title: 'Document May Be Blurry',
+              message: `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
+              tone: 'warning',
+              primaryAction: { label: 'Proceed Anyway' },
+            });
           }
         }
 
@@ -296,8 +322,16 @@ export function useGrantApplication() {
         }
       }
     } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('different document picking in progress')) {
+        return;
+      }
       console.error('[GrantApplicationScreen] Pick/Upload error:', err);
-      Alert.alert('Upload Failed', sanitizeErrorMessage(err?.message, `Failed to upload ${docType}. Please try again.`));
+      showAppDialog({
+        title: 'Upload Failed',
+        message: sanitizeErrorMessage(err?.message, `Failed to upload ${docType}. Please try again.`),
+        tone: 'danger',
+      });
     } finally {
       isPickingRef.current = false;
       setPickingDoc(null);
@@ -312,18 +346,16 @@ export function useGrantApplication() {
     // Check pre-submission OCR mismatch guard: Warn citizen if mismatch is detected
     const hasMismatch = Object.values(docValidations).some((v) => v.status === 'MISMATCH');
     if (hasMismatch) {
-      Alert.alert(
-        'Document Check Warning',
-        'One or more documents do not match the expected requirement. You may still proceed with submission, but Secretariat review may request replacement.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Submit Anyway',
-            style: 'default',
-            onPress: () => setConfirmModalVisible(true),
-          },
-        ]
-      );
+      showAppDialog({
+        title: 'Document Check Warning',
+        message: 'One or more documents do not match the expected requirement. You may still proceed with submission, but Secretariat review may request replacement.',
+        tone: 'warning',
+        secondaryAction: { label: 'Cancel' },
+        primaryAction: {
+          label: 'Submit Anyway',
+          onPress: () => setConfirmModalVisible(true),
+        },
+      });
       return;
     }
 
@@ -349,9 +381,17 @@ export function useGrantApplication() {
       if (isApiValidationError(err)) {
         setFieldErrors(err.errors || {});
         const topErrors = err.getAllErrors().slice(0, 2).join(', ');
-        Alert.alert('Submission Incomplete', `Please check the highlighted fields: ${topErrors}`);
+        showAppDialog({
+          title: 'Submission Incomplete',
+          message: `Please check the highlighted fields: ${topErrors}`,
+          tone: 'warning',
+        });
       } else {
-        Alert.alert('Submission Failed', sanitizeErrorMessage(err?.message, 'Failed to submit grant application.'));
+        showAppDialog({
+          title: 'Submission Failed',
+          message: sanitizeErrorMessage(err?.message, 'Failed to submit grant application.'),
+          tone: 'danger',
+        });
       }
     } finally {
       submitLockRef.current = false;

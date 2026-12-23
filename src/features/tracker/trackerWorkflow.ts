@@ -745,6 +745,8 @@ export function resolveWorkflowProgress(item: TrackedItem): ResolvedWorkflow {
       title: String(s.title || s.label || `Stage ${idx + 1}`),
       state: s.is_terminal
         ? 'danger'
+        : s.is_warning
+        ? 'warning'
         : s.is_completed
         ? 'done'
         : s.is_current
@@ -754,8 +756,11 @@ export function resolveWorkflowProgress(item: TrackedItem): ResolvedWorkflow {
     }));
     const apiTotal = mapped.length;
     const hasDanger = mapped.some((m) => m.state === 'danger');
+    const hasWarning = mapped.some((m) => m.state === 'warning');
     let completedCount = mapped.filter((m) => m.state === 'done').length;
-    let currentIdx = mapped.findIndex((m) => m.state === 'active' || m.state === 'danger');
+    let currentIdx = mapped.findIndex(
+      (m) => m.state === 'active' || m.state === 'warning' || m.state === 'danger'
+    );
     let allDone = completedCount === apiTotal;
     let stageNum = allDone ? apiTotal : currentIdx >= 0 ? currentIdx + 1 : Math.max(completedCount, 1);
 
@@ -816,7 +821,7 @@ export function resolveWorkflowProgress(item: TrackedItem): ResolvedWorkflow {
         ? `Completed · ${apiTotal} of ${apiTotal} stages`
         : `Stage ${stageNum} of ${apiTotal} · ${activeStage.shortLabel}`,
       percent: allDone ? 100 : Math.round((stageNum / apiTotal) * 100),
-      tone: hasDanger ? 'danger' : allDone ? 'success' : 'info',
+      tone: hasDanger ? 'danger' : hasWarning ? 'warning' : allDone ? 'success' : 'info',
     };
   }
 
