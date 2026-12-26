@@ -7,6 +7,7 @@ import {
 import { Badge } from "@/src/components/ui/Badge";
 import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { formatDate } from "@/utils/dateUtils";
+import { getEducationStatusMeta } from "@/src/utils/statusTheme";
 import { CitizenRenewalOverviewData } from "../../renewal/api/renewalApi";
 import { styles } from "../styles/CitizenScholarshipDetail.styles";
 
@@ -22,28 +23,10 @@ function getRenewalBadgeConfig(status?: string): {
   label: string;
   variant: "info" | "success" | "warning" | "danger" | "neutral";
 } {
-  if (!status) return { label: "Pending / Not Started", variant: "neutral" };
-  switch (status) {
-    case "For Review":
-    case "Under Review":
-    case "For Evaluation":
-      return { label: status.toUpperCase(), variant: "info" };
-    case "For Compliance":
-    case "Returned":
-      return { label: status.toUpperCase(), variant: "warning" };
-    case "Recommended for Continuation":
-      return { label: "RECOMMENDED", variant: "success" };
-    case "Recommended for Non-Continuation":
-      return { label: "NON-CONTINUATION", variant: "warning" };
-    case "For Certificate":
-      return { label: "FOR CERTIFICATE", variant: "info" };
-    case "Completed":
-      return { label: "COMPLETED", variant: "success" };
-    case "Withdrawn":
-      return { label: "WITHDRAWN", variant: "danger" };
-    default:
-      return { label: status.toUpperCase(), variant: "neutral" };
-  }
+  return getEducationStatusMeta(status, {
+    domain: "renewal",
+    uppercaseLabel: true,
+  });
 }
 
 function getRenewalTimelineItems(renewalStatus?: string): StatusTimelineStep[] {

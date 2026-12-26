@@ -3,7 +3,7 @@ import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { CitizenVerificationStatusType } from '@/src/services/citizenVerificationService';
 import { formatCurrency } from '@/src/utils';
-import { formatDate } from '@/utils/dateUtils';
+import { formatDate } from '@/src/utils/formatters';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -176,20 +176,22 @@ export function ScholarshipDetailsSheet({
 
   const formatCompactDateRange = (openRaw?: string, closeRaw?: string): string => {
     if (!openRaw || !closeRaw) return '';
-    const openDt = new Date(`${openRaw}T00:00:00`);
-    const closeDt = new Date(`${closeRaw}T00:00:00`);
-    if (isNaN(openDt.getTime()) || isNaN(closeDt.getTime())) {
+    const openFormatted = formatDate(openRaw, '');
+    const closeFormatted = formatDate(closeRaw, '');
+    if (!openFormatted || !closeFormatted) {
       return `${formatDate(openRaw, 'TBA')} – ${formatDate(closeRaw, 'TBA')}`;
     }
-    const openMonth = openDt.toLocaleDateString('en-US', { month: 'short' });
-    const closeMonth = closeDt.toLocaleDateString('en-US', { month: 'short' });
-    if (openDt.getFullYear() === closeDt.getFullYear()) {
-      if (openDt.getMonth() === closeDt.getMonth()) {
-        return `${openMonth} ${openDt.getDate()}–${closeDt.getDate()}, ${closeDt.getFullYear()}`;
+    const [openMonthDay, openYear] = openFormatted.split(', ');
+    const [closeMonthDay, closeYear] = closeFormatted.split(', ');
+    if (openYear && openYear === closeYear) {
+      const [openMonth, openDay] = openMonthDay.split(' ');
+      const [closeMonth, closeDay] = closeMonthDay.split(' ');
+      if (openMonth === closeMonth && openDay && closeDay) {
+        return `${openMonth} ${openDay}–${closeDay}, ${closeYear}`;
       }
-      return `${openMonth} ${openDt.getDate()} – ${closeMonth} ${closeDt.getDate()}, ${closeDt.getFullYear()}`;
+      return `${openMonthDay} – ${closeMonthDay}, ${closeYear}`;
     }
-    return `${openMonth} ${openDt.getDate()}, ${openDt.getFullYear()} – ${closeMonth} ${closeDt.getDate()}, ${closeDt.getFullYear()}`;
+    return `${openFormatted} – ${closeFormatted}`;
   };
 
   const periodDateLine = period

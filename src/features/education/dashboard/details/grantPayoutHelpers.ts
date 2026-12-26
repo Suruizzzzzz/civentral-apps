@@ -1,3 +1,5 @@
+import { getEducationStatusMeta } from "@/src/utils/statusTheme";
+
 export interface GrantTimelineStep {
   title: string;
   statusLabel: string;
@@ -97,30 +99,6 @@ export function getGrantBadgeConfig(status?: string): {
   label: string;
   variant: "info" | "success" | "warning" | "danger" | "neutral";
 } {
-  if (!status) return { label: "Pending / Not Started", variant: "neutral" };
-  switch (status) {
-    case "Draft":
-      return { label: "Draft", variant: "warning" };
-    case "Submitted":
-      return { label: "Submitted", variant: "success" };
-    case "For Review":
-      return { label: "For Review", variant: "info" };
-    case "Under Review":
-      return { label: "Under Review", variant: "info" };
-    case "For Compliance":
-      return { label: "For Compliance", variant: "warning" };
-    case "Approved for Payroll":
-      return { label: "Approved for Payroll", variant: "success" };
-    case "Withdrawn":
-      return { label: "Withdrawn", variant: "danger" };
-    case "Completed":
-    case "Released":
-    case "Disbursed":
-    case "Paid":
-    case "Approved":
-      return { label: status, variant: "success" };
-    default:
-      return { label: status, variant: "neutral" };
-  }
+  return getEducationStatusMeta(status, { domain: "grant" });
 }
 

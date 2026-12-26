@@ -1,4 +1,5 @@
-import { enforceHttpsUrl, resolveConfiguredApiBaseUrl } from "./api-client";
+import { ApiClient } from "./api-client";
+import { CORE_API_BASE_URL } from "./api-config";
 
 export interface AuthApiResponse {
   status: "success" | "otp_required" | "error";
@@ -10,13 +11,7 @@ export interface AuthApiResponse {
   data?: any;
 }
 
-export const API_BASE_URL = enforceHttpsUrl(
-  resolveConfiguredApiBaseUrl(
-    "EXPO_PUBLIC_API_BASE_URL",
-    process.env.EXPO_PUBLIC_API_BASE_URL,
-    "https://civentral.tech/api/citizen",
-  ),
-);
+export const API_BASE_URL = CORE_API_BASE_URL;
 
 export function parseJsonResponse(text: string): { json: any; errorText?: string } {
   if (!text) return { json: null, errorText: "Empty response from server." };
@@ -42,17 +37,16 @@ export async function postAuthRequest(
   authToken?: string | null,
 ): Promise<Response | null> {
   let lastResponse: Response | null = null;
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (authToken && authToken.trim()) {
-    headers.Authorization = `Bearer ${authToken.trim()}`;
-  }
+  const trimmedToken = authToken && authToken.trim() ? authToken.trim() : null;
   for (const route of routes) {
     try {
-      const url = `${API_BASE_URL}${route.startsWith("/") ? route : "/" + route}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
+      const normalizedRoute = route.startsWith("/") ? route : "/" + route;
+      const res: Response = await ApiClient.post(normalizedRoute, body, {
+        subsystem: "core",
+        skipAuth: !trimmedToken,
+        headers: trimmedToken ? { Authorization: `Bearer ${trimmedToken}` } : undefined,
+        timeoutMs: 12000,
+        rawResponse: true,
       });
 
       const contentType = res.headers.get("content-type") || "";
@@ -74,18 +68,15 @@ export async function verifySessionWithServer(
   const verifyRoutes = ["/auth/verify.php", "/verify.php"];
   for (const route of verifyRoutes) {
     try {
-      const url = `${API_BASE_URL}${route}`;
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
-      const res = await fetch(url, {
-        method: "POST",
+      const res: Response = await ApiClient.post(route, undefined, {
+        subsystem: "core",
+        skipAuth: true,
         headers: {
-          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        signal: controller.signal,
+        timeoutMs: 8000,
+        rawResponse: true,
       });
-      clearTimeout(timeoutId);
       if (res.status !== 404) {
         verifyRes = res;
         break;
@@ -752,17 +743,12 @@ export class AuthCoreApi {
         email: currentUser.email,
       };
 
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-      }
-
-      await fetch(`${API_BASE_URL}/auth/logout`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload),
+      await ApiClient.post("/auth/logout", payload, {
+        subsystem: "core",
+        skipAuth: !token,
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        timeoutMs: 8000,
+        rawResponse: true,
       }).catch(() => {});
     } finally {
       await clearSession();

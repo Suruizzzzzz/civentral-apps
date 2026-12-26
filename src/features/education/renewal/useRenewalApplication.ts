@@ -1,11 +1,6 @@
-import * as DocumentPicker from 'expo-document-picker';
-import { validateFileSize } from '@/src/utils/fileValidation';
-import {
-  compressImageIfNeeded,
-  isImageFile,
-  validateDocumentClarity,
-  ClarityResult,
-} from '@/src/utils/imageCompression';
+import type * as DocumentPicker from 'expo-document-picker';
+import { useDocumentPickAndValidate } from '../shared/useDocumentPickAndValidate';
+import { ClarityResult } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { safeGoBack } from '@/src/utils';
 import { useRouter } from 'expo-router';
@@ -130,8 +125,7 @@ export function useRenewalApplication() {
   const [submitSuccess, setSubmitSuccess] = useState<boolean>(false);
   const hasHydratedRef = useRef<boolean>(false);
   const submitLockRef = useRef<boolean>(false);
-  const isPickingRef = useRef<boolean>(false);
-  const [pickingSlot, setPickingSlot] = useState<'cor' | 'cog' | null>(null);
+  const { pickingSlot, pickDocument } = useDocumentPickAndValidate<'cor' | 'cog'>();
 
   const restoreRenewalDraft = useCallback(async (data: CitizenRenewalOverview) => {
     const activeUserId = AuthService.getCurrentUser()?.citizen_user_id;
@@ -233,90 +227,51 @@ export function useRenewalApplication() {
   }, [files, docValidations, overview]);
 
   const handlePickDocument = async (docType: 'cor' | 'cog') => {
-    if (isPickingRef.current || docValidations[docType].status === 'checking' || submitting) {
-      return;
-    }
-    isPickingRef.current = true;
-    setPickingSlot(docType);
-
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['application/pdf', 'image/jpeg', 'image/png'],
-        copyToCacheDirectory: true,
-      });
-
-      if (result.canceled || !result.assets || result.assets.length === 0) {
-        return;
-      }
-
-      const asset = result.assets[0];
-
-      // Validate file size (<= 10MB)
-      const sizeValidation = validateFileSize(asset, 10, docType.toUpperCase());
-      if (!sizeValidation.valid) {
-        showDialog({
-          title: 'File Too Large',
-          message: sizeValidation.errorMessage || 'The selected file exceeds the 10MB limit.',
-          tone: 'warning',
-        });
-        return;
-      }
-
-      // Auto-compress image (downscale to max 1600px width, 0.75 quality) & assess document clarity
-      let processedAsset = asset;
-      let clarityResult: ClarityResult | undefined;
-
-      if (isImageFile(asset)) {
-        const compressed = await compressImageIfNeeded(asset);
-        processedAsset = {
-          ...asset,
-          uri: compressed.uri,
-          name: compressed.name,
-          size: compressed.size,
-          mimeType: compressed.mimeType,
-        };
-
-        // Assess document clarity via edge-contrast & entropy gradient variance
-        clarityResult = await validateDocumentClarity(processedAsset.uri);
-        if (clarityResult.isBlurry) {
+    const picked = await pickDocument(
+      docType,
+      {
+        allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+        maxLimitMb: 10,
+        docLabel: docType.toUpperCase(),
+        pickerErrorTitle: 'File Selection Failed',
+        pickerErrorMessage: 'Could not select the specified file.',
+        onNotify: ({ title, message, tone, primaryLabel }) =>
           showDialog({
-            title: 'Document May Be Blurry',
-            message: `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
-            tone: 'warning',
-            primaryAction: { label: 'Proceed Anyway' },
-          });
-        }
-      }
+            title,
+            message,
+            tone,
+            ...(primaryLabel ? { primaryAction: { label: primaryLabel } } : {}),
+          }),
+      },
+      docValidations[docType].status === 'checking' || submitting
+    );
 
-      const selectedFile: SelectedFileState = {
-        name: processedAsset.name,
-        size: processedAsset.size,
-        uri: processedAsset.uri,
-        mimeType: processedAsset.mimeType || undefined,
-      };
+    if (!picked) return;
 
-      setFiles((prev) => ({
-        ...prev,
-        [docType]: selectedFile,
-      }));
+    const selectedFile: SelectedFileState = {
+      name: picked.file.name,
+      size: picked.file.size,
+      uri: picked.file.uri,
+      mimeType: picked.file.mimeType || undefined,
+    };
 
-      // Trigger OCR Pre-Validation
-      runDocumentPreValidation(docType, processedAsset, clarityResult);
-    } catch (err: any) {
-      const msg = String(err?.message || '');
-      if (msg.toLowerCase().includes('different document picking in progress')) {
-        return;
-      }
-      console.error('[RenewalApplicationScreen] File pick error:', err);
-      showDialog({
-        title: 'File Selection Failed',
-        message: sanitizeErrorMessage(err?.message, 'Could not select the specified file.'),
-        tone: 'danger',
-      });
-    } finally {
-      isPickingRef.current = false;
-      setPickingSlot(null);
-    }
+    setFiles((prev) => ({
+      ...prev,
+      [docType]: selectedFile,
+    }));
+
+    // Trigger OCR Pre-Validation
+    runDocumentPreValidation(
+      docType,
+      picked.file.asset || {
+        uri: picked.file.uri,
+        name: picked.file.name,
+        size: picked.file.size,
+        mimeType: picked.file.mimeType,
+        lastModified: Date.now(),
+      },
+      picked.clarity
+    );
   };
 
   const runDocumentPreValidation = async (

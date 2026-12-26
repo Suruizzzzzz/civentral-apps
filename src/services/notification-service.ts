@@ -1,4 +1,4 @@
-import { API_BASE_URL } from './auth-service';
+import { ApiClient } from './api-client';
 
 export interface CivicAlert {
   id: string;
@@ -12,21 +12,19 @@ export interface CivicAlert {
 export class NotificationService {
   /**
    * Fetch Real Citizen Notifications from PHP Backend API
-   * Endpoint: ${API_BASE_URL}/get-notifications.php
+   * Endpoint: /get-notifications.php
    */
   static async getCivicAlerts(identifier?: string): Promise<CivicAlert[]> {
     try {
-      const endpoints = [`${API_BASE_URL}/notifications`, `${API_BASE_URL}/get-notifications.php`];
+      const endpoints = ['/notifications', '/get-notifications.php'];
       let response: Response | null = null;
       for (const ep of endpoints) {
         try {
-          const res = await fetch(ep, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ email: identifier || '' }),
-          });
+          const res: Response = await ApiClient.post(
+            ep,
+            { email: identifier || '' },
+            { subsystem: 'core', rawResponse: true, timeoutMs: 8000 }
+          );
           if (res.ok) {
             response = res;
             break;

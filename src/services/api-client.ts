@@ -11,85 +11,28 @@ import * as SecureStore from 'expo-secure-store';
 import { fetch as expoFetch } from 'expo/fetch';
 import { DomainApplication, CivicDomainCategory } from '@/types/domain';
 import { AuthService, SECURE_SESSION_KEY } from './auth-service';
+import { HTTP_ERROR_CATALOG, normalizeHttpError } from '@/src/utils/errorCatalog';
 
-const IS_DEV_BUILD =
-  typeof __DEV__ !== 'undefined'
-    ? Boolean(__DEV__)
-    : process.env.NODE_ENV !== 'production';
+import {
+  IS_DEV_BUILD,
+  EDUCATION_API_BASE_URL,
+  CITIZEN_API_BASE_URL,
+  CORE_API_BASE_URL,
+  resolveConfiguredApiBaseUrl,
+  enforceHttpsUrl,
+  resolveBaseUrl,
+  type ApiSubsystem,
+} from './api-config';
 
-const IS_EXPLICIT_LOCAL_DEV =
-  IS_DEV_BUILD &&
-  String(process.env.EXPO_PUBLIC_ALLOW_LOCAL_API || '').trim().toLowerCase() === 'true';
-
-const LOCAL_OR_LAN_URL_REGEX =
-  /^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?(\/|$)/i;
-
-function assertValidEndpointUrl(envName: string, url: string): string {
-  const normalized = url.trim().replace(/\/+$/, '');
-  if (!IS_EXPLICIT_LOCAL_DEV) {
-    if (!/^https:\/\//i.test(normalized)) {
-      throw new Error(
-        `[api-client] ${envName} must use https:// outside explicit local dev (${normalized}).`
-      );
-    }
-    if (LOCAL_OR_LAN_URL_REGEX.test(normalized)) {
-      throw new Error(
-        `[api-client] ${envName} cannot target localhost or LAN addresses outside explicit local dev.`
-      );
-    }
-  }
-  return normalized;
-}
-
-export function resolveConfiguredApiBaseUrl(
-  envName: string,
-  envValue: string | undefined,
-  liveFallback: string
-): string {
-  const trimmed = typeof envValue === 'string' ? envValue.trim() : '';
-  const candidate = trimmed !== '' ? trimmed : liveFallback;
-  return assertValidEndpointUrl(envName, candidate);
-}
-
-export const EDUCATION_API_BASE_URL = resolveConfiguredApiBaseUrl(
-  'EXPO_PUBLIC_EDUCATION_API_BASE_URL',
-  process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL,
-  'https://api.civentral.tech/api/v1'
-);
-
-export const CITIZEN_API_BASE_URL = resolveConfiguredApiBaseUrl(
-  'EXPO_PUBLIC_CITIZEN_API_URL',
-  process.env.EXPO_PUBLIC_CITIZEN_API_URL,
-  'https://api-citizen.civentral.tech/api/citizen'
-);
-
-export const CORE_API_BASE_URL = resolveConfiguredApiBaseUrl(
-  'EXPO_PUBLIC_API_BASE_URL',
-  process.env.EXPO_PUBLIC_API_BASE_URL,
-  'https://civentral.tech/api/citizen'
-);
-
-/**
- * Rejects cleartext http:// or localhost/LAN URLs unless explicit local dev mode is enabled,
- * and ensures production endpoints remain https://.
- */
-export function enforceHttpsUrl(url: string): string {
-  if (!url) return url;
-  const trimmed = url.trim();
-  if (!IS_EXPLICIT_LOCAL_DEV) {
-    if (LOCAL_OR_LAN_URL_REGEX.test(trimmed)) {
-      throw new Error(
-        '[api-client] Rejected localhost/LAN API URL in live mode.'
-      );
-    }
-    if (/^http:\/\//i.test(trimmed)) {
-      return trimmed.replace(/^http:\/\//i, 'https://');
-    }
-  }
-  return trimmed;
-}
-
-export type ApiSubsystem = 'education' | 'citizen' | 'core';
+export {
+  EDUCATION_API_BASE_URL,
+  CITIZEN_API_BASE_URL,
+  CORE_API_BASE_URL,
+  resolveConfiguredApiBaseUrl,
+  enforceHttpsUrl,
+  resolveBaseUrl,
+  type ApiSubsystem,
+};
 
 export interface ApiRequestOptions {
   subsystem?: ApiSubsystem;
@@ -148,23 +91,6 @@ export function isApiValidationError(err: unknown): err is ApiValidationError {
     err instanceof ApiValidationError ||
     (typeof err === 'object' && err !== null && (err as any).name === 'ApiValidationError')
   );
-}
-
-export function resolveBaseUrl(subsystem: ApiSubsystem = 'education'): string {
-  let rawUrl: string;
-  switch (subsystem) {
-    case 'citizen':
-      rawUrl = CITIZEN_API_BASE_URL;
-      break;
-    case 'core':
-      rawUrl = CORE_API_BASE_URL;
-      break;
-    case 'education':
-    default:
-      rawUrl = EDUCATION_API_BASE_URL;
-      break;
-  }
-  return enforceHttpsUrl(rawUrl).replace(/\/+$/, '');
 }
 
 export function buildUrl(
@@ -434,6 +360,73 @@ export async function fetchWithTimeoutAndRetry(
   throw lastError;
 }
 
+export interface NormalizeErrorResponseOptions {
+  subsystem?: ApiSubsystem;
+  notifyRateLimit?: boolean;
+  skipAuthLogout?: boolean;
+  fallbackMessage?: string;
+}
+
+/**
+ * Normalizes non-OK HTTP responses (401, 422, 429, 4xx/5xx) through HTTP_ERROR_CATALOG
+ * and sanitizeErrorMessage so services share a single error-parsing path.
+ */
+export async function normalizeErrorResponse(
+  response: Response,
+  parsedJson?: any,
+  options: NormalizeErrorResponseOptions = {}
+): Promise<Error> {
+  const subsystem = options.subsystem ?? 'education';
+  let json = parsedJson;
+
+  if (json === undefined) {
+    try {
+      const cloned = response.clone();
+      const text = await cloned.text();
+      if (text) {
+        json = JSON.parse(text);
+      }
+    } catch {
+      json = null;
+    }
+  }
+
+  if (response.status === 401) {
+    if (subsystem !== 'education' && !options.skipAuthLogout) {
+      await AuthService.handleUnauthorizedAccess();
+      return normalizeHttpError(401, json?.message, HTTP_ERROR_CATALOG[401].message, json);
+    }
+    return normalizeHttpError(
+      401,
+      json?.message,
+      'Education service authorization failed. Please retry or verify your session.',
+      json
+    );
+  }
+
+  if (response.status === 429) {
+    const retryHeader = response.headers?.get ? response.headers.get('Retry-After') : null;
+    let fallbackMsg = HTTP_ERROR_CATALOG[429].message;
+    if (retryHeader) {
+      fallbackMsg = `Too many requests. Please wait ${retryHeader} seconds and try again.`;
+    }
+    const err = normalizeHttpError(429, json?.message, fallbackMsg, json);
+    if (options.notifyRateLimit !== false) {
+      Alert.alert(err.title, err.message);
+    }
+    return err;
+  }
+
+  if (response.status === 422) {
+    const baseErr = normalizeHttpError(422, json?.message, HTTP_ERROR_CATALOG[422].message, json);
+    const errors: Record<string, string[]> =
+      json?.errors && typeof json.errors === 'object' ? json.errors : {};
+    return new ApiValidationError(baseErr.message, errors, 422);
+  }
+
+  return normalizeHttpError(response.status, json?.message, options.fallbackMessage, json);
+}
+
 async function executeRequest<T = any>(
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
   endpoint: string,
@@ -488,33 +481,11 @@ async function executeRequest<T = any>(
     return response as any;
   }
 
-  if (response.status === 401) {
-    const subsystem = options.subsystem ?? 'education';
-    if (subsystem !== 'education') {
-      await AuthService.handleUnauthorizedAccess();
-      throw new Error('Session expired or unauthorized. Please sign in again.');
-    }
-    throw new Error('Education service authorization failed. Please retry or verify your session.');
-  }
-
-  if (response.status === 429) {
-    const retryHeader = response.headers?.get ? response.headers.get('Retry-After') : null;
-    let message = 'Too many requests. Please wait and try again.';
-    try {
-      const cloned = response.clone();
-      const text = await cloned.text();
-      if (text) {
-        const json = JSON.parse(text);
-        if (json?.message) message = json.message;
-      }
-    } catch (err) { console.warn("[HandledFallback]", err); }
-
-    if (message === 'Too many requests. Please wait and try again.' && retryHeader) {
-      message = `Too many requests. Please wait ${retryHeader} seconds and try again.`;
-    }
-
-    Alert.alert('Too Many Requests', message);
-    throw new Error(message);
+  if (response.status === 401 || response.status === 429) {
+    throw await normalizeErrorResponse(response, undefined, {
+      subsystem: options.subsystem ?? 'education',
+      notifyRateLimit: true,
+    });
   }
 
   const responseText = await response.text();
@@ -524,22 +495,20 @@ async function executeRequest<T = any>(
       json = JSON.parse(responseText);
     } catch {
       if (!response.ok) {
-        throw new Error(`Server returned error ${response.status}: ${responseText.slice(0, 150)}`);
+        throw await normalizeErrorResponse(response, null, {
+          subsystem: options.subsystem ?? 'education',
+          notifyRateLimit: false,
+        });
       }
       return responseText as any;
     }
   }
 
-  if (response.status === 422) {
-    const message = json?.message || 'The submitted information is invalid or incomplete.';
-    const errors: Record<string, string[]> =
-      json?.errors && typeof json.errors === 'object' ? json.errors : {};
-    throw new ApiValidationError(message, errors, 422);
-  }
-
   if (!response.ok) {
-    const message = json?.message || `Request failed with HTTP status ${response.status}`;
-    throw new Error(message);
+    throw await normalizeErrorResponse(response, json, {
+      subsystem: options.subsystem ?? 'education',
+      notifyRateLimit: true,
+    });
   }
 
   if (options.unwrapEnvelope === false) {

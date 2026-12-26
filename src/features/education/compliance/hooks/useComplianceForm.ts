@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import * as DocumentPicker from 'expo-document-picker';
 import { showAppDialog } from '@/src/components/ui/AppDialog';
 import {
-  validateFileSize,
   DEFAULT_MAX_DOC_SIZE_MB,
   MAX_VIDEO_SIZE_MB,
 } from '@/src/utils/fileValidation';
-import {
-  compressImageIfNeeded,
-  isImageFile,
-  validateDocumentClarity,
-} from '@/src/utils/imageCompression';
-import { isIdPhotoRequirement, pickSquareIdPhoto } from '@/src/utils/idPhotoPicker';
+import { compressImageIfNeeded, isImageFile } from '@/src/utils/imageCompression';
+import { isIdPhotoRequirement } from '@/src/utils/idPhotoPicker';
+import { pickAndValidateDocument } from '../../shared/useDocumentPickAndValidate';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { AuthService } from '@/src/services/auth-service';
 import { FormDraftService } from '@/src/services/form-draft-service';
@@ -166,95 +161,29 @@ export function useComplianceForm() {
     const maxLimitMb = isVideo ? MAX_VIDEO_SIZE_MB : DEFAULT_MAX_DOC_SIZE_MB;
     const docLabel = isVideo ? 'video replacement' : isIdPhoto ? '1x1 ID Photo' : 'replacement';
 
-    try {
-      if (isIdPhoto) {
-        const photo = await pickSquareIdPhoto(item.target_document?.document_name || '1x1 ID Photo');
-        if (!photo) return;
-        setSelectedFiles((prev) => ({
-          ...prev,
-          [item.compliance_id]: {
-            uri: photo.uri,
-            name: photo.name,
-            size: photo.size,
-            mimeType: photo.mimeType,
-          },
-        }));
-        return;
-      }
+    const picked = await pickAndValidateDocument({
+      allowedTypes,
+      maxLimitMb,
+      docLabel,
+      isVideo,
+      isIdPhoto,
+      idPhotoLabel: item.target_document?.document_name || '1x1 ID Photo',
+      fallbackMimeType: isVideo ? 'video/mp4' : 'application/octet-stream',
+      pickerErrorTitle: 'Unable to Open File Picker',
+      pickerErrorMessage: 'Please wait for the current file selection to finish, then try again.',
+    });
 
-      const result = await DocumentPicker.getDocumentAsync({
-        type: allowedTypes,
-        copyToCacheDirectory: true,
-      });
+    if (!picked) return;
 
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const file = result.assets[0];
-
-        // Guard for non-image files (PDFs) that exceed 10 MB limit
-        if (!isVideo && !isImageFile(file)) {
-          if (typeof file.size === 'number' && file.size > maxLimitMb * 1024 * 1024) {
-            showAppDialog({
-              title: 'File Too Large',
-              message: 'Selected file exceeds the maximum 10MB limit. Please choose a smaller document.',
-              tone: 'warning',
-            });
-            return;
-          }
-        }
-
-        // Auto-compress image if exceeding 1.5MB (or undefined size)
-        let processedFile = file;
-        if (!isVideo && isImageFile(file)) {
-          processedFile = await compressImageIfNeeded(file);
-
-          // Assess document clarity via edge-contrast & entropy gradient variance
-          const clarityResult = await validateDocumentClarity(processedFile.uri);
-          if (clarityResult.isBlurry) {
-            showAppDialog({
-              title: 'Document May Be Blurry',
-              message: `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
-              tone: 'warning',
-              primaryAction: { label: 'Proceed Anyway' },
-            });
-          }
-        }
-
-        // 10MB (docs) / 20MB (video) file size limit validation using shared utility
-        const validation = validateFileSize(processedFile, maxLimitMb, docLabel);
-        if (!validation.valid) {
-          showAppDialog({
-            title: 'File Too Large',
-            message:
-              validation.errorMessage ||
-              `The selected ${docLabel} file exceeds the maximum limit of ${maxLimitMb}MB. Please choose a smaller file.`,
-            tone: 'warning',
-          });
-          return;
-        }
-
-        setSelectedFiles((prev) => ({
-          ...prev,
-          [item.compliance_id]: {
-            uri: processedFile.uri,
-            name: processedFile.name,
-            size: processedFile.size,
-            mimeType: processedFile.mimeType || (isVideo ? 'video/mp4' : 'application/octet-stream'),
-          },
-        }));
-      }
-    } catch (err: any) {
-      const msg = String(err?.message || '');
-      if (msg.toLowerCase().includes('different document picking in progress')) {
-        return;
-      }
-      console.warn('[useComplianceForm] document picker error:', err);
-      showAppDialog({
-        title: 'Unable to Open File Picker',
-        message: 'Please wait for the current file selection to finish, then try again.',
-        tone: 'danger',
-        icon: 'exclamationmark.triangle.fill',
-      });
-    }
+    setSelectedFiles((prev) => ({
+      ...prev,
+      [item.compliance_id]: {
+        uri: picked.file.uri,
+        name: picked.file.name,
+        size: picked.file.size,
+        mimeType: picked.file.mimeType,
+      },
+    }));
   };
 
   const handleOriginalDocAction = async (

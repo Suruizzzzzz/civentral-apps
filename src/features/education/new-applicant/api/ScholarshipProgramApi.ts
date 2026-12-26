@@ -2,21 +2,15 @@ import type * as DocumentPicker from 'expo-document-picker';
 import { Platform } from 'react-native';
 
 import {
-  getEducationAuthHeaders,
   handleEducationResponse,
   ApiValidationError,
 } from '@/src/services/education-auth-helper';
 import {
-  enforceHttpsUrl,
-  fetchWithTimeoutAndRetry,
-  resolveConfiguredApiBaseUrl,
+  ApiClient,
+  EDUCATION_API_BASE_URL as CLIENT_EDUCATION_API_BASE_URL,
 } from '@/src/services/api-client';
 
-export const EDUCATION_API_BASE_URL = resolveConfiguredApiBaseUrl(
-  'EXPO_PUBLIC_EDUCATION_API_BASE_URL',
-  process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL,
-  'https://api.civentral.tech/api/v1'
-);
+export const EDUCATION_API_BASE_URL = CLIENT_EDUCATION_API_BASE_URL;
 
 export interface ScholarshipCategory {
   category_id: number;
@@ -219,13 +213,12 @@ export interface FetchScholarshipProgramsOptions {
 }
 
 export async function fetchScholarshipCategories(): Promise<ScholarshipCategory[]> {
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/scholarship-categories`,
-    { method: 'GET' },
-    { timeoutMs: 20000, maxRetries: 2 }
-  );
-  const json = await res.json();
-  return json.data || [];
+  const data = await ApiClient.get<ScholarshipCategory[]>('/scholarship-categories', {
+    subsystem: 'education',
+    skipAuth: true,
+    timeoutMs: 20000,
+  });
+  return Array.isArray(data) ? data : [];
 }
 
 export async function fetchScholarshipPrograms(
@@ -243,30 +236,32 @@ export async function fetchScholarshipPrograms(
     limit = optionsOrCategoryId.limit;
   }
 
-  const queryParts: string[] = [];
+  const params: Record<string, any> = {};
   if (categoryId !== undefined && categoryId !== null && categoryId !== '') {
-    queryParts.push(`category_id=${encodeURIComponent(String(categoryId))}`);
+    params.category_id = categoryId;
   }
   if (periodId !== undefined && periodId !== null && periodId !== '') {
-    queryParts.push(`period_id=${encodeURIComponent(String(periodId))}`);
+    params.period_id = periodId;
   }
   if (limit !== undefined && limit !== null && !isNaN(Number(limit))) {
-    queryParts.push(`limit=${encodeURIComponent(String(limit))}`);
+    params.limit = limit;
   }
-  const queryString = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
 
-  const url = `${EDUCATION_API_BASE_URL}/scholarship-programs${queryString}`;
   try {
-    const res = await fetchWithTimeoutAndRetry(url, { method: 'GET' }, { timeoutMs: 20000, maxRetries: 2 });
-    const json = await res.json();
-    const list: ScholarshipProgram[] = Array.isArray(json.data)
-      ? json.data
-      : Array.isArray(json.data?.programs)
-        ? json.data.programs
+    const data = await ApiClient.get<any>('/scholarship-programs', {
+      subsystem: 'education',
+      skipAuth: true,
+      params,
+      timeoutMs: 20000,
+    });
+    const list: ScholarshipProgram[] = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.programs)
+        ? data.programs
         : [];
     return list.map(sanitizeScholarshipProgramContent);
   } catch (err) {
-    console.warn(`[ScholarshipProgramApi] fetch error from ${url}:`, err);
+    console.warn('[ScholarshipProgramApi] fetch error from /scholarship-programs:', err);
     return [];
   }
 }
@@ -282,20 +277,16 @@ export async function getScholarshipProgramDetails(
     periodId = options.period_id;
   }
 
-  const query = periodId !== undefined && periodId !== null && periodId !== ''
-    ? `?period_id=${encodeURIComponent(String(periodId))}`
-    : '';
-
-  const url = `${EDUCATION_API_BASE_URL}/scholarship-programs/${programId}${query}`;
   try {
-    const res = await fetchWithTimeoutAndRetry(url, { method: 'GET' }, { timeoutMs: 20000, maxRetries: 2 });
-    if (res.ok) {
-      const json = await res.json();
-      const program: ScholarshipProgram | null = json.data || null;
-      return program ? sanitizeScholarshipProgramContent(program) : null;
-    }
+    const program = await ApiClient.get<ScholarshipProgram | null>(`/scholarship-programs/${programId}`, {
+      subsystem: 'education',
+      skipAuth: true,
+      params: periodId !== undefined && periodId !== null && periodId !== '' ? { period_id: periodId } : undefined,
+      timeoutMs: 20000,
+    });
+    return program ? sanitizeScholarshipProgramContent(program) : null;
   } catch (e) {
-    console.warn(`[ScholarshipProgramApi] GET Program Detail error from ${url}:`, e);
+    console.warn(`[ScholarshipProgramApi] GET Program Detail error for program ${programId}:`, e);
   }
   return null;
 }
@@ -304,24 +295,24 @@ export async function fetchPublicMatchingQuestions(
   educationLevel: string,
   options?: { period_id?: number | string } | number | string
 ): Promise<MatchingQuestion[]> {
-  const encoded = encodeURIComponent(educationLevel);
   let periodId: number | string | undefined;
   if (typeof options === 'number' || typeof options === 'string') {
     periodId = options;
   } else if (options && typeof options === 'object') {
     periodId = options.period_id;
   }
-  const periodParam = periodId !== undefined && periodId !== null && periodId !== ''
-    ? `&period_id=${encodeURIComponent(String(periodId))}`
-    : '';
+  const params: Record<string, any> = { education_level: educationLevel };
+  if (periodId !== undefined && periodId !== null && periodId !== '') {
+    params.period_id = periodId;
+  }
 
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/scholarship-matching/questions?education_level=${encoded}${periodParam}`,
-    { method: 'GET' },
-    { timeoutMs: 20000, maxRetries: 2 }
-  );
-  const json = await res.json();
-  return json.data || [];
+  const data = await ApiClient.get<MatchingQuestion[]>('/scholarship-matching/questions', {
+    subsystem: 'education',
+    skipAuth: true,
+    params,
+    timeoutMs: 20000,
+  });
+  return Array.isArray(data) ? data : [];
 }
 
 export interface FetchMatchingEducationLevelsOptions {
@@ -339,19 +330,15 @@ export async function fetchMatchingEducationLevels(
       periodId = options.period_id;
     }
 
-    const query = periodId !== undefined && periodId !== null && periodId !== ''
-      ? `?period_id=${encodeURIComponent(String(periodId))}`
-      : '';
-
-    const res = await fetchWithTimeoutAndRetry(
-      `${EDUCATION_API_BASE_URL}/scholarship-matching/programs${query}`,
-      { method: 'GET' },
-      { timeoutMs: 20000, maxRetries: 2 }
-    );
-    const json = await res.json();
-    if (json.status === 'success' && Array.isArray(json.data?.programs)) {
+    const data = await ApiClient.get<any>('/scholarship-matching/programs', {
+      subsystem: 'education',
+      skipAuth: true,
+      params: periodId !== undefined && periodId !== null && periodId !== '' ? { period_id: periodId } : undefined,
+      timeoutMs: 20000,
+    });
+    if (Array.isArray(data?.programs)) {
       const levelsSet = new Set<string>();
-      json.data.programs.forEach((prog: any) => {
+      data.programs.forEach((prog: any) => {
         const isProgramActive = prog.program_status === 'Active';
         const isMatchingActive = prog.matching_status === 'Active';
         const hasQuestions = (prog.matching_question_count || 0) > 0;
@@ -419,17 +406,11 @@ export async function submitPreScreen(
     payload.period_id = periodId;
   }
 
-  const res = await fetchWithTimeoutAndRetry(
-    `${EDUCATION_API_BASE_URL}/scholarship-matching/pre-screen${periodParam}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    },
-    { timeoutMs: 20000, maxRetries: 0 }
+  return await ApiClient.post<PreScreenResponse>(
+    `/scholarship-matching/pre-screen${periodParam}`,
+    payload,
+    { subsystem: 'education', skipAuth: true, timeoutMs: 20000 }
   );
-  const json = await res.json();
-  return json.data;
 }
 
 export async function submitNewScholarshipApplication(
@@ -468,28 +449,14 @@ export async function submitNewScholarshipApplication(
     formData.append('program_id', String(finalId));
   }
 
-  // Append program_id to URL query string as a secondary defense safety net
-  const postUrl = `${EDUCATION_API_BASE_URL}/scholarship-applications/citizen/submit?program_id=${finalId}`;
-  if (__DEV__) {
-  }
-
-  const headers = await getEducationAuthHeaders({
-    Accept: 'application/json',
-  });
-  // Ensure Content-Type is NEVER manually set so fetch generates the multipart boundary automatically
-  delete (headers as any)['Content-Type'];
-  delete (headers as any)['content-type'];
+  const submitEndpoint = `/scholarship-applications/citizen/submit?program_id=${finalId}`;
 
   try {
-    const res = await fetchWithTimeoutAndRetry(
-      enforceHttpsUrl(postUrl),
-      {
-        method: 'POST',
-        headers,
-        body: formData,
-      },
-      { timeoutMs: 90000, maxRetries: 0 }
-    );
+    const res: Response = await ApiClient.post(submitEndpoint, formData, {
+      subsystem: 'education',
+      timeoutMs: 90000,
+      rawResponse: true,
+    });
 
     if (res.status === 401 || res.status === 429) {
       await handleEducationResponse(res);
@@ -502,7 +469,7 @@ export async function submitNewScholarshipApplication(
     } catch {
       if (__DEV__) {
         console.warn(
-          `[ScholarshipApi] Non-JSON response (${res.status}) from ${postUrl}:`,
+          `[ScholarshipApi] Non-JSON response (${res.status}) from ${submitEndpoint}:`,
           responseText.slice(0, 300)
         );
       }
@@ -552,18 +519,13 @@ export interface PartnerSchoolLookupItem {
 export async function getPartnerSchoolsLookup(
   programId?: number | null
 ): Promise<PartnerSchoolLookupItem[]> {
-  const query = programId ? "?program_id=" + programId : "";
-  const url = EDUCATION_API_BASE_URL + "/grants/lookups/partner-schools" + query;
-  const headers = await getEducationAuthHeaders({
-    Accept: 'application/json',
-  });
   try {
-    const res = await fetchWithTimeoutAndRetry(url, { method: 'GET', headers }, { timeoutMs: 20000, maxRetries: 2 });
-    if (!res.ok) {
-      return [];
-    }
-    const json = await res.json();
-    const list = Array.isArray(json?.data) ? json.data : [];
+    const list = await ApiClient.get<any[]>('/grants/lookups/partner-schools', {
+      subsystem: 'education',
+      params: programId ? { program_id: programId } : undefined,
+      timeoutMs: 20000,
+    });
+    if (!Array.isArray(list)) return [];
     return list.map((item: any) => ({
       institution_id: Number(item.institution_id ?? item.partner_school_id),
       institution_name: String(item.institution_name ?? ''),
@@ -580,19 +542,12 @@ export async function getPartnerSchoolsLookup(
   }
 }
 
-
 export async function validateCitizenDocument(
   fileAsset: DocumentPicker.DocumentPickerAsset,
   programDocumentId: number,
   programId: number
 ): Promise<DocumentValidationResult | null> {
-  const postUrl = `${EDUCATION_API_BASE_URL}/scholarship-applications/citizen/validate-document`;
-
   try {
-    const headers = await getEducationAuthHeaders({
-      Accept: 'application/json',
-    });
-
     const file = fileAsset as any;
     const rawUri: string = file.uri || '';
     const cleanUri =
@@ -619,14 +574,14 @@ export async function validateCitizenDocument(
     formData.append('program_id', String(programId));
     formData.append('program_document_id', String(programDocumentId));
 
-    const res = await fetchWithTimeoutAndRetry(
-      enforceHttpsUrl(postUrl),
+    const res: Response = await ApiClient.post(
+      '/scholarship-applications/citizen/validate-document',
+      formData,
       {
-        method: 'POST',
-        headers,
-        body: formData,
-      },
-      { timeoutMs: 90000, maxRetries: 0 }
+        subsystem: 'education',
+        timeoutMs: 90000,
+        rawResponse: true,
+      }
     );
 
     if (res.status === 401 || res.status === 429) {

@@ -1,5 +1,5 @@
-import * as DocumentPicker from 'expo-document-picker';
 import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
+import { pickAndValidateDocument } from '../shared/useDocumentPickAndValidate';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
@@ -78,13 +78,20 @@ export function UnifiedComplianceScreen() {
     }
 
     try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['application/pdf', 'image/*'],
-        copyToCacheDirectory: true,
+      const picked = await pickAndValidateDocument({
+        allowedTypes: ['application/pdf', 'image/*'],
+        maxLimitMb: 10,
+        docLabel: 'replacement document',
+        compressImages: false,
+        checkClarity: false,
+        fallbackMimeType: 'application/octet-stream',
+        pickerErrorTitle: 'Upload Failed',
+        pickerErrorMessage: 'Unable to pick replacement document.',
+        onNotify: ({ title, message, tone }) => showDialog({ title, message, tone }),
       });
-      if (result.canceled || !result.assets?.[0]) return;
+      if (!picked) return;
 
-      const asset = result.assets[0];
+      const asset = picked.file;
       setUploadingKey(item.key);
       await submitApplicationComplianceReplacement(
         item.id,
@@ -260,7 +267,7 @@ export function UnifiedComplianceScreen() {
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <Badge label={item.source} variant={getSourceBadgeVariant(item.source)} />
-                    <Badge label={item.status} variant="warning" />
+                    <Badge label={item.status} variant={item.statusVariant || 'warning'} />
                   </View>
 
                   <View>

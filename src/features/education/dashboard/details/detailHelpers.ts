@@ -1,5 +1,6 @@
 import { CitizenGrantReleaseItem } from "../../grant/api/grantReleaseApi";
 import { formatDate } from "@/src/utils";
+import { getEducationStatusMeta } from "@/src/utils/statusTheme";
 
 export type ScholarshipStageState =
   | "completed"
@@ -499,85 +500,18 @@ export interface BadgeConfig {
 }
 
 export function getApplicationBadgeConfig(status?: string): BadgeConfig {
-  if (!status) return { label: "Active", variant: "success" };
-  switch (status) {
-    case "Draft":
-      return { label: "Draft", variant: "warning" };
-    case "Submitted":
-      return { label: "Submitted", variant: "info" };
-    case "Under Review":
-    case "For Review":
-      return { label: "Under Review", variant: "info" };
-    case "For Compliance":
-    case "Returned":
-      return { label: "For Compliance", variant: "warning" };
-    case "Ready for SSC":
-    case "SSC Evaluation":
-      return { label: "Evaluating", variant: "info" };
-    case "Approved":
-    case "Active":
-    case "Post-Approval":
-    case "Completed":
-      return { label: status === "Completed" ? "Completed" : "Approved", variant: "success" };
-    case "Withdrawn":
-      return { label: "Withdrawn", variant: "danger" };
-    case "Disapproved":
-    case "Rejected":
-      return { label: "Disapproved", variant: "danger" };
-    default:
-      return { label: status, variant: "neutral" };
-  }
+  return getEducationStatusMeta(status, { domain: "application" });
 }
 
 export function getGrantBadgeConfig(status?: string): BadgeConfig {
-  if (!status) return { label: "Pending / Not Started", variant: "neutral" };
-  switch (status) {
-    case "Draft":
-      return { label: "Draft", variant: "warning" };
-    case "Submitted":
-      return { label: "Submitted", variant: "success" };
-    case "For Review":
-    case "Under Review":
-      return { label: "Under Review", variant: "info" };
-    case "For Compliance":
-      return { label: "For Compliance", variant: "warning" };
-    case "Approved for Payroll":
-    case "Completed":
-    case "Released":
-    case "Disbursed":
-    case "Paid":
-    case "Approved":
-      return { label: status, variant: "success" };
-    case "Withdrawn":
-      return { label: "Withdrawn", variant: "danger" };
-    default:
-      return { label: status, variant: "neutral" };
-  }
+  return getEducationStatusMeta(status, { domain: "grant" });
 }
 
 export function getRenewalBadgeConfig(status?: string): BadgeConfig {
-  if (!status) return { label: "Pending / Not Started", variant: "neutral" };
-  switch (status) {
-    case "For Review":
-    case "Under Review":
-    case "For Evaluation":
-      return { label: status.toUpperCase(), variant: "info" };
-    case "For Compliance":
-    case "Returned":
-      return { label: status.toUpperCase(), variant: "warning" };
-    case "Recommended for Continuation":
-      return { label: "RECOMMENDED", variant: "success" };
-    case "Recommended for Non-Continuation":
-      return { label: "NON-CONTINUATION", variant: "warning" };
-    case "For Certificate":
-      return { label: "FOR CERTIFICATE", variant: "info" };
-    case "Completed":
-      return { label: "COMPLETED", variant: "success" };
-    case "Withdrawn":
-      return { label: "WITHDRAWN", variant: "danger" };
-    default:
-      return { label: status.toUpperCase(), variant: "neutral" };
-  }
+  return getEducationStatusMeta(status, {
+    domain: "renewal",
+    uppercaseLabel: true,
+  });
 }
 
 export function resolveMatchedRelease(

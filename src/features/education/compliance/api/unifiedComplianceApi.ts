@@ -1,3 +1,4 @@
+import { getEducationStatusMeta, StatusBadgeVariant } from '@/src/utils/statusTheme';
 import {
   ApplicationComplianceItem,
   fetchApplicationCompliance,
@@ -19,6 +20,7 @@ export interface UnifiedComplianceItem {
   code: string;
   instructions: string;
   status: string;
+  statusVariant?: StatusBadgeVariant;
   requestedAt: string | null;
   route:
     | '/education/new-applicant/compliance'
@@ -153,8 +155,13 @@ export async function fetchUnifiedCompliance(): Promise<UnifiedComplianceSummary
     }
   }
 
+  const normalized = items.map((item) => ({
+    ...item,
+    statusVariant: getEducationStatusMeta(item.status, { domain: 'compliance' }).variant,
+  }));
+
   return {
-    items,
-    actionableCount: items.length,
+    items: normalized,
+    actionableCount: normalized.length,
   };
 }

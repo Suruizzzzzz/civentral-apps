@@ -13,8 +13,7 @@ import {
 } from 'react-native';
 import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import { useFocusEffect, useRouter } from 'expo-router';
-import * as DocumentPicker from 'expo-document-picker';
-import { validateFileSize } from '@/src/utils/fileValidation';
+import { pickAndValidateDocument } from '../shared/useDocumentPickAndValidate';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { Badge } from '@/src/components/ui/Badge';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
@@ -94,25 +93,20 @@ export default function GrantComplianceScreen() {
     }
 
     try {
-      const res = await DocumentPicker.getDocumentAsync({
-        type: ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'],
-        copyToCacheDirectory: true,
+      const picked = await pickAndValidateDocument({
+        allowedTypes: ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'],
+        maxLimitMb: 10,
+        docLabel: docType,
+        compressImages: false,
+        checkClarity: false,
+        fallbackMimeType: 'application/octet-stream',
+        pickerErrorTitle: 'Upload Failed',
+        pickerErrorMessage: `Failed to upload replacement ${docType}.`,
+        onNotify: ({ title, message, tone }) => showDialog({ title, message, tone }),
       });
 
-      if (!res.canceled && res.assets && res.assets.length > 0) {
-        const asset = res.assets[0];
-
-        // 10MB file size limit validation
-        const validation = validateFileSize(asset, 10, docType);
-        if (!validation.valid) {
-          showDialog({
-            title: 'File Too Large',
-            message: validation.errorMessage || `The selected ${docType} file exceeds the maximum limit of 10MB.`,
-            tone: 'warning',
-          });
-          return;
-        }
-
+      if (picked) {
+        const asset = picked.file;
         setUploadingDoc(docType);
 
         const updatedApp = await uploadGrantDocument(

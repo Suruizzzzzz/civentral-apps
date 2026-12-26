@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
-import * as DocumentPicker from 'expo-document-picker';
 import { showAppDialog } from '@/src/components/ui/AppDialog';
-import { validateFileSize } from '@/src/utils/fileValidation';
-import {
-  compressImageIfNeeded,
-  isImageFile,
-  validateDocumentClarity,
-  ClarityResult,
-} from '@/src/utils/imageCompression';
+import { useDocumentPickAndValidate } from '../shared/useDocumentPickAndValidate';
+import { ClarityResult } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { safeGoBack } from '@/src/utils';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -50,8 +44,7 @@ export function useGrantApplication() {
   const [isAutoStarting, setIsAutoStarting] = useState(false);
   const autoStartTriggeredRef = useRef(false);
   const submitLockRef = useRef(false);
-  const isPickingRef = useRef(false);
-  const [pickingDoc, setPickingDoc] = useState<'COR' | 'SOA' | null>(null);
+  const { pickingSlot: pickingDoc, pickDocument } = useDocumentPickAndValidate<'COR' | 'SOA'>();
   const [uploadingDoc, setUploadingDoc] = useState<'COR' | 'SOA' | null>(null);
   const [docValidations, setDocValidations] = useState<Record<'COR' | 'SOA', DocumentOcrValidation>>({
     COR: { status: 'idle' },
@@ -200,58 +193,32 @@ export function useGrantApplication() {
       return;
     }
 
-    if (isPickingRef.current || uploadingDoc !== null) {
+    if (uploadingDoc !== null) {
       return;
     }
 
-    isPickingRef.current = true;
-    setPickingDoc(docType);
-
     try {
-      const res = await DocumentPicker.getDocumentAsync({
-        type: ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'],
-        copyToCacheDirectory: true,
-      });
+      const picked = await pickDocument(
+        docType,
+        {
+          allowedTypes: ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'],
+          maxLimitMb: 10,
+          docLabel: docType,
+          pickerErrorTitle: 'Upload Failed',
+          pickerErrorMessage: `Failed to upload ${docType}. Please try again.`,
+        },
+        uploadingDoc !== null
+      );
 
-      if (!res.canceled && res.assets && res.assets.length > 0) {
-        const asset = res.assets[0];
-
-        // 10MB file size limit validation
-        const validation = validateFileSize(asset, 10, docType);
-        if (!validation.valid) {
-          showAppDialog({
-            title: 'File Too Large',
-            message: validation.errorMessage || `The selected ${docType} file exceeds the maximum limit of 10MB.`,
-            tone: 'warning',
-          });
-          return;
-        }
-
-        // Auto-compress image (downscale to max 1600px width, 0.75 quality) & assess document clarity
-        let processedAsset = asset;
-        let clarityResult: ClarityResult | undefined;
-
-        if (isImageFile(asset)) {
-          const compressed = await compressImageIfNeeded(asset);
-          processedAsset = {
-            ...asset,
-            uri: compressed.uri,
-            name: compressed.name,
-            size: compressed.size,
-            mimeType: compressed.mimeType,
-          };
-
-          // Assess document clarity via edge-contrast & entropy gradient variance
-          clarityResult = await validateDocumentClarity(processedAsset.uri);
-          if (clarityResult.isBlurry) {
-            showAppDialog({
-              title: 'Document May Be Blurry',
-              message: `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
-              tone: 'warning',
-              primaryAction: { label: 'Proceed Anyway' },
-            });
-          }
-        }
+      if (picked) {
+        const processedAsset = picked.file.asset || {
+          uri: picked.file.uri,
+          name: picked.file.name,
+          size: picked.file.size,
+          mimeType: picked.file.mimeType,
+          lastModified: Date.now(),
+        };
+        const clarityResult = picked.clarity;
 
         // Reset OCR state to 'checking' immediately
         setDocValidations((prev) => ({
@@ -322,10 +289,6 @@ export function useGrantApplication() {
         }
       }
     } catch (err: any) {
-      const msg = String(err?.message || '');
-      if (msg.toLowerCase().includes('different document picking in progress')) {
-        return;
-      }
       console.error('[GrantApplicationScreen] Pick/Upload error:', err);
       showAppDialog({
         title: 'Upload Failed',
@@ -333,8 +296,6 @@ export function useGrantApplication() {
         tone: 'danger',
       });
     } finally {
-      isPickingRef.current = false;
-      setPickingDoc(null);
       setUploadingDoc(null);
     }
   };

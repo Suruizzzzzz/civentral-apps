@@ -237,6 +237,102 @@ export function getStatusBadgeVariant(status?: string | null): StatusBadgeVarian
 }
 
 /**
+ * Canonical status label + badge variant + subtle indicator metadata across
+ * Scholarship Application, Renewal, Grant, and Compliance screens.
+ */
+export interface EducationStatusMeta {
+  label: string;
+  variant: StatusBadgeVariant;
+}
+
+export function getEducationStatusMeta(
+  status?: string | null,
+  options?: {
+    domain?: 'application' | 'grant' | 'renewal' | 'compliance';
+    uppercaseLabel?: boolean;
+  }
+): EducationStatusMeta {
+  const domain = options?.domain;
+  const raw = typeof status === 'string' ? status.trim() : '';
+
+  if (!raw) {
+    return domain === 'application'
+      ? { label: 'Active', variant: 'success' }
+      : { label: 'Pending / Not Started', variant: 'neutral' };
+  }
+
+  let label = raw;
+  let variant = getStatusBadgeVariant(raw);
+
+  switch (raw) {
+    case 'Submitted':
+      variant = domain === 'application' ? 'info' : 'success';
+      break;
+    case 'For Review':
+    case 'Under Review':
+      if (domain === 'application') {
+        label = 'Under Review';
+      }
+      variant = 'info';
+      break;
+    case 'For Compliance':
+    case 'Returned':
+      if (domain === 'application') {
+        label = 'For Compliance';
+      }
+      variant = 'warning';
+      break;
+    case 'Ready for SSC':
+    case 'SSC Evaluation':
+      if (domain === 'application') {
+        label = 'Evaluating';
+      }
+      variant = 'info';
+      break;
+    case 'Approved':
+    case 'Active':
+    case 'Post-Approval':
+    case 'Completed':
+      if (domain === 'application') {
+        label = raw === 'Completed' ? 'Completed' : 'Approved';
+      }
+      variant = 'success';
+      break;
+    case 'Recommended for Continuation':
+      label = 'Recommended';
+      variant = 'success';
+      break;
+    case 'Recommended for Non-Continuation':
+      label = 'Non-Continuation';
+      variant = 'warning';
+      break;
+    case 'For Certificate':
+      variant = 'info';
+      break;
+    case 'Disapproved':
+    case 'Rejected':
+      if (domain === 'application') {
+        label = 'Disapproved';
+      }
+      variant = 'danger';
+      break;
+    case 'Overdue':
+      variant = 'danger';
+      break;
+    case 'Needs Replacement':
+      variant = 'warning';
+      break;
+    default:
+      break;
+  }
+
+  return {
+    label: options?.uppercaseLabel ? label.toUpperCase() : label,
+    variant,
+  };
+}
+
+/**
  * Format raw status keys into clean readable display labels.
  */
 export function formatStatusLabel(status?: string | null): string {

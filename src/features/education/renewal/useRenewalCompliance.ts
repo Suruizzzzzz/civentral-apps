@@ -1,7 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import * as DocumentPicker from 'expo-document-picker';
-import { validateFileSize } from '@/src/utils/fileValidation';
-import { compressImageIfNeeded, isImageFile } from '@/src/utils/imageCompression';
+import { pickAndValidateDocument } from '../shared/useDocumentPickAndValidate';
+import { compressImageIfNeeded } from '@/src/utils/imageCompression';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -161,56 +160,27 @@ export function useRenewalCompliance() {
   }, [loadData]);
 
   const handlePickDocument = async (docType: 'cor' | 'cog' | 'soa') => {
-    try {
-      const res = await DocumentPicker.getDocumentAsync({
-        type: ['application/pdf', 'image/jpeg', 'image/png'],
-        copyToCacheDirectory: true,
-      });
+    const picked = await pickAndValidateDocument({
+      allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+      maxLimitMb: 10,
+      docLabel: docType.toUpperCase(),
+      checkClarity: false,
+      pickerErrorTitle: 'Error',
+      pickerErrorMessage: 'Unable to pick replacement document.',
+      onNotify: ({ title, message }) => Alert.alert(title, message),
+    });
 
-      if (!res.canceled && res.assets && res.assets.length > 0) {
-        const asset = res.assets[0];
+    if (!picked) return;
 
-        // Guard for non-image files (PDFs) that exceed 10 MB limit
-        if (!isImageFile(asset)) {
-          if (typeof asset.size === 'number' && asset.size > 10 * 1024 * 1024) {
-            Alert.alert(
-              'File Too Large',
-              'Selected file exceeds the maximum 10MB limit. Please choose a smaller document.'
-            );
-            return;
-          }
-        }
-
-        // Auto-compress image if exceeding 1.5MB (or undefined size)
-        let processedAsset = asset;
-        if (isImageFile(asset)) {
-          processedAsset = await compressImageIfNeeded(asset);
-        }
-
-        // 10MB file size limit validation using shared utility (LOW-03)
-        const validation = validateFileSize(processedAsset, 10, docType.toUpperCase());
-        if (!validation.valid) {
-          Alert.alert(
-            'File Too Large',
-            validation.errorMessage || `The selected ${docType.toUpperCase()} file exceeds the maximum limit of 10MB. Please choose a smaller document.`
-          );
-          return;
-        }
-
-        setFiles((prev) => ({
-          ...prev,
-          [docType]: {
-            name: processedAsset.name,
-            size: processedAsset.size,
-            uri: processedAsset.uri,
-            mimeType: processedAsset.mimeType,
-          },
-        }));
-      }
-    } catch (err) {
-      console.warn('[RenewalComplianceScreen] document picker error:', err);
-      Alert.alert('Error', 'Unable to pick replacement document.');
-    }
+    setFiles((prev) => ({
+      ...prev,
+      [docType]: {
+        name: picked.file.name,
+        size: picked.file.size,
+        uri: picked.file.uri,
+        mimeType: picked.file.mimeType,
+      },
+    }));
   };
 
   // Determine what inputs are required

@@ -2,14 +2,8 @@ import React from 'react';
 import { Alert } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { AppDialogConfig } from '@/src/components/ui/AppDialog';
-import { validateFileSize } from '@/src/utils/fileValidation';
-import { isIdPhotoRequirement, pickSquareIdPhoto } from '@/src/utils/idPhotoPicker';
-import {
-  compressImageIfNeeded,
-  isImageFile,
-  validateDocumentClarity,
-  ClarityResult,
-} from '@/src/utils/imageCompression';
+import { isIdPhotoRequirement } from '@/src/utils/idPhotoPicker';
+import { pickAndValidateDocument } from '../../shared/useDocumentPickAndValidate';
 import {
   ScholarshipProgram,
   ScholarshipRequiredDocument,
@@ -88,155 +82,116 @@ export async function pickWizardDocument(
 
     const maxLimitMb = isVideo ? 60 : 10;
 
-    try {
-      let pickedAsset: DocumentPicker.DocumentPickerAsset | null = null;
+    const picked = await pickAndValidateDocument({
+      allowedTypes,
+      maxLimitMb,
+      docLabel: doc.document_name,
+      isVideo,
+      isIdPhoto,
+      idPhotoLabel: doc.document_name || '1x1 ID Photo',
+      pickerErrorTitle: 'Error',
+      pickerErrorMessage: 'Unable to pick document. Please try again.',
+      onNotify: ({ title, message, tone, primaryLabel }) =>
+        notify(title, message, tone || 'warning', primaryLabel || 'Got it'),
+    });
 
-      if (isIdPhoto) {
-        const photo = await pickSquareIdPhoto(doc.document_name || '1x1 ID Photo');
-        if (!photo) return;
-        pickedAsset = {
-          uri: photo.uri,
-          name: photo.name,
-          size: photo.size,
-          mimeType: photo.mimeType,
-          lastModified: Date.now(),
-        };
-      } else {
-        const res = await DocumentPicker.getDocumentAsync({
-          type: allowedTypes,
-          copyToCacheDirectory: true,
-        });
-        if (!res.canceled && res.assets && res.assets.length > 0) {
-          pickedAsset = res.assets[0];
-        }
+    if (picked) {
+      const processedAsset: DocumentPicker.DocumentPickerAsset = picked.file.asset || {
+        uri: picked.file.uri,
+        name: picked.file.name,
+        size: picked.file.size,
+        mimeType: picked.file.mimeType,
+        lastModified: Date.now(),
+      };
+      const clarityResult = picked.clarity;
+
+      setDocValidations((prev) => {
+        const next = { ...prev };
+        delete next[docKey];
+        return next;
+      });
+
+      setFiles((prev) => ({
+        ...prev,
+        [docKey]: {
+          name: processedAsset.name,
+          size: processedAsset.size,
+          uri: processedAsset.uri,
+          mimeType: processedAsset.mimeType,
+          asset: processedAsset,
+        },
+      }));
+
+      if (isVideo) {
+        return;
       }
 
-      if (pickedAsset) {
-        const asset = pickedAsset;
+      setDocValidations((prev) => ({
+        ...prev,
+        [docKey]: {
+          status: 'validating',
+          clarity: clarityResult,
+        },
+      }));
 
-        if (!isIdPhoto) {
-          const validation = validateFileSize(asset, maxLimitMb, doc.document_name);
-          if (!validation.valid) {
-            notify('File Too Large', validation.errorMessage || `The selected ${doc.document_name} file exceeds the maximum limit of ${maxLimitMb}MB. Please choose a smaller file.`, 'warning');
-            return;
-          }
-        }
+      const programDocId = doc.program_document_id || doc.document_requirement_id || 0;
+      const currentProgramId = programId || program?.program_id || 0;
 
-        let processedAsset = asset;
-        let clarityResult: ClarityResult | undefined;
-
-        if (!isVideo && !isIdPhoto && isImageFile(asset)) {
-          const compressed = await compressImageIfNeeded(asset);
-          processedAsset = {
-            ...asset,
-            uri: compressed.uri,
-            name: compressed.name,
-            size: compressed.size,
-            mimeType: compressed.mimeType,
-          };
-
-          clarityResult = await validateDocumentClarity(processedAsset.uri);
-          if (clarityResult.isBlurry) {
-            notify(
-              'Document May Be Blurry',
-              `${clarityResult.recommendation}\n\nClarity Score: ${clarityResult.score}% (${clarityResult.rating}). Clear documents ensure faster automatic verification.`,
-              'warning',
-              'Proceed Anyway'
-            );
-          }
-        }
-
-        setDocValidations((prev) => {
-          const next = { ...prev };
-          delete next[docKey];
-          return next;
-        });
-
-        setFiles((prev) => ({
-          ...prev,
-          [docKey]: {
-            name: processedAsset.name,
-            size: processedAsset.size,
-            uri: processedAsset.uri,
-            mimeType: processedAsset.mimeType,
-            asset: processedAsset,
-          },
-        }));
-
-        if (isVideo) {
-          return;
-        }
-
+      if (!programDocId || !currentProgramId) {
         setDocValidations((prev) => ({
           ...prev,
           [docKey]: {
-            status: 'validating',
+            status: 'validated',
+            result: 'INCONCLUSIVE',
+            message: 'Automatic verification is unavailable. Your document can still be reviewed manually.',
             clarity: clarityResult,
           },
         }));
-
-        const programDocId = doc.program_document_id || doc.document_requirement_id || 0;
-        const currentProgramId = programId || program?.program_id || 0;
-
-        if (!programDocId || !currentProgramId) {
-          setDocValidations((prev) => ({
-            ...prev,
-            [docKey]: {
-              status: 'validated',
-              result: 'INCONCLUSIVE',
-              message: 'Automatic verification is unavailable. Your document can still be reviewed manually.',
-              clarity: clarityResult,
-            },
-          }));
-          return;
-        }
-
-        try {
-          const validationResult = await validateCitizenDocument(
-            processedAsset,
-            programDocId,
-            currentProgramId
-          );
-
-          if (validationResult) {
-            setDocValidations((prev) => ({
-              ...prev,
-              [docKey]: {
-                status: 'validated',
-                result: validationResult.result,
-                message: validationResult.message,
-                expectedCode: validationResult.expected_document_code,
-                detectedCode: validationResult.detected_document_code,
-                confidence: validationResult.confidence,
-                clarity: clarityResult,
-              },
-            }));
-          } else {
-            setDocValidations((prev) => ({
-              ...prev,
-              [docKey]: {
-                status: 'validated',
-                result: 'INCONCLUSIVE',
-                message: 'Automatic verification is unavailable. Your document can still be reviewed manually.',
-                clarity: clarityResult,
-              },
-            }));
-          }
-        } catch (validationErr) {
-          console.error('[NewApplicantApplicationScreen] OCR validation error:', validationErr);
-          setDocValidations((prev) => ({
-            ...prev,
-            [docKey]: {
-              status: 'validated',
-              result: 'INCONCLUSIVE',
-              message: 'Automatic verification is unavailable. Your document can still be reviewed manually.',
-              clarity: clarityResult,
-            },
-          }));
-        }
+        return;
       }
-    } catch (err) {
-      console.error('[NewApplicantApplicationScreen] document picker error:', err);
-      notify('Error', 'Unable to pick document. Please try again.', 'danger');
+
+      try {
+        const validationResult = await validateCitizenDocument(
+          processedAsset,
+          programDocId,
+          currentProgramId
+        );
+
+        if (validationResult) {
+          setDocValidations((prev) => ({
+            ...prev,
+            [docKey]: {
+              status: 'validated',
+              result: validationResult.result,
+              message: validationResult.message,
+              expectedCode: validationResult.expected_document_code,
+              detectedCode: validationResult.detected_document_code,
+              confidence: validationResult.confidence,
+              clarity: clarityResult,
+            },
+          }));
+        } else {
+          setDocValidations((prev) => ({
+            ...prev,
+            [docKey]: {
+              status: 'validated',
+              result: 'INCONCLUSIVE',
+              message: 'Automatic verification is unavailable. Your document can still be reviewed manually.',
+              clarity: clarityResult,
+            },
+          }));
+        }
+      } catch (validationErr) {
+        console.error('[NewApplicantApplicationScreen] OCR validation error:', validationErr);
+        setDocValidations((prev) => ({
+          ...prev,
+          [docKey]: {
+            status: 'validated',
+            result: 'INCONCLUSIVE',
+            message: 'Automatic verification is unavailable. Your document can still be reviewed manually.',
+            clarity: clarityResult,
+          },
+        }));
+      }
     }
 }

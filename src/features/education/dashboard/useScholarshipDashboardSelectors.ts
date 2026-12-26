@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { formatCurrency, formatDateNullable as formatDate } from '@/src/utils';
+import { getEducationStatusMeta } from '@/src/utils/statusTheme';
 import { CitizenDashboardData, TrackedItem } from './api/scholarshipDashboardApi';
 import { CitizenGrantOverviewData } from '../grant/api/grantApi';
 import { CitizenGrantReleaseItem } from '../grant/api/grantReleaseApi';
@@ -399,73 +400,51 @@ export function useScholarshipDashboardSelectors({
         badgeBorder: monoBadgeBorder,
       };
     }
+    const resolveDotColor = (variant: string): string => {
+      if (variant === 'success') return '#16A34A';
+      if (variant === 'warning') return '#D97706';
+      if (variant === 'danger') return '#DC2626';
+      return monoDotColor;
+    };
+
+    const RENEWAL_DESCRIPTIONS: Record<string, string> = {
+      'For Review': 'Scholarship renewal application is currently under coordinator review.',
+      'Under Review': 'Scholarship renewal application is currently under coordinator review.',
+      'For Evaluation': 'Renewal scheduled for Scholarship Selection Committee continuation evaluation.',
+      'For Compliance': 'Action required: additional requirements or clarification needed for renewal.',
+      Returned: 'Action required: additional requirements or clarification needed for renewal.',
+      'Recommended for Continuation': 'Scholarship renewal recommended for continuation by the SSC.',
+      'Recommended for Non-Continuation': 'Scholarship renewal evaluated for non-continuation.',
+      'For Certificate': 'Renewal Certificate of Scholarship is being processed.',
+    };
+
+    const APP_DESCRIPTIONS: Record<string, string> = {
+      Approved: 'Application approved for municipal scholarship admission.',
+      'Post-Approval': 'Application approved for municipal scholarship admission.',
+      Completed: 'Application approved for municipal scholarship admission.',
+      'Ready for SSC': 'Scheduled for Scholarship Selection Committee evaluation.',
+      'For Evaluation': 'Scheduled for Scholarship Selection Committee evaluation.',
+      'For Compliance': 'Action required: document compliance or corrections needed.',
+      Returned: 'Action required: document compliance or corrections needed.',
+      'Under Review': 'Secretariat verification of submitted documents in progress.',
+      Disapproved: 'Application disapproved. This application is no longer under active review.',
+      Draft: 'Application started and awaiting final submission.',
+    };
+
     if (scholar?.scholar_status === 'Active' || scholar?.scholar_status === 'For Renewal') {
       if (isRenewalActive && activeRenewal) {
         const renStatus = activeRenewal.renewal_status;
-        if (renStatus === 'For Review' || renStatus === 'Under Review') {
-          return {
-            label: 'Under Review',
-            description: 'Scholarship renewal application is currently under coordinator review.',
-            dotColor: monoDotColor,
-            textColor: monoTextColor,
-            badgeBg: monoBadgeBg,
-            badgeBorder: monoBadgeBorder,
-          };
-        }
-        if (renStatus === 'For Evaluation') {
-          return {
-            label: 'SSC Evaluation',
-            description: 'Renewal scheduled for Scholarship Selection Committee continuation evaluation.',
-            dotColor: monoDotColor,
-            textColor: monoTextColor,
-            badgeBg: monoBadgeBg,
-            badgeBorder: monoBadgeBorder,
-          };
-        }
-        if (renStatus === 'For Compliance' || renStatus === 'Returned') {
-          return {
-            label: 'For Compliance',
-            description: 'Action required: additional requirements or clarification needed for renewal.',
-            dotColor: '#D97706',
-            textColor: monoTextColor,
-            badgeBg: monoBadgeBg,
-            badgeBorder: monoBadgeBorder,
-          };
-        }
-        if (renStatus === 'Recommended for Continuation') {
-          return {
-            label: 'Recommended',
-            description: 'Scholarship renewal recommended for continuation by the SSC.',
-            dotColor: '#16A34A',
-            textColor: monoTextColor,
-            badgeBg: monoBadgeBg,
-            badgeBorder: monoBadgeBorder,
-          };
-        }
-        if (renStatus === 'Recommended for Non-Continuation') {
-          return {
-            label: 'Non-Continuation',
-            description: 'Scholarship renewal evaluated for non-continuation.',
-            dotColor: '#DC2626',
-            textColor: monoTextColor,
-            badgeBg: monoBadgeBg,
-            badgeBorder: monoBadgeBorder,
-          };
-        }
-        if (renStatus === 'For Certificate') {
-          return {
-            label: 'For Certificate',
-            description: 'Renewal Certificate of Scholarship is being processed.',
-            dotColor: monoDotColor,
-            textColor: monoTextColor,
-            badgeBg: monoBadgeBg,
-            badgeBorder: monoBadgeBorder,
-          };
-        }
+        const meta = getEducationStatusMeta(renStatus, { domain: 'renewal' });
+        const label =
+          renStatus === 'For Review' || renStatus === 'Under Review'
+            ? 'Under Review'
+            : renStatus === 'For Evaluation'
+            ? 'SSC Evaluation'
+            : meta.label;
         return {
-          label: renStatus,
-          description: 'Scholarship renewal application in progress.',
-          dotColor: monoDotColor,
+          label,
+          description: RENEWAL_DESCRIPTIONS[renStatus] || 'Scholarship renewal application in progress.',
+          dotColor: resolveDotColor(meta.variant),
           textColor: monoTextColor,
           badgeBg: monoBadgeBg,
           badgeBorder: monoBadgeBorder,
@@ -480,15 +459,14 @@ export function useScholarshipDashboardSelectors({
         grantStage.subLabel !== 'No Application' &&
         grantStage.subLabel !== 'Pending'
       ) {
+        const grantMeta = getEducationStatusMeta(grantStage.subLabel, { domain: 'grant' });
         return {
           label: grantStage.subLabel,
           description: grantStage.description || 'Scholarship grant verification in progress.',
           dotColor:
-            grantStage.subLabel === 'Approved for Payroll'
-              ? '#16A34A'
-              : grantStage.subLabel === 'Requirements Needed' || grantStage.subLabel === 'For Compliance'
+            grantStage.subLabel === 'Requirements Needed'
               ? '#D97706'
-              : monoDotColor,
+              : resolveDotColor(grantMeta.variant),
           textColor: monoTextColor,
           badgeBg: monoBadgeBg,
           badgeBorder: monoBadgeBorder,
@@ -516,70 +494,18 @@ export function useScholarshipDashboardSelectors({
     }
     if (application) {
       const s = application.application_status;
-      if (s === 'Approved' || s === 'Post-Approval' || s === 'Completed') {
-        return {
-          label: s === 'Completed' ? 'Completed' : 'Approved',
-          description: 'Application approved for municipal scholarship admission.',
-          dotColor: '#16A34A',
-          textColor: monoTextColor,
-          badgeBg: monoBadgeBg,
-          badgeBorder: monoBadgeBorder,
-        };
-      }
-      if (s === 'Ready for SSC' || s === 'For Evaluation') {
-        return {
-          label: 'For SSC Evaluation',
-          description: 'Scheduled for Scholarship Selection Committee evaluation.',
-          dotColor: monoDotColor,
-          textColor: monoTextColor,
-          badgeBg: monoBadgeBg,
-          badgeBorder: monoBadgeBorder,
-        };
-      }
-      if (s === 'For Compliance' || s === 'Returned') {
-        return {
-          label: s,
-          description: 'Action required: document compliance or corrections needed.',
-          dotColor: '#D97706',
-          textColor: monoTextColor,
-          badgeBg: monoBadgeBg,
-          badgeBorder: monoBadgeBorder,
-        };
-      }
-      if (s === 'Under Review') {
-        return {
-          label: 'Under Review',
-          description: 'Secretariat verification of submitted documents in progress.',
-          dotColor: monoDotColor,
-          textColor: monoTextColor,
-          badgeBg: monoBadgeBg,
-          badgeBorder: monoBadgeBorder,
-        };
-      }
-      if (s === 'Disapproved') {
-        return {
-          label: 'Disapproved',
-          description: 'Application disapproved. This application is no longer under active review.',
-          dotColor: '#DC2626',
-          textColor: monoTextColor,
-          badgeBg: monoBadgeBg,
-          badgeBorder: monoBadgeBorder,
-        };
-      }
-      if (s === 'Draft') {
-        return {
-          label: 'Draft',
-          description: 'Application started and awaiting final submission.',
-          dotColor: '#D97706',
-          textColor: monoTextColor,
-          badgeBg: monoBadgeBg,
-          badgeBorder: monoBadgeBorder,
-        };
-      }
+      const meta = getEducationStatusMeta(s, { domain: 'application' });
+      const label = s === 'Ready for SSC' || s === 'For Evaluation'
+        ? 'For SSC Evaluation'
+        : s === 'For Compliance' || s === 'Returned'
+        ? s
+        : s
+        ? meta.label
+        : 'Submitted';
       return {
-        label: s || 'Submitted',
-        description: 'Application submitted and awaiting coordinator review.',
-        dotColor: monoDotColor,
+        label,
+        description: APP_DESCRIPTIONS[s || ''] || 'Application submitted and awaiting coordinator review.',
+        dotColor: resolveDotColor(meta.variant),
         textColor: monoTextColor,
         badgeBg: monoBadgeBg,
         badgeBorder: monoBadgeBorder,

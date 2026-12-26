@@ -1,10 +1,10 @@
-import { Alert } from 'react-native';
 import {
   ApiClient,
   ApiValidationError,
   isApiValidationError,
   unpackApiResponse,
   getAuthHeaders,
+  normalizeErrorResponse,
 } from './api-client';
 
 export { ApiClient, ApiValidationError, isApiValidationError, unpackApiResponse };
@@ -44,56 +44,15 @@ export function unpackEducationResponse<T = any>(json: any): T {
 
 /**
  * Handles HTTP responses for PROTECTED Education API requests.
- * - If res.status is 401, throws an error WITHOUT wiping the primary Citizen auth session.
- * - If res.status is 429, alerts user with backend message/Retry-After and throws error.
- * - If res.status is 422, extracts field-level validation errors and throws ApiValidationError.
- * - HTTP 403 is NOT treated as 401 (preserves session).
+ * Reuses ApiClient's shared error normalization without wiping the Citizen auth session on 401.
  */
 export async function handleEducationResponse(res: Response): Promise<Response> {
-  if (res.status === 401) {
-    throw new Error('Education service authorization failed. Please retry or verify your session.');
-  }
-
-  if (res.status === 429) {
-    const retryHeader = res.headers?.get ? res.headers.get('Retry-After') : null;
-    let message = 'Too many requests. Please wait and try again.';
-    try {
-      const cloned = res.clone();
-      const text = await cloned.text();
-      if (text) {
-        const json = JSON.parse(text);
-        if (json?.message) {
-          message = json.message;
-        }
-      }
-    } catch (err) { console.warn("[HandledFallback]", err); }
-
-    if (message === 'Too many requests. Please wait and try again.' && retryHeader) {
-      message = `Too many requests. Please wait ${retryHeader} seconds and try again.`;
-    }
-
-    Alert.alert('Too Many Requests', message);
-    throw new Error(message);
-  }
-
-  if (res.status === 422) {
-    let message = 'The submitted information is invalid or incomplete.';
-    let errors: Record<string, string[]> = {};
-    try {
-      const cloned = res.clone();
-      const text = await cloned.text();
-      if (text) {
-        const json = JSON.parse(text);
-        if (json?.message) {
-          message = json.message;
-        }
-        if (json?.errors && typeof json.errors === 'object') {
-          errors = json.errors;
-        }
-      }
-    } catch (err) { console.warn("[HandledFallback]", err); }
-
-    throw new ApiValidationError(message, errors, 422);
+  if (res.status === 401 || res.status === 429 || res.status === 422) {
+    throw await normalizeErrorResponse(res, undefined, {
+      subsystem: 'education',
+      notifyRateLimit: true,
+      skipAuthLogout: true,
+    });
   }
 
   return res;
