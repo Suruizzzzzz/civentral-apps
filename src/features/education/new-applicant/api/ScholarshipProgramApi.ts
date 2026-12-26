@@ -15,7 +15,7 @@ import {
 export const EDUCATION_API_BASE_URL = resolveConfiguredApiBaseUrl(
   'EXPO_PUBLIC_EDUCATION_API_BASE_URL',
   process.env.EXPO_PUBLIC_EDUCATION_API_BASE_URL,
-  'http://localhost:8000/api/v1'
+  'https://api.civentral.tech/api/v1'
 );
 
 export interface ScholarshipCategory {

@@ -3,7 +3,7 @@ import { ApiClient, resolveConfiguredApiBaseUrl } from './api-client';
 export const CITIZEN_API_BASE_URL = resolveConfiguredApiBaseUrl(
   'EXPO_PUBLIC_CITIZEN_API_URL',
   process.env.EXPO_PUBLIC_CITIZEN_API_URL,
-  'http://localhost:8000/api/citizen'
+  'https://api-citizen.civentral.tech/api/citizen'
 );
 
 export type CitizenVerificationStatusType =
@@ -76,7 +76,7 @@ export function getCandidateVerificationEndpoints(): string[] {
   const baseUrl = resolveConfiguredApiBaseUrl(
     'EXPO_PUBLIC_CITIZEN_API_URL',
     process.env.EXPO_PUBLIC_CITIZEN_API_URL || CITIZEN_API_BASE_URL,
-    'http://localhost:8000/api/citizen'
+    'https://api-citizen.civentral.tech/api/citizen'
   ).replace(/\/+$/, '');
 
   return [`${baseUrl}/verify-citizen.php`];
@@ -89,7 +89,7 @@ export function getCandidateStatusEndpoints(queryParams: string): string[] {
   const baseUrl = resolveConfiguredApiBaseUrl(
     'EXPO_PUBLIC_CITIZEN_API_URL',
     process.env.EXPO_PUBLIC_CITIZEN_API_URL || CITIZEN_API_BASE_URL,
-    'http://localhost:8000/api/citizen'
+    'https://api-citizen.civentral.tech/api/citizen'
   ).replace(/\/+$/, '');
 
   const q = queryParams ? (queryParams.startsWith('?') ? queryParams : `?${queryParams}`) : '';

@@ -14,7 +14,7 @@ export const API_BASE_URL = enforceHttpsUrl(
   resolveConfiguredApiBaseUrl(
     "EXPO_PUBLIC_API_BASE_URL",
     process.env.EXPO_PUBLIC_API_BASE_URL,
-    "http://localhost:8000/api/citizen",
+    "https://civentral.tech/api/citizen",
   ),
 );
 
