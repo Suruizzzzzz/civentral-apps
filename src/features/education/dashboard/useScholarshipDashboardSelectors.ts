@@ -65,7 +65,7 @@ export function useScholarshipDashboardSelectors({
 
   const isRenewalActive = useMemo(() => {
     if (!activeRenewal) return false;
-    const s = activeRenewal.renewal_status;
+    const s = (activeRenewal.renewal_status || '').trim();
     return [
       'For Review',
       'Under Review',
@@ -75,6 +75,8 @@ export function useScholarshipDashboardSelectors({
       'Recommended for Continuation',
       'Recommended for Non-Continuation',
       'For Certificate',
+      'Submitted',
+      'Pending',
     ].includes(s);
   }, [activeRenewal]);
 
@@ -102,6 +104,15 @@ export function useScholarshipDashboardSelectors({
     if (isRenewalActive && activeRenewal?.academic_period) {
       return activeRenewal.academic_period.replace(/Whole Academic Year/gi, 'Full Year');
     }
+    const grantPeriod = grantOverview?.current_academic_period;
+    if (grantPeriod?.academic_year) {
+      const ay = grantPeriod.academic_year.trim();
+      const term = formatCompactTerm(grantPeriod.term);
+      return term ? `AY ${ay} • ${term}` : `AY ${ay}`;
+    }
+    if (activeRenewal?.academic_period) {
+      return activeRenewal.academic_period.replace(/Whole Academic Year/gi, 'Full Year');
+    }
     if (!currentAcademicPeriod) return '';
     const ay = currentAcademicPeriod.academic_year?.trim();
     const term = formatCompactTerm(currentAcademicPeriod.term);
@@ -112,14 +123,82 @@ export function useScholarshipDashboardSelectors({
       return `AY ${ay}`;
     }
     return '';
-  }, [isRenewalActive, activeRenewal, currentAcademicPeriod]);
+  }, [isRenewalActive, activeRenewal, grantOverview?.current_academic_period, currentAcademicPeriod]);
+
+  const activeCycleYear = useMemo(() => {
+    if (isRenewalActive && activeRenewal?.academic_year) {
+      return activeRenewal.academic_year.trim();
+    }
+    if (grantOverview?.current_academic_period?.academic_year) {
+      return grantOverview.current_academic_period.academic_year.trim();
+    }
+    if (activeRenewal?.academic_year) {
+      return activeRenewal.academic_year.trim();
+    }
+    return currentAcademicPeriod?.academic_year?.trim() || null;
+  }, [isRenewalActive, activeRenewal?.academic_year, grantOverview?.current_academic_period?.academic_year, currentAcademicPeriod?.academic_year]);
+
+  const activeCycleTerm = useMemo(() => {
+    if (isRenewalActive && activeRenewal?.term) {
+      return activeRenewal.term.trim();
+    }
+    if (grantOverview?.current_academic_period?.term) {
+      return grantOverview.current_academic_period.term.trim();
+    }
+    if (activeRenewal?.term) {
+      return activeRenewal.term.trim();
+    }
+    return currentAcademicPeriod?.term?.trim() || null;
+  }, [isRenewalActive, activeRenewal?.term, grantOverview?.current_academic_period?.term, currentAcademicPeriod?.term]);
+
+  const isSameActiveCycle = useMemo(() => {
+    const normalizeCycleTerm = (rawTerm: string | undefined | null): string => {
+      const t = (rawTerm || '').trim().toLowerCase();
+      if (!t) return '';
+      if (t.includes('whole academic year') || t.includes('full academic year') || t === 'full year') {
+        return 'full_year';
+      }
+      if (t === 'first semester' || t === '1st semester' || t === '1st sem') {
+        return '1st_sem';
+      }
+      if (t === 'second semester' || t === '2nd semester' || t === '2nd sem') {
+        return '2nd_sem';
+      }
+      return t;
+    };
+
+    return (year?: string | null, term?: string | null, isCurrentFlag?: boolean): boolean => {
+      if (isCurrentFlag === false) return false;
+      if (activeCycleYear) {
+        if (!year || year.trim() !== activeCycleYear) {
+          return false;
+        }
+        const normTargetTerm = normalizeCycleTerm(activeCycleTerm);
+        const normItemTerm = normalizeCycleTerm(term);
+        if (normTargetTerm && normItemTerm && normItemTerm !== normTargetTerm) {
+          return false;
+        }
+        return true;
+      }
+      return Boolean(isCurrentFlag);
+    };
+  }, [activeCycleYear, activeCycleTerm]);
+
+  const isRenewalCycleActive = useMemo(() => {
+    if (isRenewalActive) return true;
+    if (!activeRenewal) return false;
+    if (!activeCycleYear || !activeRenewal.academic_year) {
+      return activeRenewal.renewal_status === 'Completed';
+    }
+    return activeRenewal.academic_year.trim() === activeCycleYear;
+  }, [isRenewalActive, activeRenewal, activeCycleYear]);
 
   // -------------------------------------------------------------
-  // FIVE-STAGE STATUS LOGIC (EXACTLY 5 STAGES)
+  // RENEWAL & GRANT LIFECYCLE STAGES (NO LEGACY SSC EVAL ON RENEWAL)
   // -------------------------------------------------------------
   const stages: ProgressStage[] = useMemo(() => {
-    // If an active scholarship renewal exists, elevate progress card to Renewal Lifecycle
-    if (isRenewalActive && activeRenewal) {
+    // Use streamlined Review -> Certificate -> Grant lifecycle for active or current-cycle renewals
+    if (isRenewalCycleActive && activeRenewal) {
       const renStatus = activeRenewal.renewal_status;
       const isReviewDone = [
         'For Evaluation',
@@ -133,24 +212,82 @@ export function useScholarshipDashboardSelectors({
         'Under Review',
         'For Compliance',
         'Returned',
-      ].includes(renStatus);
-
-      const isEvalDone = [
-        'Recommended for Continuation',
-        'Recommended for Non-Continuation',
-        'For Certificate',
-        'Completed',
-      ].includes(renStatus);
-      const isEvalCurrent = renStatus === 'For Evaluation';
-
-      const isDecisionDone = ['For Certificate', 'Completed'].includes(renStatus);
-      const isDecisionCurrent = [
-        'Recommended for Continuation',
-        'Recommended for Non-Continuation',
+        'Submitted',
+        'Pending',
       ].includes(renStatus);
 
       const isCertDone = renStatus === 'Completed';
-      const isCertCurrent = renStatus === 'For Certificate';
+      const isCertCurrent = [
+        'For Certificate',
+        'For Evaluation',
+        'Recommended for Continuation',
+      ].includes(renStatus);
+
+      // Evaluate Grant stage strictly within the active academic cycle
+      const cycleReleases = grantReleases.filter((r) =>
+        isSameActiveCycle(r.academic_year, r.academic_term, r.is_current_period)
+      );
+      const dashGrantForCycle =
+        dashboardData?.grant &&
+        isSameActiveCycle(dashboardData.grant.academic_year, dashboardData.grant.term)
+          ? dashboardData.grant
+          : null;
+      const overviewApp =
+        grantOverview?.has_existing_application &&
+        grantOverview.application &&
+        isSameActiveCycle(
+          grantOverview.application.academic_year,
+          grantOverview.application.academic_term
+        )
+          ? grantOverview.application
+          : null;
+
+      const effectiveGrantApp = overviewApp || (grantOverview?.has_existing_application === false ? null : dashGrantForCycle);
+      const effectiveGrantStatus = (effectiveGrantApp?.grant_status || (effectiveGrantApp as any)?.status || '').trim();
+      const hasCycleDisbursed =
+        cycleReleases.some((r) => r.release_status === 'Completed' || r.release_status === 'Released') ||
+        effectiveGrantStatus === 'Disbursed';
+      const hasCycleProcessing = cycleReleases.some((r) =>
+        ['Scheduled', 'Processing', 'Active', 'Pending'].includes(r.release_status)
+      );
+
+      let grantState: ProgressStage['state'] = 'upcoming';
+      let grantSubLabel = 'Pending';
+      let grantDesc = 'Grant processing unlocks once your renewal certificate is issued.';
+      let grantDate: string | null = null;
+
+      if (isCertDone) {
+        if (hasCycleDisbursed) {
+          grantState = 'completed';
+          grantSubLabel = 'Disbursed';
+          grantDesc = 'Scholarship grant successfully released for the current academic period.';
+          const rel = cycleReleases.find(
+            (r) => r.release_status === 'Completed' || r.release_status === 'Released'
+          );
+          grantDate = formatDate(rel?.components?.[0]?.released_at);
+        } else if (hasCycleProcessing) {
+          grantState = 'current';
+          grantSubLabel = 'Grant Pending';
+          grantDesc = 'Grant release is currently being scheduled and processed.';
+        } else if (effectiveGrantApp) {
+          grantState = 'current';
+          grantDate = formatDate(effectiveGrantApp.submitted_at || (effectiveGrantApp as any).created_at);
+          if (effectiveGrantStatus === 'Draft' || effectiveGrantStatus === 'For Compliance') {
+            grantSubLabel = effectiveGrantStatus === 'For Compliance' ? 'For Compliance' : 'Requirements Needed';
+            grantDesc = 'Upload required COR/SOA documents in Transactions to unlock your grant.';
+          } else {
+            grantSubLabel = effectiveGrantStatus || 'Under Review';
+            grantDesc =
+              effectiveGrantStatus === 'Approved for Payroll'
+                ? 'Grant approved for payroll and awaiting release schedule.'
+                : 'Grant verification in progress by scholarship administrator.';
+          }
+        } else {
+          grantState = 'current';
+          grantSubLabel = 'Requirements Needed';
+          grantDesc = 'Upload required enrollment and billing documents (COR/SOA) in Transactions to start grant processing.';
+        }
+      }
 
       const submittedDate = formatDate(activeRenewal.submitted_at);
 
@@ -166,36 +303,30 @@ export function useScholarshipDashboardSelectors({
         {
           id: 2,
           label: 'Review',
-          title: 'Document & Secretariat Review',
-          description: 'Secretariat verification of applicant credentials and eligibility.',
+          title: 'Document & Coordinator Review',
+          description: 'Coordinator validation of submitted renewal credentials and academic standing.',
           date: isReviewDone || isReviewCurrent ? submittedDate : null,
           state: isReviewDone ? 'completed' : isReviewCurrent ? 'current' : 'upcoming',
           evaluatorName: activeRenewal.coordinator_name || null,
         },
         {
           id: 3,
-          label: 'SSC Eval',
-          title: 'SSC Evaluation',
-          description: 'Scholarship Selection Committee review and continuation evaluation.',
+          label: 'Certificate',
+          title: 'Renewal Certificate',
+          description: 'Official municipal scholarship renewal certificate sign-off and issuance.',
           date: null,
-          state: isEvalDone ? 'completed' : isEvalCurrent ? 'current' : 'upcoming',
+          state: isCertDone ? 'completed' : isCertCurrent ? 'current' : 'upcoming',
           evaluatorName: activeRenewal.evaluator_name || null,
         },
         {
           id: 4,
-          label: 'Continuation',
-          title: 'Continuation Decision',
-          description: 'Committee determination on scholarship retention and renewal continuation.',
-          date: null,
-          state: isDecisionDone ? 'completed' : isDecisionCurrent ? 'current' : 'upcoming',
-        },
-        {
-          id: 5,
-          label: 'Certificate',
-          title: 'Renewal Certificate',
-          description: 'Official municipal scholarship renewal certificate processing and issuance.',
-          date: null,
-          state: isCertDone ? 'completed' : isCertCurrent ? 'current' : 'upcoming',
+          label: 'Grant',
+          title: 'Scholarship Grant',
+          description: grantDesc,
+          date: grantDate,
+          state: grantState,
+          subLabel: grantSubLabel,
+          isActionable: isCertDone,
         },
       ];
     }
@@ -209,7 +340,17 @@ export function useScholarshipDashboardSelectors({
       grantReleases,
       dashboardData
     );
-  }, [isRenewalActive, activeRenewal, scholar, application, processTimeline, grantReleases, grantOverview, dashboardData]);
+  }, [
+    isRenewalCycleActive,
+    activeRenewal,
+    isSameActiveCycle,
+    scholar,
+    application,
+    processTimeline,
+    grantReleases,
+    grantOverview,
+    dashboardData,
+  ]);
 
   // Withdrawal detection
   const isWithdrawn = Boolean(application?.application_status === 'Withdrawn');
@@ -331,23 +472,30 @@ export function useScholarshipDashboardSelectors({
         };
       }
 
+      const grantStage = stages[stages.length - 1];
       if (
-        stages[4].state === 'current' &&
-        stages[4].subLabel &&
-        stages[4].subLabel !== 'No Application' &&
-        stages[4].subLabel !== 'Pending'
+        grantStage &&
+        grantStage.state === 'current' &&
+        grantStage.subLabel &&
+        grantStage.subLabel !== 'No Application' &&
+        grantStage.subLabel !== 'Pending'
       ) {
         return {
-          label: stages[4].subLabel,
-          description: stages[4].description || 'Scholarship grant verification in progress.',
-          dotColor: stages[4].subLabel === 'Approved for Payroll' ? '#16A34A' : monoDotColor,
+          label: grantStage.subLabel,
+          description: grantStage.description || 'Scholarship grant verification in progress.',
+          dotColor:
+            grantStage.subLabel === 'Approved for Payroll'
+              ? '#16A34A'
+              : grantStage.subLabel === 'Requirements Needed' || grantStage.subLabel === 'For Compliance'
+              ? '#D97706'
+              : monoDotColor,
           textColor: monoTextColor,
           badgeBg: monoBadgeBg,
           badgeBorder: monoBadgeBorder,
         };
       }
 
-      if (stages[4].state === 'completed') {
+      if (grantStage?.state === 'completed') {
         return {
           label: 'Grant Disbursed',
           description: 'Scholarship grant released for the current academic period.',
@@ -730,35 +878,57 @@ export function useScholarshipDashboardSelectors({
   }, [selectedRecordForDocs, officialDocsData, scholar, application]);
 
   const grantAllocationDisplay = useMemo(() => {
-    if (dashboardData?.grant?.amount_formatted) {
-      return dashboardData.grant.amount_formatted;
+    const dashGrant = dashboardData?.grant;
+    const dashGrantMatchesCycle =
+      Boolean(dashGrant) &&
+      isSameActiveCycle(dashGrant?.academic_year, dashGrant?.term);
+
+    if (dashGrantMatchesCycle && dashGrant?.amount_formatted) {
+      return dashGrant.amount_formatted;
     }
-    if (dashboardData?.grant?.amount && dashboardData.grant.amount > 0) {
-      return formatCurrency(dashboardData.grant.amount);
+    if (dashGrantMatchesCycle && dashGrant?.amount && dashGrant.amount > 0) {
+      return formatCurrency(dashGrant.amount);
     }
-    const activeRelease =
-      grantReleases.find((r) => r.is_current_period) || grantReleases[0];
+
+    const activeRelease = grantReleases.find((r) =>
+      isSameActiveCycle(r.academic_year, r.academic_term, r.is_current_period)
+    );
     if (activeRelease?.authorized_amount && activeRelease.authorized_amount > 0) {
       return formatCurrency(activeRelease.authorized_amount);
     }
-    const overviewAmount =
-      grantOverview?.actual_tuition_grant_entitlement ??
-      grantOverview?.assessed_eligible_tuition ??
-      grantOverview?.program_tuition_maximum;
-    if (overviewAmount && overviewAmount > 0) {
-      return formatCurrency(overviewAmount);
+
+    const grantApp = grantOverview?.application;
+    const overviewMatchesCycle =
+      Boolean(grantOverview?.has_existing_application) &&
+      isSameActiveCycle(
+        grantApp?.academic_year || grantOverview?.current_academic_period?.academic_year,
+        grantApp?.academic_term || grantOverview?.current_academic_period?.term
+      );
+
+    if (overviewMatchesCycle) {
+      const overviewAmount =
+        grantOverview?.actual_tuition_grant_entitlement ??
+        grantOverview?.assessed_eligible_tuition ??
+        grantOverview?.program_tuition_maximum;
+      if (overviewAmount && overviewAmount > 0) {
+        return formatCurrency(overviewAmount);
+      }
     }
     return 'Pending';
-  }, [dashboardData, grantReleases, grantOverview]);
+  }, [dashboardData, grantReleases, grantOverview, isSameActiveCycle]);
 
   const activeStageDisplayName = useMemo(() => {
     if (isWithdrawn) return 'Withdrawn';
     if (isDisapproved) return 'Disapproved';
     const stg = stages[currentStageIndex];
     if (!stg) return 'Active';
-    if (stg.id === 5 && !isRenewalActive) return 'Grant Release';
+    if (stg.label === 'Grant') {
+      return stg.subLabel && stg.subLabel !== 'No Application' && stg.subLabel !== 'Pending'
+        ? stg.subLabel
+        : 'Grant Release';
+    }
     return stg.title || stg.label || 'Active';
-  }, [isWithdrawn, isDisapproved, stages, currentStageIndex, isRenewalActive]);
+  }, [isWithdrawn, isDisapproved, stages, currentStageIndex]);
 
   const activeEvaluatorName = useMemo(
     () =>
@@ -782,6 +952,9 @@ export function useScholarshipDashboardSelectors({
     scholar,
     scholarship,
     currentAcademicPeriod,
+    activeCycleYear,
+    activeCycleTerm,
+    isSameActiveCycle,
     application,
     activeRenewal,
     isRenewalActive,

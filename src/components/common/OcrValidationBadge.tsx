@@ -26,6 +26,7 @@ export interface OcrValidationBadgeProps {
   expectedLabel?: string;
   hasFile?: boolean;
   isDarkMode?: boolean;
+  compact?: boolean;
   onPickDocument?: () => void;
 }
 
@@ -35,6 +36,7 @@ export function OcrValidationBadge({
   expectedLabel,
   hasFile,
   isDarkMode = false,
+  compact = false,
   onPickDocument,
 }: OcrValidationBadgeProps) {
   if (hasFile !== undefined && !hasFile) return null;
@@ -54,12 +56,13 @@ export function OcrValidationBadge({
       <View
         style={[
           styles.container,
+          compact && styles.compactContainer,
           styles.checkingBox,
           isDarkMode && { backgroundColor: '#0F243A', borderColor: '#0369A1' },
         ]}
       >
         <ActivityIndicator size="small" color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-        <Text style={[styles.checkingText, isDarkMode && { color: '#38BDF8' }]}>
+        <Text style={[styles.checkingText, { flex: 1 }, isDarkMode && { color: '#38BDF8' }]}>
           {validation.message || 'Verifying document type automatically...'}
         </Text>
       </View>
@@ -76,6 +79,7 @@ export function OcrValidationBadge({
       <View
         style={[
           styles.container,
+          compact && styles.compactContainer,
           styles.matchBox,
           isDarkMode && { backgroundColor: '#052E16', borderColor: '#15803D' },
         ]}
@@ -86,11 +90,11 @@ export function OcrValidationBadge({
             size={14}
             color={isDarkMode ? '#4ADE80' : '#16A34A'}
           />
-          <Text style={[styles.matchHeader, isDarkMode && { color: '#86EFAC' }]}>
+          <Text style={[styles.matchHeader, { flex: 1 }, isDarkMode && { color: '#86EFAC' }]}>
             {matchHeaderText}
           </Text>
         </View>
-        {detectedText && !matchHeaderText.includes(detectedText) ? (
+        {!compact && detectedText && !matchHeaderText.includes(detectedText) ? (
           <Text style={[styles.matchDetail, isDarkMode && { color: '#BBF7D0' }]}>
             Detected: {detectedText}
           </Text>
@@ -100,6 +104,42 @@ export function OcrValidationBadge({
   }
 
   if (isMismatch) {
+    const detectedText = validation.detectedCode || validation.detected_type;
+    const expectedText = validation.expectedCode || targetLabel;
+
+    if (compact) {
+      const compactMismatchText =
+        detectedText && expectedText
+          ? `Detected ${detectedText} instead of ${expectedText} — manual review may apply`
+          : detectedText
+            ? `Detected ${detectedText} — manual review may apply`
+            : expectedText
+              ? `Document may not match ${expectedText} — manual review may apply`
+              : 'Possible document mismatch — manual review may apply';
+
+      return (
+        <View
+          style={[
+            styles.container,
+            styles.compactContainer,
+            styles.mismatchBox,
+            isDarkMode && { backgroundColor: '#451A03', borderColor: '#B45309' },
+          ]}
+        >
+          <View style={styles.headerRow}>
+            <IconSymbol
+              name="exclamationmark.triangle.fill"
+              size={13}
+              color={isDarkMode ? '#FBBF24' : '#D97706'}
+            />
+            <Text style={[styles.mismatchHeader, { flex: 1, fontWeight: '600' }, isDarkMode && { color: '#FDE68A' }]}>
+              {compactMismatchText}
+            </Text>
+          </View>
+        </View>
+      );
+    }
+
     const mismatchDetailText = validation.message
       ? validation.message.includes('Please upload')
         ? validation.message
@@ -163,6 +203,7 @@ export function OcrValidationBadge({
       <View
         style={[
           styles.container,
+          compact && styles.compactContainer,
           styles.inconclusiveBox,
           isDarkMode && { backgroundColor: '#1E293B', borderColor: '#475569' },
         ]}
@@ -173,15 +214,17 @@ export function OcrValidationBadge({
             size={14}
             color={isDarkMode ? '#94A3B8' : '#64748B'}
           />
-          <Text style={[styles.inconclusiveHeader, isDarkMode && { color: '#CBD5E1' }]}>
+          <Text style={[styles.inconclusiveHeader, { flex: 1 }, isDarkMode && { color: '#CBD5E1' }]}>
             {validation.message?.includes('unavailable') || validation.message?.includes('network')
               ? 'Automatic verification is unavailable.'
               : 'Automatic document check is inconclusive.'}
           </Text>
         </View>
-        <Text style={[styles.inconclusiveDetail, isDarkMode && { color: '#94A3B8' }]}>
-          You can still continue and the document can be reviewed manually.
-        </Text>
+        {!compact ? (
+          <Text style={[styles.inconclusiveDetail, isDarkMode && { color: '#94A3B8' }]}>
+            You can still continue and the document can be reviewed manually.
+          </Text>
+        ) : null}
       </View>
     );
   }
@@ -196,6 +239,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: 9,
     paddingHorizontal: 12,
+  },
+  compactContainer: {
+    marginTop: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
   },
   checkingBox: {
     flexDirection: 'row',

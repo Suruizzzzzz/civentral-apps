@@ -19,6 +19,11 @@ export interface AppDialogAction {
   variant?: 'primary' | 'secondary' | 'danger';
 }
 
+export interface AppDialogSummaryRow {
+  label: string;
+  value: string;
+}
+
 export interface AppDialogProps {
   visible: boolean;
   title: string;
@@ -27,6 +32,8 @@ export interface AppDialogProps {
   icon?: React.ComponentProps<typeof IconSymbol>['name'];
   centered?: boolean;
   metaChip?: string;
+  summaryRows?: AppDialogSummaryRow[];
+  nextStepNote?: string;
   primaryAction?: AppDialogAction;
   secondaryAction?: AppDialogAction;
   onDismiss?: () => void;
@@ -40,6 +47,8 @@ export interface AppDialogConfig {
   icon?: React.ComponentProps<typeof IconSymbol>['name'];
   centered?: boolean;
   metaChip?: string;
+  summaryRows?: AppDialogSummaryRow[];
+  nextStepNote?: string;
   primaryAction?: AppDialogAction;
   secondaryAction?: AppDialogAction;
   dismissable?: boolean;
@@ -60,6 +69,8 @@ export function AppDialog({
   icon,
   centered = true,
   metaChip,
+  summaryRows,
+  nextStepNote,
   primaryAction,
   secondaryAction,
   onDismiss,
@@ -172,11 +183,79 @@ export function AppDialog({
               styles.message,
               centered && styles.messageCentered,
               { color: isDarkMode ? '#94A3B8' : '#475569' },
-              centered && metaChip ? { marginBottom: 14 } : null,
+              centered && (metaChip || (summaryRows && summaryRows.length > 0) || nextStepNote)
+                ? { marginBottom: 14 }
+                : null,
             ]}
           >
             {message}
           </Text>
+
+          {summaryRows && summaryRows.length > 0 ? (
+            <View
+              style={[
+                styles.summaryBox,
+                {
+                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
+                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                },
+              ]}
+            >
+              {summaryRows.map((row, idx) => (
+                <View
+                  key={`${row.label}-${idx}`}
+                  style={[
+                    styles.summaryRow,
+                    idx > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: isDarkMode ? '#334155' : '#E2E8F0',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.summaryLabel,
+                      { color: isDarkMode ? '#94A3B8' : '#64748B' },
+                    ]}
+                  >
+                    {row.label}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.summaryValue,
+                      { color: isDarkMode ? '#F8FAFC' : '#0F172A' },
+                    ]}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    {row.value}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {nextStepNote ? (
+            <View
+              style={[
+                styles.nextStepBox,
+                {
+                  backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
+                  borderColor: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.nextStepText,
+                  { color: isDarkMode ? '#BFDBFE' : '#1E3A8A' },
+                ]}
+              >
+                <Text style={styles.nextStepBold}>Next Step: </Text>
+                {nextStepNote}
+              </Text>
+            </View>
+          ) : null}
 
           {metaChip ? (
             <View
@@ -267,6 +346,8 @@ export function useAppDialog() {
     icon: config?.icon,
     centered: config?.centered,
     metaChip: config?.metaChip,
+    summaryRows: config?.summaryRows,
+    nextStepNote: config?.nextStepNote,
     primaryAction: config?.primaryAction,
     secondaryAction: config?.secondaryAction,
     dismissable: config?.dismissable ?? true,
@@ -387,6 +468,46 @@ const styles = StyleSheet.create({
   metaChipText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  summaryBox: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 2,
+    marginBottom: 12,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 8,
+  },
+  summaryLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  summaryValue: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+  },
+  nextStepBox: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 16,
+  },
+  nextStepText: {
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: 'center',
+  },
+  nextStepBold: {
+    fontWeight: '700',
   },
   actionsRow: {
     flexDirection: 'row',

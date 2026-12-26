@@ -25,6 +25,7 @@ import {
 import { validateFileSize } from '@/src/utils/fileValidation';
 import { compressImageIfNeeded } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
+import { formatDate } from '@/src/utils';
 import { styles as trackerStyles } from './styles/TrackerScreen.styles';
 
 interface PickedDoc {
@@ -57,6 +58,7 @@ export function GrantActionSheet({
   const [soaFile, setSoaFile] = useState<PickedDoc | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPicking, setIsPicking] = useState(false);
+  const [isSubmittedSuccess, setIsSubmittedSuccess] = useState(false);
   const isPickingRef = useRef(false);
   const { showDialog, dialogProps } = useAppDialog();
 
@@ -64,6 +66,7 @@ export function GrantActionSheet({
     if (visible) {
       setCorFile(null);
       setSoaFile(null);
+      setIsSubmittedSuccess(false);
     }
   }, [visible]);
 
@@ -74,11 +77,11 @@ export function GrantActionSheet({
     panHandlers,
     animateClose,
   } = useBottomSheetDrag({
-    visible,
+    visible: visible && !isSubmittedSuccess,
     onClose,
   });
 
-  if (!isMounted || !grantOverview) {
+  if ((!isMounted && !dialogProps.visible) || !grantOverview) {
     return null;
   }
 
@@ -199,8 +202,10 @@ export function GrantActionSheet({
         targetAppId = created.grant_application_id;
       }
 
+      let updatedApp: any = null;
+
       if (corFile) {
-        await uploadGrantDocument(
+        updatedApp = await uploadGrantDocument(
           targetAppId,
           'COR',
           corFile.uri,
@@ -210,7 +215,7 @@ export function GrantActionSheet({
       }
 
       if (isPrivateSchool && soaFile) {
-        await uploadGrantDocument(
+        updatedApp = await uploadGrantDocument(
           targetAppId,
           'SOA',
           soaFile.uri,
@@ -220,24 +225,51 @@ export function GrantActionSheet({
       }
 
       if (!isForCompliance) {
-        await submitGrantApplication(targetAppId);
+        updatedApp = await submitGrantApplication(targetAppId);
       }
+
+      const submittedDocs = isForCompliance
+        ? [corFile ? 'COR' : null, isPrivateSchool && soaFile ? 'SOA' : null]
+            .filter(Boolean)
+            .join(', ') || 'Updated Documents'
+        : [hasCorReady ? 'COR' : null, isPrivateSchool && hasSoaReady ? 'SOA' : null]
+            .filter(Boolean)
+            .join(', ') || 'COR';
+
+      const activeCycleSummary =
+        updatedApp?.academic_year && updatedApp?.academic_term
+          ? `AY ${updatedApp.academic_year} · ${updatedApp.academic_term}`
+          : periodLabel;
+
+      const submittedDateLabel =
+        formatDate(updatedApp?.submitted_at || new Date().toISOString()) ||
+        formatDate(new Date().toISOString()) ||
+        'Today';
+
+      // Refresh parent Transactions immediately and dismiss underlying ACTION NEEDED sheet
+      setIsSubmittedSuccess(true);
+      onSubmitted();
 
       showDialog({
         title: isForCompliance ? 'Grant Documents Updated' : 'Grant Requirements Submitted',
         message: isForCompliance
-          ? 'Your updated grant document(s) have been uploaded for review.'
-          : isPrivateSchool
-          ? 'Your scholarship grant requirements (COR and SOA) have been submitted for review.'
-          : 'Your scholarship grant requirement (COR) has been submitted for review.',
+          ? 'Your updated grant document(s) have been received.'
+          : 'Your scholarship grant requirements have been received.',
         tone: 'success',
         centered: true,
         dismissable: false,
+        summaryRows: [
+          { label: 'Submitted Docs', value: submittedDocs },
+          { label: 'Academic Cycle', value: activeCycleSummary },
+          { label: 'Submitted On', value: submittedDateLabel },
+        ],
+        nextStepNote: 'Queued for coordinator verification. Track updates in Transactions → In Progress.',
         primaryAction: {
           label: 'Done',
           onPress: () => {
+            setIsSubmittedSuccess(false);
             onSubmitted();
-            animateClose();
+            onClose();
           },
         },
       });
@@ -288,13 +320,15 @@ export function GrantActionSheet({
   };
 
   return (
-    <Modal
-      visible={isMounted}
-      transparent
-      animationType="none"
-      onRequestClose={() => animateClose()}
-    >
-      <View style={trackerStyles.sheetOverlay} accessibilityViewIsModal={true}>
+    <>
+      {isMounted && !isSubmittedSuccess ? (
+        <Modal
+          visible={true}
+          transparent
+          animationType="none"
+          onRequestClose={() => animateClose()}
+        >
+          <View style={trackerStyles.sheetOverlay} accessibilityViewIsModal={true}>
         <Animated.View style={[trackerStyles.sheetBackdrop, { opacity: backdropOpacity }]}>
           <Pressable style={{ flex: 1 }} onPress={() => animateClose()} />
         </Animated.View>
@@ -538,8 +572,10 @@ export function GrantActionSheet({
           </View>
         </Animated.View>
       </View>
+        </Modal>
+      ) : null}
       <AppDialog {...dialogProps} />
-    </Modal>
+    </>
   );
 }
 

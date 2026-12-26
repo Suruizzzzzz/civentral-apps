@@ -309,7 +309,10 @@ function uploadFormDataWithXhr(
 
     xhr.ontimeout = () => {
       cleanup();
-      const timeoutErr = new Error(`Request timed out after ${timeoutMs / 1000}s: ${method} ${url}`);
+      const timeoutMsg = IS_DEV_BUILD
+        ? `Request timed out after ${timeoutMs / 1000}s: ${method} ${url}`
+        : `Request timed out after ${timeoutMs / 1000}s.`;
+      const timeoutErr = new Error(timeoutMsg);
       timeoutErr.name = 'AbortError';
       reject(timeoutErr);
     };
@@ -390,7 +393,11 @@ export async function fetchWithTimeoutAndRetry(
       }
       lastError =
         err?.name === 'AbortError'
-          ? new Error(`Request timed out after ${timeoutMs / 1000}s: ${method} ${safeUrl}`)
+          ? new Error(
+              IS_DEV_BUILD
+                ? `Request timed out after ${timeoutMs / 1000}s: ${method} ${safeUrl}`
+                : `Request timed out after ${timeoutMs / 1000}s.`
+            )
           : err;
 
       if (method === 'GET' && attempt < maxRetries) {

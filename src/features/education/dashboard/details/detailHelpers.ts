@@ -142,12 +142,36 @@ export function computeScholarshipStages(
   );
   const stage4Date = formatDate(approvedItem?.date || scholar?.admitted_at);
 
+  const targetCycleYear = (
+    grantOverview?.current_academic_period?.academic_year ||
+    dashboardData?.academic_period?.academic_year ||
+    ""
+  ).trim();
+
+  const matchesCurrentPeriod = (year?: string | null, isCurrent?: boolean): boolean => {
+    if (isCurrent === false) return false;
+    if (targetCycleYear) {
+      return Boolean(year && year.trim() === targetCycleYear);
+    }
+    return Boolean(isCurrent ?? true);
+  };
+
+  const scopedReleases = (grantReleases || []).filter((r) =>
+    matchesCurrentPeriod(r.academic_year, r.is_current_period)
+  );
+
+  const dashGrant =
+    dashboardData?.grant &&
+    matchesCurrentPeriod(dashboardData.grant.academic_year, true)
+      ? dashboardData.grant
+      : null;
+
   const activeGrantApp =
-    (grantOverview?.has_existing_application && grantOverview.application)
+    grantOverview?.has_existing_application && grantOverview.application
       ? grantOverview.application
-      : dashboardData?.grant
-      ? (dashboardData.grant as any)
-      : (grantOverview?.application || null);
+      : grantOverview?.eligible && grantOverview.has_existing_application === false
+      ? null
+      : dashGrant || grantOverview?.application || null;
 
   const activeGrantStatus = (activeGrantApp?.grant_status || activeGrantApp?.status || "") as string;
   const isGrantActive = Boolean(
@@ -158,14 +182,18 @@ export function computeScholarshipStages(
   );
 
   const hasGrantDisbursed =
-    (!isGrantActive && grantReleases && grantReleases.some(
-      (r) => r.release_status === "Completed" || r.release_status === "Released"
-    )) || activeGrantStatus === "Disbursed";
+    (!isGrantActive &&
+      scopedReleases.some(
+        (r) => r.release_status === "Completed" || r.release_status === "Released"
+      )) ||
+    activeGrantStatus === "Disbursed";
 
   const hasGrantProcessing =
-    (!isGrantActive && grantReleases && grantReleases.some((r) =>
-      ["Scheduled", "Processing", "Active", "Pending"].includes(r.release_status)
-    )) || ["Scheduled", "Processing", "Active", "Pending"].includes(activeGrantStatus);
+    (!isGrantActive &&
+      scopedReleases.some((r) =>
+        ["Scheduled", "Processing", "Active", "Pending"].includes(r.release_status)
+      )) ||
+    ["Scheduled", "Processing", "Active", "Pending"].includes(activeGrantStatus);
 
   let grantState: ScholarshipStageState = "upcoming";
   let grantSubLabel = "Pending";
@@ -175,7 +203,7 @@ export function computeScholarshipStages(
 
   if (isGrantActive) {
     grantState = "current";
-    grantSubLabel = activeGrantStatus || "Under Review";
+    grantSubLabel = activeGrantStatus === "Draft" ? "Requirements Needed" : activeGrantStatus || "Under Review";
     grantDate = formatDate(activeGrantApp?.submitted_at || (activeGrantApp as any)?.created_at) || "In Progress";
     if (activeGrantStatus === "Approved for Payroll") {
       grantDesc = "Grant application validated and approved for payroll. Please wait for your release or claim schedule to be posted.";
@@ -186,7 +214,7 @@ export function computeScholarshipStages(
     } else if (activeGrantStatus === "Submitted") {
       grantDesc = "Grant application submitted and awaiting initial review.";
     } else if (activeGrantStatus === "Draft") {
-      grantDesc = "Grant application drafted and awaiting final submission.";
+      grantDesc = "Upload your required COR/SOA documents to start your grant payout.";
     } else {
       grantDesc = `Grant status: ${activeGrantStatus}.`;
     }
@@ -195,7 +223,7 @@ export function computeScholarshipStages(
     grantSubLabel = "Disbursed";
     grantDesc =
       "Scholarship grant successfully disbursed to scholar account.";
-    const releasedItem = grantReleases?.find(
+    const releasedItem = scopedReleases.find(
       (r) => r.release_status === "Completed" || r.release_status === "Released"
     );
     grantDate = formatDate(releasedItem?.components?.[0]?.released_at);
@@ -204,10 +232,12 @@ export function computeScholarshipStages(
     grantSubLabel = "Processing";
     grantDesc =
       "Grant disbursement release is currently being scheduled and processed.";
-  } else if (scholar?.scholar_status === "Active") {
-    grantState = "upcoming";
-    grantSubLabel = "No Application";
-    grantDesc = "Grant application not yet submitted for this period.";
+  } else if (scholar?.scholar_status === "Active" || scholar?.scholar_status === "For Renewal") {
+    grantState = grantOverview?.eligible ? "current" : "upcoming";
+    grantSubLabel = grantOverview?.eligible ? "Requirements Needed" : "No Application";
+    grantDesc = grantOverview?.eligible
+      ? "Upload required enrollment and billing documents (COR/SOA) in Transactions to unlock your grant."
+      : "Grant application not yet submitted for this period.";
   } else {
     grantState = "upcoming";
     grantSubLabel = "Pending";

@@ -21,6 +21,7 @@ import {
   CitizenRenewalOverview,
   fetchCitizenRenewalOverview,
 } from "./api/renewalApi";
+import { RenewalStatusBottomSheet } from "./components/RenewalStatusBottomSheet";
 import { styles } from "./styles/ScholarshipRenewal.styles";
 
 export function ScholarshipRenewalScreen() {
@@ -33,6 +34,7 @@ export function ScholarshipRenewalScreen() {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<CitizenRenewalOverview | null>(null);
+  const [showStatusSheet, setShowStatusSheet] = useState<boolean>(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -84,6 +86,24 @@ export function ScholarshipRenewalScreen() {
     : "Next Period";
 
   const isNotScholar = !loading && data?.state === "NOT_A_SCHOLAR";
+
+  const needsDocumentAction = Boolean(
+    data?.renewal?.citizen_action_required ||
+      data?.renewal?.renewal_status === "For Compliance" ||
+      data?.renewal?.renewal_status === "Returned"
+  );
+  const shouldOpenStatusSheet =
+    data?.state === "RENEWAL_EXISTS" &&
+    Boolean(data?.renewal) &&
+    !needsDocumentAction;
+
+  const handleViewRenewalPress = () => {
+    if (shouldOpenStatusSheet) {
+      setShowStatusSheet(true);
+      return;
+    }
+    runWithLock(() => router.push("/education/renewal/application" as any));
+  };
 
   return (
     <SharedAxisZView animateOnBack>
@@ -386,9 +406,7 @@ export function ScholarshipRenewalScreen() {
                   styles.primaryActionBtn,
                   isDarkMode && { backgroundColor: "#1E3A8A" },
                 ]}
-                onPress={() =>
-                  runWithLock(() => router.push("/education/renewal/application" as any))
-                }
+                onPress={handleViewRenewalPress}
                 activeOpacity={0.8}
               >
                 <Text style={styles.primaryActionBtnText}>View Renewal Application →</Text>
@@ -397,6 +415,12 @@ export function ScholarshipRenewalScreen() {
         </>
       ) : null}
     </ScrollView>
+    <RenewalStatusBottomSheet
+      visible={showStatusSheet}
+      overview={data}
+      isDarkMode={isDarkMode}
+      onClose={() => setShowStatusSheet(false)}
+    />
     </SharedAxisZView>
   );
 }

@@ -4,7 +4,7 @@ export const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     padding: 16,
-    paddingBottom: 160,
+    paddingBottom: 180,
   },
 
   /* Back Button */

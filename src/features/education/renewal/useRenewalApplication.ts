@@ -10,12 +10,14 @@ import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { safeGoBack } from '@/src/utils';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppDialog } from '@/src/components/ui/AppDialog';
 import { useTheme } from '@/src/context/ThemeContext';
 import { isApiValidationError } from '@/src/services/api-client';
 import { AuthService } from '@/src/services/auth-service';
 import { FormDraftService } from '@/src/services/form-draft-service';
+import { useScholarshipStore } from '@/src/store';
 import {
   CitizenRenewalOverview,
   fetchCitizenRenewalOverview,
@@ -128,6 +130,8 @@ export function useRenewalApplication() {
   const [submitSuccess, setSubmitSuccess] = useState<boolean>(false);
   const hasHydratedRef = useRef<boolean>(false);
   const submitLockRef = useRef<boolean>(false);
+  const isPickingRef = useRef<boolean>(false);
+  const [pickingSlot, setPickingSlot] = useState<'cor' | 'cog' | null>(null);
 
   const restoreRenewalDraft = useCallback(async (data: CitizenRenewalOverview) => {
     const activeUserId = AuthService.getCurrentUser()?.citizen_user_id;
@@ -229,6 +233,12 @@ export function useRenewalApplication() {
   }, [files, docValidations, overview]);
 
   const handlePickDocument = async (docType: 'cor' | 'cog') => {
+    if (isPickingRef.current || docValidations[docType].status === 'checking' || submitting) {
+      return;
+    }
+    isPickingRef.current = true;
+    setPickingSlot(docType);
+
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: ['application/pdf', 'image/jpeg', 'image/png'],
@@ -293,12 +303,19 @@ export function useRenewalApplication() {
       // Trigger OCR Pre-Validation
       runDocumentPreValidation(docType, processedAsset, clarityResult);
     } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('different document picking in progress')) {
+        return;
+      }
       console.error('[RenewalApplicationScreen] File pick error:', err);
       showDialog({
         title: 'File Selection Failed',
         message: sanitizeErrorMessage(err?.message, 'Could not select the specified file.'),
         tone: 'danger',
       });
+    } finally {
+      isPickingRef.current = false;
+      setPickingSlot(null);
     }
   };
 
@@ -392,43 +409,65 @@ export function useRenewalApplication() {
     setShowConfirmModal(true);
   };
 
+  const buildRenewalFilePart = (file: SelectedFileState, defaultBaseName: string) => {
+    const rawUri = file.uri || '';
+    const cleanUri =
+      Platform.OS === 'android' && rawUri && !rawUri.startsWith('file://') && !rawUri.startsWith('content://')
+        ? `file://${rawUri}`
+        : rawUri;
+
+    const rawName = file.name || defaultBaseName;
+    const lowerName = rawName.toLowerCase();
+    let mimeType = file.mimeType || '';
+    if (!mimeType) {
+      if (lowerName.endsWith('.png')) mimeType = 'image/png';
+      else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) mimeType = 'image/jpeg';
+      else mimeType = 'application/pdf';
+    }
+
+    const isPng = mimeType.toLowerCase().includes('png');
+    const isPdf = mimeType.toLowerCase().includes('pdf');
+    const fallbackExt = isPdf ? 'pdf' : isPng ? 'png' : 'jpg';
+    const cleanName = rawName.includes('.') ? rawName : `${rawName}.${fallbackExt}`;
+
+    return {
+      uri: cleanUri,
+      name: cleanName,
+      type: mimeType,
+    } as any;
+  };
+
   const handleConfirmSubmit = async () => {
-    if (submitLockRef.current) return;
+    if (submitLockRef.current || !files.cor || !files.cog) return;
     submitLockRef.current = true;
     setShowConfirmModal(false);
     setSubmitting(true);
     setSubmitError(null);
 
     try {
+      const [corExists, cogExists] = await Promise.all([
+        FormDraftService.verifyFileExists(files.cor.uri),
+        FormDraftService.verifyFileExists(files.cog.uri),
+      ]);
+      if (!corExists || !cogExists) {
+        const missingLabel =
+          !corExists && !cogExists
+            ? 'Proof of Enrollment (COR) and Academic Record (COG)'
+            : !corExists
+              ? 'Proof of Enrollment (COR)'
+              : 'Academic Record (COG)';
+        setSubmitError(
+          `Your selected ${missingLabel} file is no longer accessible. Please re-select it and try again.`
+        );
+        return;
+      }
+
       const formData = new FormData();
-
-      if (files.cor) {
-        formData.append('cor', {
-          uri: files.cor.uri,
-          name: files.cor.name,
-          type: files.cor.mimeType || 'application/pdf',
-        } as any);
-        formData.append('enrollment_proof', {
-          uri: files.cor.uri,
-          name: files.cor.name,
-          type: files.cor.mimeType || 'application/pdf',
-        } as any);
-      }
-
-      if (files.cog) {
-        formData.append('cog', {
-          uri: files.cog.uri,
-          name: files.cog.name,
-          type: files.cog.mimeType || 'application/pdf',
-        } as any);
-        formData.append('academic_record', {
-          uri: files.cog.uri,
-          name: files.cog.name,
-          type: files.cog.mimeType || 'application/pdf',
-        } as any);
-      }
+      formData.append('enrollment_proof', buildRenewalFilePart(files.cor, 'enrollment_proof'));
+      formData.append('academic_record', buildRenewalFilePart(files.cog, 'academic_record'));
 
       await submitCitizenRenewal(formData);
+      useScholarshipStore.getState().invalidate();
 
       // Clear draft upon successful submission
       const activeUserId = AuthService.getCurrentUser()?.citizen_user_id;
@@ -440,10 +479,40 @@ export function useRenewalApplication() {
       setSubmitSuccess(true);
     } catch (err: any) {
       console.error('[RenewalApplicationScreen] submit error:', err);
+      const rawMsg = String(err?.message || '');
+      const isTimeout = err?.name === 'AbortError' || /timed?\s*out/i.test(rawMsg);
+
       if (isApiValidationError(err)) {
         setFieldErrors(err.errors || {});
         const topErrors = err.getAllErrors().slice(0, 2).join(', ');
         setSubmitError(`Please check the highlighted fields: ${topErrors}`);
+      } else if (isTimeout) {
+        const timeoutMsg = 'Submission timed out while uploading your documents. Please check your connection and try again.';
+        setSubmitError(timeoutMsg);
+        showDialog({
+          title: 'Submission Timed Out',
+          message: `${timeoutMsg}\n\nYour selected files are still attached.`,
+          tone: 'warning',
+          secondaryAction: { label: 'Dismiss' },
+          primaryAction: {
+            label: 'Retry',
+            onPress: () => {
+              void handleConfirmSubmit();
+            },
+          },
+        });
+      } else if (/already exists/i.test(rawMsg)) {
+        const activeUserId = AuthService.getCurrentUser()?.citizen_user_id;
+        const renewalPeriodId = overview?.renewal_period?.renewal_period_id || 'current';
+        if (activeUserId) {
+          await FormDraftService.clearDraft('renewal', activeUserId, renewalPeriodId).catch(() => {});
+        }
+        await loadData();
+        showDialog({
+          title: 'Renewal Already Submitted',
+          message: 'Your scholarship renewal application was already received and is now queued for review.',
+          tone: 'info',
+        });
       } else {
         setSubmitError(sanitizeErrorMessage(err?.message, 'Failed to submit scholarship renewal. Please check your network and try again.'));
       }
@@ -653,6 +722,7 @@ export function useRenewalApplication() {
     showConfirmModal,
     setShowConfirmModal,
     submitting,
+    pickingSlot,
     submitError,
     fieldErrors,
     submitSuccess,

@@ -188,10 +188,16 @@ export async function submitCitizenRenewal(
   try {
     return await ApiClient.post<SubmitRenewalResult>("/scholarship-renewals/citizen/submit", formData, {
       subsystem: "education",
-      timeoutMs: 35000,
+      timeoutMs: 90000,
     });
   } catch (err: any) {
     if (err instanceof ApiValidationError) throw err;
+    const rawMsg = String(err?.message || "");
+    if (err?.name === "AbortError" || /timed?\s*out/i.test(rawMsg)) {
+      const timeoutErr = new Error("Submission timed out. Please check your internet connection and try again.");
+      timeoutErr.name = "AbortError";
+      throw timeoutErr;
+    }
     throw new Error(sanitizeErrorMessage(err?.message, "Submission failed."));
   }
 }
@@ -221,7 +227,7 @@ export async function submitCitizenComplianceResponse(
       {
         subsystem: "education",
         headers: { Accept: "application/json" },
-        timeoutMs: 35000,
+        timeoutMs: 90000,
       }
     );
   } catch (err: any) {
@@ -267,7 +273,7 @@ export async function validateCitizenRenewalDocument(
         subsystem: "education",
         headers: { Accept: "application/json" },
         rawResponse: true,
-        timeoutMs: 35000,
+        timeoutMs: 90000,
       }
     );
 

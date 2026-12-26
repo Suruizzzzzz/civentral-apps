@@ -18,6 +18,7 @@ const TECHNICAL_PATTERNS: RegExp[] = [
   /DB_PASS/i,
   /DATABASE_URL/i,
   /at\s+[\w.<>$]+:\d+/i,             // JS / Node stack trace lines
+  /https?:\/\/[^\s]+/i,                // Raw API / local IP URLs
   /\{"status":\s*"error"/i,           // Raw JSON strings leaked into error message
   /<(?:!DOCTYPE|html|head|body|div)/i // Raw HTML dumps
 ];

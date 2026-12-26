@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -70,6 +70,8 @@ export function ScholarshipDashboardScreen() {
     onRefresh,
     scholar,
     scholarship,
+    currentAcademicPeriod,
+    isSameActiveCycle,
     application,
     activeRenewal,
     isRenewalActive,
@@ -101,85 +103,117 @@ export function ScholarshipDashboardScreen() {
   const activeStage = stages[currentStageIndex] || stages[0];
 
   const grantRecord = dashboardData?.grant;
-  const grantStatusLabel =
-    grantOverview?.application?.grant_status ||
-    grantRecord?.grant_status ||
-    grantRecord?.status ||
-    null;
+  const activeStageTitle = activeStage?.title || activeStageDisplayName || '';
+
+  const isPreReleaseRenewalOrReviewState = (() => {
+    if (isRenewalActive) return true;
+    if (
+      dashboardData?.state === 'RENEWAL_IN_PROGRESS' ||
+      dashboardData?.state === 'APPLICATION_IN_PROGRESS' ||
+      dashboardData?.state === 'APPLICATION_DISAPPROVED' ||
+      dashboardData?.state === 'NO_SCHOLARSHIP'
+    ) {
+      return true;
+    }
+
+    const candidates = [
+      currentStatusInfo.label,
+      activeStageDisplayName,
+      activeStageTitle,
+    ]
+      .filter(Boolean)
+      .map((v) => String(v).trim().toLowerCase());
+
+    const preReleaseLabels = [
+      'under review',
+      'for review',
+      'pending',
+      'submitted',
+      'for evaluation',
+      'ssc evaluation',
+      'for ssc evaluation',
+      'for compliance',
+      'returned',
+      'recommended',
+      'non-continuation',
+      'for certificate',
+      'draft',
+      'document & secretariat review',
+      'continuation decision',
+      'renewal certificate',
+      'renewal submitted',
+      'application submitted',
+      'requirements needed',
+      'grant pending',
+    ];
+
+    return candidates.some((label) =>
+      preReleaseLabels.some((blocked) => label.includes(blocked))
+    );
+  })();
 
   const f2fVoucherItem = (grantReleases || [])
+    .filter((r) => {
+      if ((r.release_status || '').trim().toLowerCase() === 'cancelled') return false;
+      return isSameActiveCycle(r.academic_year, r.academic_term, r.is_current_period);
+    })
     .flatMap((r) => (r.components || []).map((c) => ({ release: r, component: c })))
-    .find((x) => x.component.release_method === 'Face-to-Face');
+    .find((x) => {
+      if (x.component.release_method !== 'Face-to-Face') return false;
+      const compStatus = (x.component.component_status || '').trim().toLowerCase();
+      if (compStatus === 'cancelled' || compStatus === 'failed') return false;
 
-  const normalizedGrantStatus = (grantStatusLabel || '').trim().toLowerCase();
-  const isGrantReadyToDisburse = [
-    'ready for claim',
-    'disbursed',
-    'released',
-    'paid',
-  ].includes(normalizedGrantStatus);
+      const sched = x.component.f2f_schedule;
+      const hasExplicitVoucherPayload = Boolean(sched?.qr_claim_payload || sched?.claim_reference);
+      if (!hasExplicitVoucherPayload) return false;
 
-  const hasReadyReleaseVoucher = Boolean(
-    f2fVoucherItem &&
-      (f2fVoucherItem.component.f2f_schedule?.qr_claim_payload ||
-        f2fVoucherItem.component.f2f_schedule?.claim_reference)
-  );
+      const claimStatus = (sched?.claim_status || '').trim().toLowerCase();
+      return (
+        claimStatus === 'ready for claim' ||
+        claimStatus === 'released' ||
+        compStatus === 'released'
+      );
+    });
 
   const showScholarPassQrButton =
     !isWithdrawn &&
     !isDisapproved &&
-    (isGrantReadyToDisburse || hasReadyReleaseVoucher);
+    !isPreReleaseRenewalOrReviewState &&
+    Boolean(f2fVoucherItem);
+
+  useEffect(() => {
+    if (!showScholarPassQrButton) {
+      setActiveVoucher(null);
+    }
+  }, [showScholarPassQrButton, activeRenewal?.renewal_code, currentPeriodString]);
 
   const handleOpenScholarPassVoucher = () => {
-    if (f2fVoucherItem) {
-      const sched = f2fVoucherItem.component.f2f_schedule;
-      const qrVal =
-        sched?.qr_claim_payload ||
-        sched?.claim_reference ||
-        f2fVoucherItem.release.release_code ||
-        grantRecord?.grant_application_code ||
-        scholar?.scholar_code ||
-        'GRANT-VOUCHER';
-      const isVoucherClaimed =
-        sched?.claim_status === 'Released' ||
-        f2fVoucherItem.component.component_status === 'Released';
-
-      setActiveVoucher({
-        qrValue: String(qrVal),
-        claimRef: sched?.claim_reference || null,
-        releaseCode: f2fVoucherItem.release.release_code || null,
-        claimStatus: sched?.claim_status || f2fVoucherItem.component.component_status || null,
-        isReleased: isVoucherClaimed,
-        amount: f2fVoucherItem.component.amount ?? grantRecord?.amount ?? null,
-        venueName: sched?.venue_name || null,
-        venueAddress: sched?.complete_address || null,
-        releaseDate: sched?.release_date || grantRecord?.expected_release_date || null,
-        timeWindow: sched
-          ? formatGrantTimeWindow(sched.start_time, sched.end_time)
-          : null,
-      });
+    if (!showScholarPassQrButton || !f2fVoucherItem) {
+      setActiveVoucher(null);
       return;
     }
 
-    const fallbackRelease = grantReleases?.[0];
-    const fallbackCode =
-      fallbackRelease?.release_code ||
-      grantOverview?.application?.grant_application_code ||
-      grantRecord?.grant_application_code ||
-      scholar?.scholar_code ||
-      'GRANT-VOUCHER';
+    const sched = f2fVoucherItem.component.f2f_schedule;
+    const qrVal = sched?.qr_claim_payload || sched?.claim_reference;
+    if (!qrVal) return;
+
+    const isVoucherClaimed =
+      sched?.claim_status === 'Released' ||
+      f2fVoucherItem.component.component_status === 'Released';
 
     setActiveVoucher({
-      qrValue: String(fallbackCode),
-      claimRef: null,
-      releaseCode: fallbackRelease?.release_code || grantRecord?.grant_application_code || null,
-      claimStatus: grantStatusLabel || currentStatusInfo.label,
-      isReleased: ['disbursed', 'released', 'paid'].includes(normalizedGrantStatus),
-      amount: fallbackRelease?.authorized_amount ?? grantRecord?.amount ?? null,
-      venueName: null,
-      venueAddress: null,
-      releaseDate: grantRecord?.expected_release_date || null,
-      timeWindow: null,
+      qrValue: String(qrVal),
+      claimRef: sched?.claim_reference || null,
+      releaseCode: f2fVoucherItem.release.release_code || null,
+      claimStatus: sched?.claim_status || f2fVoucherItem.component.component_status || null,
+      isReleased: isVoucherClaimed,
+      amount: f2fVoucherItem.component.amount ?? grantRecord?.amount ?? null,
+      venueName: sched?.venue_name || null,
+      venueAddress: sched?.complete_address || null,
+      releaseDate: sched?.release_date || grantRecord?.expected_release_date || null,
+      timeWindow: sched
+        ? formatGrantTimeWindow(sched.start_time, sched.end_time)
+        : null,
     });
   };
 
@@ -666,7 +700,14 @@ export function ScholarshipDashboardScreen() {
                     activeStageDisplayName ||
                     ''
                   ).toLowerCase();
-                  if (!stageText.includes('scholarship approved') || !needsGrantUpload) {
+                  if (
+                    !(
+                      stageText.includes('scholarship approved') ||
+                      stageText.includes('scholarship grant') ||
+                      stageText.includes('requirements needed')
+                    ) ||
+                    !needsGrantUpload
+                  ) {
                     return null;
                   }
                   const rawInstType =

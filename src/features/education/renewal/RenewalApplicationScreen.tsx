@@ -78,6 +78,7 @@ export function RenewalApplicationScreen() {
     showConfirmModal,
     setShowConfirmModal,
     submitting,
+    pickingSlot,
     submitError,
     submitSuccess,
     loadData,
@@ -100,7 +101,7 @@ export function RenewalApplicationScreen() {
     <ScrollView
       contentContainerStyle={[
         styles.container,
-        { paddingBottom: Math.max(insets.bottom + 124, 136) },
+        { paddingBottom: Math.max(insets.bottom + 168, 180) },
       ]}
       showsVerticalScrollIndicator={false}
       style={{
@@ -291,12 +292,6 @@ export function RenewalApplicationScreen() {
                   {statusConfig.description}
                 </Text>
 
-                {overview?.renewal?.submitted_at && (
-                  <Text style={[styles.statusHeroMeta, isDarkMode && { color: '#94A3B8' }]}>
-                    Submitted {formatDate(overview.renewal.submitted_at)}
-                  </Text>
-                )}
-
                 {(overview?.renewal?.citizen_action_required || overview?.renewal?.renewal_status === 'For Compliance' || overview?.renewal?.renewal_status === 'Returned') && (
                   <TouchableOpacity
                     style={styles.complianceActionBtn}
@@ -386,33 +381,75 @@ export function RenewalApplicationScreen() {
             <>
               {/* SUBMIT ERROR BANNER */}
               {submitError && (
-                <View style={[styles.noticeBox, { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5' }]}>
+                <View style={[styles.noticeBox, { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', justifyContent: 'space-between' }]}>
                   <IconSymbol name="exclamationmark.triangle.fill" size={20} color="#DC2626" />
                   <Text style={[styles.noticeText, { color: '#991B1B' }]}>
                     {submitError}
                   </Text>
+                  {isFormComplete && !submitting ? (
+                    <TouchableOpacity
+                      onPress={() => void handleConfirmSubmit()}
+                      activeOpacity={0.8}
+                      style={{
+                        backgroundColor: '#1E3A8A',
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 8,
+                      }}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>
+                        Retry
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
               )}
 
               {/* Unified Renewal Document Checklist Card */}
               <View style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-                  <Text style={[styles.sectionTitle, { marginBottom: 0 }, isDarkMode && { color: '#F8FAFC' }]}>
-                    Renewal Document Checklist
-                  </Text>
+                <Text style={[styles.sectionTitle, { marginBottom: 6 }, isDarkMode && { color: '#F8FAFC' }]}>
+                  Renewal Document Checklist
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 4, paddingRight: 36 }}>
                   {(() => {
                     const uploadedCount = (files.cor ? 1 : 0) + (files.cog ? 1 : 0);
-                    const allUploaded = uploadedCount === 2;
+                    const mismatchCount =
+                      (files.cor && docValidations.cor.status === 'MISMATCH' ? 1 : 0) +
+                      (files.cog && docValidations.cog.status === 'MISMATCH' ? 1 : 0);
+                    const checkingCount =
+                      (files.cor && docValidations.cor.status === 'checking' ? 1 : 0) +
+                      (files.cog && docValidations.cog.status === 'checking' ? 1 : 0);
+                    const hasMismatch = mismatchCount > 0;
+                    const allVerifiedClean = uploadedCount === 2 && !hasMismatch && checkingCount === 0;
+
+                    const summaryLabel = hasMismatch
+                      ? `${uploadedCount} uploaded · ${mismatchCount} ${mismatchCount === 1 ? 'mismatch' : 'mismatches'}`
+                      : checkingCount > 0
+                        ? `${uploadedCount} / 2 uploaded · Verifying`
+                        : `${uploadedCount} / 2 Uploaded`;
+
+                    const badgeBg = hasMismatch
+                      ? (isDarkMode ? '#451A03' : '#FFFBEB')
+                      : allVerifiedClean
+                        ? (isDarkMode ? '#064E3B' : '#DCFCE7')
+                        : (isDarkMode ? '#172554' : '#EFF6FF');
+                    const badgeBorder = hasMismatch
+                      ? (isDarkMode ? '#B45309' : '#FDE68A')
+                      : allVerifiedClean
+                        ? (isDarkMode ? '#059669' : '#BBF7D0')
+                        : (isDarkMode ? '#1E3A8A' : '#BFDBFE');
+                    const badgeText = hasMismatch
+                      ? (isDarkMode ? '#FDE68A' : '#B45309')
+                      : allVerifiedClean
+                        ? (isDarkMode ? '#4ADE80' : '#15803D')
+                        : (isDarkMode ? '#BFDBFE' : '#1E3A8A');
+
                     return (
                       <View
                         style={{
-                          backgroundColor: allUploaded
-                            ? (isDarkMode ? '#064E3B' : '#DCFCE7')
-                            : (isDarkMode ? '#172554' : '#EFF6FF'),
+                          backgroundColor: badgeBg,
                           borderWidth: 1,
-                          borderColor: allUploaded
-                            ? (isDarkMode ? '#059669' : '#BBF7D0')
-                            : (isDarkMode ? '#1E3A8A' : '#BFDBFE'),
+                          borderColor: badgeBorder,
                           paddingHorizontal: 8,
                           paddingVertical: 3,
                           borderRadius: 6,
@@ -422,28 +459,28 @@ export function RenewalApplicationScreen() {
                           style={{
                             fontSize: 11,
                             fontWeight: '700',
-                            color: allUploaded
-                              ? (isDarkMode ? '#4ADE80' : '#15803D')
-                              : (isDarkMode ? '#BFDBFE' : '#1E3A8A'),
+                            color: badgeText,
                           }}
                         >
-                          {uploadedCount} / 2 Uploaded
+                          {summaryLabel}
                         </Text>
                       </View>
                     );
                   })()}
+                  <Text style={[styles.sectionDescription, { marginBottom: 0, fontSize: 12 }, isDarkMode && { color: '#94A3B8' }]}>
+                    PDF, PNG, JPG · Max 5 MB
+                  </Text>
                 </View>
-                <Text style={[styles.sectionDescription, { marginBottom: 4 }, isDarkMode && { color: '#94A3B8' }]}>
-                  PDF, PNG, JPG · Max 5 MB
-                </Text>
 
                 {/* 1. PROOF OF ENROLLMENT (COR) */}
-                <View style={{ paddingVertical: 14 }}>
+                <View style={{ paddingVertical: 10 }}>
                   <FileUploadField
                     title="Proof of Enrollment"
-                    description="Certificate of Registration (COR) for the upcoming term."
+                    description="Certificate of Registration (COR)"
+                    emptyLabel="Select COR"
                     required
                     file={files.cor ? { name: files.cor.name, size: files.cor.size } : null}
+                    disabled={Boolean(pickingSlot) || docValidations.cor.status === 'checking' || submitting}
                     onPress={() => handlePickDocument('cor')}
                     statusHint={
                       <OcrValidationBadge
@@ -451,18 +488,21 @@ export function RenewalApplicationScreen() {
                         hasFile={Boolean(files.cor)}
                         label="Proof of Enrollment (COR)"
                         isDarkMode={isDarkMode}
+                        compact
                       />
                     }
                   />
                 </View>
 
                 {/* 2. ACADEMIC RECORD (COG) */}
-                <View style={{ paddingVertical: 14, borderTopWidth: 1, borderTopColor: isDarkMode ? '#334155' : '#E2E8F0' }}>
+                <View style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: isDarkMode ? '#334155' : '#E2E8F0' }}>
                   <FileUploadField
                     title="Academic Record"
-                    description="Certificate of Grades (COG) or official transcript."
+                    description="Certificate of Grades (COG) or TOR"
+                    emptyLabel="Select COG"
                     required
                     file={files.cog ? { name: files.cog.name, size: files.cog.size } : null}
+                    disabled={Boolean(pickingSlot) || docValidations.cog.status === 'checking' || submitting}
                     onPress={() => handlePickDocument('cog')}
                     statusHint={
                       <OcrValidationBadge
@@ -470,6 +510,7 @@ export function RenewalApplicationScreen() {
                         hasFile={Boolean(files.cog)}
                         label="Academic Record (COG)"
                         isDarkMode={isDarkMode}
+                        compact
                       />
                     }
                   />
