@@ -1,3 +1,4 @@
+import { Image } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
 
@@ -27,7 +28,7 @@ export interface ClarityResult {
 
 export const IMAGE_COMPRESSION_THRESHOLD_BYTES = 1 * 1024 * 1024; // 1 MB
 export const IMAGE_MAX_WIDTH = 1600;
-export const IMAGE_COMPRESSION_QUALITY = 0.75;
+export const IMAGE_COMPRESSION_QUALITY = 0.85;
 
 /**
  * Checks whether a given file object is an image by MIME type or file extension.
@@ -56,7 +57,17 @@ export function isImageFile(file: { name?: string; type?: string; mimeType?: str
   );
 }
 
-// RESIZE & COMPRESS IMAGES OVER 1.5MB TO JPEG (MAX 1600PX, 0.75 QUALITY)
+function getImageDimensions(uri: string): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    Image.getSize(
+      uri,
+      (width, height) => resolve({ width, height }),
+      () => resolve(null)
+    );
+  });
+}
+
+// RESIZE & COMPRESS IMAGES OVER 1MB TO JPEG (MAX 1600PX, 0.85 QUALITY; NO UPSCALING)
 export async function compressImageIfNeeded<T extends CompressibleFile>(
   file: T
 ): Promise<T & { wasCompressed?: boolean }> {
@@ -69,15 +80,21 @@ export async function compressImageIfNeeded<T extends CompressibleFile>(
     return file;
   }
 
-  // If size is already known and within threshold (<= 1.5 MB), skip compression
+  // If size is already known and within threshold (<= 1 MB), skip compression
   if (typeof file.size === 'number' && file.size > 0 && file.size <= IMAGE_COMPRESSION_THRESHOLD_BYTES) {
     return file;
   }
 
   try {
+    const dims = await getImageDimensions(file.uri);
+    const actions: ImageManipulator.Action[] =
+      dims === null || dims.width > IMAGE_MAX_WIDTH
+        ? [{ resize: { width: IMAGE_MAX_WIDTH } }]
+        : [];
+
     const manipulated = await ImageManipulator.manipulateAsync(
       file.uri,
-      [{ resize: { width: IMAGE_MAX_WIDTH } }],
+      actions,
       {
         compress: IMAGE_COMPRESSION_QUALITY,
         format: ImageManipulator.SaveFormat.JPEG,
@@ -239,12 +256,18 @@ export async function validateDocumentClarity(imageUri: string): Promise<Clarity
   }
 
   try {
-    // Normalizes image via expo-image-manipulator to max 1600px width at 0.85 quality
+    // Only resize if width exceeds 1600px; otherwise compress in-place for clarity check
+    const dims = await getImageDimensions(imageUri);
+    const actions: ImageManipulator.Action[] =
+      dims === null || dims.width > IMAGE_MAX_WIDTH
+        ? [{ resize: { width: IMAGE_MAX_WIDTH } }]
+        : [];
+
     const manipulated = await ImageManipulator.manipulateAsync(
       imageUri,
-      [{ resize: { width: IMAGE_MAX_WIDTH } }],
+      actions,
       {
-        compress: 0.85,
+        compress: IMAGE_COMPRESSION_QUALITY,
         format: ImageManipulator.SaveFormat.JPEG,
         base64: true,
       }
