@@ -57,10 +57,7 @@ export interface CitizenGrantReleaseResponse {
   data: CitizenGrantReleaseItem[] | null;
 }
 
-/**
- * Fetch citizen-scoped Grant Releases for the logged-in scholar
- * GET /api/v1/grants/citizen/releases
- */
+// GET /grants/citizen/releases - FETCH CITIZEN GRANT RELEASES
 export async function fetchCitizenGrantReleases(): Promise<CitizenGrantReleaseItem[]> {
   const data = await ApiClient.get<CitizenGrantReleaseItem[]>("/grants/citizen/releases", {
     subsystem: "education",
@@ -81,9 +78,7 @@ export async function fetchCitizenGrantReleases(): Promise<CitizenGrantReleaseIt
   }));
 }
 
-/**
- * Fetch a single grant release by release_code or grant_release_id
- */
+// FIND SINGLE GRANT RELEASE BY CODE OR ID
 export async function fetchCitizenGrantRelease(
   idOrCode: string | number
 ): Promise<CitizenGrantReleaseItem | null> {

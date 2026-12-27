@@ -194,11 +194,9 @@ export function useScholarshipDashboardSelectors({
     return activeRenewal.academic_year.trim() === activeCycleYear;
   }, [isRenewalActive, activeRenewal, activeCycleYear]);
 
-  // -------------------------------------------------------------
-  // RENEWAL & GRANT LIFECYCLE STAGES (NO LEGACY SSC EVAL ON RENEWAL)
-  // -------------------------------------------------------------
+  // RENEWAL & GRANT LIFECYCLE STAGES
   const stages: ProgressStage[] = useMemo(() => {
-    // Use streamlined Review -> Certificate -> Grant lifecycle for active or current-cycle renewals
+    // BUILD REVIEW -> CERTIFICATE -> GRANT LIFECYCLE FOR ACTIVE OR CURRENT-CYCLE RENEWALS
     if (isRenewalCycleActive && activeRenewal) {
       const renStatus = activeRenewal.renewal_status;
       const isReviewDone = [

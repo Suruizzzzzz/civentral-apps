@@ -434,7 +434,7 @@ export function useGrantApplication() {
     return false;
   });
 
-  // Intake / Draft / Evaluation states — when true, the scholar is actively preparing or awaiting review of their intake
+  // INTAKE / DRAFT / REVIEW STATES (HIDES GRANT RELEASE CARD)
   const isIntakeOrReviewStage =
     isDraft ||
     !application ||
@@ -453,10 +453,7 @@ export function useGrantApplication() {
   const totalReleased = currentPeriodReleases.reduce((acc, r) => acc + (r.total_released_amount || 0), 0);
   const totalRemaining = currentPeriodReleases.reduce((acc, r) => acc + (r.remaining_amount || 0), 0);
 
-  // Strict Active Release Rendering Condition:
-  // ONLY render the GRANT RELEASE card if there is an active release specifically tied
-  // to the CURRENT active grant application cycle that has reached the disbursement stage.
-  // When an intake/draft is active, historical/prior cycle releases must NEVER be rendered below the form.
+  // SHOW GRANT RELEASE CARD ONLY FOR CURRENT ACTIVE GRANT IN DISBURSEMENT STAGE
   const showGrantReleaseSection =
     !isIntakeOrReviewStage &&
     isDisbursementStage &&

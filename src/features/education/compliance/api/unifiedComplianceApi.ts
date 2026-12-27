@@ -39,11 +39,7 @@ function isActionableAppCompliance(item: ApplicationComplianceItem): boolean {
   return s === 'pending' || s === 'overdue';
 }
 
-/**
- * Fetches pending/flagged compliance items in parallel across New Application,
- * Renewal, and Scholarship Grant endpoints without failing or logging out if
- * any individual sub-module has no records.
- */
+// GET UNIFIED PENDING/FLAGGED COMPLIANCE ACROSS APPLICATION, RENEWAL & GRANT
 export async function fetchUnifiedCompliance(): Promise<UnifiedComplianceSummary> {
   const [appResult, renewalResult, grantResult] = await Promise.allSettled([
     fetchApplicationCompliance(),

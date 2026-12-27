@@ -57,14 +57,7 @@ export function isImageFile(file: { name?: string; type?: string; mimeType?: str
   );
 }
 
-/**
- * Automatically resizes and compresses image files exceeding 1.5MB (or undefined size)
- * using expo-image-manipulator. Non-image files (such as PDFs) are returned unchanged.
- *
- * - Max dimension: 1600px width (aspect-ratio preserved)
- * - Compression quality: 0.75
- * - Output format: JPEG
- */
+// RESIZE & COMPRESS IMAGES OVER 1.5MB TO JPEG (MAX 1600PX, 0.75 QUALITY)
 export async function compressImageIfNeeded<T extends CompressibleFile>(
   file: T
 ): Promise<T & { wasCompressed?: boolean }> {

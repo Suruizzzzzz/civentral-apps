@@ -120,6 +120,7 @@ export interface CitizenDashboardResponse {
   data: CitizenDashboardData | null;
 }
 
+// GET /education/citizen/scholarship-dashboard - FETCH CITIZEN DASHBOARD
 export async function fetchCitizenDashboard(): Promise<CitizenDashboardData> {
   const data = await ApiClient.get<CitizenDashboardData>('/education/citizen/scholarship-dashboard', {
     subsystem: 'education',
@@ -131,11 +132,13 @@ export async function fetchCitizenDashboard(): Promise<CitizenDashboardData> {
   return data;
 }
 
+// GET /education/citizen/tracked-items - FETCH CITIZEN TRACKED ITEMS
 export async function fetchCitizenTrackedItems(): Promise<TrackedItem[]> {
   const items = await CivicApiService.getTrackedItems();
   return items || [];
 }
 
+// POST /scholarship-applications/citizen/{id}/withdraw - WITHDRAW APPLICATION
 export async function withdrawCitizenApplication(
   applicationId: number,
   reason: string

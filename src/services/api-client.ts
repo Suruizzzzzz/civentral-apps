@@ -606,11 +606,7 @@ export interface TrackedItem {
 }
 
 export class CivicApiService {
-  /**
-   * Fetch Citizen Summary Counts from Education Backend API
-   * Endpoint: /api/v1/education/citizen/summary-counts
-   * Returns SummaryCounts object on success, or null on network/API error.
-   */
+  // GET /education/citizen/summary-counts - FETCH CITIZEN SUMMARY COUNTS
   static async getCitizenSummaryCounts(): Promise<SummaryCounts | null> {
     try {
       const json = await ApiClient.get<any>('/education/citizen/summary-counts', {
@@ -635,11 +631,7 @@ export class CivicApiService {
     }
   }
 
-  /**
-   * Fetch Real Tracked Education Items from Backend API
-   * Endpoint: /api/v1/education/citizen/tracked-items
-   * Returns TrackedItem[] on success, or null on network/API error.
-   */
+  // GET /education/citizen/tracked-items - FETCH CITIZEN TRACKED ITEMS
   static async getTrackedItems(): Promise<TrackedItem[] | null> {
     try {
       const json = await ApiClient.get<any>('/education/citizen/tracked-items', {
@@ -660,9 +652,7 @@ export class CivicApiService {
     }
   }
 
-  /**
-   * @deprecated Legacy application fetcher shim. Citizen applications are tracked via getTrackedItems().
-   */
+  // DEPRECATED SHIM - USE GETTRACKEDITEMS()
   static async getApplications(_identifier?: string): Promise<DomainApplication[]> {
     return [];
   }

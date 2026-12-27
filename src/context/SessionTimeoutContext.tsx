@@ -6,16 +6,9 @@ import { useTheme } from '@/src/context/ThemeContext';
 import { AuthService } from '@/src/services/auth-service';
 import { styles } from './SessionTimeoutContext.styles';
 
-/**
- * SESSION TIMEOUT CONFIGURATION:
- * - TOTAL_INACTIVITY_MS: 30 minutes total inactivity limit (30 * 60 * 1000)
- * - WARNING_THRESHOLD_MS: 15 minutes remaining warning trigger (15 * 60 * 1000)
- *
- * After 15 minutes of idle time, a warning modal pops up displaying a live 15-minute countdown.
- * Clicking "Keep Me Signed In" closes the modal and resets the session back to 30 minutes.
- */
-export const TOTAL_INACTIVITY_MS = 30 * 60 * 1000; // 30 Minutes Total Inactivity
-export const WARNING_THRESHOLD_MS = 15 * 60 * 1000; // 15 Minutes Remaining Warning Trigger
+// SESSION TIMEOUT: 30M INACTIVITY LIMIT, 15M WARNING MODAL
+export const TOTAL_INACTIVITY_MS = 30 * 60 * 1000; // 30 MINUTES TOTAL INACTIVITY
+export const WARNING_THRESHOLD_MS = 15 * 60 * 1000; // 15 MINUTES WARNING TRIGGER
 
 interface SessionTimeoutContextType {
   resetTimer: () => void;

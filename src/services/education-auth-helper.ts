@@ -9,22 +9,14 @@ import {
 
 export { ApiClient, ApiValidationError, isApiValidationError, unpackApiResponse };
 
-/**
- * Returns headers for PROTECTED Citizen Education API requests.
- * Attaches Authorization: Bearer <token> if available.
- * Does NOT attach X-Citizen-User-Id or X-User-Id.
- */
+// BUILD AUTH HEADERS WITH BEARER TOKEN FOR CITIZEN EDUCATION API
 export async function getEducationAuthHeaders(
   extraHeaders: Record<string, string> = {}
 ): Promise<Record<string, string>> {
   return getAuthHeaders(extraHeaders);
 }
 
-/**
- * Checks whether an API response envelope represents a successful outcome.
- * Supports both modernized BaseController envelopes ({ status: 'success' } / { status: 200 })
- * and legacy payloads ({ success: true } / { status_code: 200 }).
- */
+// CHECK IF API RESPONSE INDICATES SUCCESS
 export function isEducationSuccess(json: any): boolean {
   if (!json || typeof json !== 'object') return false;
   return (

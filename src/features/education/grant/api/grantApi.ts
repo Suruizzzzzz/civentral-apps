@@ -103,6 +103,7 @@ export interface CitizenGrantOverviewData {
   hold_explanation?: string | null;
 }
 
+// GET /grants/citizen/overview - FETCH CITIZEN GRANT OVERVIEW
 export async function fetchCitizenGrantOverview(): Promise<CitizenGrantOverviewData> {
   try {
     const data = await ApiClient.get<CitizenGrantOverviewData>("/grants/citizen/overview", {
@@ -118,6 +119,7 @@ export async function fetchCitizenGrantOverview(): Promise<CitizenGrantOverviewD
   }
 }
 
+// GET /grants/lookups/partner-schools - FETCH PARTNER SCHOOLS LOOKUP
 export async function fetchPartnerSchoolsLookup(
   programId?: number,
   search?: string,
@@ -138,6 +140,7 @@ export async function fetchPartnerSchoolsLookup(
   }
 }
 
+// POST /grants/applications - CREATE GRANT APPLICATION
 export async function createGrantApplication(
   institutionId?: number,
 ): Promise<GrantApplicationDetail> {
@@ -157,6 +160,7 @@ export async function createGrantApplication(
   }
 }
 
+// POST /grants/applications/{id}/documents - UPLOAD GRANT COR/SOA DOCUMENT
 export async function uploadGrantDocument(
   applicationId: number,
   documentType: "COR" | "SOA",
@@ -222,6 +226,7 @@ export async function uploadGrantDocument(
   return json.data;
 }
 
+// POST /grants/applications/{id}/submit - SUBMIT GRANT APPLICATION
 export async function submitGrantApplication(
   applicationId: number,
 ): Promise<GrantApplicationDetail> {
@@ -248,6 +253,7 @@ export interface DocumentValidationResult {
   confidence: number;
 }
 
+// POST /grants/citizen/validate-document - VALIDATE CITIZEN GRANT DOCUMENT VIA AI
 export async function validateCitizenGrantDocument(
   fileAsset: DocumentPicker.DocumentPickerAsset,
   documentType: "COR" | "SOA"

@@ -212,6 +212,7 @@ export interface FetchScholarshipProgramsOptions {
   categoryId?: number | string;
 }
 
+// GET /scholarship-categories - FETCH SCHOLARSHIP CATEGORIES
 export async function fetchScholarshipCategories(): Promise<ScholarshipCategory[]> {
   const data = await ApiClient.get<ScholarshipCategory[]>('/scholarship-categories', {
     subsystem: 'education',
@@ -221,6 +222,7 @@ export async function fetchScholarshipCategories(): Promise<ScholarshipCategory[
   return Array.isArray(data) ? data : [];
 }
 
+// GET /scholarship-programs - FETCH PUBLIC SCHOLARSHIP PROGRAMS
 export async function fetchScholarshipPrograms(
   optionsOrCategoryId?: FetchScholarshipProgramsOptions | number
 ): Promise<ScholarshipProgram[]> {
@@ -266,6 +268,7 @@ export async function fetchScholarshipPrograms(
   }
 }
 
+// GET /scholarship-programs/{id} - FETCH SCHOLARSHIP PROGRAM DETAIL
 export async function getScholarshipProgramDetails(
   programId: number,
   options?: { period_id?: number | string } | number | string
@@ -291,6 +294,7 @@ export async function getScholarshipProgramDetails(
   return null;
 }
 
+// GET /scholarship-matching/questions - FETCH PUBLIC MATCHING QUESTIONS
 export async function fetchPublicMatchingQuestions(
   educationLevel: string,
   options?: { period_id?: number | string } | number | string
@@ -319,6 +323,7 @@ export interface FetchMatchingEducationLevelsOptions {
   period_id?: number | string;
 }
 
+// GET /scholarship-matching/programs - FETCH MATCHING EDUCATION LEVELS
 export async function fetchMatchingEducationLevels(
   options?: FetchMatchingEducationLevelsOptions | number | string
 ): Promise<string[]> {
@@ -386,6 +391,7 @@ export interface SubmitApplicationResult {
   term: string;
 }
 
+// POST /scholarship-matching/pre-screen - SUBMIT PRE-SCREEN MATCHING
 export async function submitPreScreen(
   educationLevel: string,
   answers: Record<string, string | null>,
@@ -413,6 +419,7 @@ export async function submitPreScreen(
   );
 }
 
+// POST /scholarship-applications/citizen/submit - SUBMIT NEW APPLICATION
 export async function submitNewScholarshipApplication(
   formData: FormData,
   programId?: number | string
@@ -516,6 +523,7 @@ export interface PartnerSchoolLookupItem {
   school_status?: string;
 }
 
+// GET /grants/lookups/partner-schools - FETCH PARTNER SCHOOLS LOOKUP
 export async function getPartnerSchoolsLookup(
   programId?: number | null
 ): Promise<PartnerSchoolLookupItem[]> {
@@ -542,6 +550,7 @@ export async function getPartnerSchoolsLookup(
   }
 }
 
+// POST /scholarship-applications/citizen/validate-document - VALIDATE APPLICATION DOCUMENT VIA AI
 export async function validateCitizenDocument(
   fileAsset: DocumentPicker.DocumentPickerAsset,
   programDocumentId: number,

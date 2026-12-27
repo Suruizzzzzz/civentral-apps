@@ -60,6 +60,7 @@ export interface ApplicationComplianceResponse {
   data: ApplicationComplianceData | null;
 }
 
+// GET /education/citizen/application-compliance - FETCH APPLICATION COMPLIANCE
 export async function fetchApplicationCompliance(): Promise<ApplicationComplianceData> {
   const data = await ApiClient.get<ApplicationComplianceData>('/education/citizen/application-compliance', {
     subsystem: 'education',
@@ -70,6 +71,7 @@ export async function fetchApplicationCompliance(): Promise<ApplicationComplianc
   return data;
 }
 
+// POST /education/citizen/application-compliance/submit - SUBMIT COMPLIANCE REPLACEMENT FILE
 export async function submitApplicationComplianceReplacement(
   complianceId: number,
   file: { uri: string; name: string; type: string },

@@ -167,6 +167,7 @@ export interface SubmitComplianceResponseResult {
   submitted_at: string;
 }
 
+// GET /scholarship-renewals/citizen/overview - FETCH CITIZEN RENEWAL OVERVIEW
 export async function fetchCitizenRenewalOverview(): Promise<CitizenRenewalOverviewData> {
   try {
     const data = await ApiClient.get<CitizenRenewalOverviewData>("/scholarship-renewals/citizen/overview", {
@@ -182,6 +183,7 @@ export async function fetchCitizenRenewalOverview(): Promise<CitizenRenewalOverv
   }
 }
 
+// POST /scholarship-renewals/citizen/submit - SUBMIT CITIZEN RENEWAL
 export async function submitCitizenRenewal(
   formData: FormData,
 ): Promise<SubmitRenewalResult> {
@@ -202,6 +204,7 @@ export async function submitCitizenRenewal(
   }
 }
 
+// GET /scholarship-renewals/citizen/compliance - FETCH CITIZEN RENEWAL COMPLIANCE
 export async function fetchCitizenRenewalCompliance(): Promise<CitizenComplianceDetailsData> {
   try {
     const data = await ApiClient.get<CitizenComplianceDetailsData>("/scholarship-renewals/citizen/compliance", {
@@ -217,6 +220,7 @@ export async function fetchCitizenRenewalCompliance(): Promise<CitizenCompliance
   }
 }
 
+// POST /scholarship-renewals/citizen/compliance-response - SUBMIT COMPLIANCE RESPONSE
 export async function submitCitizenComplianceResponse(
   formData: FormData,
 ): Promise<SubmitComplianceResponseResult> {
@@ -236,6 +240,7 @@ export async function submitCitizenComplianceResponse(
   }
 }
 
+// POST /scholarship-renewals/citizen/validate-document - VALIDATE RENEWAL DOCUMENT VIA AI
 export async function validateCitizenRenewalDocument(
   fileAsset: DocumentPicker.DocumentPickerAsset,
   documentType: string

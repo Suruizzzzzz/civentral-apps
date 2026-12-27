@@ -171,6 +171,7 @@ export async function invalidateDocumentCache(filename: string): Promise<void> {
   }
 }
 
+// GET /education/citizen/scholarship-documents - LIST CITIZEN SCHOLARSHIP DOCUMENTS
 export async function fetchCitizenScholarshipDocuments(): Promise<CitizenScholarshipDocumentsData> {
   const data = await ApiClient.get<CitizenScholarshipDocumentsData>('/education/citizen/scholarship-documents', {
     subsystem: 'education',
@@ -182,6 +183,7 @@ export async function fetchCitizenScholarshipDocuments(): Promise<CitizenScholar
   return data;
 }
 
+// GET /education/citizen/scholarship-official-documents - LIST OFFICIAL DOCUMENTS
 export async function fetchCitizenOfficialDocuments(): Promise<CitizenOfficialDocumentsData> {
   const data = await ApiClient.get<CitizenOfficialDocumentsData>('/education/citizen/scholarship-official-documents', {
     subsystem: 'education',
@@ -285,6 +287,7 @@ async function downloadOrViewCachedDocument({
   };
 }
 
+// GET /education/citizen/scholarship-documents/{type}/{id}/file - VIEW/DOWNLOAD DOCUMENT
 export async function downloadOrViewCitizenDocument(
   docType: 'application' | 'renewal',
   docId: number,
@@ -307,6 +310,7 @@ export async function downloadOrViewCitizenDocument(
   });
 }
 
+// GET /education/citizen/scholarship-documents/initial-certificate/{id}/file - VIEW/DOWNLOAD INITIAL CERTIFICATE
 export async function downloadOrViewCitizenInitialCertificate(
   applicationId: number,
   certNumber: string,
@@ -327,6 +331,7 @@ export async function downloadOrViewCitizenInitialCertificate(
   });
 }
 
+// GET /education/citizen/scholarship-documents/contract/{id}/file - VIEW/DOWNLOAD SCHOLARSHIP CONTRACT
 export async function downloadOrViewCitizenContract(
   applicationId: number,
   docNumber: string,
@@ -347,6 +352,7 @@ export async function downloadOrViewCitizenContract(
   });
 }
 
+// GET /education/citizen/scholarship-documents/undertaking/{id}/file - VIEW/DOWNLOAD SWORN UNDERTAKING
 export async function downloadOrViewCitizenUndertaking(
   applicationId: number,
   docNumber: string,
@@ -367,6 +373,7 @@ export async function downloadOrViewCitizenUndertaking(
   });
 }
 
+// GET /scholarship-renewals/citizen/certificate/{id}/pdf - VIEW/DOWNLOAD RENEWAL CERTIFICATE PDF
 export async function downloadOrViewCitizenRenewalCertificate(
   renewalId: number,
   certNumber: string,

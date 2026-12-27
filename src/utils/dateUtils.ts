@@ -1,10 +1,4 @@
-/**
- * Civentral Mobile Apps - Central Date Formatting Utility
- * Standard:
- *   Date only:      MMM D, YYYY           (e.g., Sep 16, 2026)
- *   Date + Time:    MMM D, YYYY • h:mm A  (e.g., Sep 16, 2026 • 2:30 PM)
- *   Fallback/Empty: —
- */
+// DATE FORMATTING UTILITY (MMM D, YYYY | MMM D, YYYY • h:mm A)
 
 const MONTH_NAMES_SHORT = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
