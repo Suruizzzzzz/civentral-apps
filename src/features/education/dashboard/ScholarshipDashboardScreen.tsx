@@ -94,6 +94,8 @@ export function ScholarshipDashboardScreen() {
     currentStageIndex,
     dashboardCertificates,
     handleOpenCertificateOneTap,
+    isPreReleaseRenewalOrReviewState,
+    f2fVoucherItem,
   } = useScholarshipDashboardData();
 
   const { runWithLock } = usePressLock();
@@ -103,77 +105,6 @@ export function ScholarshipDashboardScreen() {
   const activeStage = stages[currentStageIndex] || stages[0];
 
   const grantRecord = dashboardData?.grant;
-  const activeStageTitle = activeStage?.title || activeStageDisplayName || '';
-
-  const isPreReleaseRenewalOrReviewState = (() => {
-    if (isRenewalActive) return true;
-    if (
-      dashboardData?.state === 'RENEWAL_IN_PROGRESS' ||
-      dashboardData?.state === 'APPLICATION_IN_PROGRESS' ||
-      dashboardData?.state === 'APPLICATION_DISAPPROVED' ||
-      dashboardData?.state === 'NO_SCHOLARSHIP'
-    ) {
-      return true;
-    }
-
-    const candidates = [
-      currentStatusInfo.label,
-      activeStageDisplayName,
-      activeStageTitle,
-    ]
-      .filter(Boolean)
-      .map((v) => String(v).trim().toLowerCase());
-
-    const preReleaseLabels = [
-      'under review',
-      'for review',
-      'pending',
-      'submitted',
-      'for evaluation',
-      'ssc evaluation',
-      'for ssc evaluation',
-      'for compliance',
-      'returned',
-      'recommended',
-      'non-continuation',
-      'for certificate',
-      'draft',
-      'document & secretariat review',
-      'continuation decision',
-      'renewal certificate',
-      'renewal submitted',
-      'application submitted',
-      'requirements needed',
-      'grant pending',
-    ];
-
-    return candidates.some((label) =>
-      preReleaseLabels.some((blocked) => label.includes(blocked))
-    );
-  })();
-
-  const f2fVoucherItem = (grantReleases || [])
-    .filter((r) => {
-      if ((r.release_status || '').trim().toLowerCase() === 'cancelled') return false;
-      return isSameActiveCycle(r.academic_year, r.academic_term, r.is_current_period);
-    })
-    .flatMap((r) => (r.components || []).map((c) => ({ release: r, component: c })))
-    .find((x) => {
-      if (x.component.release_method !== 'Face-to-Face') return false;
-      const compStatus = (x.component.component_status || '').trim().toLowerCase();
-      if (compStatus === 'cancelled' || compStatus === 'failed') return false;
-
-      const sched = x.component.f2f_schedule;
-      const hasExplicitVoucherPayload = Boolean(sched?.qr_claim_payload || sched?.claim_reference);
-      if (!hasExplicitVoucherPayload) return false;
-
-      const claimStatus = (sched?.claim_status || '').trim().toLowerCase();
-      return (
-        claimStatus === 'ready for claim' ||
-        claimStatus === 'released' ||
-        compStatus === 'released'
-      );
-    });
 
   const showScholarPassQrButton =
     !isWithdrawn &&

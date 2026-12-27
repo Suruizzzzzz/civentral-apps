@@ -26,6 +26,68 @@ import {
 
 export type { AnnouncementItem };
 
+type VerificationUiEntry = {
+  pillarBadgeBg: { light: string; dark: string };
+  pillarBadgeColor: string | { light: string; dark: string };
+  pillarStatusLabel: string;
+  bannerBg?: string | { light: string; dark: string };
+  iconName?: string;
+  bannerTitle?: string;
+  bannerSub?: string;
+  buttonText?: string;
+};
+
+const VERIFICATION_UI_MAP: Record<string, VerificationUiEntry> = {
+  Approved: {
+    pillarBadgeBg: { light: '#DCFCE7', dark: '#052818' },
+    pillarBadgeColor: '#16A34A',
+    pillarStatusLabel: 'Active',
+  },
+  Pending: {
+    pillarBadgeBg: { light: '#FEF3C7', dark: '#291D07' },
+    pillarBadgeColor: '#D97706',
+    pillarStatusLabel: 'Pending',
+    bannerBg: '#D97706',
+    iconName: 'clock.fill',
+    bannerTitle: 'Verification Under Review',
+    bannerSub: 'City Civil Registry staff are verifying your documents. Tap to check status.',
+    buttonText: 'Check Status',
+  },
+  Returned_For_Correction: {
+    pillarBadgeBg: { light: '#FFEDD5', dark: '#301306' },
+    pillarBadgeColor: '#EA580C',
+    pillarStatusLabel: 'Action',
+    bannerBg: '#EA580C',
+    iconName: 'exclamationmark.triangle.fill',
+    bannerTitle: 'Action Required: Rework Requested',
+    bannerSub: 'Admin requested corrections on your verification documents. Tap to review & resubmit.',
+    buttonText: 'Review Now',
+  },
+  Rejected: {
+    pillarBadgeBg: { light: '#FEE2E2', dark: '#300808' },
+    pillarBadgeColor: '#DC2626',
+    pillarStatusLabel: 'Declined',
+    bannerBg: '#DC2626',
+    iconName: 'xmark.circle.fill',
+    bannerTitle: 'Application Declined',
+    bannerSub: 'Tap to review administrative reason and resubmit your verification.',
+    buttonText: 'Review',
+  },
+  Default: {
+    pillarBadgeBg: { light: '#EFF6FF', dark: '#0F1E36' },
+    pillarBadgeColor: { light: '#2563EB', dark: '#38BDF8' },
+    pillarStatusLabel: 'Get ID',
+    bannerBg: { light: '#176B87', dark: '#0284C7' },
+    iconName: 'checkmark.seal.fill',
+    bannerTitle: 'Verify Your Citizenship',
+    bannerSub: 'Complete identity verification to access official Digital Resident IDs, scholarship releases, and municipal services.',
+    buttonText: 'Verify Now',
+  },
+};
+
+const pickThemeColor = (val: string | { light: string; dark: string }, dm: boolean): string =>
+  typeof val === 'string' ? val : dm ? val.dark : val.light;
+
 export function HomeScreen() {
   const {
     router,
@@ -65,6 +127,21 @@ export function HomeScreen() {
   if (isLoadingProfile) {
     return <HomeScreenSkeleton />;
   }
+
+  const isCitizenVerified =
+    verificationData.status === 'Approved' ||
+    userProfile.isVerified ||
+    Number(session.user?.is_citizen_verified) === 1;
+  const verificationKey = isCitizenVerified
+    ? 'Approved'
+    : verificationData.status === 'Under_Review'
+      ? 'Pending'
+      : verificationData.status && verificationData.status in VERIFICATION_UI_MAP
+        ? verificationData.status
+        : 'Default';
+  const verificationUi = VERIFICATION_UI_MAP[verificationKey] ?? VERIFICATION_UI_MAP.Default;
+  const pillarBadgeBg = pickThemeColor(verificationUi.pillarBadgeBg, dm);
+  const pillarBadgeColor = pickThemeColor(verificationUi.pillarBadgeColor, dm);
 
   return (
     <View style={[styles.container, { backgroundColor: C.bg }]}>
@@ -213,79 +290,44 @@ export function HomeScreen() {
               </TouchableOpacity>
 
               {/* PILLAR 4: Digital Resident ID */}
-              {(() => {
-                const vStatus = verificationData.status;
-                const isApproved =
-                  vStatus === 'Approved' ||
-                  userProfile.isVerified ||
-                  Number(session.user?.is_citizen_verified) === 1;
-                const isPending = vStatus === 'Pending' || vStatus === 'Under_Review';
-                const isRework = vStatus === 'Returned_For_Correction';
-                const isDeclined = vStatus === 'Rejected';
-
-                let pillarBadgeBg = dm ? '#0F1E36' : '#EFF6FF';
-                let pillarBadgeColor = dm ? '#38BDF8' : '#2563EB';
-                let pillarStatusLabel = 'Get ID';
-
-                if (isApproved) {
-                  pillarBadgeBg = dm ? '#052818' : '#DCFCE7';
-                  pillarBadgeColor = '#16A34A';
-                  pillarStatusLabel = 'Active';
-                } else if (isPending) {
-                  pillarBadgeBg = dm ? '#291D07' : '#FEF3C7';
-                  pillarBadgeColor = '#D97706';
-                  pillarStatusLabel = 'Pending';
-                } else if (isRework) {
-                  pillarBadgeBg = dm ? '#301306' : '#FFEDD5';
-                  pillarBadgeColor = '#EA580C';
-                  pillarStatusLabel = 'Action';
-                } else if (isDeclined) {
-                  pillarBadgeBg = dm ? '#300808' : '#FEE2E2';
-                  pillarBadgeColor = '#DC2626';
-                  pillarStatusLabel = 'Declined';
-                }
-
-                return (
-                  <TouchableOpacity
-                    style={[
-                      styles.pillarCard,
-                      { backgroundColor: dm ? '#210C36' : '#FAF5FF' },
-                    ]}
-                    onPress={handleVerifyPress}
-                    activeOpacity={0.8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Digital Resident ID: ${pillarStatusLabel}`}
+              <TouchableOpacity
+                style={[
+                  styles.pillarCard,
+                  { backgroundColor: dm ? '#210C36' : '#FAF5FF' },
+                ]}
+                onPress={handleVerifyPress}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={`Digital Resident ID: ${verificationUi.pillarStatusLabel}`}
+              >
+                <View style={[styles.pillarIconBadge, { backgroundColor: '#9333EA' }]}>
+                  <IconSymbol name="person.text.rectangle.fill" size={20} color="#FFFFFF" />
+                </View>
+                <View
+                  style={{
+                    paddingHorizontal: 6,
+                    paddingVertical: 2,
+                    borderRadius: 8,
+                    backgroundColor: pillarBadgeBg,
+                    marginBottom: 4,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '800',
+                      color: pillarBadgeColor,
+                      textAlign: 'center',
+                    }}
+                    numberOfLines={1}
                   >
-                    <View style={[styles.pillarIconBadge, { backgroundColor: '#9333EA' }]}>
-                      <IconSymbol name="person.text.rectangle.fill" size={20} color="#FFFFFF" />
-                    </View>
-                    <View
-                      style={{
-                        paddingHorizontal: 6,
-                        paddingVertical: 2,
-                        borderRadius: 8,
-                        backgroundColor: pillarBadgeBg,
-                        marginBottom: 4,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 11,
-                          fontWeight: '800',
-                          color: pillarBadgeColor,
-                          textAlign: 'center',
-                        }}
-                        numberOfLines={1}
-                      >
-                        {pillarStatusLabel}
-                      </Text>
-                    </View>
-                    <Text style={[styles.pillarLabel, { color: C.textSecondary }]}>
-                      Digital{'\n'}Resident ID
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })()}
+                    {verificationUi.pillarStatusLabel}
+                  </Text>
+                </View>
+                <Text style={[styles.pillarLabel, { color: C.textSecondary }]}>
+                  Digital{'\n'}Resident ID
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {/* BOTTOM PAGINATION INDICATOR BAR */}
@@ -296,69 +338,36 @@ export function HomeScreen() {
           </View>
 
           {/* DYNAMIC CITIZEN VERIFICATION ONBOARDING BANNER */}
-          {verificationData.status !== 'Approved' && !userProfile.isVerified && Number(session.user?.is_citizen_verified) !== 1 && (() => {
-            const vStatus = verificationData.status;
-            let bannerBg = dm ? '#0284C7' : '#176B87';
-            let iconName: any = 'checkmark.seal.fill';
-            let bannerTitle = 'Verify Your Citizenship';
-            let bannerSub =
-              'Complete identity verification to access official Digital Resident IDs, scholarship releases, and municipal services.';
-            let buttonText = 'Verify Now';
-
-            if (vStatus === 'Pending' || vStatus === 'Under_Review') {
-              bannerBg = '#D97706';
-              iconName = 'clock.fill';
-              bannerTitle = 'Verification Under Review';
-              bannerSub =
-                'City Civil Registry staff are verifying your documents. Tap to check status.';
-              buttonText = 'Check Status';
-            } else if (vStatus === 'Returned_For_Correction') {
-              bannerBg = '#EA580C';
-              iconName = 'exclamationmark.triangle.fill';
-              bannerTitle = 'Action Required: Rework Requested';
-              bannerSub =
-                'Admin requested corrections on your verification documents. Tap to review & resubmit.';
-              buttonText = 'Review Now';
-            } else if (vStatus === 'Rejected') {
-              bannerBg = '#DC2626';
-              iconName = 'xmark.circle.fill';
-              bannerTitle = 'Application Declined';
-              bannerSub =
-                'Tap to review administrative reason and resubmit your verification.';
-              buttonText = 'Review';
-            }
-
-            return (
-              <TouchableOpacity
-                style={[
-                  styles.registerNowBanner,
-                  { backgroundColor: bannerBg },
-                ]}
-                onPress={handleVerifyPress}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel={bannerTitle}
-              >
-                <View style={styles.registerNowBannerLeft}>
-                  <View style={styles.registerNowIconBox}>
-                    <IconSymbol name={iconName} size={20} color="#FFFFFF" />
-                  </View>
-                  <View style={styles.registerNowTextBlock}>
-                    <Text style={styles.registerNowBannerText}>
-                      {bannerTitle}
-                    </Text>
-                    <Text style={styles.registerNowBannerSub} numberOfLines={2}>
-                      {bannerSub}
-                    </Text>
-                  </View>
+          {!isCitizenVerified && (
+            <TouchableOpacity
+              style={[
+                styles.registerNowBanner,
+                { backgroundColor: pickThemeColor(verificationUi.bannerBg || VERIFICATION_UI_MAP.Default.bannerBg!, dm) },
+              ]}
+              onPress={handleVerifyPress}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel={verificationUi.bannerTitle}
+            >
+              <View style={styles.registerNowBannerLeft}>
+                <View style={styles.registerNowIconBox}>
+                  <IconSymbol name={(verificationUi.iconName || 'checkmark.seal.fill') as any} size={20} color="#FFFFFF" />
                 </View>
-                <View style={styles.registerNowBtn}>
-                  <Text style={styles.registerNowBtnText}>{buttonText}</Text>
-                  <IconSymbol name="chevron.right" size={12} color="#FFFFFF" />
+                <View style={styles.registerNowTextBlock}>
+                  <Text style={styles.registerNowBannerText}>
+                    {verificationUi.bannerTitle}
+                  </Text>
+                  <Text style={styles.registerNowBannerSub} numberOfLines={2}>
+                    {verificationUi.bannerSub}
+                  </Text>
                 </View>
-              </TouchableOpacity>
-            );
-          })()}
+              </View>
+              <View style={styles.registerNowBtn}>
+                <Text style={styles.registerNowBtnText}>{verificationUi.buttonText}</Text>
+                <IconSymbol name="chevron.right" size={12} color="#FFFFFF" />
+              </View>
+            </TouchableOpacity>
+          )}
 
           {/* SEARCH BAR CONTAINER */}
           <View
