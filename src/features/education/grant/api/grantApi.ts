@@ -119,27 +119,6 @@ export async function fetchCitizenGrantOverview(): Promise<CitizenGrantOverviewD
   }
 }
 
-// GET /grants/lookups/partner-schools - FETCH PARTNER SCHOOLS LOOKUP
-export async function fetchPartnerSchoolsLookup(
-  programId?: number,
-  search?: string,
-): Promise<PartnerSchoolInfo[]> {
-  try {
-    const params: Record<string, any> = {};
-    if (programId) params.program_id = programId;
-    if (search) params.search = search;
-
-    const data = await ApiClient.get<PartnerSchoolInfo[]>("/grants/lookups/partner-schools", {
-      subsystem: "education",
-      params,
-      timeoutMs: 20000,
-    });
-    return data || [];
-  } catch (err: any) {
-    throw new Error(sanitizeErrorMessage(err?.message, "Failed to fetch partner schools."));
-  }
-}
-
 // POST /grants/applications - CREATE GRANT APPLICATION
 export async function createGrantApplication(
   institutionId?: number,

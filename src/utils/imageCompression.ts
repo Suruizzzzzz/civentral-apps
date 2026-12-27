@@ -25,7 +25,6 @@ export interface ClarityResult {
   recommendation: string;
 }
 
-export const MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const IMAGE_COMPRESSION_THRESHOLD_BYTES = 1 * 1024 * 1024; // 1 MB
 export const IMAGE_MAX_WIDTH = 1600;
 export const IMAGE_COMPRESSION_QUALITY = 0.75;

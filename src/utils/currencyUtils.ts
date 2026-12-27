@@ -29,14 +29,3 @@ export function formatCurrency(
     maximumFractionDigits: 2,
   })}`;
 }
-
-/**
- * Parse a currency string or number to a raw numeric value.
- */
-export function parseCurrency(value?: string | number | null): number {
-  if (value === undefined || value === null || value === '') return 0;
-  if (typeof value === 'number') return isNaN(value) ? 0 : value;
-  const cleaned = String(value).replace(/[^0-9.-]/g, '');
-  const parsed = parseFloat(cleaned);
-  return isNaN(parsed) ? 0 : parsed;
-}

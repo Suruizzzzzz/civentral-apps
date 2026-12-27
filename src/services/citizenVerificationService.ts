@@ -82,20 +82,6 @@ export function getCandidateVerificationEndpoints(): string[] {
   return [`${baseUrl}/verify-citizen.php`];
 }
 
-/**
- * Returns candidate verification status endpoints
- */
-export function getCandidateStatusEndpoints(queryParams: string): string[] {
-  const baseUrl = resolveConfiguredApiBaseUrl(
-    'EXPO_PUBLIC_CITIZEN_API_URL',
-    process.env.EXPO_PUBLIC_CITIZEN_API_URL || CITIZEN_API_BASE_URL,
-    'https://api-citizen.civentral.tech/api/citizen'
-  ).replace(/\/+$/, '');
-
-  const q = queryParams ? (queryParams.startsWith('?') ? queryParams : `?${queryParams}`) : '';
-  return [`${baseUrl}/verification-status.php${q}`];
-}
-
 export class CitizenVerificationService {
   /**
    * Submit citizen identity verification payload to Citizen Admin backend

@@ -11,7 +11,7 @@ export { API_BASE_URL, SECURE_SESSION_KEY };
 export type { AuthApiResponse };
 
 // Preserved for production-safe error verification (LOW-05)
-export const SAFE_UNAVAILABLE_FALLBACK = "Service temporarily unavailable. Please try again later.";
+const SAFE_UNAVAILABLE_FALLBACK = "Service temporarily unavailable. Please try again later.";
 
 export class AuthService {
   private static isGuest: boolean = false;

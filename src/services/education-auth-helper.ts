@@ -16,24 +16,6 @@ export async function getEducationAuthHeaders(
   return getAuthHeaders(extraHeaders);
 }
 
-// CHECK IF API RESPONSE INDICATES SUCCESS
-export function isEducationSuccess(json: any): boolean {
-  if (!json || typeof json !== 'object') return false;
-  return (
-    json.status === 'success' ||
-    json.status === 200 ||
-    json.success === true ||
-    json.status_code === 200
-  );
-}
-
-/**
- * Normalizes API response envelopes, safely extracting inner payload data.
- */
-export function unpackEducationResponse<T = any>(json: any): T {
-  return unpackApiResponse<T>(json);
-}
-
 /**
  * Handles HTTP responses for PROTECTED Education API requests.
  * Reuses ApiClient's shared error normalization without wiping the Citizen auth session on 401.

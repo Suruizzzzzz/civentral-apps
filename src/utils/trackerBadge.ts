@@ -55,28 +55,6 @@ export function getBadgeableTrackerItems(items: TrackedItem[]): TrackedItem[] {
   );
 }
 
-export async function getUnseenTrackerBadgeCount(
-  prefetchedItems?: TrackedItem[] | null
-): Promise<number> {
-  const storageKey = getUserStorageKey();
-  if (!storageKey) return 0;
-
-  const items = prefetchedItems ?? (await CivicApiService.getTrackedItems());
-  if (!items || items.length === 0) return 0;
-
-  const badgeable = getBadgeableTrackerItems(items);
-  if (badgeable.length === 0) return 0;
-
-  try {
-    const raw = await AsyncStorage.getItem(storageKey);
-    const seenList: string[] = raw ? JSON.parse(raw) : [];
-    const seenSet = new Set(Array.isArray(seenList) ? seenList : []);
-    return badgeable.filter((item) => !seenSet.has(getTrackerItemSignature(item))).length;
-  } catch {
-    return badgeable.length;
-  }
-}
-
 export async function markTrackerItemsSeen(items: TrackedItem[]): Promise<void> {
   const storageKey = getUserStorageKey();
   if (!storageKey || !items || items.length === 0) return;

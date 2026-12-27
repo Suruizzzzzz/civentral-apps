@@ -77,22 +77,3 @@ export async function fetchCitizenGrantReleases(): Promise<CitizenGrantReleaseIt
         : ""),
   }));
 }
-
-// FIND SINGLE GRANT RELEASE BY CODE OR ID
-export async function fetchCitizenGrantRelease(
-  idOrCode: string | number
-): Promise<CitizenGrantReleaseItem | null> {
-  const releases = await fetchCitizenGrantReleases();
-  const searchStr = String(idOrCode).trim();
-  const searchNum = typeof idOrCode === "number" ? idOrCode : Number(idOrCode);
-
-  return (
-    releases.find((r) => {
-      if (r.release_code === searchStr) return true;
-      if (r.release_code && r.release_code.toLowerCase() === searchStr.toLowerCase()) return true;
-      if (!isNaN(searchNum) && r.grant_release_id === searchNum) return true;
-      if (r.grant_release_id && String(r.grant_release_id) === searchStr) return true;
-      return false;
-    }) || null
-  );
-}

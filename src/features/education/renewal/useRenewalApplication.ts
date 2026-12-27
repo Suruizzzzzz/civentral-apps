@@ -38,59 +38,6 @@ interface DocumentValidationState {
   clarity?: ClarityResult;
 }
 
-export function getRequirementDisplayName(doc: { code: string; name?: string }): string {
-  if (doc.name && doc.name !== doc.code) return doc.name;
-  switch (doc.code.toUpperCase()) {
-    case 'ENROLLMENT_PROOF':
-    case 'COR':
-      return 'Proof of Enrollment';
-    case 'ACADEMIC_RECORD':
-    case 'COG':
-      return 'Academic Record';
-    case 'SOA':
-      return 'Statement of Account';
-    case 'APPEAL_FORM':
-      return 'Appeal / Justification Form';
-    case 'LOA_DOCUMENT':
-      return 'Leave of Absence (LOA) Clearance';
-    default:
-      return doc.name || doc.code;
-  }
-}
-
-export function getRequirementDescription(doc: { code: string; description?: string }): string {
-  if (doc.description) return doc.description;
-  switch (doc.code.toUpperCase()) {
-    case 'ENROLLMENT_PROOF':
-    case 'COR':
-      return 'Official Certificate of Registration (COR), Registration Form, or official enrollment document for the upcoming academic period.';
-    case 'ACADEMIC_RECORD':
-    case 'COG':
-      return 'Official Certificate of Grades, Transcript of Records, or Form 137/138 confirming maintaining general weighted average.';
-    case 'SOA':
-      return 'Assessment slip or breakdown of tuition/school fees (optional for municipal scholars; not mandatory).';
-    case 'APPEAL_FORM':
-      return 'Formal written appeal letter or academic retention appeal document.';
-    case 'LOA_DOCUMENT':
-      return 'Approved Leave of Absence clearance or official resumption permit.';
-    default:
-      return 'Official documentation supporting your scholarship renewal.';
-  }
-}
-
-export function getRequirementLevel(doc: { code: string; requirement_level?: string }): 'Required' | 'Conditional' | 'Optional' {
-  if (doc.requirement_level) {
-    const level = doc.requirement_level.trim().toLowerCase();
-    if (level === 'required') return 'Required';
-    if (level === 'conditional') return 'Conditional';
-    if (level === 'optional') return 'Optional';
-  }
-  const code = doc.code.toUpperCase();
-  if (code === 'SOA') return 'Optional';
-  if (code === 'APPEAL_FORM' || code === 'LOA_DOCUMENT') return 'Conditional';
-  return 'Required';
-}
-
 export function useRenewalApplication() {
   const router = useRouter();
   const { isDarkMode } = useTheme();
