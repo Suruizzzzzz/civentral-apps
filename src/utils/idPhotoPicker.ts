@@ -1,10 +1,14 @@
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as FileSystem from 'expo-file-system/legacy';
 import { validateFileSize } from './fileValidation';
 
 export const MAX_ID_PHOTO_SIZE_MB = 5;
 export const ID_PHOTO_MIN_RATIO = 0.85;
 export const ID_PHOTO_MAX_RATIO = 1.15;
+export const ID_PHOTO_MAX_DIMENSION = 600;
+export const ID_PHOTO_JPEG_QUALITY = 0.85;
 
 export type IdPhotoRequirementInput =
   | string
@@ -138,12 +142,66 @@ export async function pickSquareIdPhoto(
     }
   }
 
+  let finalUri = asset.uri;
+  let finalName = fallbackName;
+  let finalSize = sizeBytes;
+  let finalMime: 'image/jpeg' | 'image/png' = normalizedMime;
+  let finalWidth = asset.width;
+  let finalHeight = asset.height;
+
+  try {
+    const actions: ImageManipulator.Action[] = [];
+    if (
+      typeof asset.width !== 'number' ||
+      typeof asset.height !== 'number' ||
+      asset.width <= 0 ||
+      asset.height <= 0
+    ) {
+      actions.push({ resize: { width: ID_PHOTO_MAX_DIMENSION } });
+    } else if (asset.width > ID_PHOTO_MAX_DIMENSION || asset.height > ID_PHOTO_MAX_DIMENSION) {
+      if (asset.width >= asset.height) {
+        actions.push({ resize: { width: ID_PHOTO_MAX_DIMENSION } });
+      } else {
+        actions.push({ resize: { height: ID_PHOTO_MAX_DIMENSION } });
+      }
+    }
+
+    const manipulated = await ImageManipulator.manipulateAsync(
+      asset.uri,
+      actions,
+      {
+        compress: ID_PHOTO_JPEG_QUALITY,
+        format: ImageManipulator.SaveFormat.JPEG,
+      }
+    );
+
+    finalUri = manipulated.uri;
+    finalMime = 'image/jpeg';
+    finalWidth = manipulated.width;
+    finalHeight = manipulated.height;
+    finalName = finalName.replace(/\.[^/.]+$/, '') + '.jpg';
+    if (!finalName.toLowerCase().endsWith('.jpg')) {
+      finalName = `${finalName}.jpg`;
+    }
+
+    try {
+      const info = await FileSystem.getInfoAsync(manipulated.uri);
+      if (info.exists && typeof (info as any).size === 'number') {
+        finalSize = (info as any).size;
+      }
+    } catch {
+      // Retain original size estimate if FileSystem size check fails
+    }
+  } catch (err) {
+    console.warn('[pickSquareIdPhoto] Image manipulation failed, falling back to original:', err);
+  }
+
   return {
-    uri: asset.uri,
-    name: fallbackName,
-    size: sizeBytes,
-    mimeType: normalizedMime,
-    width: asset.width,
-    height: asset.height,
+    uri: finalUri,
+    name: finalName,
+    size: finalSize,
+    mimeType: finalMime,
+    width: finalWidth,
+    height: finalHeight,
   };
 }

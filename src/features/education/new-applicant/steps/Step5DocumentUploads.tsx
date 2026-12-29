@@ -1,12 +1,10 @@
 import React from 'react';
 import {
-  Image,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import { Badge } from '@/src/components/ui/Badge';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { OcrValidationBadge } from '@/src/components/common/OcrValidationBadge';
@@ -20,6 +18,7 @@ export interface SelectedFileState {
   size?: number;
   uri: string;
   mimeType?: string;
+  documentCode?: string;
   asset?: DocumentPicker.DocumentPickerAsset;
 }
 
@@ -73,81 +72,88 @@ export function Step5DocumentUploads({
       : `doc_${doc.document_requirement_id}`;
     return acc + (files[key] ? 1 : 0);
   }, 0);
-  const allUploaded = totalDocs > 0 && uploadedCount === totalDocs;
 
   return (
     <View style={{ paddingTop: 4 }}>
-      <View style={styles.stepHeaderRow}>
-        <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }, { marginBottom: 0 }]}>
+      {/* Screen Header + Subtle Upload Progress Pill Underneath */}
+      <View style={{ marginBottom: 14 }}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            isDarkMode && { color: '#F8FAFC' },
+            { fontSize: 17, marginBottom: 6 },
+          ]}
+        >
           Required Documents Upload
         </Text>
-        <View
-          style={{
-            backgroundColor: allUploaded
-              ? isDarkMode ? '#064E3B' : '#DCFCE7'
-              : isDarkMode ? '#172554' : '#EFF6FF',
-            borderWidth: 1,
-            borderColor: allUploaded
-              ? isDarkMode ? '#059669' : '#BBF7D0'
-              : isDarkMode ? '#1E3A8A' : '#BFDBFE',
-            paddingHorizontal: 8,
-            paddingVertical: 3,
-            borderRadius: 6,
-          }}
-        >
-          <Text
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <View
             style={{
-              fontSize: 11,
-              fontWeight: '700',
-              color: allUploaded
-                ? isDarkMode ? '#4ADE80' : '#15803D'
-                : isDarkMode ? '#BFDBFE' : '#1E3A8A',
+              backgroundColor: isDarkMode ? '#334155' : '#E2E8F0',
+              borderRadius: 12,
+              paddingHorizontal: 8,
+              paddingVertical: 2,
             }}
           >
-            {uploadedCount} / {totalDocs} Uploaded
+            <Text
+              style={{
+                fontSize: 11,
+                fontWeight: '600',
+                color: isDarkMode ? '#F1F5F9' : '#334155',
+                fontVariant: ['tabular-nums'],
+              }}
+            >
+              {uploadedCount} / {totalDocs} Uploaded
+            </Text>
+          </View>
+          <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+            PDF, PNG, JPG · Max 5 MB
           </Text>
         </View>
       </View>
-      <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginBottom: 12 }}>
-        PDF, PNG, JPG · Max 5 MB
-      </Text>
 
-      {requiredDocsList.map((doc) => {
-        const key = doc.program_document_id
-          ? `doc_${doc.program_document_id}`
-          : `doc_${doc.document_requirement_id}`;
-        const selectedFile = files[key];
-        const isVideoDoc =
-          doc.document_code?.toUpperCase().includes('VIDEO') ||
-          doc.document_name?.toUpperCase().includes('VIDEO');
-        const isIdPhotoDoc = isIdPhotoRequirement(doc);
+      {/* Single Cohesive Cards */}
+      <View style={{ gap: 12 }}>
+        {requiredDocsList.map((doc) => {
+          const key = doc.program_document_id
+            ? `doc_${doc.program_document_id}`
+            : `doc_${doc.document_requirement_id}`;
+          const selectedFile = files[key];
+          const isVideoDoc =
+            doc.document_code?.toUpperCase().includes('VIDEO') ||
+            doc.document_name?.toUpperCase().includes('VIDEO');
+          const isIdPhotoDoc = isIdPhotoRequirement(doc);
 
-        const fieldError =
-          fieldErrors[key] ||
-          (doc.document_code ? fieldErrors[doc.document_code] : undefined) ||
-          (doc.document_name ? fieldErrors[doc.document_name] : undefined);
+          const fieldError =
+            fieldErrors[key] ||
+            (doc.document_code ? fieldErrors[doc.document_code] : undefined) ||
+            (doc.document_name ? fieldErrors[doc.document_name] : undefined);
 
-        const errorMessage = fieldError
-          ? Array.isArray(fieldError)
-            ? fieldError.join(', ')
-            : String(fieldError)
-          : null;
+          const errorMessage = fieldError
+            ? Array.isArray(fieldError)
+              ? fieldError.join(', ')
+              : String(fieldError)
+            : null;
 
-        return (
-          <View
-            key={key}
-            style={{
-              marginBottom: 16,
-              paddingBottom: 16,
-              borderBottomWidth: 1,
-              borderBottomColor: isDarkMode ? '#1E293B' : '#E2E8F0',
-            }}
-          >
+          return (
             <FileUploadField
+              key={key}
+              variant="card"
+              documentCode={doc.document_code}
               title={doc.document_name}
               description={doc.description || doc.instructions}
               required={doc.requirement_level !== 'Optional'}
-              file={selectedFile ? { name: selectedFile.name, size: selectedFile.size } : null}
+              file={
+                selectedFile
+                  ? {
+                      name: selectedFile.name,
+                      size: selectedFile.size,
+                      uri: selectedFile.uri,
+                      mimeType: selectedFile.mimeType || selectedFile.asset?.mimeType,
+                      documentCode: selectedFile.documentCode || doc.document_code,
+                    }
+                  : null
+              }
               emptyLabel={
                 isVideoDoc
                   ? 'Choose MP4, MOV, or WEBM · Max 60 MB'
@@ -158,9 +164,10 @@ export function Step5DocumentUploads({
               errorText={errorMessage}
               onPress={() => onPickDocument(doc)}
               statusHint={
-                !isVideoDoc && selectedFile ? (
+                !isVideoDoc && !isIdPhotoDoc && selectedFile ? (
                   <OcrValidationBadge
                     validation={docValidations[key]}
+                    docCode={doc.document_code}
                     label={doc.document_name}
                     isDarkMode={isDarkMode}
                     onPickDocument={() => onPickDocument(doc)}
@@ -168,33 +175,45 @@ export function Step5DocumentUploads({
                 ) : null
               }
             />
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
 
       {onBack && onNext ? (
         <View style={[styles.wizardNavRow, { paddingBottom: Math.max(16, (insets?.bottom ?? 0) + 8) }]}>
           <TouchableOpacity
-            style={[styles.wizardBackBtn, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}
+            style={[
+              styles.wizardBackBtn,
+              { borderRadius: 8, height: 46 },
+              isDarkMode && { backgroundColor: '#1E293B', borderColor: '#475569' },
+            ]}
             onPress={onBack}
             activeOpacity={0.8}
           >
-            <IconSymbol name="chevron.left" size={14} color={isDarkMode ? '#F8FAFC' : '#475569'} />
-            <Text style={[styles.wizardBackBtnText, isDarkMode && { color: '#F8FAFC' }]}>Back</Text>
+            <IconSymbol name="chevron.left" size={14} color={isDarkMode ? '#F8FAFC' : '#1E293B'} />
+            <Text
+              style={[
+                styles.wizardBackBtnText,
+                { color: '#1E293B', fontWeight: '600' },
+                isDarkMode && { color: '#F8FAFC' },
+              ]}
+            >
+              Back
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[
               styles.wizardNextBtn,
-              { gap: 8 },
+              { borderRadius: 8, height: 46, gap: 8 },
               !isStep3Valid && styles.wizardNextBtnDisabled,
             ]}
             onPress={onNext}
             disabled={!isStep3Valid}
             activeOpacity={0.85}
           >
-            <Text style={styles.wizardNextBtnText}>Continue</Text>
-            <IconSymbol name="arrow.right" size={18} color="#FFFFFF" />
+            <Text style={[styles.wizardNextBtnText, { fontWeight: '600' }]}>Continue</Text>
+            <IconSymbol name="arrow.right" size={16} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       ) : null}

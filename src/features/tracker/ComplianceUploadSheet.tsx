@@ -331,6 +331,7 @@ export function ComplianceUploadSheet({
             >
               <FileUploadField
                 title={docTitle}
+                documentCode={complianceRequest?.target_document?.document_code}
                 required
                 file={selectedFile}
                 disabled={isSubmitting || isPicking}

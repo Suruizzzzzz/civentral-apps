@@ -14,7 +14,7 @@ import {
 } from '../api/ScholarshipProgramApi';
 import { fetchCitizenDashboard } from '../../dashboard/api/scholarshipDashboardApi';
 import { DocumentValidationState, SelectedFileState } from './Step5DocumentUploads';
-import { extractPhoneDigits } from './newApplicantWizardHelpers';
+import { extractPhoneDigits, resolveProgramGwaRequirement } from './newApplicantWizardHelpers';
 
 export interface NewApplicantDraftHydrationParams {
   params: any;
@@ -66,6 +66,18 @@ export interface NewApplicantDraftHydrationParams {
   setIsCourseSuggestionSelected: (v: boolean) => void;
   yearLevel: string;
   setYearLevel: (v: string) => void;
+  studentIdLrn: string;
+  setStudentIdLrn: (v: string) => void;
+  gwa: string;
+  setGwa: (v: string) => void;
+  gradingScale: 'point' | 'percentage';
+  setGradingScale?: (v: 'point' | 'percentage') => void;
+  unitsEnrolled: string;
+  setUnitsEnrolled: (v: string) => void;
+  enrollmentType: string;
+  setEnrollmentType: (v: string) => void;
+  noFailingGradesDeclared: boolean;
+  setNoFailingGradesDeclared: (v: boolean) => void;
   files: Record<string, SelectedFileState>;
   setFiles: Dispatch<SetStateAction<Record<string, SelectedFileState>>>;
   docValidations: Record<string, DocumentValidationState>;
@@ -127,10 +139,24 @@ export function useNewApplicantDraftHydration(ctx: NewApplicantDraftHydrationPar
     setIsCourseSuggestionSelected,
     yearLevel,
     setYearLevel,
+    studentIdLrn,
+    setStudentIdLrn,
+    gwa,
+    setGwa,
+    gradingScale,
+    setGradingScale,
+    unitsEnrolled,
+    setUnitsEnrolled,
+    enrollmentType,
+    setEnrollmentType,
+    noFailingGradesDeclared,
+    setNoFailingGradesDeclared,
     files,
     setFiles,
     docValidations,
     setDocValidations,
+    isDeclarationChecked,
+    setIsDeclarationChecked,
     initialParamProgramId,
     isVerifiedCitizen,
   } = ctx;
@@ -155,7 +181,10 @@ export function useNewApplicantDraftHydration(ctx: NewApplicantDraftHydrationPar
       if (res && res.status === 'success') {
         const vStatus = res.verification_status || (res.is_verified ? 'Approved' : 'Not_Submitted');
         setVerificationStatus(vStatus);
-        setCitizenVerificationData(res.data || res);
+        setCitizenVerificationData({
+          ...(res.data || {}),
+          ...res,
+        });
 
         if (vStatus === 'Approved') {
           const vData = res.data || res;
@@ -246,6 +275,10 @@ export function useNewApplicantDraftHydration(ctx: NewApplicantDraftHydrationPar
         if (sanitized?.program_id) {
           setSelectedProgramId(Number(sanitized.program_id));
         }
+        const gwaReq = resolveProgramGwaRequirement(sanitized);
+        if (gwaReq && setGradingScale) {
+          setGradingScale(gwaReq.scale);
+        }
 
         // Re-hydrate draft if available for this citizen & program
         const activeUserId = AuthService.getCurrentUser()?.citizen_user_id;
@@ -269,6 +302,13 @@ export function useNewApplicantDraftHydration(ctx: NewApplicantDraftHydrationPar
             courseProgram: string;
             isCourseSuggestionSelected: boolean;
             yearLevel: string;
+            studentIdLrn?: string;
+            gwa?: string;
+            gradingScale?: 'point' | 'percentage';
+            unitsEnrolled?: string;
+            enrollmentType?: string;
+            noFailingGradesDeclared?: boolean;
+            isDeclarationChecked?: boolean;
             residentialAddress: string;
             files: Record<string, SelectedFileState>;
             docValidations: Record<string, DocumentValidationState>;
@@ -304,6 +344,23 @@ export function useNewApplicantDraftHydration(ctx: NewApplicantDraftHydrationPar
             }
           }
           if (draft.yearLevel) setYearLevel(draft.yearLevel);
+          if (draft.studentIdLrn !== undefined) setStudentIdLrn(draft.studentIdLrn);
+          if (draft.gwa !== undefined) setGwa(draft.gwa);
+          if (
+            !gwaReq &&
+            setGradingScale &&
+            (draft.gradingScale === 'point' || draft.gradingScale === 'percentage')
+          ) {
+            setGradingScale(draft.gradingScale);
+          }
+          if (draft.unitsEnrolled !== undefined) setUnitsEnrolled(draft.unitsEnrolled);
+          if (draft.enrollmentType) setEnrollmentType(draft.enrollmentType);
+          if (draft.noFailingGradesDeclared !== undefined) {
+            setNoFailingGradesDeclared(Boolean(draft.noFailingGradesDeclared));
+          }
+          if (draft.isDeclarationChecked !== undefined) {
+            setIsDeclarationChecked(Boolean(draft.isDeclarationChecked));
+          }
 
           if (!draft.files || typeof draft.files !== 'object') return;
           const restoredFiles: Record<string, SelectedFileState> = {};
@@ -357,6 +414,13 @@ export function useNewApplicantDraftHydration(ctx: NewApplicantDraftHydrationPar
     setPartnerSchools,
     setPhoneDigits,
     setProgram,
+    setGradingScale,
+    setGwa,
+    setStudentIdLrn,
+    setUnitsEnrolled,
+    setEnrollmentType,
+    setNoFailingGradesDeclared,
+    setIsDeclarationChecked,
     setRefreshing,
     setResidentialAddress,
     setSelectedPartnerSchoolId,
@@ -526,6 +590,11 @@ export function useNewApplicantDraftHydration(ctx: NewApplicantDraftHydrationPar
       institutionName.trim().length > 0 ||
       courseProgram.trim().length > 0 ||
       yearLevel.trim().length > 0 ||
+      studentIdLrn.trim().length > 0 ||
+      gwa.trim().length > 0 ||
+      unitsEnrolled.trim().length > 0 ||
+      noFailingGradesDeclared ||
+      isDeclarationChecked ||
       residentialAddress.trim().length > 0 ||
       selectedPartnerSchoolId !== null ||
       Object.keys(files).length > 0;
@@ -548,6 +617,13 @@ export function useNewApplicantDraftHydration(ctx: NewApplicantDraftHydrationPar
         courseProgram,
         isCourseSuggestionSelected,
         yearLevel,
+        studentIdLrn,
+        gwa,
+        gradingScale,
+        unitsEnrolled,
+        enrollmentType,
+        noFailingGradesDeclared,
+        isDeclarationChecked,
         residentialAddress,
         files,
         docValidations,
@@ -571,6 +647,13 @@ export function useNewApplicantDraftHydration(ctx: NewApplicantDraftHydrationPar
     courseProgram,
     isCourseSuggestionSelected,
     yearLevel,
+    studentIdLrn,
+    gwa,
+    gradingScale,
+    unitsEnrolled,
+    enrollmentType,
+    noFailingGradesDeclared,
+    isDeclarationChecked,
     residentialAddress,
     files,
     docValidations,

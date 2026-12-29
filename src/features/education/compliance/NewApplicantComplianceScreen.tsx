@@ -4,7 +4,6 @@ import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import React from 'react';
 import {
   ActivityIndicator,
-  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -201,10 +200,22 @@ export function NewApplicantComplianceScreen() {
                     styles.statusBadge,
                     {
                       backgroundColor: isSubmitted
-                        ? '#DCFCE7'
+                        ? isDarkMode
+                          ? '#052E16'
+                          : '#DCFCE7'
                         : item.status === 'Overdue'
-                        ? '#FEE2E2'
-                        : '#FEF3C7',
+                          ? isDarkMode
+                            ? '#450A0A'
+                            : '#FEE2E2'
+                          : isDarkMode
+                            ? '#451A03'
+                            : '#FEF3C7',
+                      borderWidth: isDarkMode ? 1 : 0,
+                      borderColor: isSubmitted
+                        ? '#15803D'
+                        : item.status === 'Overdue'
+                          ? '#B91C1C'
+                          : '#B45309',
                     },
                   ]}
                 >
@@ -213,10 +224,16 @@ export function NewApplicantComplianceScreen() {
                       styles.statusBadgeText,
                       {
                         color: isSubmitted
-                          ? '#16A34A'
+                          ? isDarkMode
+                            ? '#4ADE80'
+                            : '#16A34A'
                           : item.status === 'Overdue'
-                          ? '#DC2626'
-                          : '#D97706',
+                            ? isDarkMode
+                              ? '#FCA5A5'
+                              : '#DC2626'
+                            : isDarkMode
+                              ? '#FDE68A'
+                              : '#D97706',
                       },
                     ]}
                   >
@@ -227,9 +244,28 @@ export function NewApplicantComplianceScreen() {
 
               {/* INSTRUCTIONS BOX */}
               {item.instructions ? (
-                <View style={styles.instructionsBox}>
-                  <Text style={styles.instructionsHeader}>Coordinator Remarks / Instructions:</Text>
-                  <Text style={styles.instructionsText}>{item.instructions}</Text>
+                <View
+                  style={[
+                    styles.instructionsBox,
+                    isDarkMode && { backgroundColor: '#451A03', borderColor: '#B45309' },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.instructionsHeader,
+                      isDarkMode && { color: '#FDE68A' },
+                    ]}
+                  >
+                    Coordinator Remarks / Instructions:
+                  </Text>
+                  <Text
+                    style={[
+                      styles.instructionsText,
+                      isDarkMode && { color: '#FEF3C7' },
+                    ]}
+                  >
+                    {item.instructions}
+                  </Text>
                 </View>
               ) : null}
 
@@ -304,6 +340,8 @@ export function NewApplicantComplianceScreen() {
               ) : isPending ? (
                 <View style={{ marginTop: 14 }}>
                   <FileUploadField
+                    variant="plain"
+                    documentCode={item.target_document?.document_code}
                     title={
                       isVideoRequirement(item)
                         ? 'Upload Video Replacement'
@@ -319,31 +357,24 @@ export function NewApplicantComplianceScreen() {
                           : 'PDF, PNG, JPG up to 10MB'
                     }
                     required
-                    file={pickedFile ? { name: pickedFile.name, size: pickedFile.size } : null}
+                    file={
+                      pickedFile
+                        ? {
+                            name: pickedFile.name,
+                            size: pickedFile.size,
+                            uri: pickedFile.uri,
+                            mimeType: pickedFile.mimeType,
+                            documentCode:
+                              pickedFile.documentCode || item.target_document?.document_code,
+                          }
+                        : null
+                    }
                     emptyLabel={
                       isVideoRequirement(item)
                         ? 'Select replacement video'
                         : isIdPhotoRequirement(item)
                           ? 'Select 1x1 ID photo'
                           : 'Select replacement file'
-                    }
-                    statusHint={
-                      isIdPhotoRequirement(item) && pickedFile?.uri ? (
-                        <View style={{ marginTop: 8 }}>
-                          <Image
-                            source={{ uri: pickedFile.uri }}
-                            style={{
-                              width: 52,
-                              height: 52,
-                              borderRadius: 8,
-                              borderWidth: 1,
-                              borderColor: isDarkMode ? '#34D399' : '#16A34A',
-                              backgroundColor: '#FFFFFF',
-                            }}
-                            resizeMode="cover"
-                          />
-                        </View>
-                      ) : null
                     }
                     onPress={() => handlePickDocument(item)}
                   />

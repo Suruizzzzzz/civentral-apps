@@ -25,6 +25,7 @@ export interface SelectedFileState {
   size?: number;
   uri: string;
   mimeType?: string;
+  documentCode?: string;
 }
 
 type DocumentValidationStatus = 'idle' | 'checking' | 'MATCH' | 'MISMATCH' | 'INCONCLUSIVE' | 'error';
@@ -200,6 +201,7 @@ export function useRenewalApplication() {
       size: picked.file.size,
       uri: picked.file.uri,
       mimeType: picked.file.mimeType || undefined,
+      documentCode: docType.toUpperCase(),
     };
 
     setFiles((prev) => ({

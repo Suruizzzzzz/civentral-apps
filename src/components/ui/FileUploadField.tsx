@@ -1,11 +1,23 @@
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { useTheme } from '@/src/context/ThemeContext';
 
 export interface FileUploadFieldFile {
-  name: string;
+  name?: string;
+  fileName?: string;
+  file_name?: string;
   size?: number;
+  file_size?: number;
+  mimeType?: string;
+  mime_type?: string;
+  type?: string;
+  uri?: string;
+  previewUri?: string;
+  preview_uri?: string;
+  documentCode?: string;
+  document_code?: string;
 }
 
 export interface FileUploadFieldProps {
@@ -13,10 +25,12 @@ export interface FileUploadFieldProps {
   description?: string | null;
   required?: boolean;
   file?: FileUploadFieldFile | null;
+  documentCode?: string | null;
   emptyLabel?: string;
   errorText?: string | null;
   statusHint?: React.ReactNode;
   disabled?: boolean;
+  variant?: 'plain' | 'card';
   onPress: () => void;
   onRemove?: () => void;
 }
@@ -29,35 +43,182 @@ function formatFileSize(bytes?: number): string {
   return `${(kb / 1024).toFixed(1)} MB`;
 }
 
+type FileCategory = 'pdf' | 'image' | 'spreadsheet' | 'document' | 'video' | 'default';
+
+function resolveFileCategory(
+  file?: FileUploadFieldFile | null,
+  fallbackDocCode?: string | null
+): FileCategory {
+  if (!file) return 'default';
+
+  const mime = (file.mimeType || file.mime_type || file.type || '').toLowerCase().trim();
+  if (mime && mime !== 'application/octet-stream') {
+    if (mime === 'application/pdf' || mime.includes('/pdf') || mime === 'pdf') {
+      return 'pdf';
+    }
+    if (mime.startsWith('image/')) {
+      return 'image';
+    }
+    if (
+      mime === 'text/csv' ||
+      mime.includes('spreadsheet') ||
+      mime.includes('excel') ||
+      mime.includes('csv')
+    ) {
+      return 'spreadsheet';
+    }
+    if (
+      mime === 'text/plain' ||
+      mime.includes('wordprocessingml') ||
+      mime.includes('msword') ||
+      mime.startsWith('text/')
+    ) {
+      return 'document';
+    }
+    if (mime.startsWith('video/')) {
+      return 'video';
+    }
+  }
+
+  const lowerName = (file.name || file.fileName || file.file_name || '').toLowerCase().trim();
+  const extMatch = /\.([a-z0-9]+)$/i.exec(lowerName);
+  const ext = extMatch ? extMatch[1] : '';
+
+  if (ext === 'pdf') return 'pdf';
+  if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic', 'heif'].includes(ext)) return 'image';
+  if (['csv', 'xls', 'xlsx'].includes(ext)) return 'spreadsheet';
+  if (['doc', 'docx', 'txt', 'rtf'].includes(ext)) return 'document';
+  if (['mp4', 'mov', 'webm', 'avi', 'mkv'].includes(ext)) return 'video';
+
+  const docCode = (file.documentCode || file.document_code || fallbackDocCode || '').toUpperCase().trim();
+  if (docCode) {
+    if (docCode.includes('ID_PHOTO') || docCode.includes('1X1') || docCode.includes('PHOTO') || docCode.includes('SELFIE')) {
+      return 'image';
+    }
+    if (docCode.includes('VIDEO')) {
+      return 'video';
+    }
+    return 'document';
+  }
+
+  return 'default';
+}
+
+function isRenderableImageUri(uri: string): boolean {
+  if (!uri) return false;
+  return (
+    uri.startsWith('file://') ||
+    uri.startsWith('content://') ||
+    uri.startsWith('http://') ||
+    uri.startsWith('https://') ||
+    uri.startsWith('data:image/') ||
+    uri.startsWith('ph://') ||
+    uri.startsWith('assets-library://') ||
+    uri.startsWith('/')
+  );
+}
+
+function getFileVisualConfig(
+  file: FileUploadFieldFile | null | undefined,
+  isDarkMode: boolean,
+  fallbackDocCode?: string | null
+): {
+  category: FileCategory;
+  iconName: React.ComponentProps<typeof MaterialIcons>['name'];
+  bgColor: string;
+  iconColor: string;
+} {
+  const category = resolveFileCategory(file, fallbackDocCode);
+
+  switch (category) {
+    case 'pdf':
+      return {
+        category,
+        iconName: 'picture-as-pdf',
+        bgColor: isDarkMode ? '#172554' : '#EFF6FF',
+        iconColor: isDarkMode ? '#93C5FD' : '#1E3A8A',
+      };
+    case 'image':
+      return {
+        category,
+        iconName: 'image',
+        bgColor: isDarkMode ? '#083344' : '#F0FDFA',
+        iconColor: isDarkMode ? '#67E8F9' : '#176B87',
+      };
+    case 'spreadsheet':
+      return {
+        category,
+        iconName: 'table-chart',
+        bgColor: isDarkMode ? '#1E293B' : '#F1F5F9',
+        iconColor: isDarkMode ? '#CBD5E1' : '#475569',
+      };
+    case 'document':
+      return {
+        category,
+        iconName: 'description',
+        bgColor: isDarkMode ? '#1E293B' : '#F1F5F9',
+        iconColor: isDarkMode ? '#CBD5E1' : '#475569',
+      };
+    case 'video':
+      return {
+        category,
+        iconName: 'videocam',
+        bgColor: isDarkMode ? '#1E293B' : '#F1F5F9',
+        iconColor: isDarkMode ? '#CBD5E1' : '#475569',
+      };
+    default:
+      return {
+        category,
+        iconName: 'insert-drive-file',
+        bgColor: isDarkMode ? '#1E293B' : '#F1F5F9',
+        iconColor: isDarkMode ? '#CBD5E1' : '#475569',
+      };
+  }
+}
+
 export function FileUploadField({
   title,
   description,
   required = true,
   file,
+  documentCode,
   emptyLabel = 'Choose PDF, PNG, or JPG · Max 5 MB',
   errorText,
   statusHint,
   disabled = false,
+  variant = 'plain',
   onPress,
   onRemove,
 }: FileUploadFieldProps) {
   const { isDarkMode } = useTheme();
-  const sizeLabel = formatFileSize(file?.size);
+  const displayName = file?.name || file?.fileName || file?.file_name || 'Attached File';
+  const sizeLabel = formatFileSize(file?.size ?? file?.file_size);
+  const previewUri = (file?.previewUri || file?.preview_uri || file?.uri || '').trim();
+  const fileVisual = getFileVisualConfig(file, isDarkMode, documentCode);
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+
+  const showImageThumbnail =
+    fileVisual.category === 'image' && isRenderableImageUri(previewUri) && failedUri !== previewUri;
 
   return (
-    <View style={styles.wrapper}>
-      {/* Compact Header Row */}
+    <View
+      style={[
+        styles.wrapper,
+        variant === 'card' && [styles.cardContainer, isDarkMode && styles.cardContainerDark],
+      ]}
+    >
+      {/* Uniform Header Row */}
       <View style={styles.headerRow}>
         <View
           style={[
-            styles.iconCircle,
-            isDarkMode && styles.iconCircleDark,
+            styles.iconBox,
+            isDarkMode && styles.iconBoxDark,
           ]}
         >
           <IconSymbol
             name="doc.text.fill"
             size={15}
-            color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+            color={isDarkMode ? '#93C5FD' : '#1E3A8A'}
           />
         </View>
 
@@ -87,7 +248,7 @@ export function FileUploadField({
         </View>
       </View>
 
-      {/* Optional Short Description */}
+      {/* Scannable Helper Subtitle */}
       {description ? (
         <Text
           numberOfLines={2}
@@ -100,30 +261,47 @@ export function FileUploadField({
         </Text>
       ) : null}
 
-      {/* Uniform Dashed Drop/Select Box OR Uploaded Chip */}
+      {/* Compact Inset File Row OR Dashed Empty Picker */}
       {file ? (
         <View
           style={[
-            styles.uploadedChip,
-            isDarkMode && styles.uploadedChipDark,
+            styles.uploadedInsetRow,
+            isDarkMode && styles.uploadedInsetRowDark,
             Boolean(errorText) && styles.errorBorder,
           ]}
         >
           <View style={styles.uploadedInfo}>
-            <IconSymbol
-              name="checkmark.circle.fill"
-              size={16}
-              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-            />
+            {showImageThumbnail ? (
+              <Image
+                source={{ uri: previewUri }}
+                style={[styles.thumbnailPreview, isDarkMode && styles.thumbnailPreviewDark]}
+                resizeMode="cover"
+                onError={() => setFailedUri(previewUri)}
+              />
+            ) : (
+              <View
+                style={[
+                  styles.fileTypeIconWrap,
+                  { backgroundColor: fileVisual.bgColor },
+                ]}
+              >
+                <MaterialIcons
+                  name={fileVisual.iconName}
+                  size={15}
+                  color={fileVisual.iconColor}
+                />
+              </View>
+            )}
             <View style={{ flex: 1 }}>
               <Text
                 numberOfLines={1}
+                ellipsizeMode="middle"
                 style={[
                   styles.uploadedName,
                   isDarkMode && styles.uploadedNameDark,
                 ]}
               >
-                {file.name}
+                {displayName}
               </Text>
               {sizeLabel ? (
                 <Text
@@ -176,7 +354,7 @@ export function FileUploadField({
                 <IconSymbol
                   name="xmark"
                   size={13}
-                  color={isDarkMode ? '#CBD5E1' : '#475569'}
+                  color={isDarkMode ? '#CBD5E1' : '#64748B'}
                 />
               </TouchableOpacity>
             ) : null}
@@ -199,7 +377,7 @@ export function FileUploadField({
           <IconSymbol
             name="doc.badge.plus"
             size={16}
-            color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+            color={isDarkMode ? '#93C5FD' : '#1E3A8A'}
           />
           <Text
             numberOfLines={1}
@@ -226,21 +404,38 @@ const styles = StyleSheet.create({
   wrapper: {
     gap: 8,
   },
+  cardContainer: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 14,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  cardContainerDark: {
+    backgroundColor: '#1E293B',
+    borderColor: '#334155',
+    shadowOpacity: 0.2,
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
-  iconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  iconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 7,
     backgroundColor: '#EFF6FF',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
-  iconCircleDark: {
+  iconBoxDark: {
     backgroundColor: '#172554',
   },
   title: {
@@ -255,47 +450,48 @@ const styles = StyleSheet.create({
   },
   badge: {
     backgroundColor: '#F1F5F9',
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     flexShrink: 0,
   },
   badgeDark: {
-    backgroundColor: '#1E293B',
+    backgroundColor: '#334155',
   },
   badgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#475569',
+    color: '#64748B',
     letterSpacing: 0.4,
   },
   badgeTextDark: {
     color: '#CBD5E1',
   },
   description: {
-    fontSize: 12.5,
+    fontSize: 12,
     color: '#64748B',
-    lineHeight: 18,
+    lineHeight: 16,
   },
   descriptionDark: {
     color: '#94A3B8',
   },
   dropBox: {
-    minHeight: 54,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    minHeight: 46,
+    borderRadius: 8,
+    borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#93C5FD',
+    borderColor: '#CBD5E1',
     backgroundColor: '#F8FAFC',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     gap: 8,
   },
   dropBoxDark: {
-    borderColor: '#334155',
-    backgroundColor: '#1E293B',
+    borderColor: '#475569',
+    backgroundColor: '#0F172A',
   },
   disabledBox: {
     opacity: 0.55,
@@ -306,34 +502,54 @@ const styles = StyleSheet.create({
     color: '#1E3A8A',
   },
   dropBoxTextDark: {
-    color: '#BFDBFE',
+    color: '#93C5FD',
   },
-  uploadedChip: {
-    minHeight: 54,
-    borderRadius: 12,
+  uploadedInsetRow: {
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
-    backgroundColor: '#EFF6FF',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 10,
     gap: 10,
   },
-  uploadedChipDark: {
-    borderColor: '#1E3A8A',
-    backgroundColor: '#172554',
+  uploadedInsetRowDark: {
+    borderColor: '#334155',
+    backgroundColor: '#0F172A',
   },
   uploadedInfo: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+  },
+  fileTypeIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  thumbnailPreview: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F1F5F9',
+    flexShrink: 0,
+  },
+  thumbnailPreviewDark: {
+    borderColor: '#334155',
+    backgroundColor: '#1E293B',
   },
   uploadedName: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#0F172A',
   },
   uploadedNameDark: {
@@ -341,7 +557,7 @@ const styles = StyleSheet.create({
   },
   uploadedSize: {
     fontSize: 11.5,
-    color: '#475569',
+    color: '#64748B',
     marginTop: 1,
   },
   uploadedSizeDark: {
@@ -353,32 +569,38 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   replaceBtn: {
-    backgroundColor: '#1E3A8A',
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#1E3A8A',
+    borderRadius: 6,
+    paddingHorizontal: 12,
     paddingVertical: 6,
   },
   replaceBtnDark: {
-    backgroundColor: '#1E3A8A',
+    backgroundColor: 'transparent',
+    borderColor: '#60A5FA',
   },
   replaceBtnText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: '600',
+    color: '#1E3A8A',
   },
   replaceBtnTextDark: {
-    color: '#FFFFFF',
+    color: '#93C5FD',
   },
   removeBtn: {
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   removeBtnDark: {
-    backgroundColor: '#0F172A',
+    borderColor: '#334155',
+    backgroundColor: '#1E293B',
   },
   errorBorder: {
     borderColor: '#EF4444',

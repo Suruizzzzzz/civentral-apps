@@ -43,6 +43,7 @@ export interface ApiRequestOptions {
   signal?: AbortSignal;
   rawResponse?: boolean;
   unwrapEnvelope?: boolean;
+  onUploadProgress?: (progress: number) => void;
 }
 
 export interface ApiResponseEnvelope<T = any> {
@@ -181,12 +182,35 @@ function uploadFormDataWithXhr(
   formData: FormData,
   headersInit: HeadersInit | undefined,
   timeoutMs: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onUploadProgress?: (progress: number) => void,
+  onUploadActivity?: () => void
 ): Promise<Response> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(method, url, true);
-    xhr.timeout = timeoutMs;
+    // Use JS AbortController inactivity timer when activity callback is wired
+    xhr.timeout = onUploadActivity ? 0 : timeoutMs;
+
+    if (xhr.upload && (onUploadProgress || onUploadActivity)) {
+      xhr.upload.onprogress = (event: ProgressEvent) => {
+        if (event.loaded > 0) {
+          onUploadActivity?.();
+        }
+        if (onUploadProgress && event.lengthComputable && event.total > 0) {
+          const pct = Math.min(100, Math.max(0, Math.round((event.loaded / event.total) * 100)));
+          onUploadProgress(pct);
+        }
+      };
+    }
+
+    if (onUploadActivity) {
+      xhr.onreadystatechange = () => {
+        if (xhr.readyState === 2) {
+          onUploadActivity();
+        }
+      };
+    }
 
     if (headersInit) {
       const entries =
@@ -272,7 +296,11 @@ function uploadFormDataWithXhr(
 export async function fetchWithTimeoutAndRetry(
   url: string,
   init: RequestInit = {},
-  config: { timeoutMs?: number; maxRetries?: number } = {}
+  config: {
+    timeoutMs?: number;
+    maxRetries?: number;
+    onUploadProgress?: (progress: number) => void;
+  } = {}
 ): Promise<Response> {
   const safeUrl = enforceHttpsUrl(url);
   const method = (init.method || 'GET').toUpperCase();
@@ -283,7 +311,11 @@ export async function fetchWithTimeoutAndRetry(
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    let timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    const resetTimeout = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    };
 
     const externalSignal = init.signal;
     const onExternalAbort = () => controller.abort();
@@ -306,7 +338,9 @@ export async function fetchWithTimeoutAndRetry(
           init.body as FormData,
           init.headers,
           timeoutMs,
-          controller.signal
+          controller.signal,
+          config.onUploadProgress,
+          resetTimeout
         );
       } else {
         const fetchFn = (typeof fetch !== 'undefined' ? fetch : expoFetch) as (
@@ -474,7 +508,11 @@ async function executeRequest<T = any>(
       body: requestBody,
       signal: options.signal,
     },
-    { timeoutMs, maxRetries: method === 'GET' ? 2 : 0 }
+    {
+      timeoutMs,
+      maxRetries: method === 'GET' ? 2 : 0,
+      onUploadProgress: options.onUploadProgress,
+    }
   );
 
   if (options.rawResponse) {

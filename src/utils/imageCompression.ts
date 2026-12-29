@@ -67,7 +67,7 @@ function getImageDimensions(uri: string): Promise<{ width: number; height: numbe
   });
 }
 
-// RESIZE & COMPRESS IMAGES OVER 1MB TO JPEG (MAX 1600PX, 0.85 QUALITY; NO UPSCALING)
+// NORMALIZE NON-JPEG OR OVERSIZED (>1600PX OR >1MB) IMAGES TO JPEG (MAX 1600PX, 0.85 QUALITY)
 export async function compressImageIfNeeded<T extends CompressibleFile>(
   file: T
 ): Promise<T & { wasCompressed?: boolean }> {
@@ -80,13 +80,25 @@ export async function compressImageIfNeeded<T extends CompressibleFile>(
     return file;
   }
 
-  // If size is already known and within threshold (<= 1 MB), skip compression
-  if (typeof file.size === 'number' && file.size > 0 && file.size <= IMAGE_COMPRESSION_THRESHOLD_BYTES) {
-    return file;
-  }
-
   try {
     const dims = await getImageDimensions(file.uri);
+    const mime = (file.type || file.mimeType || '').toLowerCase();
+    const lowerName = (file.name || file.uri || '').toLowerCase();
+    const isJpeg =
+      mime === 'image/jpeg' ||
+      mime === 'image/jpg' ||
+      lowerName.endsWith('.jpg') ||
+      lowerName.endsWith('.jpeg');
+    const isWithinSize =
+      typeof file.size === 'number' &&
+      file.size > 0 &&
+      file.size <= IMAGE_COMPRESSION_THRESHOLD_BYTES;
+    const isWithinWidth = dims !== null && dims.width <= IMAGE_MAX_WIDTH;
+
+    if (isJpeg && isWithinSize && isWithinWidth) {
+      return file;
+    }
+
     const actions: ImageManipulator.Action[] =
       dims === null || dims.width > IMAGE_MAX_WIDTH
         ? [{ resize: { width: IMAGE_MAX_WIDTH } }]

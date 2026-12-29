@@ -13,6 +13,179 @@ import { SelectedFileState, DocumentValidationState } from './Step5DocumentUploa
 
 export const SUFFIX_OPTIONS = ['None', 'Jr.', 'Sr.', 'II', 'III', 'IV', 'V'];
 
+export interface ProgramGwaRequirement {
+  scale: 'point' | 'percentage';
+  operator: '<=' | '>=';
+  threshold: number;
+  thresholdFormatted: string;
+  helperText: string;
+}
+
+export interface GwaValidationResult {
+  requirement: ProgramGwaRequirement | null;
+  isValid: boolean;
+  inlineError: string | null;
+  isScaleMismatch: boolean;
+}
+
+export function resolveProgramGwaRequirement(
+  program: ScholarshipProgram | null | undefined
+): ProgramGwaRequirement | null {
+  if (!program) return null;
+
+  const criteriaList = [
+    ...(Array.isArray(program.eligibility_requirements) ? program.eligibility_requirements : []),
+    ...(Array.isArray((program as any).eligibility_criteria)
+      ? (program as any).eligibility_criteria
+      : []),
+  ];
+
+  for (const crit of criteriaList) {
+    const code = String(crit?.criteria_code || '').toUpperCase();
+    const name = String(crit?.criteria_name || '').toUpperCase();
+    if (!code.includes('GWA') && !name.includes('GWA')) {
+      continue;
+    }
+
+    const rawVal = String(crit?.condition_value ?? '')
+      .replace(/,/g, '')
+      .replace(/%/g, '')
+      .trim();
+    const num = Number(rawVal);
+    if (!Number.isFinite(num) || num <= 0) {
+      continue;
+    }
+
+    const op = String(crit?.condition_operator || '').trim();
+    const isPercent = code.includes('PERCENT') || op.includes('>') || num > 5;
+    const scale: 'point' | 'percentage' = isPercent ? 'percentage' : 'point';
+    const thresholdFormatted = isPercent
+      ? Number.isInteger(num)
+        ? String(num)
+        : String(num)
+      : num.toFixed(2);
+
+    return {
+      scale,
+      operator: isPercent ? '>=' : '<=',
+      threshold: num,
+      thresholdFormatted,
+      helperText: isPercent
+        ? `Required: ${thresholdFormatted}% or higher`
+        : `Required: ${thresholdFormatted} or better (1.00–5.00)`,
+    };
+  }
+
+  const rawDirect =
+    (program as any).min_gwa ??
+    (program as any).max_gwa ??
+    (program as any).gwa_requirement;
+  if (rawDirect !== undefined && rawDirect !== null && String(rawDirect).trim() !== '') {
+    const num = Number(String(rawDirect).replace(/,/g, '').replace(/%/g, '').trim());
+    if (Number.isFinite(num) && num > 0) {
+      const isPercent = num > 5;
+      const thresholdFormatted = isPercent ? String(num) : num.toFixed(2);
+      return {
+        scale: isPercent ? 'percentage' : 'point',
+        operator: isPercent ? '>=' : '<=',
+        threshold: num,
+        thresholdFormatted,
+        helperText: isPercent
+          ? `Required: ${thresholdFormatted}% or higher`
+          : `Required: ${thresholdFormatted} or better (1.00–5.00)`,
+      };
+    }
+  }
+
+  return null;
+}
+
+export function validateProgramGwa(
+  rawGwa: string,
+  gradingScale: 'point' | 'percentage',
+  program: ScholarshipProgram | null | undefined
+): GwaValidationResult {
+  const requirement = resolveProgramGwaRequirement(program);
+  const activeScale = requirement ? requirement.scale : gradingScale;
+  const trimmed = (rawGwa || '').trim();
+
+  if (!trimmed) {
+    return {
+      requirement,
+      isValid: !requirement,
+      inlineError: null,
+      isScaleMismatch: false,
+    };
+  }
+
+  const isNumeric = /^\d+(?:\.\d+)?$/.test(trimmed);
+  const num = isNumeric ? Number(trimmed) : NaN;
+
+  if (!isNumeric || !Number.isFinite(num)) {
+    return {
+      requirement,
+      isValid: false,
+      inlineError:
+        activeScale === 'point'
+          ? 'Enter a valid grade between 1.00 and 5.00.'
+          : 'Enter a valid percentage between 0 and 100.',
+      isScaleMismatch: false,
+    };
+  }
+
+  if (activeScale === 'point' && (num < 1.0 || num > 5.0)) {
+    return {
+      requirement,
+      isValid: false,
+      inlineError: 'Enter a valid grade between 1.00 and 5.00.',
+      isScaleMismatch: false,
+    };
+  }
+
+  if (activeScale === 'percentage' && (num < 0 || num > 100)) {
+    return {
+      requirement,
+      isValid: false,
+      inlineError: 'Enter a valid percentage between 0 and 100.',
+      isScaleMismatch: false,
+    };
+  }
+
+  if (!requirement) {
+    return {
+      requirement: null,
+      isValid: true,
+      inlineError: null,
+      isScaleMismatch: false,
+    };
+  }
+
+  if (requirement.scale === 'point' && num > requirement.threshold) {
+    return {
+      requirement,
+      isValid: false,
+      inlineError: `Minimum required GWA is ${requirement.thresholdFormatted} or better.`,
+      isScaleMismatch: false,
+    };
+  }
+
+  if (requirement.scale === 'percentage' && num < requirement.threshold) {
+    return {
+      requirement,
+      isValid: false,
+      inlineError: `Minimum required average is ${requirement.thresholdFormatted}% or higher.`,
+      isScaleMismatch: false,
+    };
+  }
+
+  return {
+    requirement,
+    isValid: true,
+    inlineError: null,
+    isScaleMismatch: false,
+  };
+}
+
 export const extractPhoneDigits = (raw?: string | null): string => {
   if (!raw) return '';
   const digits = raw.replace(/\D/g, '');
@@ -118,11 +291,12 @@ export async function pickWizardDocument(
           size: processedAsset.size,
           uri: processedAsset.uri,
           mimeType: processedAsset.mimeType,
+          documentCode: doc.document_code,
           asset: processedAsset,
         },
       }));
 
-      if (isVideo) {
+      if (isVideo || isIdPhoto) {
         return;
       }
 

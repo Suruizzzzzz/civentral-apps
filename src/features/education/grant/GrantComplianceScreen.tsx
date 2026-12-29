@@ -1,10 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { formatDate } from '@/utils/dateUtils';
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
   RefreshControl,
   ScrollView,
   Text,
@@ -16,6 +14,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { pickAndValidateDocument } from '../shared/useDocumentPickAndValidate';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { Badge } from '@/src/components/ui/Badge';
+import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -303,30 +302,21 @@ export default function GrantComplianceScreen() {
                     </View>
                   )}
 
-                  <View style={styles.actionContainer}>
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      style={[
-                        styles.uploadButton,
-                        uploadingDoc === doc.document_type && styles.uploadButtonDisabled,
-                      ]}
-                      onPress={() => handlePickAndUploadDocument(doc.document_type)}
+                  <View style={{ marginTop: 12 }}>
+                    <FileUploadField
+                      variant="plain"
+                      title={`Upload Replacement ${doc.document_type}`}
+                      description="PDF, PNG, or JPG up to 10MB"
+                      required
+                      file={null}
+                      emptyLabel={
+                        uploadingDoc === doc.document_type
+                          ? `Uploading replacement ${doc.document_type}...`
+                          : 'Upload Replacement Document'
+                      }
                       disabled={uploadingDoc === doc.document_type}
-                    >
-                      {uploadingDoc === doc.document_type ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
-                      ) : (
-                        <>
-                          <Ionicons name="cloud-upload-outline" size={18} color="#ffffff" style={{ marginRight: 8 }} />
-                          <Text style={styles.uploadButtonText}>Upload Replacement Document</Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-
-                    <View style={styles.fileHintRow}>
-                      <Ionicons name="information-circle-outline" size={13} color={isDarkMode ? '#94A3B8' : '#64748b'} />
-                      <Text style={[styles.fileHintText, isDarkMode && { color: '#94A3B8' }]}>PDF, PNG, or JPG up to 10MB</Text>
-                    </View>
+                      onPress={() => handlePickAndUploadDocument(doc.document_type)}
+                    />
                   </View>
                 </View>
               );

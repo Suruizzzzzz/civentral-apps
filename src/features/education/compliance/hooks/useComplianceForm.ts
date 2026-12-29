@@ -27,6 +27,7 @@ export interface SelectedComplianceFile {
   name: string;
   size?: number;
   mimeType?: string;
+  documentCode?: string;
 }
 
 /**
@@ -182,6 +183,7 @@ export function useComplianceForm() {
         name: picked.file.name,
         size: picked.file.size,
         mimeType: picked.file.mimeType,
+        documentCode: item.target_document?.document_code,
       },
     }));
   };

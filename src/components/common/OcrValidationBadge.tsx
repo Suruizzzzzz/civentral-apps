@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
@@ -23,6 +22,7 @@ export interface OcrValidationState {
 export interface OcrValidationBadgeProps {
   validation?: OcrValidationState | null;
   label?: string;
+  docCode?: string | null;
   expectedLabel?: string;
   hasFile?: boolean;
   isDarkMode?: boolean;
@@ -30,14 +30,84 @@ export interface OcrValidationBadgeProps {
   onPickDocument?: () => void;
 }
 
+function resolveVerifiedBannerText(
+  validation: OcrValidationState,
+  docCode?: string | null,
+  targetLabel?: string
+): string {
+  const candidates = [
+    validation.detectedCode,
+    validation.detected_type,
+    validation.expectedCode,
+    docCode,
+  ]
+    .filter(Boolean)
+    .map((c) => String(c).toUpperCase().trim());
+
+  const has = (tokens: string[]) => candidates.some((c) => tokens.includes(c));
+
+  if (has(['ACADEMIC_DISTINCTION_PROOF'])) {
+    return 'Verified • Academic Distinction confirmed';
+  }
+  if (has(['ENROLLMENT_PROOF', 'COR'])) {
+    return 'Verified • Certificate of Registration (COR) matched';
+  }
+  if (has(['COG', 'ACADEMIC_RECORD', 'FORM_137_138'])) {
+    return 'Verified • Certificate of Grades matched';
+  }
+  if (has(['TOR'])) {
+    return 'Verified • Transcript of Records matched';
+  }
+  if (has(['SOA', 'STATEMENT_OF_ACCOUNT'])) {
+    return 'Verified • Statement of Account matched';
+  }
+  if (has(['SCHOOL_ID', 'BOUNDED_ID'])) {
+    return 'Verified • School ID matched';
+  }
+  if (has(['CIVENTRAL_CITIZEN_ID'])) {
+    return 'Verified • Citizen ID matched';
+  }
+  if (has(['BARANGAY_RESIDENCY'])) {
+    return 'Verified • Barangay Residency confirmed';
+  }
+  if (has(['FINANCIAL_VULNERABILITY_PROOF', 'INDIGENCY', 'BARANGAY_INDIGENCY', 'INCOME_FINANCIAL_PROOF'])) {
+    return 'Verified • Financial document confirmed';
+  }
+  if (has(['EMPLOYMENT_PROOF'])) {
+    return 'Verified • Employment proof confirmed';
+  }
+  if (has(['HEAD_RECOMMENDATION'])) {
+    return 'Verified • Endorsement confirmed';
+  }
+  if (has(['DUTIES_RESPONSIBILITIES_PROOF'])) {
+    return 'Verified • Duties document confirmed';
+  }
+  if (has(['COURSE_TRAINING_CURRICULUM'])) {
+    return 'Verified • Curriculum matched';
+  }
+  if (has(['SPORTS_ARTS_PROOF'])) {
+    return 'Verified • Achievement proof confirmed';
+  }
+  if (has(['LEADERSHIP_PROOF'])) {
+    return 'Verified • Leadership proof confirmed';
+  }
+  if (has(['SPECIALIZED_TRACK_PROOF'])) {
+    return 'Verified • Track certification confirmed';
+  }
+  if (has(['ID_PHOTO_1X1'])) {
+    return 'Verified • 1x1 ID photo confirmed';
+  }
+
+  return targetLabel ? `Verified • ${targetLabel} matched` : 'Verified • Document matched';
+}
+
 export function OcrValidationBadge({
   validation,
   label,
+  docCode,
   expectedLabel,
   hasFile,
   isDarkMode = false,
-  compact = false,
-  onPickDocument,
 }: OcrValidationBadgeProps) {
   if (hasFile !== undefined && !hasFile) return null;
   if (!validation || validation.status === 'idle') return null;
@@ -55,176 +125,70 @@ export function OcrValidationBadge({
     return (
       <View
         style={[
-          styles.container,
-          compact && styles.compactContainer,
+          styles.banner,
           styles.checkingBox,
-          isDarkMode && { backgroundColor: '#0F243A', borderColor: '#0369A1' },
+          isDarkMode && { backgroundColor: '#0F243A', borderColor: '#1E3A8A' },
         ]}
       >
-        <ActivityIndicator size="small" color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-        <Text style={[styles.checkingText, { flex: 1 }, isDarkMode && { color: '#38BDF8' }]}>
-          {validation.message || 'Verifying document type automatically...'}
+        <ActivityIndicator size="small" color={isDarkMode ? '#60A5FA' : '#1E3A8A'} />
+        <Text
+          numberOfLines={1}
+          style={[styles.checkingText, isDarkMode && { color: '#93C5FD' }]}
+        >
+          Checking document...
         </Text>
       </View>
     );
   }
 
   if (isMatch) {
-    const matchHeaderText =
-      validation.message ||
-      (targetLabel ? `Document verified as ${targetLabel}.` : '✓ Document type appears correct');
-    const detectedText = validation.detectedCode || validation.detected_type;
+    const matchText = resolveVerifiedBannerText(validation, docCode, targetLabel);
 
     return (
       <View
         style={[
-          styles.container,
-          compact && styles.compactContainer,
+          styles.banner,
           styles.matchBox,
           isDarkMode && { backgroundColor: '#052E16', borderColor: '#15803D' },
         ]}
       >
-        <View style={styles.headerRow}>
-          <IconSymbol
-            name="checkmark.circle.fill"
-            size={14}
-            color={isDarkMode ? '#4ADE80' : '#16A34A'}
-          />
-          <Text style={[styles.matchHeader, { flex: 1 }, isDarkMode && { color: '#86EFAC' }]}>
-            {matchHeaderText}
-          </Text>
-        </View>
-        {!compact && detectedText && !matchHeaderText.includes(detectedText) ? (
-          <Text style={[styles.matchDetail, isDarkMode && { color: '#BBF7D0' }]}>
-            Detected: {detectedText}
-          </Text>
-        ) : null}
+        <IconSymbol
+          name="checkmark.circle.fill"
+          size={15}
+          color={isDarkMode ? '#4ADE80' : '#2E7D32'}
+        />
+        <Text
+          style={[styles.matchText, isDarkMode && { color: '#86EFAC' }]}
+        >
+          {matchText}
+        </Text>
       </View>
     );
   }
 
-  if (isMismatch) {
-    const detectedText = validation.detectedCode || validation.detected_type;
-    const expectedText = validation.expectedCode || targetLabel;
-
-    if (compact) {
-      const compactMismatchText =
-        detectedText && expectedText
-          ? `Detected ${detectedText} instead of ${expectedText} — manual review may apply`
-          : detectedText
-            ? `Detected ${detectedText} — manual review may apply`
-            : expectedText
-              ? `Document may not match ${expectedText} — manual review may apply`
-              : 'Possible document mismatch — manual review may apply';
-
-      return (
-        <View
-          style={[
-            styles.container,
-            styles.compactContainer,
-            styles.mismatchBox,
-            isDarkMode && { backgroundColor: '#451A03', borderColor: '#B45309' },
-          ]}
-        >
-          <View style={styles.headerRow}>
-            <IconSymbol
-              name="exclamationmark.triangle.fill"
-              size={13}
-              color={isDarkMode ? '#FBBF24' : '#D97706'}
-            />
-            <Text style={[styles.mismatchHeader, { flex: 1, fontWeight: '600' }, isDarkMode && { color: '#FDE68A' }]}>
-              {compactMismatchText}
-            </Text>
-          </View>
-        </View>
-      );
-    }
-
-    const mismatchDetailText = validation.message
-      ? validation.message.includes('Please upload')
-        ? validation.message
-        : `${validation.message}${targetLabel ? ` Please upload the required ${targetLabel}.` : ''}`
-      : targetLabel
-      ? `Uploaded document does not appear to match ${targetLabel}. You can still submit, but manual review is required.`
-      : 'This file does not appear to match the required document.';
+  if (isMismatch || isInconclusive) {
+    const advisoryText = isMismatch
+      ? 'Possible Mismatch • Please check file'
+      : 'Inconclusive • Reviewing manually';
 
     return (
       <View
         style={[
-          styles.container,
-          styles.mismatchBox,
+          styles.banner,
+          styles.advisoryBox,
           isDarkMode && { backgroundColor: '#451A03', borderColor: '#B45309' },
         ]}
       >
-        <View style={styles.headerRow}>
-          <IconSymbol
-            name="exclamationmark.triangle.fill"
-            size={14}
-            color={isDarkMode ? '#FBBF24' : '#D97706'}
-          />
-          <Text style={[styles.mismatchHeader, isDarkMode && { color: '#FDE68A' }]}>
-            Possible Document Mismatch
-          </Text>
-        </View>
-        {validation.detectedCode ? (
-          <Text style={[styles.mismatchDetail, isDarkMode && { color: '#FEF08A' }]}>
-            Detected: {validation.detectedCode}
-          </Text>
-        ) : null}
-        {targetLabel && validation.detectedCode ? (
-          <Text style={[styles.mismatchDetail, isDarkMode && { color: '#FEF08A' }]}>
-            Expected: {targetLabel}
-          </Text>
-        ) : null}
-        <Text style={[styles.mismatchDetail, isDarkMode && { color: '#FEF08A' }]}>
-          {mismatchDetailText}
+        <IconSymbol
+          name={isMismatch ? 'exclamationmark.triangle.fill' : 'info.circle.fill'}
+          size={15}
+          color={isDarkMode ? '#FBBF24' : '#E65100'}
+        />
+        <Text
+          style={[styles.advisoryText, isDarkMode && { color: '#FDE68A' }]}
+        >
+          {advisoryText}
         </Text>
-        {onPickDocument ? (
-          <TouchableOpacity
-            style={[
-              styles.changeFileBtn,
-              isDarkMode && { backgroundColor: '#78350F', borderColor: '#B45309' },
-            ]}
-            onPress={onPickDocument}
-            activeOpacity={0.8}
-          >
-            <IconSymbol name="pencil" size={12} color={isDarkMode ? '#FDE68A' : '#92400E'} />
-            <Text style={[styles.changeFileBtnText, isDarkMode && { color: '#FDE68A' }]}>
-              Change File
-            </Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
-    );
-  }
-
-  if (isInconclusive) {
-    return (
-      <View
-        style={[
-          styles.container,
-          compact && styles.compactContainer,
-          styles.inconclusiveBox,
-          isDarkMode && { backgroundColor: '#1E293B', borderColor: '#475569' },
-        ]}
-      >
-        <View style={styles.headerRow}>
-          <IconSymbol
-            name="info.circle.fill"
-            size={14}
-            color={isDarkMode ? '#94A3B8' : '#64748B'}
-          />
-          <Text style={[styles.inconclusiveHeader, { flex: 1 }, isDarkMode && { color: '#CBD5E1' }]}>
-            {validation.message?.includes('unavailable') || validation.message?.includes('network')
-              ? 'Automatic verification is unavailable.'
-              : 'Automatic document check is inconclusive.'}
-          </Text>
-        </View>
-        {!compact ? (
-          <Text style={[styles.inconclusiveDetail, isDarkMode && { color: '#94A3B8' }]}>
-            You can still continue and the document can be reviewed manually.
-          </Text>
-        ) : null}
       </View>
     );
   }
@@ -233,100 +197,45 @@ export function OcrValidationBadge({
 }
 
 const styles = StyleSheet.create({
-  container: {
+  banner: {
     marginTop: 10,
     borderRadius: 8,
     borderWidth: 1,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-  },
-  compactContainer: {
-    marginTop: 6,
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-  },
-  checkingBox: {
+    padding: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#F0F9FF',
-    borderColor: '#BAE6FD',
+  },
+  checkingBox: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
   },
   checkingText: {
+    flex: 1,
     fontSize: 12,
-    fontWeight: '500',
-    color: '#0369A1',
+    fontWeight: '600',
+    color: '#1E3A8A',
   },
   matchBox: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
-    gap: 3,
+    backgroundColor: '#E8F5E9',
+    borderColor: '#C8E6C9',
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  matchHeader: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#15803D',
-    flexShrink: 1,
-  },
-  matchDetail: {
-    fontSize: 11,
-    color: '#166534',
-    marginLeft: 20,
-  },
-  mismatchBox: {
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FDE68A',
-    gap: 3,
-  },
-  mismatchHeader: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#B45309',
-    flexShrink: 1,
-  },
-  mismatchDetail: {
-    fontSize: 11,
-    color: '#92400E',
-    marginLeft: 20,
-  },
-  changeFileBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    alignSelf: 'flex-start',
-    marginTop: 6,
-    marginLeft: 20,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 6,
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#FCD34D',
-  },
-  changeFileBtnText: {
-    fontSize: 12,
+  matchText: {
+    flex: 1,
+    fontSize: 12.5,
     fontWeight: '600',
-    color: '#92400E',
+    color: '#2E7D32',
+    lineHeight: 17,
   },
-  inconclusiveBox: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
-    gap: 2,
+  advisoryBox: {
+    backgroundColor: '#FFF3E0',
+    borderColor: '#FFE0B2',
   },
-  inconclusiveHeader: {
-    fontSize: 12,
+  advisoryText: {
+    flex: 1,
+    fontSize: 12.5,
     fontWeight: '600',
-    color: '#475569',
-    flexShrink: 1,
-  },
-  inconclusiveDetail: {
-    fontSize: 11,
-    color: '#64748B',
-    marginLeft: 20,
+    color: '#E65100',
+    lineHeight: 17,
   },
 });

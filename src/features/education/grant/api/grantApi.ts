@@ -39,6 +39,9 @@ export interface GrantDocumentItem {
   file_path: string;
   mime_type?: string;
   file_size?: number;
+  preview_uri?: string | null;
+  previewUri?: string | null;
+  file_url?: string | null;
   submission_status: "Submitted" | "Replacement Submitted" | "Removed";
   replaced_document_id?: number | null;
   submitted_at: string;
@@ -259,7 +262,7 @@ export async function validateCitizenGrantDocument(
       subsystem: "education",
       headers: { Accept: "application/json" },
       rawResponse: true,
-      timeoutMs: 35000,
+      timeoutMs: 90000,
     });
 
     if (res.status === 401 || res.status === 429) {

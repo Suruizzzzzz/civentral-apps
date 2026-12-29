@@ -1,5 +1,6 @@
 import React from 'react';
 import { Alert } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import { AppDialogConfig } from '@/src/components/ui/AppDialog';
 import { useRouter } from 'expo-router';
 import { AuthService } from '@/src/services/auth-service';
@@ -47,6 +48,7 @@ export interface SubmitWizardContext {
   loadVerificationStatus: () => Promise<{ isVerified: boolean; address?: string }>;
   setIsSubmitting: (v: boolean) => void;
   setIsSlowConnection: (v: boolean) => void;
+  setUploadProgress?: (v: number | null) => void;
   setSubmitError: (v: string | null) => void;
   setFieldErrors: (v: Record<string, string[]>) => void;
   setSubmitResult: (v: SubmitApplicationResult | null) => void;
@@ -87,6 +89,7 @@ export async function submitWizardApplication(ctx: SubmitWizardContext): Promise
     loadVerificationStatus,
     setIsSubmitting,
     setIsSlowConnection,
+    setUploadProgress,
     setSubmitError,
     setFieldErrors,
     setSubmitResult,
@@ -143,10 +146,24 @@ export async function submitWizardApplication(ctx: SubmitWizardContext): Promise
       return;
     }
 
+    try {
+      const netState = await NetInfo.fetch();
+      if (netState.isConnected === false) {
+        submitLockRef.current = false;
+        setSubmitError(
+          'No internet connection. Your draft and documents are saved — please try again when signal returns.'
+        );
+        return;
+      }
+    } catch {
+      // Proceed cleanly if NetInfo fails unexpectedly
+    }
+
     let slowTimer: ReturnType<typeof setTimeout> | null = null;
     try {
       setIsSubmitting(true);
       setIsSlowConnection(false);
+      setUploadProgress?.(0);
       setSubmitError(null);
       setFieldErrors({});
       slowTimer = setTimeout(() => {
@@ -221,7 +238,11 @@ export async function submitWizardApplication(ctx: SubmitWizardContext): Promise
         }
       });
 
-      const result = await submitNewScholarshipApplication(formData, resolvedProgramId);
+      const result = await submitNewScholarshipApplication(formData, resolvedProgramId, {
+        onUploadProgress: (pct) => {
+          setUploadProgress?.(pct);
+        },
+      });
 
       // Clear draft on successful submission
       const activeUserId = AuthService.getCurrentUser()?.citizen_user_id;
@@ -321,5 +342,6 @@ export async function submitWizardApplication(ctx: SubmitWizardContext): Promise
       submitLockRef.current = false;
       setIsSubmitting(false);
       setIsSlowConnection(false);
+      setUploadProgress?.(null);
     }
 }

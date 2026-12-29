@@ -46,6 +46,9 @@ export function useGrantApplication() {
   const submitLockRef = useRef(false);
   const { pickingSlot: pickingDoc, pickDocument } = useDocumentPickAndValidate<'COR' | 'SOA'>();
   const [uploadingDoc, setUploadingDoc] = useState<'COR' | 'SOA' | null>(null);
+  const [localDocPreviews, setLocalDocPreviews] = useState<
+    Partial<Record<'COR' | 'SOA', { uri: string; mimeType?: string; size?: number; name?: string }>>
+  >({});
   const [docValidations, setDocValidations] = useState<Record<'COR' | 'SOA', DocumentOcrValidation>>({
     COR: { status: 'idle' },
     SOA: { status: 'idle' },
@@ -219,6 +222,16 @@ export function useGrantApplication() {
           lastModified: Date.now(),
         };
         const clarityResult = picked.clarity;
+
+        setLocalDocPreviews((prev) => ({
+          ...prev,
+          [docType]: {
+            uri: processedAsset.uri,
+            mimeType: processedAsset.mimeType,
+            size: processedAsset.size,
+            name: processedAsset.name,
+          },
+        }));
 
         // Reset OCR state to 'checking' immediately
         setDocValidations((prev) => ({
@@ -597,6 +610,7 @@ export function useGrantApplication() {
     isAutoStarting,
     pickingDoc,
     uploadingDoc,
+    localDocPreviews,
     docValidations,
     overview,
     application,

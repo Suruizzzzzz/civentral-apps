@@ -44,6 +44,7 @@ export function GrantApplicationScreen() {
     isAutoStarting,
     pickingDoc,
     uploadingDoc,
+    localDocPreviews,
     docValidations,
     overview,
     application,
@@ -392,57 +393,70 @@ export function GrantApplicationScreen() {
         {/* ============================================================== */}
         {application && isDraft ? (
           <View style={{ marginBottom: 18 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4, paddingHorizontal: 2 }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
+            <View style={{ marginBottom: 12, paddingHorizontal: 2 }}>
+              <Text style={{ fontSize: 17, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A', marginBottom: 6 }}>
                 Required Documents
               </Text>
-              {activeInstType === 'Private' ? (
-                <View
-                  style={{
-                    backgroundColor: soaDoc
-                      ? isDarkMode ? '#064E3B' : '#DCFCE7'
-                      : isDarkMode ? '#172554' : '#EFF6FF',
-                    borderWidth: 1,
-                    borderColor: soaDoc
-                      ? isDarkMode ? '#059669' : '#BBF7D0'
-                      : isDarkMode ? '#1E3A8A' : '#BFDBFE',
-                    paddingHorizontal: 8,
-                    paddingVertical: 3,
-                    borderRadius: 6,
-                  }}
-                >
-                  <Text
+              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                {activeInstType === 'Private' ? (
+                  <View
                     style={{
-                      fontSize: 11,
-                      fontWeight: '700',
-                      color: soaDoc
-                        ? isDarkMode ? '#4ADE80' : '#15803D'
-                        : isDarkMode ? '#BFDBFE' : '#1E3A8A',
+                      backgroundColor: isDarkMode ? '#334155' : '#E2E8F0',
+                      borderRadius: 12,
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
                     }}
                   >
-                    {soaDoc ? '1 / 1 Uploaded' : '0 / 1 Uploaded'}
-                  </Text>
-                </View>
-              ) : null}
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        fontWeight: '600',
+                        color: isDarkMode ? '#F1F5F9' : '#334155',
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {soaDoc ? '1 / 1 Uploaded' : '0 / 1 Uploaded'}
+                    </Text>
+                  </View>
+                ) : null}
+                <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+                  PDF, PNG, JPG · Max 5 MB
+                </Text>
+              </View>
             </View>
-            <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginBottom: 12, paddingHorizontal: 2 }}>
-              PDF, PNG, JPG · Max 5 MB
-            </Text>
 
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: 12 }}>
               {/* SOA Row (Private) or Stipend-Only Note (Public) */}
               {activeInstType === 'Private' ? (
                 <FileUploadField
+                  variant="card"
+                  documentCode="SOA"
                   title="Statement of Account (SOA)"
                   description="Official tuition assessment or billing statement"
                   required
-                  file={soaDoc ? { name: soaDoc.file_name } : null}
+                  file={
+                    soaDoc
+                      ? {
+                          name: soaDoc.file_name,
+                          size: soaDoc.file_size,
+                          mimeType: soaDoc.mime_type || localDocPreviews?.SOA?.mimeType,
+                          uri:
+                            localDocPreviews?.SOA?.uri ||
+                            soaDoc.previewUri ||
+                            soaDoc.preview_uri ||
+                            soaDoc.file_url ||
+                            undefined,
+                          documentCode: soaDoc.document_type || 'SOA',
+                        }
+                      : null
+                  }
                   emptyLabel={uploadingDoc === 'SOA' ? 'Uploading Statement of Account...' : 'Select Statement of Account'}
                   disabled={isAnyDocBusy}
                   errorText={(fieldErrors.soa || fieldErrors.soa_document)?.[0] || null}
                   statusHint={
                     <OcrValidationBadge
                       validation={docValidations.SOA}
+                      docCode="SOA"
                       label="Statement of Account (SOA)"
                       isDarkMode={isDarkMode}
                     />

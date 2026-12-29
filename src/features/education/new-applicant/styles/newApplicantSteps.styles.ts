@@ -1,82 +1,6 @@
 import { StyleSheet } from "react-native";
 
 export const newApplicantStepsStyles = StyleSheet.create({
-  ocrValidatingBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#F0F9FF",
-    borderColor: "#BFDBFE",
-  },
-  ocrValidatingText: {
-    fontSize: 12,
-    color: "#1E3A8A",
-    fontWeight: "500",
-  },
-  ocrMatchBox: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    backgroundColor: "#F0FDF4",
-    borderColor: "#BBF7D0",
-  },
-  ocrMatchText: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: "#15803D",
-    fontWeight: "500",
-    flex: 1,
-  },
-  ocrMismatchBox: {
-    flexDirection: "column",
-    backgroundColor: "#FFFBEB",
-    borderColor: "#FDE68A",
-  },
-  ocrMismatchContentRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-  },
-  ocrMismatchText: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: "#B45309",
-    fontWeight: "500",
-    flex: 1,
-  },
-  ocrChangeFileBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    alignSelf: "flex-start",
-    marginTop: 8,
-    marginLeft: 24,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 6,
-    backgroundColor: "#FEF3C7",
-    borderWidth: 1,
-    borderColor: "#FCD34D",
-  },
-  ocrChangeFileBtnText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#92400E",
-  },
-  ocrInconclusiveBox: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    backgroundColor: "#F8FAFC",
-    borderColor: "#E2E8F0",
-  },
-  ocrInconclusiveText: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: "#475569",
-    fontWeight: "500",
-    flex: 1,
-  },
   fastTrackCard: {
     backgroundColor: "#F0FDF4",
     borderRadius: 16,
@@ -234,24 +158,23 @@ export const newApplicantStepsStyles = StyleSheet.create({
     width: 78,
   },
   stepNode: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 6,
   },
   stepNodeActive: {
     backgroundColor: "#1E3A8A",
     borderColor: "#1E3A8A",
   },
   stepNodeCompleted: {
-    backgroundColor: "#16A34A",
-    borderColor: "#16A34A",
+    backgroundColor: "#2E7D32",
+    borderColor: "#2E7D32",
   },
   stepNodeUpcoming: {
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#F8FAFC",
     borderColor: "#CBD5E1",
   },
   stepNodeText: {
@@ -273,11 +196,11 @@ export const newApplicantStepsStyles = StyleSheet.create({
   },
   stepLabelActive: {
     color: "#1E3A8A",
-    fontWeight: "800",
+    fontWeight: "700",
   },
   stepLabelCompleted: {
-    color: "#16A34A",
-    fontWeight: "700",
+    color: "#2E7D32",
+    fontWeight: "600",
   },
   stepLabelUpcoming: {
     color: "#94A3B8",

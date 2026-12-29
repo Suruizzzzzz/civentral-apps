@@ -58,7 +58,7 @@ function AnimatedStepNode({
           : isCompleted
             ? styles.stepNodeCompleted
             : styles.stepNodeUpcoming,
-        isDarkMode && isCompleted && { backgroundColor: '#15803D', borderColor: '#15803D' },
+        isDarkMode && isCompleted && { backgroundColor: '#2E7D32', borderColor: '#2E7D32' },
         isDarkMode && !isActive && !isCompleted && { backgroundColor: '#0F172A', borderColor: '#334155' },
         animStyle,
       ]}
@@ -137,9 +137,9 @@ export function WizardStepperHeader({
                     numberOfLines={1}
                     style={[
                       styles.stepLabel,
-                      { fontSize: 11, marginTop: 5 },
+                      { fontSize: 11, marginTop: 4, lineHeight: 14 },
                       isActive
-                        ? [styles.stepLabelActive, isDarkMode && { color: '#BFDBFE' }]
+                        ? [styles.stepLabelActive, isDarkMode && { color: '#93C5FD' }]
                         : isCompleted
                           ? [styles.stepLabelCompleted, isDarkMode && { color: '#4ADE80' }]
                           : [styles.stepLabelUpcoming, isDarkMode && { color: '#64748B' }],
@@ -153,14 +153,14 @@ export function WizardStepperHeader({
                   <View
                     style={{
                       flex: 1,
-                      height: 2,
+                      height: 1.5,
                       marginHorizontal: 4,
-                      marginTop: -18,
+                      marginBottom: 18,
                       borderRadius: 1,
                       backgroundColor: isCompleted
                         ? isDarkMode
-                          ? '#15803D'
-                          : '#16A34A'
+                          ? '#2E7D32'
+                          : '#2E7D32'
                         : isDarkMode
                           ? '#334155'
                           : '#E2E8F0',

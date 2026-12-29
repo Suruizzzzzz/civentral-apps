@@ -179,6 +179,7 @@ export function useRenewalCompliance() {
         size: picked.file.size,
         uri: picked.file.uri,
         mimeType: picked.file.mimeType,
+        documentCode: docType.toUpperCase(),
       },
     }));
   };

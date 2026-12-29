@@ -318,6 +318,9 @@ export function NewApplicantApplicationScreen() {
               isYearDropdownOpen={w.isYearDropdownOpen}
               setIsYearDropdownOpen={w.setIsYearDropdownOpen}
               gwa={w.gwa}
+              gwaRequirement={w.gwaValidation.requirement}
+              gwaError={w.gwaValidation.inlineError}
+              isStep2Valid={w.isStep2Valid}
               studentIdLrn={w.studentIdLrn}
               setStudentIdLrn={w.setStudentIdLrn}
               setGwa={w.setGwa}
@@ -390,6 +393,7 @@ export function NewApplicantApplicationScreen() {
               isFormValid={w.isFormValid}
               isSubmitting={w.isSubmitting}
               isSlowConnection={w.isSlowConnection}
+              uploadProgress={w.uploadProgress}
               submitError={w.submitError}
               isDarkMode={isDarkMode}
               insets={insets}

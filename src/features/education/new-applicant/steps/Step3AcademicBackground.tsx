@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Text,
   TextInput,
@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { PartnerSchoolLookupItem } from '../api/ScholarshipProgramApi';
 import { CourseSuggestion } from '../constants/courseSuggestions';
+import { ProgramGwaRequirement } from './newApplicantWizardHelpers';
 import { SearchableAnchoredDropdown } from './SearchableAnchoredDropdown';
 import { styles } from '../styles/NewApplicantApplication.styles';
 
@@ -41,6 +42,9 @@ export interface Step3AcademicBackgroundProps {
   setGwa?: (val: string) => void;
   gradingScale?: 'point' | 'percentage';
   setGradingScale?: (val: 'point' | 'percentage') => void;
+  gwaRequirement?: ProgramGwaRequirement | null;
+  gwaError?: string | null;
+  isStep2Valid?: boolean;
   unitsEnrolled?: string;
   setUnitsEnrolled?: (val: string) => void;
   enrollmentType?: string;
@@ -84,6 +88,9 @@ export function Step3AcademicBackground({
   setGwa,
   gradingScale = 'point',
   setGradingScale,
+  gwaRequirement = null,
+  gwaError = null,
+  isStep2Valid = true,
   unitsEnrolled,
   setUnitsEnrolled,
   enrollmentType = 'Regular',
@@ -97,6 +104,12 @@ export function Step3AcademicBackground({
   stepNumber = 2,
   totalSteps = 4,
 }: Step3AcademicBackgroundProps) {
+  const [studentIdTouched, setStudentIdTouched] = useState(false);
+  const showStudentIdError = studentIdTouched && (studentIdLrn || '').trim().length === 0;
+  const enforcedScale = gwaRequirement?.scale || null;
+  const activeScale = enforcedScale || gradingScale;
+  const enforcedScaleHint = enforcedScale === 'point' ? '1.00–5.00 scale' : 'Percentage (%)';
+
   const schoolOptions = partnerSchools.map((s) => ({
     value: s.institution_name,
     label: s.institution_name,
@@ -139,19 +152,49 @@ export function Step3AcademicBackground({
             style={[
               styles.textInput,
               isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+              showStudentIdError && {
+                borderColor: isDarkMode ? '#F87171' : '#DC2626',
+                backgroundColor: isDarkMode ? '#2A1215' : '#FEF2F2',
+              },
             ]}
             value={studentIdLrn || ''}
             onChangeText={(text) => {
               const digitsOnly = text.replace(/\D/g, '').slice(0, 12);
               setStudentIdLrn(digitsOnly);
               clearFieldError('student_id_lrn');
+              if (digitsOnly.length === 0) {
+                setStudentIdTouched(true);
+              }
             }}
+            onBlur={() => setStudentIdTouched(true)}
             placeholder="e.g. 123456 (ID) or 109283746512 (LRN)"
             placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
             keyboardType="number-pad"
             maxLength={12}
             editable={!isSubmitting}
           />
+          {showStudentIdError ? (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginTop: 6 }}>
+              <IconSymbol
+                name="exclamationmark.circle.fill"
+                size={13}
+                color={isDarkMode ? '#FCA5A5' : '#DC2626'}
+                style={{ marginTop: 2 }}
+              />
+              <Text
+                style={{
+                  flex: 1,
+                  flexShrink: 1,
+                  fontSize: 12,
+                  fontWeight: '600',
+                  color: isDarkMode ? '#FCA5A5' : '#DC2626',
+                  lineHeight: 16,
+                }}
+              >
+                Student ID / LRN is required before continuing.
+              </Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -372,44 +415,123 @@ export function Step3AcademicBackground({
         )}
       </View>
 
-      {/* GWA & SCALE (2-COLUMN ROW) */}
+      {/* GWA (FULL WIDTH WHEN SCALE ENFORCED, 2-COLUMN WITH SCALE DROPDOWN OTHERWISE) */}
       {setGwa ? (
-        <View style={[styles.inputGroup, { flexDirection: 'row', gap: 12 }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
-              GWA / Latest Grade
-            </Text>
-            <TextInput
-              style={[
-                styles.textInput,
-                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
-              ]}
-              value={gwa || ''}
-              onChangeText={setGwa}
-              placeholder={gradingScale === 'point' ? 'e.g. 1.50' : 'e.g. 92.5'}
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
-              keyboardType="decimal-pad"
-              editable={!isSubmitting}
-            />
-          </View>
-
-          {setGradingScale ? (
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
-                Scale
-              </Text>
-              <SearchableAnchoredDropdown
-                options={[
-                  { value: 'point', label: '1.00–5.00' },
-                  { value: 'percentage', label: 'Percentage (%)' },
+        <View style={styles.inputGroup}>
+          <View style={enforcedScale ? undefined : { flexDirection: 'row', gap: 12 }}>
+            <View style={enforcedScale ? undefined : { flex: 1, minWidth: 0 }}>
+              <View
+                style={
+                  enforcedScale
+                    ? {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        marginBottom: 6,
+                      }
+                    : undefined
+                }
+              >
+                <Text
+                  style={[
+                    styles.inputLabel,
+                    enforcedScale && { marginBottom: 0 },
+                    isDarkMode && { color: '#F8FAFC' },
+                  ]}
+                >
+                  GWA / Latest Grade
+                </Text>
+                {enforcedScale ? (
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: '600',
+                      color: isDarkMode ? '#94A3B8' : '#64748B',
+                    }}
+                  >
+                    {enforcedScaleHint}
+                  </Text>
+                ) : null}
+              </View>
+              <TextInput
+                style={[
+                  styles.textInput,
+                  isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+                  Boolean(gwaError) && {
+                    borderColor: isDarkMode ? '#F87171' : '#DC2626',
+                    backgroundColor: isDarkMode ? '#2A1215' : '#FEF2F2',
+                  },
                 ]}
-                selectedValue={gradingScale}
-                placeholder="Select scale"
-                disabled={isSubmitting}
-                isDarkMode={isDarkMode}
-                onSelect={(opt) => setGradingScale(opt.value as 'point' | 'percentage')}
+                value={gwa || ''}
+                onChangeText={setGwa}
+                placeholder={activeScale === 'point' ? 'e.g. 1.50' : 'e.g. 92.5'}
+                placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                keyboardType="decimal-pad"
+                editable={!isSubmitting}
               />
             </View>
+
+            {!enforcedScale && setGradingScale ? (
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+                  Scale
+                </Text>
+                <SearchableAnchoredDropdown
+                  options={[
+                    { value: 'point', label: '1.00–5.00' },
+                    { value: 'percentage', label: 'Percentage (%)' },
+                  ]}
+                  selectedValue={activeScale}
+                  placeholder="Select scale"
+                  disabled={isSubmitting}
+                  isDarkMode={isDarkMode}
+                  onSelect={(opt) => setGradingScale(opt.value as 'point' | 'percentage')}
+                />
+              </View>
+            ) : null}
+          </View>
+
+          {gwaError ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'flex-start',
+                gap: 5,
+                marginTop: 6,
+                width: '100%',
+              }}
+            >
+              <IconSymbol
+                name="exclamationmark.circle.fill"
+                size={13}
+                color={isDarkMode ? '#FCA5A5' : '#DC2626'}
+                style={{ marginTop: 2, flexShrink: 0 }}
+              />
+              <Text
+                style={{
+                  flex: 1,
+                  flexShrink: 1,
+                  fontSize: 12,
+                  fontWeight: '600',
+                  color: isDarkMode ? '#FCA5A5' : '#DC2626',
+                  lineHeight: 16,
+                }}
+              >
+                {gwaError}
+              </Text>
+            </View>
+          ) : gwaRequirement ? (
+            <Text
+              style={{
+                marginTop: 6,
+                fontSize: 11.5,
+                color: isDarkMode ? '#94A3B8' : '#64748B',
+                lineHeight: 16,
+              }}
+            >
+              {gwaRequirement.helperText}
+            </Text>
           ) : null}
         </View>
       ) : null}
@@ -508,8 +630,13 @@ export function Step3AcademicBackground({
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.wizardNextBtn, { gap: 8 }]}
+          style={[
+            styles.wizardNextBtn,
+            { gap: 8 },
+            (!isStep2Valid || isSubmitting) && styles.wizardNextBtnDisabled,
+          ]}
           onPress={onNext}
+          disabled={!isStep2Valid || isSubmitting}
           activeOpacity={0.8}
         >
           <Text style={styles.wizardNextBtnText}>Continue</Text>

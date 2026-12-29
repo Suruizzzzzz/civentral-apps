@@ -294,14 +294,27 @@ export function GrantActionSheet({
     const needsReplace =
       existing?.review_status === 'Invalid' || existing?.review_status === 'Needs Replacement';
     const displayFile = picked
-      ? { name: picked.name, size: picked.size }
+      ? {
+          name: picked.name,
+          size: picked.size,
+          uri: picked.uri,
+          mimeType: picked.mimeType,
+          documentCode: docType,
+        }
       : existing && !needsReplace
-      ? { name: existing.file_name }
+      ? {
+          name: existing.file_name,
+          size: existing.file_size,
+          mimeType: existing.mime_type,
+          uri: existing.previewUri || existing.preview_uri || existing.file_url || undefined,
+          documentCode: existing.document_type || docType,
+        }
       : null;
 
     return (
       <FileUploadField
         title={title}
+        documentCode={docType}
         required
         file={displayFile}
         errorText={needsReplace && !picked ? `Replacement needed (${existing?.file_name || 'previous file'})` : null}

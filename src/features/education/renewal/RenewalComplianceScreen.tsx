@@ -39,7 +39,6 @@ export function RenewalComplianceScreen() {
     isFormValid,
     handleSubmitPress,
     handleConfirmSubmit,
-    formatFileSize,
   } = useRenewalCompliance();
 
   return (
@@ -260,41 +259,79 @@ export function RenewalComplianceScreen() {
                 </Text>
               </View>
 
-              {/* COR REPLACEMENT CARD */}
-              {isCorRequested && (
-                <FileUploadField
-                  title="Certificate of Registration (COR)"
-                  description="Replacement required · PDF, PNG, JPG up to 10MB"
-                  required
-                  file={files.cor ? { name: files.cor.name, size: files.cor.size } : null}
-                  emptyLabel="Select replacement COR"
-                  onPress={() => handlePickDocument('cor')}
-                />
-              )}
+              <View style={{ gap: 12, marginBottom: 16 }}>
+                {/* COR REPLACEMENT CARD */}
+                {isCorRequested && (
+                  <FileUploadField
+                    variant="card"
+                    documentCode="COR"
+                    title="Certificate of Registration (COR)"
+                    description="Replacement required · PDF, PNG, JPG up to 10MB"
+                    required
+                    file={
+                      files.cor
+                        ? {
+                            name: files.cor.name,
+                            size: files.cor.size,
+                            uri: files.cor.uri,
+                            mimeType: files.cor.mimeType,
+                            documentCode: files.cor.documentCode || 'COR',
+                          }
+                        : null
+                    }
+                    emptyLabel="Select replacement COR"
+                    onPress={() => handlePickDocument('cor')}
+                  />
+                )}
 
-              {/* COG REPLACEMENT CARD */}
-              {isCogRequested && (
-                <FileUploadField
-                  title="Certificate of Grades (COG)"
-                  description="Replacement required · PDF, PNG, JPG up to 10MB"
-                  required
-                  file={files.cog ? { name: files.cog.name, size: files.cog.size } : null}
-                  emptyLabel="Select replacement COG"
-                  onPress={() => handlePickDocument('cog')}
-                />
-              )}
+                {/* COG REPLACEMENT CARD */}
+                {isCogRequested && (
+                  <FileUploadField
+                    variant="card"
+                    documentCode="COG"
+                    title="Certificate of Grades (COG)"
+                    description="Replacement required · PDF, PNG, JPG up to 10MB"
+                    required
+                    file={
+                      files.cog
+                        ? {
+                            name: files.cog.name,
+                            size: files.cog.size,
+                            uri: files.cog.uri,
+                            mimeType: files.cog.mimeType,
+                            documentCode: files.cog.documentCode || 'COG',
+                          }
+                        : null
+                    }
+                    emptyLabel="Select replacement COG"
+                    onPress={() => handlePickDocument('cog')}
+                  />
+                )}
 
-              {/* SOA REPLACEMENT CARD */}
-              {isSoaRequested && (
-                <FileUploadField
-                  title="Statement of Account (SOA)"
-                  description="Replacement required · PDF, PNG, JPG up to 10MB"
-                  required
-                  file={files.soa ? { name: files.soa.name, size: files.soa.size } : null}
-                  emptyLabel="Select replacement SOA"
-                  onPress={() => handlePickDocument('soa')}
-                />
-              )}
+                {/* SOA REPLACEMENT CARD */}
+                {isSoaRequested && (
+                  <FileUploadField
+                    variant="card"
+                    documentCode="SOA"
+                    title="Statement of Account (SOA)"
+                    description="Replacement required · PDF, PNG, JPG up to 10MB"
+                    required
+                    file={
+                      files.soa
+                        ? {
+                            name: files.soa.name,
+                            size: files.soa.size,
+                            uri: files.soa.uri,
+                            mimeType: files.soa.mimeType,
+                            documentCode: files.soa.documentCode || 'SOA',
+                          }
+                        : null
+                    }
+                    emptyLabel="Select replacement SOA"
+                    onPress={() => handlePickDocument('soa')}
+                  />
+                )}
+              </View>
             </>
           )}
 

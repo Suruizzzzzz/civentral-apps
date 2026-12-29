@@ -22,6 +22,7 @@ import {
   formatPhoneNumber,
   parseCandidateId,
   pickWizardDocument,
+  validateProgramGwa,
 } from './newApplicantWizardHelpers';
 import { submitWizardApplication } from './newApplicantWizardSubmit';
 
@@ -160,6 +161,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
   const [showFullGuideModal, setShowFullGuideModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSlowConnection, setIsSlowConnection] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
@@ -224,6 +226,18 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
     setIsCourseSuggestionSelected,
     yearLevel,
     setYearLevel,
+    studentIdLrn,
+    setStudentIdLrn,
+    gwa,
+    setGwa,
+    gradingScale,
+    setGradingScale,
+    unitsEnrolled,
+    setUnitsEnrolled,
+    enrollmentType,
+    setEnrollmentType,
+    noFailingGradesDeclared,
+    setNoFailingGradesDeclared,
     files,
     setFiles,
     docValidations,
@@ -339,12 +353,21 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
     setShowCourseModal(false);
   };
 
+  const gwaValidation = useMemo(
+    () => validateProgramGwa(gwa, gradingScale, program),
+    [gwa, gradingScale, program]
+  );
+
   const isStep1Valid =
     firstName.trim().length >= 2 &&
     lastName.trim().length >= 2 &&
     residentialAddress.trim().length > 0 &&
     (noMiddleName || middleName.trim().length !== 1);
-  const isStep2Valid = institutionName.trim().length > 0 && yearLevel.trim().length > 0;
+  const isStep2Valid =
+    studentIdLrn.trim().length > 0 &&
+    institutionName.trim().length > 0 &&
+    yearLevel.trim().length > 0 &&
+    gwaValidation.isValid;
   const isStep3Valid = missingDocs.length === 0;
 
   const isFormValid = isStep1Valid && isStep2Valid && isStep3Valid && isDeclarationChecked;
@@ -412,7 +435,22 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
         return;
       }
       if (!isStep2Valid) {
-        showDialog({ title: 'Missing Academic Info', message: 'Please enter your school and year level before proceeding to documents.', tone: 'warning' });
+        const academicMsg =
+          studentIdLrn.trim().length === 0
+            ? 'Please enter your Student ID or LRN before proceeding to documents.'
+            : gwaValidation.inlineError ||
+              (gwaValidation.requirement && !gwa.trim()
+                ? `Please enter your GWA / Latest Grade (${gwaValidation.requirement.helperText}).`
+                : 'Please enter your school and year level before proceeding to documents.');
+        showDialog({
+          title: gwaValidation.inlineError
+            ? 'Ineligible GWA'
+            : studentIdLrn.trim().length === 0
+              ? 'Student ID / LRN Required'
+              : 'Missing Academic Info',
+          message: academicMsg,
+          tone: 'warning',
+        });
         setCurrentStep(2);
         scrollViewRef.current?.scrollTo({ y: 0, animated: true });
         return;
@@ -426,7 +464,22 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
         return;
       }
       if (!isStep2Valid) {
-        showDialog({ title: 'Missing Academic Info', message: 'Please enter your school and year level before proceeding.', tone: 'warning' });
+        const academicMsg =
+          studentIdLrn.trim().length === 0
+            ? 'Please enter your Student ID or LRN before proceeding.'
+            : gwaValidation.inlineError ||
+              (gwaValidation.requirement && !gwa.trim()
+                ? `Please enter your GWA / Latest Grade (${gwaValidation.requirement.helperText}).`
+                : 'Please enter your school and year level before proceeding.');
+        showDialog({
+          title: gwaValidation.inlineError
+            ? 'Ineligible GWA'
+            : studentIdLrn.trim().length === 0
+              ? 'Student ID / LRN Required'
+              : 'Missing Academic Info',
+          message: academicMsg,
+          tone: 'warning',
+        });
         setCurrentStep(2);
         scrollViewRef.current?.scrollTo({ y: 0, animated: true });
         return;
@@ -474,12 +527,30 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
   };
 
   const handleNextFromStep2 = () => {
+    if (studentIdLrn.trim().length === 0) {
+      showDialog({
+        title: 'Student ID / LRN Required',
+        message: 'Please enter your Student ID or Learner Reference Number (LRN) before proceeding.',
+        tone: 'warning',
+      });
+      return;
+    }
     if (institutionName.trim().length === 0) {
       showDialog({ title: 'Missing Field', message: 'Please enter your current School or Institution Name.', tone: 'warning' });
       return;
     }
     if (yearLevel.trim().length === 0) {
       showDialog({ title: 'Missing Field', message: 'Please select or enter your current Grade or Year Level.', tone: 'warning' });
+      return;
+    }
+    if (!gwaValidation.isValid) {
+      showDialog({
+        title: gwaValidation.inlineError ? 'GWA Eligibility Check' : 'GWA Required',
+        message:
+          gwaValidation.inlineError ||
+          `Please enter your GWA / Latest Grade (${gwaValidation.requirement?.helperText || ''}).`,
+        tone: 'warning',
+      });
       return;
     }
     setCurrentStep(3);
@@ -569,6 +640,27 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
       return;
     }
 
+    const hasMismatch = Object.values(docValidations).some(
+      (v) => v?.status === 'validated' && v?.result === 'MISMATCH'
+    );
+    if (hasMismatch) {
+      showDialog({
+        title: 'Document Type Advisory',
+        message: 'One or more uploaded documents appear to differ from what is expected. You can still submit your application, but manual review may delay or return it if the documents are incorrect.\n\nDo you want to proceed?',
+        tone: 'warning',
+        secondaryAction: { label: 'Review Files' },
+        primaryAction: {
+          label: 'Proceed',
+          onPress: () => {
+            setSubmitError(null);
+            setFieldErrors({});
+            void handleConfirmSubmit();
+          },
+        },
+      });
+      return;
+    }
+
     setSubmitError(null);
     setFieldErrors({});
     void handleConfirmSubmit();
@@ -608,6 +700,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
       loadVerificationStatus,
       setIsSubmitting,
       setIsSlowConnection,
+      setUploadProgress,
       setSubmitError,
       setFieldErrors,
       setSubmitResult,
@@ -696,12 +789,15 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
     isNoticeDismissed,
     setIsNoticeDismissed,
     verifiedFullName,
+    gwaValidation,
+    isStep2Valid,
     isStep3Valid,
     isDeclarationChecked,
     setIsDeclarationChecked,
     isFormValid,
     isSubmitting,
     isSlowConnection,
+    uploadProgress,
     submitError,
     fieldErrors,
     clearFieldError,

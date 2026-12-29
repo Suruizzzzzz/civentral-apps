@@ -422,7 +422,8 @@ export async function submitPreScreen(
 // POST /scholarship-applications/citizen/submit - SUBMIT NEW APPLICATION
 export async function submitNewScholarshipApplication(
   formData: FormData,
-  programId?: number | string
+  programId?: number | string,
+  options?: { onUploadProgress?: (progress: number) => void }
 ): Promise<SubmitApplicationResult> {
   // 1. Resolve numeric ID across all sources
   let finalId: number | null = null;
@@ -461,8 +462,9 @@ export async function submitNewScholarshipApplication(
   try {
     const res: Response = await ApiClient.post(submitEndpoint, formData, {
       subsystem: 'education',
-      timeoutMs: 90000,
+      timeoutMs: 180000,
       rawResponse: true,
+      onUploadProgress: options?.onUploadProgress,
     });
 
     if (res.status === 401 || res.status === 429) {
