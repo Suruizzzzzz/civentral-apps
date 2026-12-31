@@ -4,11 +4,11 @@ import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useTheme } from "@/src/context/ThemeContext";
 
 export function HomeScreenSkeleton() {
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const dm = isDarkMode;
-  const bg = dm ? "#0B132B" : "#F6F8FA";
-  const surface = dm ? "#1C2541" : "#FFFFFF";
-  const border = dm ? "#3A506B" : "#E5E7EB";
+  const bg = dm ? palette.bg : "#F6F8FA";
+  const surface = palette.surface;
+  const border = dm ? palette.border : "#E5E7EB";
 
   return (
     <View style={[styles.container, { backgroundColor: bg }]}>
@@ -20,7 +20,7 @@ export function HomeScreenSkeleton() {
         <View
           style={[
             styles.heroContainer,
-            { backgroundColor: dm ? "#152238" : "#CBD5E1" },
+            { backgroundColor: dm ? (isNeutralDark ? palette.surfaceAlt : "#152238") : "#CBD5E1" },
           ]}
         >
           <View style={styles.heroOverlay}>
@@ -52,7 +52,7 @@ export function HomeScreenSkeleton() {
               <View
                 style={[
                   styles.pillarCard,
-                  { backgroundColor: dm ? "#0F1E36" : "#EFF6FF" },
+                  { backgroundColor: dm ? (isNeutralDark ? palette.accentSurface : "#0F1E36") : "#EFF6FF" },
                 ]}
               >
                 <Skeleton
@@ -73,7 +73,7 @@ export function HomeScreenSkeleton() {
               <View
                 style={[
                   styles.pillarCard,
-                  { backgroundColor: dm ? "#052818" : "#F0FDF4" },
+                  { backgroundColor: dm ? (isNeutralDark ? palette.accentSurface : "#052818") : "#F0FDF4" },
                 ]}
               >
                 <Skeleton

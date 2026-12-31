@@ -1,8 +1,9 @@
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Check, ChevronRight } from 'lucide-react-native';
 import { ProgressStage } from '../details/detailHelpers';
 import { styles } from '../styles/ScholarshipDashboard.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface TerminalProgressTimelineProps {
   isWithdrawn: boolean;
@@ -29,6 +30,9 @@ export function TerminalProgressTimeline({
   disapprovalRemarks,
   handleBrowse,
 }: TerminalProgressTimelineProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const resolvedDark = isDarkMode ?? themeDark;
   if (isWithdrawn) {
     return (
                 <>
@@ -41,8 +45,7 @@ export function TerminalProgressTimeline({
                           styles.verticalTimelineDotCompleted,
                         ]}
                       >
-                        <IconSymbol
-                          name="checkmark"
+                        <Check
                           size={13}
                           color="#FFFFFF"
                         />
@@ -57,10 +60,10 @@ export function TerminalProgressTimeline({
                     <View
                       style={[
                         styles.verticalTimelineContentCard,
-                        isDarkMode && {
+                        resolvedDark && (isNeutralDark ? elevated : {
                           backgroundColor: '#1E293B',
                           borderColor: '#334155',
-                        },
+                        }),
                       ]}
                     >
                       <View style={styles.verticalTimelineHeaderRow}>
@@ -235,20 +238,19 @@ export function TerminalProgressTimeline({
                     <TouchableOpacity
                       style={[
                         styles.withdrawnBrowseBtn,
-                        isDarkMode && { backgroundColor: '#7E22CE' },
+                        resolvedDark && primaryBtn,
                       ]}
                       onPress={handleBrowse}
                       activeOpacity={0.8}
                       accessibilityRole="button"
                       accessibilityLabel="Browse available scholarships"
                     >
-                      <Text style={styles.withdrawnBrowseBtnText}>
+                      <Text style={[styles.withdrawnBrowseBtnText, isNeutralDark && primaryBtnText]}>
                         Browse Available Scholarships
                       </Text>
-                      <IconSymbol
-                        name="chevron.right"
+                      <ChevronRight
                         size={13}
-                        color="#FFFFFF"
+                        color={isNeutralDark ? palette.accentText : '#FFFFFF'}
                       />
                     </TouchableOpacity>
                   </View>
@@ -266,8 +268,7 @@ export function TerminalProgressTimeline({
                           styles.verticalTimelineDotCompleted,
                         ]}
                       >
-                        <IconSymbol
-                          name="checkmark"
+                        <Check
                           size={13}
                           color="#FFFFFF"
                         />
@@ -282,10 +283,10 @@ export function TerminalProgressTimeline({
                     <View
                       style={[
                         styles.verticalTimelineContentCard,
-                        isDarkMode && {
+                        resolvedDark && (isNeutralDark ? elevated : {
                           backgroundColor: '#1E293B',
                           borderColor: '#334155',
-                        },
+                        }),
                       ]}
                     >
                       <View style={styles.verticalTimelineHeaderRow}>
@@ -499,20 +500,19 @@ export function TerminalProgressTimeline({
                     <TouchableOpacity
                       style={[
                         styles.withdrawnBrowseBtn,
-                        isDarkMode && { backgroundColor: '#7E22CE' },
+                        resolvedDark && primaryBtn,
                       ]}
                       onPress={handleBrowse}
                       activeOpacity={0.8}
                       accessibilityRole="button"
                       accessibilityLabel="Browse available scholarships"
                     >
-                      <Text style={styles.withdrawnBrowseBtnText}>
+                      <Text style={[styles.withdrawnBrowseBtnText, isNeutralDark && primaryBtnText]}>
                         Browse Available Scholarships
                       </Text>
-                      <IconSymbol
-                        name="chevron.right"
+                      <ChevronRight
                         size={13}
-                        color="#FFFFFF"
+                        color={isNeutralDark ? palette.accentText : '#FFFFFF'}
                       />
                     </TouchableOpacity>
                   </View>

@@ -1,4 +1,17 @@
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { AppIcon, type AppIconName } from "@/src/components/ui/AppIcon";
+import {
+  BookOpen,
+  Briefcase,
+  ChevronRight,
+  CircleCheck,
+  Clock,
+  CreditCard,
+  FileText,
+  IdCard,
+  ScanQrCode,
+  Search,
+  Stethoscope,
+} from "lucide-react-native";
 import { getStatusColor } from "@/src/utils";
 import React from "react";
 import {
@@ -31,7 +44,7 @@ type VerificationUiEntry = {
   pillarBadgeColor: string | { light: string; dark: string };
   pillarStatusLabel: string;
   bannerBg?: string | { light: string; dark: string };
-  iconName?: string;
+  iconName?: AppIconName;
   bannerTitle?: string;
   bannerSub?: string;
   buttonText?: string;
@@ -48,7 +61,7 @@ const VERIFICATION_UI_MAP: Record<string, VerificationUiEntry> = {
     pillarBadgeColor: '#D97706',
     pillarStatusLabel: 'Pending',
     bannerBg: '#D97706',
-    iconName: 'clock.fill',
+    iconName: 'clock',
     bannerTitle: 'Verification Under Review',
     bannerSub: 'City Civil Registry staff are verifying your documents. Tap to check status.',
     buttonText: 'Check Status',
@@ -58,7 +71,7 @@ const VERIFICATION_UI_MAP: Record<string, VerificationUiEntry> = {
     pillarBadgeColor: '#EA580C',
     pillarStatusLabel: 'Action',
     bannerBg: '#EA580C',
-    iconName: 'exclamationmark.triangle.fill',
+    iconName: 'triangle-alert',
     bannerTitle: 'Action Required: Rework Requested',
     bannerSub: 'Admin requested corrections on your verification documents. Tap to review & resubmit.',
     buttonText: 'Review Now',
@@ -68,17 +81,17 @@ const VERIFICATION_UI_MAP: Record<string, VerificationUiEntry> = {
     pillarBadgeColor: '#DC2626',
     pillarStatusLabel: 'Declined',
     bannerBg: '#DC2626',
-    iconName: 'xmark.circle.fill',
+    iconName: 'circle-x',
     bannerTitle: 'Application Declined',
     bannerSub: 'Tap to review administrative reason and resubmit your verification.',
     buttonText: 'Review',
   },
   Default: {
-    pillarBadgeBg: { light: '#EFF6FF', dark: '#0F1E36' },
-    pillarBadgeColor: { light: '#2563EB', dark: '#38BDF8' },
+    pillarBadgeBg: { light: '#DBEAFE', dark: '#1E3A8A' },
+    pillarBadgeColor: { light: '#1E3A8A', dark: '#BFDBFE' },
     pillarStatusLabel: 'Get ID',
-    bannerBg: { light: '#176B87', dark: '#0284C7' },
-    iconName: 'checkmark.seal.fill',
+    bannerBg: { light: '#1E3A8A', dark: '#172554' },
+    iconName: 'badge-check',
     bannerTitle: 'Verify Your Citizenship',
     bannerSub: 'Complete identity verification to access official Digital Resident IDs, scholarship releases, and municipal services.',
     buttonText: 'Verify Now',
@@ -91,7 +104,10 @@ const pickThemeColor = (val: string | { light: string; dark: string }, dm: boole
 export function HomeScreen() {
   const {
     router,
+    themeMode,
     isDarkMode,
+    isNeutralDark,
+    palette,
     insets,
     session,
     isGuestMode,
@@ -140,8 +156,18 @@ export function HomeScreen() {
         ? verificationData.status
         : 'Default';
   const verificationUi = VERIFICATION_UI_MAP[verificationKey] ?? VERIFICATION_UI_MAP.Default;
-  const pillarBadgeBg = pickThemeColor(verificationUi.pillarBadgeBg, dm);
-  const pillarBadgeColor = pickThemeColor(verificationUi.pillarBadgeColor, dm);
+  const pillarBadgeBg =
+    (verificationKey === 'Default' || verificationKey === 'Approved') && isNeutralDark
+      ? palette.surface
+      : pickThemeColor(verificationUi.pillarBadgeBg, dm);
+  const pillarBadgeColor =
+    (verificationKey === 'Default' || verificationKey === 'Approved') && isNeutralDark
+      ? palette.accent
+      : pickThemeColor(verificationUi.pillarBadgeColor, dm);
+  const isDefaultNeutralBanner = verificationKey === 'Default' && isNeutralDark;
+  const resolvedBannerBg = isDefaultNeutralBanner
+    ? palette.surface
+    : pickThemeColor(verificationUi.bannerBg || VERIFICATION_UI_MAP.Default.bannerBg!, dm);
 
   return (
     <View style={[styles.container, { backgroundColor: C.bg }]}>
@@ -165,19 +191,21 @@ export function HomeScreen() {
         <View style={styles.heroContainer}>
           <ImageBackground
             source={
-              isDarkMode
-                ? require("@/assets/images/cityhall-dark.png")
-                : require("@/assets/images/cityhall.png")
+              themeMode === 'neutral-dark'
+                ? require("@/assets/images/cityhall-softdark.jpeg")
+                : themeMode === 'blue-dark' || isDarkMode
+                  ? require("@/assets/images/cityhall-dark.png")
+                  : require("@/assets/images/cityhall.png")
             }
             style={styles.heroBackground}
             imageStyle={styles.heroImageStyle}
             resizeMode="cover"
           >
             <View style={styles.heroOverlay}>
-              <Text style={[styles.heroGreetingText, { color: dm ? "#F8FAFC" : "#1E293B" }]}>
+              <Text style={[styles.heroGreetingText, { color: dm ? palette.text : "#1E293B" }]}>
                 {getGreeting()}, {firstName} 👋
               </Text>
-              <Text style={[styles.heroSubText, { color: dm ? "#CBD5E1" : "#64748B" }]}>
+              <Text style={[styles.heroSubText, { color: dm ? palette.textSecondary : "#64748B" }]}>
                 {locationLabel}
               </Text>
             </View>
@@ -213,7 +241,7 @@ export function HomeScreen() {
                 <Text style={[styles.viewAllText, { color: C.blue }]}>
                   View all
                 </Text>
-                <IconSymbol name="chevron.right" size={14} color={C.blue} />
+                <ChevronRight size={14} color={C.blue} />
               </TouchableOpacity>
             </View>
 
@@ -223,13 +251,21 @@ export function HomeScreen() {
               <TouchableOpacity
                 style={[
                   styles.pillarCard,
-                  { backgroundColor: dm ? "#0F1E36" : "#EFF6FF" },
+                  {
+                    backgroundColor: palette.accentSurface,
+                    borderWidth: 1,
+                    borderColor: dm
+                      ? isNeutralDark
+                        ? palette.accentBorder
+                        : '#1E3A8A'
+                      : palette.accentBorder,
+                  },
                 ]}
                 onPress={() => router.push("/(tabs)/tracker")}
                 activeOpacity={0.8}
               >
-                <View style={[styles.pillarIconBadge, { backgroundColor: "#2563EB" }]}>
-                  <IconSymbol name="doc.text.fill" size={20} color="#FFFFFF" />
+                <View style={[styles.pillarIconBadge, { backgroundColor: palette.accentFill }]}>
+                  <FileText size={20} color={palette.accentText} />
                 </View>
                 <Text style={[styles.pillarValue, { color: C.textPrimary }]}>
                   {summaryCounts !== null
@@ -249,13 +285,28 @@ export function HomeScreen() {
               <TouchableOpacity
                 style={[
                   styles.pillarCard,
-                  { backgroundColor: dm ? "#291D07" : "#FFFBEB" },
+                  {
+                    backgroundColor: isNeutralDark
+                      ? palette.accentSurface
+                      : dm
+                        ? "#291D07"
+                        : "#FFFBEB",
+                  },
+                  isNeutralDark && {
+                    borderWidth: 1,
+                    borderColor: palette.accentBorder,
+                  },
                 ]}
                 onPress={() => router.push("/(tabs)/tracker")}
                 activeOpacity={0.8}
               >
-                <View style={[styles.pillarIconBadge, { backgroundColor: "#D97706" }]}>
-                  <IconSymbol name="clock.fill" size={20} color="#FFFFFF" />
+                <View
+                  style={[
+                    styles.pillarIconBadge,
+                    { backgroundColor: isNeutralDark ? palette.accentFill : "#D97706" },
+                  ]}
+                >
+                  <Clock size={20} color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
                 </View>
                 <Text style={[styles.pillarValue, { color: C.textPrimary }]}>
                   {summaryCounts !== null ? summaryCounts.active_requests_count : (isSummaryError ? "--" : "...")}
@@ -269,13 +320,31 @@ export function HomeScreen() {
               <TouchableOpacity
                 style={[
                   styles.pillarCard,
-                  { backgroundColor: dm ? "#052818" : "#F0FDF4" },
+                  {
+                    backgroundColor: isNeutralDark
+                      ? palette.accentSurface
+                      : dm
+                        ? "#052818"
+                        : "#ECFDF5",
+                  },
+                  isNeutralDark && {
+                    borderWidth: 1,
+                    borderColor: palette.accentBorder,
+                  },
                 ]}
                 onPress={() => router.push("/(tabs)/tracker")}
                 activeOpacity={0.8}
               >
-                <View style={[styles.pillarIconBadge, { backgroundColor: "#16A34A", borderRadius: 20 }]}>
-                  <IconSymbol name="checkmark.circle.fill" size={20} color="#FFFFFF" />
+                <View
+                  style={[
+                    styles.pillarIconBadge,
+                    {
+                      backgroundColor: isNeutralDark ? palette.accentFill : "#16A34A",
+                      borderRadius: 20,
+                    },
+                  ]}
+                >
+                  <CircleCheck size={20} color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
                 </View>
                 <Text style={[styles.pillarValue, { color: C.textPrimary }]}>
                   {summaryCounts !== null
@@ -293,24 +362,39 @@ export function HomeScreen() {
               <TouchableOpacity
                 style={[
                   styles.pillarCard,
-                  { backgroundColor: dm ? '#210C36' : '#FAF5FF' },
+                  {
+                    backgroundColor: palette.accentSurface,
+                    borderWidth: 1,
+                    borderColor: dm
+                      ? isNeutralDark
+                        ? palette.accentBorder
+                        : '#1E3A8A'
+                      : palette.accentBorder,
+                  },
                 ]}
                 onPress={handleVerifyPress}
                 activeOpacity={0.8}
                 accessibilityRole="button"
                 accessibilityLabel={`Digital Resident ID: ${verificationUi.pillarStatusLabel}`}
               >
-                <View style={[styles.pillarIconBadge, { backgroundColor: '#9333EA' }]}>
-                  <IconSymbol name="person.text.rectangle.fill" size={20} color="#FFFFFF" />
+                <View style={[styles.pillarIconBadge, { backgroundColor: palette.accentFill }]}>
+                  <IdCard size={20} color={palette.accentText} />
                 </View>
                 <View
-                  style={{
-                    paddingHorizontal: 6,
-                    paddingVertical: 2,
-                    borderRadius: 8,
-                    backgroundColor: pillarBadgeBg,
-                    marginBottom: 4,
-                  }}
+                  style={[
+                    {
+                      paddingHorizontal: 6,
+                      paddingVertical: 2,
+                      borderRadius: 8,
+                      backgroundColor: pillarBadgeBg,
+                      marginBottom: 4,
+                    },
+                    (verificationKey === 'Approved' || verificationKey === 'Default') &&
+                      isNeutralDark && {
+                        borderWidth: 1,
+                        borderColor: palette.accentBorder,
+                      },
+                  ]}
                 >
                   <Text
                     style={{
@@ -332,8 +416,13 @@ export function HomeScreen() {
 
             {/* BOTTOM PAGINATION INDICATOR BAR */}
             <View style={styles.paginationRow}>
-              <View style={[styles.paginationPillActive, { backgroundColor: dm ? '#38BDF8' : '#2563EB' }]} />
-              <View style={[styles.paginationPill, { backgroundColor: dm ? '#334155' : '#E2E8F0' }]} />
+              <View style={[styles.paginationPillActive, { backgroundColor: palette.accent }]} />
+              <View
+                style={[
+                  styles.paginationPill,
+                  { backgroundColor: dm ? (isNeutralDark ? palette.border : '#334155') : '#E2E8F0' },
+                ]}
+              />
             </View>
           </View>
 
@@ -342,7 +431,8 @@ export function HomeScreen() {
             <TouchableOpacity
               style={[
                 styles.registerNowBanner,
-                { backgroundColor: pickThemeColor(verificationUi.bannerBg || VERIFICATION_UI_MAP.Default.bannerBg!, dm) },
+                { backgroundColor: resolvedBannerBg },
+                isDefaultNeutralBanner && { borderWidth: 1, borderColor: palette.accentBorder },
               ]}
               onPress={handleVerifyPress}
               activeOpacity={0.85}
@@ -350,8 +440,13 @@ export function HomeScreen() {
               accessibilityLabel={verificationUi.bannerTitle}
             >
               <View style={styles.registerNowBannerLeft}>
-                <View style={styles.registerNowIconBox}>
-                  <IconSymbol name={(verificationUi.iconName || 'checkmark.seal.fill') as any} size={20} color="#FFFFFF" />
+                <View
+                  style={[
+                    styles.registerNowIconBox,
+                    isDefaultNeutralBanner && { backgroundColor: palette.accentSurface },
+                  ]}
+                >
+                  <AppIcon name={verificationUi.iconName || 'badge-check'} size={20} color="#FFFFFF" />
                 </View>
                 <View style={styles.registerNowTextBlock}>
                   <Text style={styles.registerNowBannerText}>
@@ -362,9 +457,24 @@ export function HomeScreen() {
                   </Text>
                 </View>
               </View>
-              <View style={styles.registerNowBtn}>
-                <Text style={styles.registerNowBtnText}>{verificationUi.buttonText}</Text>
-                <IconSymbol name="chevron.right" size={12} color="#FFFFFF" />
+              <View
+                style={[
+                  styles.registerNowBtn,
+                  isDefaultNeutralBanner && { backgroundColor: palette.accentFill },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.registerNowBtnText,
+                    isDefaultNeutralBanner && { color: palette.accentText },
+                  ]}
+                >
+                  {verificationUi.buttonText}
+                </Text>
+                <ChevronRight
+                  size={12}
+                  color={isDefaultNeutralBanner ? palette.accentText : "#FFFFFF"}
+                />
               </View>
             </TouchableOpacity>
           )}
@@ -376,8 +486,7 @@ export function HomeScreen() {
               { backgroundColor: C.surface, borderColor: C.border },
             ]}
           >
-            <IconSymbol
-              name="magnifyingglass"
+            <Search
               size={20}
               color={C.textSecondary}
             />
@@ -403,10 +512,9 @@ export function HomeScreen() {
                 style={styles.scanBtn}
                 activeOpacity={0.7}
               >
-                <IconSymbol
-                  name="qrcode.viewfinder"
+                <ScanQrCode
                   size={20}
-                  color={dm ? "#38BDF8" : "#0284C7"}
+                  color={palette.accent}
                 />
               </TouchableOpacity>
             )}
@@ -439,8 +547,7 @@ export function HomeScreen() {
                   { backgroundColor: C.blueLight },
                 ]}
               >
-                <IconSymbol
-                  name="person.text.rectangle.fill"
+                <IdCard
                   size={20}
                   color={C.blue}
                 />
@@ -459,8 +566,7 @@ export function HomeScreen() {
                   Documents and ID
                 </Text>
               </View>
-              <IconSymbol
-                name="chevron.right"
+              <ChevronRight
                 size={14}
                 color={C.textSecondary}
               />
@@ -479,7 +585,7 @@ export function HomeScreen() {
                   { backgroundColor: C.blueLight },
                 ]}
               >
-                <IconSymbol name="briefcase.fill" size={20} color={C.blue} />
+                <Briefcase size={20} color={C.blue} />
               </View>
               <View style={styles.serviceTextBlock}>
                 <Text
@@ -495,8 +601,7 @@ export function HomeScreen() {
                   Apply and renew
                 </Text>
               </View>
-              <IconSymbol
-                name="chevron.right"
+              <ChevronRight
                 size={14}
                 color={C.textSecondary}
               />
@@ -515,7 +620,7 @@ export function HomeScreen() {
                   { backgroundColor: C.blueLight },
                 ]}
               >
-                <IconSymbol name="creditcard.fill" size={20} color={C.blue} />
+                <CreditCard size={20} color={C.blue} />
               </View>
               <View style={styles.serviceTextBlock}>
                 <Text
@@ -531,8 +636,7 @@ export function HomeScreen() {
                   View and pay
                 </Text>
               </View>
-              <IconSymbol
-                name="chevron.right"
+              <ChevronRight
                 size={14}
                 color={C.textSecondary}
               />
@@ -551,7 +655,7 @@ export function HomeScreen() {
                   { backgroundColor: C.blueLight },
                 ]}
               >
-                <IconSymbol name="book.closed.fill" size={20} color={C.blue} />
+                <BookOpen size={20} color={C.blue} />
               </View>
               <View style={styles.serviceTextBlock}>
                 <Text
@@ -567,8 +671,7 @@ export function HomeScreen() {
                   Programs and grants
                 </Text>
               </View>
-              <IconSymbol
-                name="chevron.right"
+              <ChevronRight
                 size={14}
                 color={C.textSecondary}
               />
@@ -580,7 +683,7 @@ export function HomeScreen() {
               onPress={() => setUnderDevModal({ visible: true, serviceName: "Health and Medical Clinic Services" })}
               activeOpacity={0.8}
             >
-              <IconSymbol name="cross.case.fill" size={15} color={C.blue} />
+              <Stethoscope size={15} color={C.blue} />
               <Text style={[styles.shortcutText, { color: C.textPrimary }]}>
                 Health and Medical
               </Text>
@@ -596,7 +699,7 @@ export function HomeScreen() {
               <Text style={[styles.shortcutText, { color: C.blue }]}>
                 More City Services
               </Text>
-              <IconSymbol name="chevron.right" size={14} color={C.blue} />
+              <ChevronRight size={14} color={C.blue} />
             </TouchableOpacity>
           </View>
         </View>
@@ -636,8 +739,8 @@ export function HomeScreen() {
                           { backgroundColor: C.blueLight },
                         ]}
                       >
-                        <IconSymbol
-                          name={getActivityIcon(item.domainId) as any}
+                        <AppIcon
+                          name={getActivityIcon(item.domainId)}
                           size={16}
                           color={C.blue}
                         />
@@ -739,7 +842,7 @@ export function HomeScreen() {
                 >
                   {INITIAL_ANNOUNCEMENTS[0].summary}
                 </Text>
-                <View style={styles.featuredFooter}>
+                <View style={[styles.featuredFooter, { borderTopColor: C.border }]}>
                   <Text
                     style={[styles.featuredDept, { color: C.textSecondary }]}
                   >
@@ -749,7 +852,7 @@ export function HomeScreen() {
                     <Text style={[styles.readText, { color: C.blue }]}>
                       Read advisory
                     </Text>
-                    <IconSymbol name="chevron.right" size={13} color={C.blue} />
+                    <ChevronRight size={13} color={C.blue} />
                   </View>
                 </View>
               </View>
@@ -780,8 +883,7 @@ export function HomeScreen() {
                   {INITIAL_ANNOUNCEMENTS[1].date}
                 </Text>
               </View>
-              <IconSymbol
-                name="chevron.right"
+              <ChevronRight
                 size={16}
                 color={C.textSecondary}
               />

@@ -6,8 +6,9 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { ArrowDownToLine, ChevronRight, Clock, FileText, TriangleAlert } from "lucide-react-native";
 import { styles } from "../styles/CitizenScholarshipDetail.styles";
+import { useEducationTheme } from "../../styles/common.styles";
 
 export interface ComplianceReplacementTabProps {
   activeRecordType: "Application" | "Grant" | "Renewal";
@@ -33,8 +34,11 @@ export function ComplianceReplacementTab({
   actionLoadingDocKey,
   handleDocumentAction,
   onNavigateCompliance,
-  isDarkMode,
+  isDarkMode: propDark,
 }: ComplianceReplacementTabProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const router = useRouter();
 
   const handleComplianceRedirect = (type: "application" | "renewal" | "grant") => {
@@ -58,10 +62,7 @@ export function ComplianceReplacementTab({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <Text
@@ -89,30 +90,20 @@ export function ComplianceReplacementTab({
                   key={doc.document_id}
                   style={[
                     styles.docCard,
-                    isDarkMode && {
+                    isDarkMode && (isNeutralDark ? elevated : {
                       backgroundColor: "#111827",
                       borderColor: "#374151",
-                    },
+                    }),
                   ]}
                 >
                   <View style={styles.docHeaderRow}>
-                    <IconSymbol
-                      name={
-                        isNeedsReplacement
-                          ? "exclamationmark.triangle.fill"
-                          : isReplSubmitted
-                            ? "clock.fill"
-                            : "doc.text.fill"
-                      }
-                      size={20}
-                      color={
-                        isNeedsReplacement
-                          ? "#D97706"
-                          : isReplSubmitted
-                            ? "#7E22CE"
-                            : "#16A34A"
-                      }
-                    />
+                    {isNeedsReplacement ? (
+                      <TriangleAlert size={20} color="#D97706" />
+                    ) : isReplSubmitted ? (
+                      <Clock size={20} color="#7E22CE" />
+                    ) : (
+                      <FileText size={20} color="#16A34A" />
+                    )}
                     <View style={{ flex: 1 }}>
                       <Text
                         style={[
@@ -140,9 +131,14 @@ export function ComplianceReplacementTab({
 
                   {/* DEFICIENCY / REPLACEMENT NOTICE */}
                   {isNeedsReplacement ? (
-                    <View style={styles.docWarningBox}>
-                      <Text style={styles.docWarningText}>
-                        ⚠ Needs Replacement —{" "}
+                    <View style={[styles.docWarningBox, { flexDirection: "row", alignItems: "flex-start", gap: 6 }]}>
+                      <TriangleAlert
+                        size={13}
+                        color={isDarkMode ? "#FBBF24" : "#B45309"}
+                        style={{ marginTop: 2 }}
+                      />
+                      <Text style={[styles.docWarningText, { flex: 1 }]}>
+                        Needs Replacement —{" "}
                         {doc.review_remarks ||
                           "Secretariat requested document replacement."}
                       </Text>
@@ -158,7 +154,7 @@ export function ComplianceReplacementTab({
                     }}
                   >
                     <TouchableOpacity
-                      style={styles.docActionBtn}
+                      style={[styles.docActionBtn, isNeutralDark && primaryBtn]}
                       disabled={Boolean(actionLoadingDocKey)}
                       onPress={() =>
                         handleDocumentAction(
@@ -171,15 +167,14 @@ export function ComplianceReplacementTab({
                       activeOpacity={0.8}
                     >
                       {isViewLoading ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
                       ) : (
-                        <IconSymbol
-                          name="doc.text.fill"
+                        <FileText
                           size={14}
-                          color="#FFFFFF"
+                          color={isNeutralDark ? palette.accentText : "#FFFFFF"}
                         />
                       )}
-                      <Text style={styles.docActionText}>
+                      <Text style={[styles.docActionText, isNeutralDark && primaryBtnText]}>
                         {isViewLoading ? "Opening..." : "View File"}
                       </Text>
                     </TouchableOpacity>
@@ -203,8 +198,7 @@ export function ComplianceReplacementTab({
                       {isDlLoading ? (
                         <ActivityIndicator size="small" color="#FFFFFF" />
                       ) : (
-                        <IconSymbol
-                          name="arrow.down.circle.fill"
+                        <ArrowDownToLine
                           size={14}
                           color="#FFFFFF"
                         />
@@ -226,8 +220,7 @@ export function ComplianceReplacementTab({
                         <Text style={styles.docActionText}>
                           Action Required: Replace Document
                         </Text>
-                        <IconSymbol
-                          name="chevron.right"
+                        <ChevronRight
                           size={14}
                           color="#FFFFFF"
                         />
@@ -255,10 +248,7 @@ export function ComplianceReplacementTab({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <Text
@@ -289,22 +279,18 @@ export function ComplianceReplacementTab({
                   key={doc.grant_document_id}
                   style={[
                     styles.docCard,
-                    isDarkMode && {
+                    isDarkMode && (isNeutralDark ? elevated : {
                       backgroundColor: "#111827",
                       borderColor: "#374151",
-                    },
+                    }),
                   ]}
                 >
                   <View style={styles.docHeaderRow}>
-                    <IconSymbol
-                      name={
-                        isNeedsReplacement
-                          ? "exclamationmark.triangle.fill"
-                          : "doc.text.fill"
-                      }
-                      size={20}
-                      color={isNeedsReplacement ? "#D97706" : "#16A34A"}
-                    />
+                    {isNeedsReplacement ? (
+                      <TriangleAlert size={20} color="#D97706" />
+                    ) : (
+                      <FileText size={20} color="#16A34A" />
+                    )}
                     <View style={{ flex: 1 }}>
                       <Text
                         style={[
@@ -331,9 +317,14 @@ export function ComplianceReplacementTab({
 
                   {/* DEFICIENCY / REPLACEMENT NOTICE */}
                   {isNeedsReplacement ? (
-                    <View style={styles.docWarningBox}>
-                      <Text style={styles.docWarningText}>
-                        ⚠ Needs Replacement — Coordinator noted requirement
+                    <View style={[styles.docWarningBox, { flexDirection: "row", alignItems: "flex-start", gap: 6 }]}>
+                      <TriangleAlert
+                        size={13}
+                        color={isDarkMode ? "#FBBF24" : "#B45309"}
+                        style={{ marginTop: 2 }}
+                      />
+                      <Text style={[styles.docWarningText, { flex: 1 }]}>
+                        Needs Replacement — Coordinator noted requirement
                         deficiencies.
                       </Text>
                     </View>
@@ -348,7 +339,7 @@ export function ComplianceReplacementTab({
                     }}
                   >
                     <TouchableOpacity
-                      style={styles.docActionBtn}
+                      style={[styles.docActionBtn, isNeutralDark && primaryBtn]}
                       disabled={Boolean(actionLoadingDocKey)}
                       onPress={() =>
                         handleDocumentAction(
@@ -361,15 +352,14 @@ export function ComplianceReplacementTab({
                       activeOpacity={0.8}
                     >
                       {isViewLoading ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
                       ) : (
-                        <IconSymbol
-                          name="doc.text.fill"
+                        <FileText
                           size={14}
-                          color="#FFFFFF"
+                          color={isNeutralDark ? palette.accentText : "#FFFFFF"}
                         />
                       )}
-                      <Text style={styles.docActionText}>
+                      <Text style={[styles.docActionText, isNeutralDark && primaryBtnText]}>
                         {isViewLoading ? "Opening..." : "View File"}
                       </Text>
                     </TouchableOpacity>
@@ -386,8 +376,7 @@ export function ComplianceReplacementTab({
                         <Text style={styles.docActionText}>
                           Action Required: Replace Document
                         </Text>
-                        <IconSymbol
-                          name="chevron.right"
+                        <ChevronRight
                           size={14}
                           color="#FFFFFF"
                         />
@@ -415,10 +404,7 @@ export function ComplianceReplacementTab({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <Text
@@ -444,22 +430,18 @@ export function ComplianceReplacementTab({
                   key={doc.renewal_document_id}
                   style={[
                     styles.docCard,
-                    isDarkMode && {
+                    isDarkMode && (isNeutralDark ? elevated : {
                       backgroundColor: "#111827",
                       borderColor: "#374151",
-                    },
+                    }),
                   ]}
                 >
                   <View style={styles.docHeaderRow}>
-                    <IconSymbol
-                      name={
-                        isNeedsReplacement
-                          ? "exclamationmark.triangle.fill"
-                          : "doc.text.fill"
-                      }
-                      size={20}
-                      color={isNeedsReplacement ? "#D97706" : "#16A34A"}
-                    />
+                    {isNeedsReplacement ? (
+                      <TriangleAlert size={20} color="#D97706" />
+                    ) : (
+                      <FileText size={20} color="#16A34A" />
+                    )}
                     <View style={{ flex: 1 }}>
                       <Text
                         style={[
@@ -484,9 +466,14 @@ export function ComplianceReplacementTab({
 
                   {/* DEFICIENCY / REPLACEMENT NOTICE */}
                   {isNeedsReplacement ? (
-                    <View style={styles.docWarningBox}>
-                      <Text style={styles.docWarningText}>
-                        ⚠ Needs Replacement —{" "}
+                    <View style={[styles.docWarningBox, { flexDirection: "row", alignItems: "flex-start", gap: 6 }]}>
+                      <TriangleAlert
+                        size={13}
+                        color={isDarkMode ? "#FBBF24" : "#B45309"}
+                        style={{ marginTop: 2 }}
+                      />
+                      <Text style={[styles.docWarningText, { flex: 1 }]}>
+                        Needs Replacement —{" "}
                         {doc.review_remarks ||
                           "Coordinator requested document replacement."}
                       </Text>
@@ -502,7 +489,7 @@ export function ComplianceReplacementTab({
                     }}
                   >
                     <TouchableOpacity
-                      style={styles.docActionBtn}
+                      style={[styles.docActionBtn, isNeutralDark && primaryBtn]}
                       disabled={Boolean(actionLoadingDocKey)}
                       onPress={() =>
                         handleDocumentAction(
@@ -515,15 +502,14 @@ export function ComplianceReplacementTab({
                       activeOpacity={0.8}
                     >
                       {isViewLoading ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
                       ) : (
-                        <IconSymbol
-                          name="doc.text.fill"
+                        <FileText
                           size={14}
-                          color="#FFFFFF"
+                          color={isNeutralDark ? palette.accentText : "#FFFFFF"}
                         />
                       )}
-                      <Text style={styles.docActionText}>
+                      <Text style={[styles.docActionText, isNeutralDark && primaryBtnText]}>
                         {isViewLoading ? "Opening..." : "View File"}
                       </Text>
                     </TouchableOpacity>
@@ -547,8 +533,7 @@ export function ComplianceReplacementTab({
                       {isDlLoading ? (
                         <ActivityIndicator size="small" color="#FFFFFF" />
                       ) : (
-                        <IconSymbol
-                          name="arrow.down.circle.fill"
+                        <ArrowDownToLine
                           size={14}
                           color="#FFFFFF"
                         />
@@ -570,8 +555,7 @@ export function ComplianceReplacementTab({
                         <Text style={styles.docActionText}>
                           Action Required: Replace Document
                         </Text>
-                        <IconSymbol
-                          name="chevron.right"
+                        <ChevronRight
                           size={14}
                           color="#FFFFFF"
                         />

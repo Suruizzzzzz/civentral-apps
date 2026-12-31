@@ -11,20 +11,23 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ArrowDownToLine, CircleCheck, Clock, FileText } from 'lucide-react-native';
 import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { InAppDocumentViewerModal } from '@/src/components/document-viewer/InAppDocumentViewerModal';
-import { useTheme } from '@/src/context/ThemeContext';
+import { useEducationTheme } from '../styles/common.styles';
 import { sanitizeErrorMessage } from '@/src/utils';
 import { isIdPhotoRequirement } from '@/src/utils/idPhotoPicker';
 import { useComplianceForm } from './hooks/useComplianceForm';
 
 export function NewApplicantComplianceScreen() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const insets = useSafeAreaInsets();
 
   const {
     isLoading,
@@ -57,15 +60,18 @@ export function NewApplicantComplianceScreen() {
   return (
     <SharedAxisZView animateOnBack>
     <ScrollView
-      contentContainerStyle={[styles.container, { paddingBottom: 120 }]}
+      contentContainerStyle={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom, 12) + 108 },
+      ]}
       showsVerticalScrollIndicator={false}
-      style={{ backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC' }}
+      style={{ backgroundColor: palette.bg }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-          colors={['#1E3A8A']}
+          tintColor={palette.accent}
+          colors={[palette.accentFill]}
         />
       }
     >
@@ -86,16 +92,16 @@ export function NewApplicantComplianceScreen() {
 
       {/* ERROR STATE */}
       {error ? (
-        <View style={[styles.card, { borderColor: '#EF4444', borderWidth: 1, padding: 16 }]}>
+        <View style={[styles.card, isDarkMode && card, { borderColor: '#EF4444', borderWidth: 1, padding: 16 }]}>
           <Text style={{ color: '#EF4444', fontSize: 16, fontWeight: '600', marginBottom: 8 }}>
             Unable to load compliance requests.
           </Text>
-          <Text style={{ color: isDarkMode ? '#94A3B8' : '#64748B', fontSize: 13, marginBottom: 12 }}>
+          <Text style={{ color: isDarkMode ? palette.textMuted : '#64748B', fontSize: 13, marginBottom: 12 }}>
             {sanitizeErrorMessage(error, 'Unable to load application compliance requests.')}
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: '#1E3A8A',
+              backgroundColor: palette.accentFill,
               paddingVertical: 8,
               paddingHorizontal: 16,
               borderRadius: 8,
@@ -106,7 +112,7 @@ export function NewApplicantComplianceScreen() {
               loadComplianceData();
             }}
           >
-            <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Retry</Text>
+            <Text style={{ color: palette.accentText, fontWeight: '600' }}>Retry</Text>
           </TouchableOpacity>
         </View>
       ) : isLoading ? (
@@ -116,7 +122,7 @@ export function NewApplicantComplianceScreen() {
               key={idx}
               style={[
                 styles.card,
-                isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+                isDarkMode && card,
                 { gap: 12 },
               ]}
             >
@@ -140,7 +146,7 @@ export function NewApplicantComplianceScreen() {
         <View
           style={[
             styles.card,
-            isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+            isDarkMode && card,
             { alignItems: 'center', paddingVertical: 32, paddingHorizontal: 20 },
           ]}
         >
@@ -155,16 +161,15 @@ export function NewApplicantComplianceScreen() {
               marginBottom: 14,
             }}
           >
-            <IconSymbol
-              name="checkmark.circle.fill"
-              size={32}
-              color={isDarkMode ? '#34D399' : '#16A34A'}
-            />
+              <CircleCheck
+                size={32}
+                color={isDarkMode ? '#34D399' : '#16A34A'}
+              />
           </View>
-          <Text style={[styles.emptyTitle, isDarkMode && { color: '#F8FAFC' }]}>
+          <Text style={[styles.emptyTitle, isDarkMode && { color: palette.text }]}>
             No Compliance Required
           </Text>
-          <Text style={[styles.emptySub, isDarkMode && { color: '#94A3B8' }]}>
+          <Text style={[styles.emptySub, isDarkMode && { color: palette.textMuted }]}>
             Your scholarship application has no outstanding document correction requests.
           </Text>
         </View>
@@ -180,18 +185,18 @@ export function NewApplicantComplianceScreen() {
           return (
             <View
               key={item.compliance_id}
-              style={[styles.card, isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' }]}
+              style={[styles.card, isDarkMode && card]}
             >
               {/* STATUS BADGE */}
               <View style={styles.cardHeader}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.reqTitle, isDarkMode && { color: '#F8FAFC' }]}>
+                  <Text style={[styles.reqTitle, isDarkMode && { color: palette.text }]}>
                     {(item.target_document && item.target_document.document_name) ? item.target_document.document_name : (item.requirement_title && !item.requirement_title.startsWith('Replacement:') && !item.requirement_title.match(/\.(png|jpg|jpeg|pdf|mp4|mov|webm|avi)$/i)) ? item.requirement_title : (isVideoRequirement(item) ? 'Video Replacement Request' : 'Document Replacement Request')}
                   </Text>
-                  <Text style={{ fontSize: 11, fontWeight: '600', color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 2 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: isDarkMode ? palette.textMuted : '#64748B', marginTop: 2 }}>
                     Type: {item.compliance_type === 'Document Replacement' ? 'Replacement Required' : item.compliance_type}
                   </Text>
-                  <Text style={[styles.codeText, isDarkMode && { color: '#94A3B8' }]}>
+                  <Text style={[styles.codeText, isDarkMode && { color: palette.textMuted }]}>
                     Ref Code: {item.compliance_code}
                   </Text>
                 </View>
@@ -272,7 +277,7 @@ export function NewApplicantComplianceScreen() {
               {/* DUE DATE */}
               {item.due_at ? (
                 <View style={styles.infoRow}>
-                  <IconSymbol name="clock.fill" size={14} color="#D97706" />
+                  <Clock size={14} color="#D97706" />
                   <Text style={[styles.infoText, isDarkMode && { color: '#CBD5E1' }]}>
                     Deadline: {formatDate(item.due_at, '—')}
                   </Text>
@@ -281,27 +286,27 @@ export function NewApplicantComplianceScreen() {
 
               {/* ORIGINAL SUBMITTED DOCUMENT */}
               {targetDoc ? (
-                <View style={[styles.docBox, isDarkMode && { backgroundColor: '#111827', borderColor: '#374151' }]}>
-                  <Text style={[styles.docBoxTitle, isDarkMode && { color: '#F8FAFC' }]}>
+                <View style={[styles.docBox, isDarkMode && (isNeutralDark ? elevated : { backgroundColor: '#111827', borderColor: '#374151' })]}>
+                  <Text style={[styles.docBoxTitle, isDarkMode && { color: palette.text }]}>
                     Original Submitted File
                   </Text>
-                  <Text style={[styles.docBoxSub, isDarkMode && { color: '#94A3B8' }]}>
+                  <Text style={[styles.docBoxSub, isDarkMode && { color: palette.textMuted }]}>
                     {targetDoc.original_filename} ({(targetDoc.file_size / 1024).toFixed(0)} KB)
                   </Text>
 
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
                     <TouchableOpacity
-                      style={styles.docActionBtn}
+                      style={[styles.docActionBtn, isNeutralDark && primaryBtn]}
                       disabled={Boolean(actionLoadingDocKey)}
                       onPress={() => handleOriginalDocAction(targetDoc.application_document_id, targetDoc.original_filename, 'view')}
                       activeOpacity={0.8}
                     >
                       {actionLoadingDocKey === `orig_${targetDoc.application_document_id}_view` ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
                       ) : (
-                        <IconSymbol name="doc.text.fill" size={14} color="#FFFFFF" />
+                        <FileText size={14} color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
                       )}
-                      <Text style={styles.docActionText}>View Original</Text>
+                      <Text style={[styles.docActionText, isNeutralDark && primaryBtnText]}>View Original</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -313,7 +318,7 @@ export function NewApplicantComplianceScreen() {
                       {actionLoadingDocKey === `orig_${targetDoc.application_document_id}_download` ? (
                         <ActivityIndicator size="small" color="#FFFFFF" />
                       ) : (
-                        <IconSymbol name="arrow.down.circle.fill" size={14} color="#FFFFFF" />
+                        <ArrowDownToLine size={14} color="#FFFFFF" />
                       )}
                       <Text style={styles.docActionText}>Download Original</Text>
                     </TouchableOpacity>
@@ -324,7 +329,7 @@ export function NewApplicantComplianceScreen() {
               {/* REPLACEMENT DOCUMENT FORM OR SUBMITTED STATE */}
               {isSubmitted ? (
                 <View style={styles.submittedBanner}>
-                  <IconSymbol name="checkmark.circle.fill" size={20} color="#16A34A" />
+                  <CircleCheck size={20} color="#16A34A" />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.submittedBannerTitle}>Replacement Submitted — Awaiting Review</Text>
                     <Text style={styles.submittedBannerSub}>
@@ -382,6 +387,7 @@ export function NewApplicantComplianceScreen() {
                   <TouchableOpacity
                     style={[
                       styles.submitBtn,
+                      isNeutralDark && primaryBtn,
                       (!pickedFile || isSubmitting) && styles.submitBtnDisabled,
                     ]}
                     disabled={!pickedFile || isSubmitting}
@@ -389,11 +395,11 @@ export function NewApplicantComplianceScreen() {
                     activeOpacity={0.8}
                   >
                     {isSubmitting ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
+                      <ActivityIndicator size="small" color={isNeutralDark && pickedFile ? palette.accentText : '#FFFFFF'} />
                     ) : (
-                      <IconSymbol name="checkmark.circle.fill" size={16} color="#FFFFFF" />
+                      <CircleCheck size={16} color={isNeutralDark && pickedFile ? palette.accentText : '#FFFFFF'} />
                     )}
-                    <Text style={styles.submitBtnText}>
+                    <Text style={[styles.submitBtnText, isNeutralDark && pickedFile && !isSubmitting && primaryBtnText]}>
                       {isSubmitting ? 'Submitting Replacement...' : 'Submit Replacement'}
                     </Text>
                   </TouchableOpacity>

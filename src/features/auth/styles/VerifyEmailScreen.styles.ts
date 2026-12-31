@@ -100,7 +100,7 @@ export const styles = StyleSheet.create({
     color: '#64748B',
   },
   resendLink: {
-    color: '#165B7E',
+    color: '#1E3A8A',
     fontWeight: '700',
     textDecorationLine: 'underline',
   },
@@ -111,7 +111,7 @@ export const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   verifyButton: {
-    backgroundColor: '#165B7E',
+    backgroundColor: '#1E3A8A',
     borderRadius: 12,
     height: 52,
     alignItems: 'center',

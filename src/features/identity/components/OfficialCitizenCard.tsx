@@ -8,8 +8,8 @@ import {
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import Svg, { Defs, LinearGradient as SvgGradient, Stop as SvgStop, Path as SvgPath } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { BadgeCheck, CircleUser, Printer, Share2 } from 'lucide-react-native';
+
 import { useTheme } from '@/src/context/ThemeContext';
 import { resolveCardAssetUrl } from '@/src/utils/citizenCardHtmlTemplate';
 import { CitizenCategory, resolveCitizenCategory } from '../verification/types';
@@ -80,7 +80,7 @@ export function OfficialCitizenCard({
   onPrint,
   onShare,
 }: OfficialCitizenCardProps) {
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const [failedPhotoUri, setFailedPhotoUri] = useState<string | null>(null);
   const [failedSignatureUri, setFailedSignatureUri] = useState<string | null>(null);
 
@@ -190,7 +190,7 @@ export function OfficialCitizenCard({
             justifyContent: 'center',
           }}
         >
-          <IconSymbol name="checkmark.seal.fill" size={22} color="#FFFFFF" />
+          <BadgeCheck size={22} color="#FFFFFF" />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 14, fontWeight: '800', color: isDarkMode ? '#A7F3D0' : '#065F46' }}>
@@ -400,7 +400,7 @@ export function OfficialCitizenCard({
                       onError={() => setFailedPhotoUri(resolvedPhotoUri)}
                     />
                   ) : (
-                    <IconSymbol name="person.crop.circle.fill" size={44} color="#94A3B8" />
+                    <CircleUser size={44} color="#94A3B8" />
                   )}
                 </View>
 
@@ -655,11 +655,11 @@ export function OfficialCitizenCard({
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: '#0F4C81',
+              backgroundColor: isNeutralDark ? palette.accentFill : '#1E3A8A',
               paddingVertical: 12,
               paddingHorizontal: 14,
               borderRadius: 12,
-              shadowColor: '#0F4C81',
+              shadowColor: isNeutralDark ? '#000000' : '#1E3A8A',
               shadowOffset: { width: 0, height: 2 },
               shadowOpacity: 0.2,
               shadowRadius: 4,
@@ -667,8 +667,8 @@ export function OfficialCitizenCard({
               gap: 8,
             }}
           >
-            <Ionicons name="print-outline" size={18} color="#FFFFFF" />
-            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>
+            <Printer size={18} color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
+            <Text style={{ color: isNeutralDark ? palette.accentText : '#FFFFFF', fontSize: 13, fontWeight: '800' }}>
               {isPrinting ? 'Preparing Document...' : 'Print / Save PDF'}
             </Text>
           </TouchableOpacity>
@@ -681,9 +681,9 @@ export function OfficialCitizenCard({
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
+              backgroundColor: isNeutralDark ? palette.surfaceElevated : isDarkMode ? '#1E293B' : '#FFFFFF',
               borderWidth: 1.5,
-              borderColor: isDarkMode ? '#334155' : '#0F4C81',
+              borderColor: isNeutralDark ? palette.border : isDarkMode ? '#334155' : '#1E3A8A',
               paddingVertical: 12,
               paddingHorizontal: 16,
               borderRadius: 12,
@@ -695,8 +695,8 @@ export function OfficialCitizenCard({
               gap: 8,
             }}
           >
-            <Ionicons name="share-social-outline" size={18} color={isDarkMode ? '#38BDF8' : '#0F4C81'} />
-            <Text style={{ color: isDarkMode ? '#38BDF8' : '#0F4C81', fontSize: 13, fontWeight: '800' }}>
+            <Share2 size={18} color={isNeutralDark ? palette.text : isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+            <Text style={{ color: isNeutralDark ? palette.text : isDarkMode ? '#BFDBFE' : '#1E3A8A', fontSize: 13, fontWeight: '800' }}>
               Share PDF
             </Text>
           </TouchableOpacity>

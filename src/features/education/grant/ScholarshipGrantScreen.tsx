@@ -2,13 +2,12 @@ import { showAppDialog } from "@/src/components/ui/AppDialog";
 import { Badge } from "@/src/components/ui/Badge";
 import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
 import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { Calendar, FileText, QrCode } from "lucide-react-native";
 import { Skeleton } from "@/src/components/ui/Skeleton";
-import { useTheme } from "@/src/context/ThemeContext";
+import { useEducationTheme } from "../styles/common.styles";
 import { formatCurrency } from "@/src/utils";
 import { sanitizeErrorMessage } from "@/src/utils/errorUtils";
 import { getStatusBadgeVariant } from "@/src/utils/statusTheme";
-import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
@@ -47,7 +46,8 @@ function GrantHubBackButton({ onPress, label }: GrantHubBackButtonProps) {
 
 export default function ScholarshipGrantScreen() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette, bg, card, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
   const insets = useSafeAreaInsets();
 
   const [loading, setLoading] = useState(true);
@@ -133,7 +133,7 @@ export default function ScholarshipGrantScreen() {
   if (loading) {
     return (
       <View
-        style={[styles.container, isDarkMode && { backgroundColor: "#0B132B" }]}
+        style={[styles.container, isDarkMode && bg]}
       >
         <ScrollView
           contentContainerStyle={[
@@ -153,10 +153,7 @@ export default function ScholarshipGrantScreen() {
                 key={idx}
                 style={[
                   styles.hubCard,
-                  isDarkMode && {
-                    backgroundColor: "#1C2541",
-                    borderColor: "#3A506B",
-                  },
+                  isDarkMode && card,
                   { gap: 14 },
                 ]}
               >
@@ -346,7 +343,7 @@ export default function ScholarshipGrantScreen() {
   return (
     <SharedAxisZView animateOnBack>
     <View
-      style={[styles.container, isDarkMode && { backgroundColor: "#0B132B" }]}
+      style={[styles.container, isDarkMode && bg]}
     >
       <ScrollView
         contentContainerStyle={[
@@ -358,8 +355,8 @@ export default function ScholarshipGrantScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={isDarkMode ? "#FB923C" : "#EA580C"}
-            colors={["#EA580C"]}
+            tintColor={isNeutralDark ? palette.accent : isDarkMode ? "#FB923C" : "#EA580C"}
+            colors={[isNeutralDark ? palette.accentFill : "#EA580C"]}
           />
         }
       >
@@ -367,11 +364,11 @@ export default function ScholarshipGrantScreen() {
 
         {/* CLEAN TYPOGRAPHIC HEADER */}
         <View style={styles.hubHeaderBlock} accessible={true} accessibilityRole="header">
-          <Text style={[styles.hubHeaderTitle, isDarkMode && { color: "#F8FAFC" }]}>
+          <Text style={[styles.hubHeaderTitle, isDarkMode && { color: palette.text }]}>
             Scholarship Grant
           </Text>
           <Text
-            style={[styles.hubHeaderSubtitle, isDarkMode && { color: "#94A3B8" }]}
+            style={[styles.hubHeaderSubtitle, isDarkMode && { color: palette.textMuted }]}
             numberOfLines={1}
           >
             Track grant approval, compliance, and claim vouchers.
@@ -382,10 +379,7 @@ export default function ScholarshipGrantScreen() {
         <TouchableOpacity
           style={[
             styles.hubCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
           onPress={handleOpenApplication}
           activeOpacity={0.85}
@@ -398,14 +392,13 @@ export default function ScholarshipGrantScreen() {
                   isDarkMode && { backgroundColor: "#431407", borderColor: "#7C2D12" },
                 ]}
               >
-                <Ionicons
-                  name="document-text-outline"
+                <FileText
                   size={20}
                   color={isDarkMode ? "#FB923C" : "#EA580C"}
                 />
               </View>
               <Text
-                style={[styles.hubCardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                style={[styles.hubCardTitle, isDarkMode && { color: palette.text }]}
                 numberOfLines={1}
               >
                 Grant Application
@@ -418,14 +411,14 @@ export default function ScholarshipGrantScreen() {
           </View>
 
           <Text
-            style={[styles.hubCardDesc, isDarkMode && { color: "#CBD5E1" }]}
+            style={[styles.hubCardDesc, isDarkMode && { color: palette.textSecondary }]}
             numberOfLines={2}
           >
             {getApplicationCardDescription()}
           </Text>
 
           <Text
-            style={[styles.hubMetaLine, isDarkMode && { color: "#94A3B8" }]}
+            style={[styles.hubMetaLine, isDarkMode && { color: palette.textMuted }]}
             numberOfLines={1}
           >
             {[grantPeriodMeta, grantDocReqMeta].filter(Boolean).join(" • ")}
@@ -434,10 +427,10 @@ export default function ScholarshipGrantScreen() {
           <View
             style={[
               styles.hubActionBtn,
-              isDarkMode && { backgroundColor: "#D97706" },
+              isDarkMode && primaryBtn,
             ]}
           >
-            <Text style={styles.hubActionBtnText}>View Grant Application →</Text>
+            <Text style={[styles.hubActionBtnText, isNeutralDark && primaryBtnText]}>View Grant Application →</Text>
           </View>
         </TouchableOpacity>
 
@@ -445,10 +438,7 @@ export default function ScholarshipGrantScreen() {
         <TouchableOpacity
           style={[
             styles.hubCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
           onPress={handleOpenVoucher}
           disabled={!hasF2FVoucher}
@@ -463,14 +453,13 @@ export default function ScholarshipGrantScreen() {
                   isDarkMode && { backgroundColor: "#451A03", borderColor: "#92400E" },
                 ]}
               >
-                <Ionicons
-                  name="qr-code-outline"
+                <QrCode
                   size={20}
                   color={isDarkMode ? "#FBBF24" : "#D97706"}
                 />
               </View>
               <Text
-                style={[styles.hubCardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                style={[styles.hubCardTitle, isDarkMode && { color: palette.text }]}
                 numberOfLines={1}
               >
                 Claim Voucher
@@ -489,7 +478,7 @@ export default function ScholarshipGrantScreen() {
           </View>
 
           <Text
-            style={[styles.hubCardDesc, isDarkMode && { color: "#CBD5E1" }]}
+            style={[styles.hubCardDesc, isDarkMode && { color: palette.textSecondary }]}
             numberOfLines={2}
           >
             {hasF2FVoucher
@@ -500,7 +489,7 @@ export default function ScholarshipGrantScreen() {
           </Text>
 
           <Text
-            style={[styles.hubMetaLine, isDarkMode && { color: "#94A3B8" }]}
+            style={[styles.hubMetaLine, isDarkMode && { color: palette.textMuted }]}
             numberOfLines={1}
           >
             {voucherMetaParts.length > 0
@@ -512,18 +501,18 @@ export default function ScholarshipGrantScreen() {
             style={[
               styles.hubActionBtn,
               hasF2FVoucher
-                ? [styles.hubActionBtnAmber, isDarkMode && { backgroundColor: "#D97706" }]
+                ? [styles.hubActionBtnAmber, isDarkMode && primaryBtn]
                 : [
                     styles.hubActionBtnDisabled,
-                    isDarkMode && { backgroundColor: "#0F172A", borderColor: "#334155" },
+                    isDarkMode && (isNeutralDark ? elevated : { backgroundColor: "#0F172A", borderColor: "#334155" }),
                   ],
             ]}
           >
             <Text
               style={
                 hasF2FVoucher
-                  ? styles.hubActionBtnText
-                  : [styles.hubActionBtnTextDisabled, isDarkMode && { color: "#94A3B8" }]
+                  ? [styles.hubActionBtnText, isNeutralDark && primaryBtnText]
+                  : [styles.hubActionBtnTextDisabled, isDarkMode && { color: palette.textMuted }]
               }
             >
               {hasF2FVoucher ? "Open Claim Voucher →" : "Available Upon Payroll Approval"}
@@ -536,17 +525,16 @@ export default function ScholarshipGrantScreen() {
           <View
             style={[
               styles.hubCard,
-              isDarkMode && { backgroundColor: "#1E293B", borderColor: "#334155" },
+              isDarkMode && (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
             ]}
           >
             <View style={styles.hubCardTopRow}>
               <View style={styles.hubCardTitleGroup}>
-                <IconSymbol
-                  name="calendar"
+                <Calendar
                   size={18}
-                  color={isDarkMode ? "#38BDF8" : "#0284C7"}
+                  color={isNeutralDark ? palette.accent : isDarkMode ? "#38BDF8" : "#0284C7"}
                 />
-                <Text style={[styles.hubCardTitle, isDarkMode && { color: "#F8FAFC" }]}>
+                <Text style={[styles.hubCardTitle, isDarkMode && { color: palette.text }]}>
                   Release Schedule
                 </Text>
               </View>
@@ -561,16 +549,16 @@ export default function ScholarshipGrantScreen() {
                 <View
                   key={rel.release_code}
                   style={{
-                    backgroundColor: isDarkMode ? "#0F172A" : "#F8FAFC",
+                    backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : "#0F172A") : "#F8FAFC",
                     borderWidth: 1,
-                    borderColor: isDarkMode ? "#334155" : "#E2E8F0",
+                    borderColor: isDarkMode ? (isNeutralDark ? palette.border : "#334155") : "#E2E8F0",
                     borderRadius: 12,
                     padding: 12,
                     gap: 8,
                   }}
                 >
                   <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                    <Text style={{ fontSize: 12, fontWeight: "700", color: isDarkMode ? "#94A3B8" : "#64748B" }}>
+                    <Text style={{ fontSize: 12, fontWeight: "700", color: isDarkMode ? palette.textMuted : "#64748B" }}>
                       {rel.release_code}
                     </Text>
                     <Badge
@@ -588,12 +576,12 @@ export default function ScholarshipGrantScreen() {
                         style={{
                           paddingTop: 8,
                           borderTopWidth: 1,
-                          borderTopColor: isDarkMode ? "#1E293B" : "#E2E8F0",
+                          borderTopColor: isDarkMode ? palette.divider : "#E2E8F0",
                           gap: 4,
                         }}
                       >
                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                          <Text style={{ fontSize: 13, fontWeight: "700", color: isDarkMode ? "#F8FAFC" : "#0F172A" }}>
+                          <Text style={{ fontSize: 13, fontWeight: "700", color: palette.text }}>
                             {comp.component_type} • {comp.release_method}
                           </Text>
                           <Text style={{ fontSize: 13, fontWeight: "800", color: isDarkMode ? "#34D399" : "#059669" }}>
@@ -602,7 +590,7 @@ export default function ScholarshipGrantScreen() {
                         </View>
 
                         {sched ? (
-                          <Text style={{ fontSize: 12, color: isDarkMode ? "#CBD5E1" : "#475569" }}>
+                          <Text style={{ fontSize: 12, color: palette.textSecondary }}>
                             {[
                               sched.release_date ? sched.release_date : null,
                               formatGrantTimeWindow(sched.start_time, sched.end_time),
@@ -612,7 +600,7 @@ export default function ScholarshipGrantScreen() {
                               .join(" • ")}
                           </Text>
                         ) : inst ? (
-                          <Text style={{ fontSize: 12, color: isDarkMode ? "#CBD5E1" : "#475569" }}>
+                          <Text style={{ fontSize: 12, color: palette.textSecondary }}>
                             {inst.partner_school_name} ({inst.institutional_status})
                           </Text>
                         ) : null}
@@ -638,7 +626,7 @@ export default function ScholarshipGrantScreen() {
                             accessibilityRole="button"
                             accessibilityLabel={`View QR voucher for ${rel.release_code}`}
                           >
-                            <Text style={{ fontSize: 12, fontWeight: "700", color: isDarkMode ? "#38BDF8" : "#0284C7" }}>
+                            <Text style={{ fontSize: 12, fontWeight: "700", color: palette.accent }}>
                               Open QR Voucher →
                             </Text>
                           </TouchableOpacity>

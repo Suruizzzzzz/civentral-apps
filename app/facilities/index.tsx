@@ -1,36 +1,43 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { AppIcon, type AppIconName } from '@/src/components/ui/AppIcon';
+import { ChevronLeft, ChevronRight, Wrench } from 'lucide-react-native';
 import { useTheme } from '@/src/context/ThemeContext';
 
-const FACILITIES_SERVICES = [
+const FACILITIES_SERVICES: {
+  id: string;
+  title: string;
+  desc: string;
+  icon: AppIconName;
+  badge: string;
+}[] = [
   {
     id: 'CEM',
     title: 'Cemetery & Burial Services',
     desc: 'Public cemetery plot assignment, burial permits, cremation requests & indigent burial assistance.',
-    icon: 'house.fill',
+    icon: 'home',
     badge: 'BURIAL AID',
   },
   {
     id: 'PARK',
     title: 'Parks & Recreation Scheduling',
     desc: 'Book public parks, Civentral Sports Complex courts, amphitheaters & municipal recreation grounds.',
-    icon: 'heart.text.square.fill',
+    icon: 'heart-handshake',
     badge: 'PARK RESERVATION',
   },
   {
     id: 'HALL',
     title: 'Facility & Hall Reservations',
     desc: 'Reserve City Hall convention centers, barangay multi-purpose halls & community gymnasiums.',
-    icon: 'building.2.fill',
+    icon: 'building-2',
     badge: 'HALL BOOKING',
   },
   {
     id: 'WATER',
     title: 'Water Supply & Drainage Requests',
     desc: 'Request drainage declogging, flood control maintenance, water tank dispatch & utility repairs.',
-    icon: 'wrench.and.screwdriver.fill',
+    icon: 'wrench',
     badge: 'UTILITIES & FLOOD',
   },
 ];
@@ -45,7 +52,7 @@ export default function FacilitiesIndexRoute() {
       {/* Top Nav Bar */}
       <View style={[styles.topNav, { backgroundColor: dm ? '#1C2541' : '#FFFFFF', borderColor: dm ? '#3A506B' : '#E2E8F0' }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.75}>
-          <IconSymbol name="chevron.left" size={20} color={dm ? '#F8FAFC' : '#0F172A'} />
+          <ChevronLeft size={20} color={dm ? '#F8FAFC' : '#0F172A'} />
         </TouchableOpacity>
         <Text style={[styles.navTitle, { color: dm ? '#F8FAFC' : '#0F172A' }]}>Public Facilities & Utilities</Text>
         <View style={{ width: 36 }} />
@@ -55,7 +62,7 @@ export default function FacilitiesIndexRoute() {
         {/* Banner Card */}
         <View style={[styles.bannerCard, { backgroundColor: dm ? '#1C2541' : '#6D28D9', borderColor: dm ? '#3A506B' : '#6D28D9' }]}>
           <View style={styles.bannerIconBadge}>
-            <IconSymbol name="wrench.and.screwdriver.fill" size={28} color="#FFFFFF" />
+            <Wrench size={28} color="#FFFFFF" />
           </View>
           <Text style={styles.bannerTitle}>Public Facilities & Utilities Office</Text>
           <Text style={styles.bannerSub}>
@@ -71,7 +78,7 @@ export default function FacilitiesIndexRoute() {
               style={[styles.serviceCard, { backgroundColor: dm ? '#1C2541' : '#FFFFFF', borderColor: dm ? '#3A506B' : '#E2E8F0' }]}>
               <View style={styles.cardHeader}>
                 <View style={[styles.iconCircle, { backgroundColor: dm ? '#2E1065' : '#F5F3FF' }]}>
-                  <IconSymbol name={item.icon as any} size={22} color={dm ? '#A78BFA' : '#6D28D9'} />
+                  <AppIcon name={item.icon} size={22} color={dm ? '#A78BFA' : '#6D28D9'} />
                 </View>
                 <View style={[styles.badge, { backgroundColor: dm ? '#4C1D95' : '#F5F3FF' }]}>
                   <Text style={[styles.badgeText, { color: dm ? '#DDD6FE' : '#6D28D9' }]}>{item.badge}</Text>
@@ -82,11 +89,11 @@ export default function FacilitiesIndexRoute() {
               <Text style={[styles.cardDesc, { color: dm ? '#CBD5E1' : '#64748B' }]}>{item.desc}</Text>
 
               <TouchableOpacity
-                style={[styles.actionBtn, { backgroundColor: dm ? '#7C3AED' : '#6D28D9' }]}
+                style={[styles.actionBtn, { backgroundColor: '#1E3A8A' }]}
                 onPress={() => router.push('/(tabs)/tracker')}
                 activeOpacity={0.85}>
                 <Text style={styles.actionBtnText}>Open E-Service</Text>
-                <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+                <ChevronRight size={14} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
           ))}

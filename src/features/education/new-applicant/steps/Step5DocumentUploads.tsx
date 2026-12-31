@@ -5,13 +5,14 @@ import {
   View,
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ArrowRight, ChevronLeft } from 'lucide-react-native';
 import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { OcrValidationBadge } from '@/src/components/common/OcrValidationBadge';
 import { ClarityResult } from '@/src/utils/imageCompression';
 import { isIdPhotoRequirement } from '@/src/utils/idPhotoPicker';
 import { ScholarshipRequiredDocument } from '../api/ScholarshipProgramApi';
 import { styles } from '../styles/NewApplicantApplication.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface SelectedFileState {
   name: string;
@@ -65,6 +66,9 @@ export function Step5DocumentUploads({
   onBack,
   onNext,
 }: Step5DocumentUploadsProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const resolvedDark = isDarkMode ?? themeDark;
   const totalDocs = requiredDocsList.length;
   const uploadedCount = requiredDocsList.reduce((acc, doc) => {
     const key = doc.program_document_id
@@ -80,7 +84,7 @@ export function Step5DocumentUploads({
         <Text
           style={[
             styles.sectionTitle,
-            isDarkMode && { color: '#F8FAFC' },
+            resolvedDark && { color: palette.text },
             { fontSize: 17, marginBottom: 6 },
           ]}
         >
@@ -89,7 +93,7 @@ export function Step5DocumentUploads({
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <View
             style={{
-              backgroundColor: isDarkMode ? '#334155' : '#E2E8F0',
+              backgroundColor: resolvedDark ? (isNeutralDark ? elevated.backgroundColor : '#334155') : '#E2E8F0',
               borderRadius: 12,
               paddingHorizontal: 8,
               paddingVertical: 2,
@@ -99,14 +103,14 @@ export function Step5DocumentUploads({
               style={{
                 fontSize: 11,
                 fontWeight: '600',
-                color: isDarkMode ? '#F1F5F9' : '#334155',
+                color: resolvedDark ? palette.text : '#334155',
                 fontVariant: ['tabular-nums'],
               }}
             >
               {uploadedCount} / {totalDocs} Uploaded
             </Text>
           </View>
-          <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+          <Text style={{ fontSize: 12, color: resolvedDark ? palette.textMuted : '#64748B' }}>
             PDF, PNG, JPG · Max 5 MB
           </Text>
         </View>
@@ -185,17 +189,17 @@ export function Step5DocumentUploads({
             style={[
               styles.wizardBackBtn,
               { borderRadius: 8, height: 46 },
-              isDarkMode && { backgroundColor: '#1E293B', borderColor: '#475569' },
+              resolvedDark && (isNeutralDark ? elevated : { backgroundColor: '#1E293B', borderColor: '#475569' }),
             ]}
             onPress={onBack}
             activeOpacity={0.8}
           >
-            <IconSymbol name="chevron.left" size={14} color={isDarkMode ? '#F8FAFC' : '#1E293B'} />
+            <ChevronLeft size={14} color={resolvedDark ? palette.text : '#1E293B'} />
             <Text
               style={[
                 styles.wizardBackBtnText,
                 { color: '#1E293B', fontWeight: '600' },
-                isDarkMode && { color: '#F8FAFC' },
+                resolvedDark && { color: palette.text },
               ]}
             >
               Back
@@ -205,6 +209,7 @@ export function Step5DocumentUploads({
           <TouchableOpacity
             style={[
               styles.wizardNextBtn,
+              isNeutralDark && isStep3Valid && primaryBtn,
               { borderRadius: 8, height: 46, gap: 8 },
               !isStep3Valid && styles.wizardNextBtnDisabled,
             ]}
@@ -212,8 +217,16 @@ export function Step5DocumentUploads({
             disabled={!isStep3Valid}
             activeOpacity={0.85}
           >
-            <Text style={[styles.wizardNextBtnText, { fontWeight: '600' }]}>Continue</Text>
-            <IconSymbol name="arrow.right" size={16} color="#FFFFFF" />
+            <Text
+              style={[
+                styles.wizardNextBtnText,
+                { fontWeight: '600' },
+                isNeutralDark && isStep3Valid && primaryBtnText,
+              ]}
+            >
+              Continue
+            </Text>
+            <ArrowRight size={16} color={isNeutralDark && isStep3Valid ? palette.accentText : '#FFFFFF'} />
           </TouchableOpacity>
         </View>
       ) : null}

@@ -1,10 +1,9 @@
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ArrowRight, Award, CircleCheck, FileText, ShieldCheck, X } from 'lucide-react-native';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { CitizenVerificationStatusType } from '@/src/services/citizenVerificationService';
 import { formatCurrency } from '@/src/utils';
 import { formatDate } from '@/src/utils/formatters';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -31,6 +30,7 @@ import {
   ScholarshipProgram,
 } from '../api/ScholarshipProgramApi';
 import { styles } from '../styles/ScholarshipDetailsSheet.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 import { computeApplyCTAState } from '../utils/scholarshipApplyCta';
 
 type DetailTab = 'overview' | 'qualifications' | 'requirements';
@@ -61,11 +61,14 @@ export function ScholarshipDetailsSheet({
   dashboardError,
   verificationStatus,
   isLoadingVerification,
-  isDarkMode,
+  isDarkMode: propDark,
   onClose,
   onApplyPress,
   onVerifyPress,
 }: ScholarshipDetailsSheetProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText, badge, badgeText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isWide = width >= 768;
@@ -219,7 +222,11 @@ export function ScholarshipDetailsSheet({
         accessibilityViewIsModal={true}
       >
         <RNAnimated.View
-          style={[styles.backdrop, { opacity: backdropOpacity }]}
+          style={[
+            styles.backdrop,
+            { opacity: backdropOpacity },
+            isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+          ]}
         >
           <Pressable
             style={{ flex: 1 }}
@@ -233,35 +240,38 @@ export function ScholarshipDetailsSheet({
           style={[
             styles.sheetCard,
             isWide && styles.sheetCardWide,
-            isDarkMode && styles.darkSheetCard,
+            isDarkMode && (isNeutralDark ? card : styles.darkSheetCard),
             !isWide && { transform: [{ translateY }] },
           ]}
         >
           <View {...(!isWide ? panHandlers : {})}>
             {!isWide && (
               <View style={[styles.handleRow, { paddingTop: 12, paddingBottom: 8 }]}>
-                <View style={[styles.handle, isDarkMode && styles.darkHandle]} />
+                <View style={[styles.handle, isDarkMode && (isNeutralDark ? { backgroundColor: '#3F3F46' } : styles.darkHandle)]} />
               </View>
             )}
 
             {/* Header */}
-            <View style={[styles.headerContainer, isDarkMode && styles.darkBorderBottom]}>
+            <View style={[styles.headerContainer, isDarkMode && (isNeutralDark ? { borderBottomColor: palette.divider } : styles.darkBorderBottom)]}>
             <View style={styles.headerTopRow}>
               <View style={styles.badgesRow}>
                 <View
                   style={[
                     styles.categoryPill,
-                    isDarkMode && {
-                      backgroundColor: 'rgba(56, 189, 248, 0.14)',
-                      borderWidth: 1,
-                      borderColor: 'rgba(56, 189, 248, 0.28)',
-                    },
+                    isDarkMode &&
+                      (isNeutralDark
+                        ? badge
+                        : {
+                            backgroundColor: 'rgba(56, 189, 248, 0.14)',
+                            borderWidth: 1,
+                            borderColor: 'rgba(56, 189, 248, 0.28)',
+                          }),
                   ]}
                 >
                   <Text
                     style={[
                       styles.categoryPillText,
-                      isDarkMode && { color: '#BFDBFE' },
+                      isDarkMode && (isNeutralDark ? badgeText : { color: '#BFDBFE' }),
                     ]}
                   >
                     {categoryName}
@@ -271,13 +281,13 @@ export function ScholarshipDetailsSheet({
                   <View
                     style={[
                       styles.codePill,
-                      isDarkMode && { backgroundColor: '#232A36' },
+                      isDarkMode && { backgroundColor: isNeutralDark ? elevated.backgroundColor : '#232A36' },
                     ]}
                   >
                     <Text
                       style={[
                         styles.codePillText,
-                        isDarkMode && { color: '#94A3B8' },
+                        isDarkMode && { color: palette.textMuted },
                       ]}
                     >
                       {program.program_code}
@@ -289,9 +299,9 @@ export function ScholarshipDetailsSheet({
                     styles.statusPill,
                     { backgroundColor: isOpen ? '#DCFCE7' : '#F1F5F9' },
                     isDarkMode && {
-                      backgroundColor: isOpen ? 'rgba(16, 185, 129, 0.15)' : '#232A36',
+                      backgroundColor: isOpen ? 'rgba(16, 185, 129, 0.15)' : isNeutralDark ? elevated.backgroundColor : '#232A36',
                       borderWidth: 1,
-                      borderColor: isOpen ? 'rgba(16, 185, 129, 0.30)' : '#374151',
+                      borderColor: isOpen ? 'rgba(16, 185, 129, 0.30)' : isNeutralDark ? palette.border : '#374151',
                     },
                   ]}
                 >
@@ -299,7 +309,7 @@ export function ScholarshipDetailsSheet({
                     style={[
                       styles.statusPillText,
                       { color: isOpen ? '#15803D' : '#475569' },
-                      isDarkMode && { color: isOpen ? '#34D399' : '#9CA3AF' },
+                      isDarkMode && { color: isOpen ? '#34D399' : palette.textMuted },
                     ]}
                   >
                     {statusLabel}
@@ -308,21 +318,20 @@ export function ScholarshipDetailsSheet({
               </View>
 
               <TouchableOpacity
-                style={[styles.closeButton, isDarkMode && styles.darkCloseButton]}
+                style={[styles.closeButton, isDarkMode && (isNeutralDark ? elevated : styles.darkCloseButton)]}
                 onPress={() => animateClose()}
                 accessibilityRole="button"
                 accessibilityLabel="Close details sheet"
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <IconSymbol
-                  name="xmark"
+                <X
                   size={15}
-                  color={isDarkMode ? '#CBD5E1' : '#475569'}
+                  color={isDarkMode ? palette.textSecondary : '#475569'}
                 />
               </TouchableOpacity>
             </View>
 
-            <Text style={[styles.programTitle, isDarkMode && { color: '#F8FAFC' }]}>
+            <Text style={[styles.programTitle, isDarkMode && { color: palette.text }]}>
               {program.program_name}
             </Text>
           </View>
@@ -334,10 +343,9 @@ export function ScholarshipDetailsSheet({
             contentContainerStyle={styles.scrollBody}
           >
             {/* Benefit Callout Card */}
-            <View style={[styles.benefitCard, isDarkMode && styles.darkBenefitCard]}>
+            <View style={[styles.benefitCard, isDarkMode && (isNeutralDark ? elevated : styles.darkBenefitCard)]}>
               <View style={styles.benefitHeaderRow}>
-                <Ionicons
-                  name="ribbon-outline"
+                <Award
                   size={16}
                   color={isDarkMode ? '#34D399' : '#059669'}
                 />
@@ -421,7 +429,10 @@ export function ScholarshipDetailsSheet({
 
             {/* Segmented Tabs */}
             <View
-              style={[styles.segmentedBar, isDarkMode && styles.darkSegmentedBar]}
+              style={[
+                styles.segmentedBar,
+                isDarkMode && (isNeutralDark ? elevated : styles.darkSegmentedBar),
+              ]}
               accessibilityRole="tablist"
               onLayout={(e) => setSegmentBarWidth(e.nativeEvent.layout.width)}
             >
@@ -429,7 +440,10 @@ export function ScholarshipDetailsSheet({
                 <Animated.View
                   style={[
                     styles.segmentIndicator,
-                    isDarkMode && styles.darkSegmentIndicator,
+                    isDarkMode &&
+                      (isNeutralDark
+                        ? { backgroundColor: palette.accentFill, shadowColor: '#000000' }
+                        : styles.darkSegmentIndicator),
                     { width: tabSlotWidth },
                     indicatorStyle,
                   ]}
@@ -455,8 +469,11 @@ export function ScholarshipDetailsSheet({
                     <Text
                       style={[
                         styles.segmentTabText,
-                        isDarkMode && !isActive && { color: '#94A3B8' },
-                        isActive && { color: '#FFFFFF', fontWeight: '700' },
+                        isDarkMode && !isActive && { color: palette.textMuted },
+                        isActive && {
+                          color: isNeutralDark ? palette.accentText : '#FFFFFF',
+                          fontWeight: '700',
+                        },
                       ]}
                     >
                       {tab.label}
@@ -476,13 +493,13 @@ export function ScholarshipDetailsSheet({
                 <Text
                   style={[
                     styles.descriptionText,
-                    isDarkMode && { color: '#CBD5E1' },
+                    isDarkMode && { color: palette.textSecondary },
                   ]}
                 >
                   {program.description || 'No program overview available.'}
                 </Text>
 
-                <View style={[styles.metaGrid, isDarkMode && styles.darkMetaGrid]}>
+                <View style={[styles.metaGrid, isDarkMode && (isNeutralDark ? elevated : styles.darkMetaGrid)]}>
                   <View style={styles.metaRow}>
                     <Text style={styles.metaLabel}>Education Level</Text>
                     <Text style={[styles.metaValue, isDarkMode && { color: '#F8FAFC' }]}>
@@ -547,11 +564,10 @@ export function ScholarshipDetailsSheet({
                       key={req.eligibility_id || idx}
                       style={[
                         styles.listItemCard,
-                        isDarkMode && styles.darkListItemCard,
+                        isDarkMode && (isNeutralDark ? elevated : styles.darkListItemCard),
                       ]}
                     >
-                      <IconSymbol
-                        name="checkmark.circle.fill"
+                      <CircleCheck
                         size={16}
                         color="#10B981"
                       />
@@ -605,13 +621,12 @@ export function ScholarshipDetailsSheet({
                       key={doc.document_requirement_id || idx}
                       style={[
                         styles.listItemCard,
-                        isDarkMode && styles.darkListItemCard,
+                        isDarkMode && (isNeutralDark ? elevated : styles.darkListItemCard),
                       ]}
                     >
-                      <IconSymbol
-                        name="doc.text.fill"
+                      <FileText
                         size={16}
-                        color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                        color={palette.accent}
                       />
                       <View style={{ flex: 1 }}>
                         <Text
@@ -649,7 +664,10 @@ export function ScholarshipDetailsSheet({
           <View
             style={[
               styles.footer,
-              isDarkMode && styles.darkFooter,
+              isDarkMode &&
+                (isNeutralDark
+                  ? { backgroundColor: card.backgroundColor, borderTopColor: palette.divider }
+                  : styles.darkFooter),
               { paddingBottom: Math.max(insets.bottom + 12, 18) },
             ]}
           >
@@ -657,15 +675,15 @@ export function ScholarshipDetailsSheet({
               <TouchableOpacity
                 style={[
                   styles.primaryCtaBtn,
-                  isDarkMode && { backgroundColor: '#1E3A8A' },
+                  isDarkMode && primaryBtn,
                 ]}
                 onPress={() => onApplyPress(program, periodId)}
                 activeOpacity={0.8}
                 accessibilityRole="button"
                 accessibilityLabel={`Apply Now for ${program.program_name}`}
               >
-                <Text style={styles.primaryCtaText}>{ctaState.buttonText}</Text>
-                <IconSymbol name="arrow.right" size={16} color="#FFFFFF" />
+                <Text style={[styles.primaryCtaText, isNeutralDark && primaryBtnText]}>{ctaState.buttonText}</Text>
+                <ArrowRight size={16} color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
               </TouchableOpacity>
             ) : ctaState.requiresVerification ? (
               <TouchableOpacity
@@ -679,7 +697,7 @@ export function ScholarshipDetailsSheet({
                 accessibilityRole="button"
                 accessibilityLabel="Verify Account to Apply"
               >
-                <IconSymbol name="checkmark.shield.fill" size={16} color="#FFFFFF" />
+                <ShieldCheck size={16} color="#FFFFFF" />
                 <Text style={styles.primaryCtaText}>{ctaState.buttonText}</Text>
               </TouchableOpacity>
             ) : (

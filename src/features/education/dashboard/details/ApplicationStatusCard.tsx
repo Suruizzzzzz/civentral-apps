@@ -6,12 +6,12 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { CircleX, Trash2, TriangleAlert } from "lucide-react-native";
 import { Badge } from "@/src/components/ui/Badge";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { formatDate } from "@/src/utils";
 import { elevatedCard, modalBackdrop } from "@/src/styles";
 import { styles } from "../styles/CitizenScholarshipDetail.styles";
+import { useEducationTheme } from "../../styles/common.styles";
 
 import {
   computeScholarshipStages,
@@ -64,11 +64,14 @@ export function ApplicationStatusCard({
   scholarshipStages: propStages,
   isApplicationDisapproved: propDisapproved,
   stoppedStageInfo: propStoppedStage,
-  isDarkMode,
+  isDarkMode: propDark,
   onWithdraw,
   recordReference,
   viewMode = "full",
 }: ApplicationStatusCardProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const [withdrawModalVisible, setWithdrawModalVisible] = useState(false);
 
   const isApplicationDisapproved = useMemo(() => {
@@ -142,7 +145,9 @@ export function ApplicationStatusCard({
           : "#DC2626"
         : scholar
           ? "#16A34A"
-          : "#7E22CE",
+          : isNeutralDark
+            ? palette.accent
+            : "#7E22CE",
       isBold: isApplicationDisapproved,
       valueWeight: isApplicationDisapproved ? "700" : "600",
     },
@@ -153,7 +158,7 @@ export function ApplicationStatusCard({
         application?.application_code ||
         recordReference ||
         "—",
-      valueColor: "#7E22CE",
+      valueColor: isNeutralDark ? palette.accent : "#7E22CE",
     },
     {
       label: "Academic Period",
@@ -217,7 +222,7 @@ export function ApplicationStatusCard({
       value:
         application?.interview?.venue_or_link ||
         "Education & Scholarship Office",
-      valueColor: isDarkMode ? "#38BDF8" : "#0284C7",
+      valueColor: isNeutralDark ? palette.accent : isDarkMode ? "#38BDF8" : "#0284C7",
       valueWeight: "600",
     },
   ];
@@ -281,16 +286,13 @@ export function ApplicationStatusCard({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <Text
             style={[
               styles.sectionTitle,
-              isDarkMode && { color: "#F8FAFC" },
+              isDarkMode && { color: palette.text },
             ]}
           >
             SCHOLARSHIP OVERVIEW
@@ -374,8 +376,16 @@ export function ApplicationStatusCard({
           style={[
             styles.sectionCard,
             {
-              backgroundColor: isDarkMode ? "#1E293B" : "#F0F9FF",
-              borderColor: isDarkMode ? "#0284C7" : "#BAE6FD",
+              backgroundColor: isDarkMode
+                ? isNeutralDark
+                  ? palette.surfaceElevated
+                  : "#1E293B"
+                : "#F0F9FF",
+              borderColor: isDarkMode
+                ? isNeutralDark
+                  ? palette.border
+                  : "#0284C7"
+                : "#BAE6FD",
               borderWidth: 1,
             },
           ]}
@@ -392,7 +402,7 @@ export function ApplicationStatusCard({
               style={[
                 styles.sectionTitle,
                 {
-                  color: isDarkMode ? "#38BDF8" : "#0284C7",
+                  color: isNeutralDark ? palette.accent : isDarkMode ? "#38BDF8" : "#0284C7",
                   marginBottom: 0,
                 },
               ]}
@@ -427,10 +437,7 @@ export function ApplicationStatusCard({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
         {/* Header Row: Responsive with wrap safety */}
@@ -447,7 +454,7 @@ export function ApplicationStatusCard({
               <Text
                 style={[
                   styles.sectionTitle,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                   {
                     marginBottom: 2,
                     fontSize: 16,
@@ -460,7 +467,7 @@ export function ApplicationStatusCard({
               <Text
                 style={{
                   fontSize: 12,
-                  color: isDarkMode ? "#94A3B8" : "#64748B",
+                  color: isDarkMode ? palette.textMuted : "#64748B",
                 }}
               >
                 Official 5-stage application & grant progression
@@ -472,9 +479,11 @@ export function ApplicationStatusCard({
                   ? isDarkMode
                     ? "#3B1D28"
                     : "#FEF2F2"
-                  : isDarkMode
-                    ? "#2E1065"
-                    : "#F3E8FF",
+                  : isNeutralDark
+                    ? palette.accentSurface
+                    : isDarkMode
+                      ? "#2E1065"
+                      : "#F3E8FF",
                 paddingHorizontal: 10,
                 paddingVertical: 5,
                 borderRadius: 12,
@@ -483,9 +492,11 @@ export function ApplicationStatusCard({
                   ? isDarkMode
                     ? "#991B1B"
                     : "#FCA5A5"
-                  : isDarkMode
-                    ? "#7E22CE"
-                    : "#D8B4FE",
+                  : isNeutralDark
+                    ? palette.accentBorder
+                    : isDarkMode
+                      ? "#7E22CE"
+                      : "#D8B4FE",
                 alignSelf: "flex-start",
               }}
             >
@@ -497,9 +508,11 @@ export function ApplicationStatusCard({
                     ? isDarkMode
                       ? "#F87171"
                       : "#DC2626"
-                    : isDarkMode
-                      ? "#C084FC"
-                      : "#7E22CE",
+                    : isNeutralDark
+                      ? palette.accent
+                      : isDarkMode
+                        ? "#C084FC"
+                        : "#7E22CE",
                   letterSpacing: 0.6,
                 }}
               >
@@ -538,8 +551,7 @@ export function ApplicationStatusCard({
                 justifyContent: "center",
               }}
             >
-              <IconSymbol
-                name="xmark.circle.fill"
+              <CircleX
                 size={20}
                 color="#DC2626"
               />
@@ -602,7 +614,7 @@ export function ApplicationStatusCard({
               onPress={() => setWithdrawModalVisible(true)}
               activeOpacity={0.8}
             >
-              <Ionicons name="trash-outline" size={14} color="#DC2626" />
+              <Trash2 size={14} color="#DC2626" />
               <Text style={{ fontSize: 12, fontWeight: "700", color: "#DC2626" }}>
                 Withdraw Application
               </Text>
@@ -634,10 +646,7 @@ export function ApplicationStatusCard({
               elevatedCard,
               styles.sectionCard,
               { width: "100%", maxWidth: 400 },
-              isDarkMode && {
-                backgroundColor: "#1C2541",
-                borderColor: "#3A506B",
-              },
+              isDarkMode && card,
             ]}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 }}>
@@ -651,7 +660,7 @@ export function ApplicationStatusCard({
                   justifyContent: "center",
                 }}
               >
-                <Ionicons name="warning" size={20} color="#DC2626" />
+                <TriangleAlert size={20} color="#DC2626" />
               </View>
               <Text
                 style={[
@@ -684,11 +693,11 @@ export function ApplicationStatusCard({
                   paddingVertical: 9,
                   paddingHorizontal: 16,
                   borderRadius: 8,
-                  backgroundColor: isDarkMode ? "#334155" : "#E2E8F0",
+                  backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : "#334155") : "#E2E8F0",
                 }}
                 onPress={() => setWithdrawModalVisible(false)}
               >
-                <Text style={{ fontSize: 13, fontWeight: "600", color: isDarkMode ? "#F8FAFC" : "#334155" }}>
+                <Text style={{ fontSize: 13, fontWeight: "600", color: isDarkMode ? palette.text : "#334155" }}>
                   Cancel
                 </Text>
               </TouchableOpacity>

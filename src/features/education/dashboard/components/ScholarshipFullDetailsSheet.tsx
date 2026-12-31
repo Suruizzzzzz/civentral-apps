@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Check, CheckCircle2, Copy, X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   Animated,
@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
+import { useEducationTheme } from '../../styles/common.styles';
 import { ProgressStage } from '../details/detailHelpers';
 
 export interface ScholarshipFullDetailsSheetProps {
@@ -33,7 +34,7 @@ export interface ScholarshipFullDetailsSheetProps {
 export function ScholarshipFullDetailsSheet({
   visible,
   onClose,
-  isDarkMode,
+  isDarkMode: propDark,
   programName,
   periodSubtitle,
   statusLabel,
@@ -43,6 +44,9 @@ export function ScholarshipFullDetailsSheet({
   recordDate,
   stages,
 }: ScholarshipFullDetailsSheetProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, badge, badgeText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const insets = useSafeAreaInsets();
   const [copiedRef, setCopiedRef] = useState(false);
 
@@ -79,7 +83,11 @@ export function ScholarshipFullDetailsSheet({
     >
       <View style={sheetStyles.overlay} accessibilityViewIsModal={true}>
         <Animated.View
-          style={[sheetStyles.backdrop, { opacity: backdropOpacity }]}
+          style={[
+            sheetStyles.backdrop,
+            { opacity: backdropOpacity },
+            isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+          ]}
         >
           <Pressable
             style={{ flex: 1 }}
@@ -96,10 +104,7 @@ export function ScholarshipFullDetailsSheet({
               paddingBottom: Math.max(insets.bottom + 12, 20),
               transform: [{ translateY }],
             },
-            isDarkMode && {
-              backgroundColor: '#1C2541',
-              borderColor: '#3A506B',
-            },
+            isDarkMode && card,
           ]}
         >
           {/* Draggable Handle + Header */}
@@ -108,7 +113,7 @@ export function ScholarshipFullDetailsSheet({
               <View
                 style={[
                   sheetStyles.handleBar,
-                  isDarkMode && { backgroundColor: '#475569' },
+                  isDarkMode && { backgroundColor: isNeutralDark ? '#3F3F46' : '#475569' },
                 ]}
               />
             </View>
@@ -116,23 +121,20 @@ export function ScholarshipFullDetailsSheet({
             <View
               style={[
                 sheetStyles.header,
-                isDarkMode && { borderBottomColor: '#293548' },
+                isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#293548' },
               ]}
             >
               <View style={sheetStyles.headerTopRow}>
                 <View
                   style={[
                     sheetStyles.statusPill,
-                    isDarkMode && {
-                      backgroundColor: '#172554',
-                      borderColor: '#1E3A8A',
-                    },
+                    isDarkMode && badge,
                   ]}
                 >
                   <Text
                     style={[
                       sheetStyles.statusPillText,
-                      isDarkMode && { color: '#BFDBFE' },
+                      isDarkMode && badgeText,
                     ]}
                     numberOfLines={1}
                   >
@@ -143,17 +145,16 @@ export function ScholarshipFullDetailsSheet({
                 <TouchableOpacity
                   style={[
                     sheetStyles.closeBtn,
-                    isDarkMode && { backgroundColor: '#0F172A' },
+                    isDarkMode && (isNeutralDark ? elevated : { backgroundColor: '#0F172A' }),
                   ]}
                   onPress={() => animateClose()}
                   activeOpacity={0.75}
                   accessibilityRole="button"
                   accessibilityLabel="Close full details"
                 >
-                  <Ionicons
-                    name="close"
+                  <X
                     size={17}
-                    color={isDarkMode ? '#CBD5E1' : '#475569'}
+                    color={isDarkMode ? palette.textSecondary : '#475569'}
                   />
                 </TouchableOpacity>
               </View>
@@ -161,7 +162,7 @@ export function ScholarshipFullDetailsSheet({
               <Text
                 style={[
                   sheetStyles.title,
-                  isDarkMode && { color: '#F8FAFC' },
+                  isDarkMode && { color: palette.text },
                 ]}
                 numberOfLines={2}
               >
@@ -172,7 +173,7 @@ export function ScholarshipFullDetailsSheet({
                 <Text
                   style={[
                     sheetStyles.subtitle,
-                    isDarkMode && { color: '#94A3B8' },
+                    isDarkMode && { color: palette.textMuted },
                   ]}
                   numberOfLines={2}
                 >
@@ -192,10 +193,10 @@ export function ScholarshipFullDetailsSheet({
             <View
               style={[
                 sheetStyles.summaryBox,
-                isDarkMode && {
+                isDarkMode && (isNeutralDark ? elevated : {
                   backgroundColor: '#0F172A',
                   borderColor: '#293548',
-                },
+                }),
               ]}
             >
               <View style={sheetStyles.summaryRow}>
@@ -203,7 +204,7 @@ export function ScholarshipFullDetailsSheet({
                   <Text
                     style={[
                       sheetStyles.summaryLabel,
-                      isDarkMode && { color: '#94A3B8' },
+                      isDarkMode && { color: palette.textMuted },
                     ]}
                   >
                     Grant Allocation
@@ -211,7 +212,7 @@ export function ScholarshipFullDetailsSheet({
                   <Text
                     style={[
                       sheetStyles.summaryValue,
-                      { color: isDarkMode ? '#BFDBFE' : '#1E3A8A' },
+                      { color: palette.accent },
                     ]}
                     numberOfLines={1}
                   >
@@ -223,7 +224,7 @@ export function ScholarshipFullDetailsSheet({
                   <Text
                     style={[
                       sheetStyles.summaryLabel,
-                      isDarkMode && { color: '#94A3B8' },
+                      isDarkMode && { color: palette.textMuted },
                     ]}
                   >
                     Current Stage
@@ -231,7 +232,7 @@ export function ScholarshipFullDetailsSheet({
                   <Text
                     style={[
                       sheetStyles.summaryValue,
-                      isDarkMode && { color: '#F8FAFC' },
+                      isDarkMode && { color: palette.text },
                     ]}
                     numberOfLines={2}
                   >
@@ -243,7 +244,7 @@ export function ScholarshipFullDetailsSheet({
               <View
                 style={[
                   sheetStyles.summaryDivider,
-                  isDarkMode && { backgroundColor: '#1E293B' },
+                  isDarkMode && { backgroundColor: palette.divider },
                 ]}
               />
 
@@ -252,7 +253,7 @@ export function ScholarshipFullDetailsSheet({
                   <Text
                     style={[
                       sheetStyles.summaryLabel,
-                      isDarkMode && { color: '#94A3B8' },
+                      isDarkMode && { color: palette.textMuted },
                     ]}
                   >
                     Reference No.
@@ -263,7 +264,7 @@ export function ScholarshipFullDetailsSheet({
                         sheetStyles.summaryValue,
                         sheetStyles.monoText,
                         { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-                        isDarkMode && { color: '#F8FAFC' },
+                        isDarkMode && { color: palette.text },
                       ]}
                       numberOfLines={1}
                     >
@@ -276,11 +277,14 @@ export function ScholarshipFullDetailsSheet({
                         accessibilityRole="button"
                         accessibilityLabel="Copy reference number"
                       >
-                        <Ionicons
-                          name={copiedRef ? 'checkmark-circle' : 'copy-outline'}
-                          size={14}
-                          color={copiedRef ? '#16A34A' : isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-                        />
+                        {copiedRef ? (
+                          <CheckCircle2 size={14} color="#16A34A" />
+                        ) : (
+                          <Copy
+                            size={14}
+                            color={palette.accent}
+                          />
+                        )}
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -290,7 +294,7 @@ export function ScholarshipFullDetailsSheet({
                   <Text
                     style={[
                       sheetStyles.summaryLabel,
-                      isDarkMode && { color: '#94A3B8' },
+                      isDarkMode && { color: palette.textMuted },
                     ]}
                   >
                     Date
@@ -298,7 +302,7 @@ export function ScholarshipFullDetailsSheet({
                   <Text
                     style={[
                       sheetStyles.summaryValue,
-                      isDarkMode && { color: '#F8FAFC' },
+                      isDarkMode && { color: palette.text },
                     ]}
                     numberOfLines={1}
                   >
@@ -313,7 +317,7 @@ export function ScholarshipFullDetailsSheet({
               <Text
                 style={[
                   sheetStyles.sectionTitle,
-                  isDarkMode && { color: '#F8FAFC' },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 Application &amp; Payout Timeline
@@ -337,15 +341,21 @@ export function ScholarshipFullDetailsSheet({
                               !isCompleted &&
                               !isCurrent &&
                               !isStopped && {
-                                backgroundColor: '#0F172A',
-                                borderColor: '#475569',
+                                backgroundColor: isNeutralDark ? '#121316' : '#0F172A',
+                                borderColor: isNeutralDark ? '#3F3F46' : '#475569',
                               },
-                            isCompleted && sheetStyles.nodeCompleted,
+                            isCompleted && [
+                              sheetStyles.nodeCompleted,
+                              isNeutralDark && {
+                                backgroundColor: '#FFFFFF',
+                                borderColor: '#FFFFFF',
+                              },
+                            ],
                             isCurrent && [
                               sheetStyles.nodeCurrent,
                               isDarkMode && {
-                                backgroundColor: '#1C2541',
-                                borderColor: '#BFDBFE',
+                                backgroundColor: isNeutralDark ? '#24272D' : '#1C2541',
+                                borderColor: palette.accent,
                               },
                             ],
                             isStopped && [
@@ -358,16 +368,16 @@ export function ScholarshipFullDetailsSheet({
                           ]}
                         >
                           {isCompleted ? (
-                            <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                            <Check size={12} color={isNeutralDark ? '#121316' : '#FFFFFF'} />
                           ) : isCurrent ? (
                             <View
                               style={[
                                 sheetStyles.nodeCurrentDot,
-                                isDarkMode && { backgroundColor: '#BFDBFE' },
+                                isDarkMode && { backgroundColor: palette.accent },
                               ]}
                             />
                           ) : isStopped ? (
-                            <Ionicons name="close" size={12} color="#DC2626" />
+                            <X size={12} color="#DC2626" />
                           ) : null}
                         </View>
 
@@ -375,8 +385,11 @@ export function ScholarshipFullDetailsSheet({
                           <View
                             style={[
                               sheetStyles.railLine,
-                              isDarkMode && { backgroundColor: '#334155' },
-                              isCompleted && sheetStyles.railLineCompleted,
+                              isDarkMode && { backgroundColor: isNeutralDark ? '#2E323B' : '#334155' },
+                              isCompleted && [
+                                sheetStyles.railLineCompleted,
+                                isNeutralDark && { backgroundColor: '#FFFFFF' },
+                              ],
                             ]}
                           />
                         ) : null}
@@ -393,11 +406,11 @@ export function ScholarshipFullDetailsSheet({
                           <Text
                             style={[
                               sheetStyles.stageTitle,
-                              isDarkMode && { color: '#F8FAFC' },
+                              isDarkMode && { color: palette.text },
                               !isCompleted &&
                                 !isCurrent &&
                                 !isStopped && {
-                                  color: isDarkMode ? '#64748B' : '#94A3B8',
+                                  color: isDarkMode ? palette.textMuted : '#94A3B8',
                                 },
                             ]}
                           >
@@ -407,7 +420,7 @@ export function ScholarshipFullDetailsSheet({
                             <Text
                               style={[
                                 sheetStyles.stageDate,
-                                isDarkMode && { color: '#94A3B8' },
+                                isDarkMode && { color: palette.textMuted },
                               ]}
                             >
                               {stg.date}
@@ -419,7 +432,7 @@ export function ScholarshipFullDetailsSheet({
                           <Text
                             style={[
                               sheetStyles.stageEvaluator,
-                              isDarkMode && { color: '#CBD5E1' },
+                              isDarkMode && { color: palette.textSecondary },
                             ]}
                           >
                             Evaluated by {stg.evaluatorName}
@@ -430,7 +443,7 @@ export function ScholarshipFullDetailsSheet({
                           <Text
                             style={[
                               sheetStyles.stageRemarks,
-                              isDarkMode && { color: '#94A3B8' },
+                              isDarkMode && { color: palette.textMuted },
                             ]}
                           >
                             {stg.remarks}
@@ -439,7 +452,7 @@ export function ScholarshipFullDetailsSheet({
                           <Text
                             style={[
                               sheetStyles.stageRemarks,
-                              isDarkMode && { color: '#94A3B8' },
+                              isDarkMode && { color: palette.textMuted },
                             ]}
                           >
                             {stg.description}
@@ -457,16 +470,16 @@ export function ScholarshipFullDetailsSheet({
           <View
             style={[
               sheetStyles.footer,
-              isDarkMode && { borderTopColor: '#293548' },
+              isDarkMode && { borderTopColor: isNeutralDark ? palette.divider : '#293548' },
             ]}
           >
             <TouchableOpacity
               style={[
                 sheetStyles.secondaryBtn,
-                isDarkMode && {
+                isDarkMode && (isNeutralDark ? elevated : {
                   backgroundColor: '#0F172A',
                   borderColor: '#334155',
-                },
+                }),
               ]}
               onPress={() => animateClose()}
               activeOpacity={0.75}
@@ -476,7 +489,7 @@ export function ScholarshipFullDetailsSheet({
               <Text
                 style={[
                   sheetStyles.secondaryBtnText,
-                  isDarkMode && { color: '#CBD5E1' },
+                  isDarkMode && { color: palette.textSecondary },
                 ]}
               >
                 Close

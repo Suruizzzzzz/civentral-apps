@@ -163,11 +163,11 @@ export const styles = StyleSheet.create({
   primaryButton: {
     width: '100%',
     height: 52,
-    backgroundColor: '#165B7E',
+    backgroundColor: '#1E3A8A',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#165B7E',
+    shadowColor: '#1E3A8A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -203,8 +203,8 @@ export const styles = StyleSheet.create({
     color: '#0F172A',
   },
   otpBoxFilled: {
-    borderColor: '#165B7E',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#1E3A8A',
+    backgroundColor: '#EFF6FF',
   },
   resendRow: {
     flexDirection: 'row',
@@ -219,7 +219,7 @@ export const styles = StyleSheet.create({
   resendLink: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#165B7E',
+    color: '#1E3A8A',
   },
   verifiedBadge: {
     flexDirection: 'row',
@@ -287,8 +287,8 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'center',
-    backgroundColor: '#F0F9FF',
-    borderColor: '#BAE6FD',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     borderWidth: 1,
     paddingVertical: 6,
     paddingHorizontal: 14,
@@ -303,7 +303,7 @@ export const styles = StyleSheet.create({
   timerText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#165B7E',
+    color: '#1E3A8A',
   },
   timerTextExpired: {
     color: '#DC2626',
@@ -383,11 +383,11 @@ export const styles = StyleSheet.create({
   backToLoginBtn: {
     width: '100%',
     height: 54,
-    backgroundColor: '#165B7E',
+    backgroundColor: '#1E3A8A',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#165B7E',
+    shadowColor: '#1E3A8A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 10,

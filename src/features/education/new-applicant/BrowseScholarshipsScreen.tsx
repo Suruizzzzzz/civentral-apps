@@ -5,16 +5,16 @@ import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, LayoutAnimation, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TouchableOpacity, UIManager, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
 import { safeGoBack } from '@/src/utils';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Calendar, Check, ChevronDown, ChevronRight, Search } from 'lucide-react-native';
 import { PressableScale } from '@/src/components/ui/PressableScale';
 import { Skeleton } from '@/src/components/ui/Skeleton';
-import { useTheme } from '@/src/context/ThemeContext';
 import { AuthService } from '@/src/services/auth-service';
 import {
   CitizenVerificationService,
@@ -24,6 +24,7 @@ import {
   CitizenDashboardData,
   fetchCitizenDashboard,
 } from '../dashboard/api/scholarshipDashboardApi';
+import { useEducationTheme } from '../styles/common.styles';
 import {
   fetchScholarshipCategories,
   fetchScholarshipPrograms,
@@ -51,8 +52,19 @@ export function BrowseScholarshipsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ period_id?: string; category_id?: string; [key: string]: any }>();
   const routePeriodId = params.period_id ? String(params.period_id).trim() : undefined;
-  const { isDarkMode } = useTheme();
+  const {
+    isDarkMode,
+    isNeutralDark,
+    palette,
+    bg,
+    card,
+    primaryBtn,
+    primaryBtnText,
+    badge,
+    badgeText,
+  } = useEducationTheme();
   const reducedMotion = useReducedMotion();
+  const insets = useSafeAreaInsets();
 
   const [categories, setCategories] = useState<ScholarshipCategory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -415,19 +427,17 @@ export function BrowseScholarshipsScreen() {
     <ScrollView
       contentContainerStyle={[
         styles.container,
-        { paddingBottom: 120 }, // Clear the floating bottom navigation bar
+        { paddingBottom: Math.max(insets.bottom, 12) + 108 },
       ]}
       showsVerticalScrollIndicator={true}
       keyboardShouldPersistTaps="handled"
-      style={{
-        backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
-      }}
+      style={bg}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-          colors={['#1E3A8A']}
+          tintColor={palette.accent}
+          colors={[palette.accent]}
         />
       }
     >
@@ -439,10 +449,10 @@ export function BrowseScholarshipsScreen() {
 
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={[styles.headerTitle, isDarkMode && { color: '#F8FAFC' }]}>
+        <Text style={[styles.headerTitle, isDarkMode && { color: palette.text }]}>
           Browse Scholarships
         </Text>
-        <Text style={[styles.headerSubtitle, isDarkMode && { color: '#94A3B8' }]}>
+        <Text style={[styles.headerSubtitle, isDarkMode && { color: palette.textMuted }]}>
           Find municipal scholarship opportunities applicable to your current education level.
         </Text>
       </View>
@@ -454,7 +464,7 @@ export function BrowseScholarshipsScreen() {
             style={{
               fontSize: 11,
               fontWeight: '700',
-              color: isDarkMode ? '#94A3B8' : '#64748B',
+              color: palette.textMuted,
               textTransform: 'uppercase',
               letterSpacing: 0.5,
               marginBottom: 6,
@@ -469,14 +479,12 @@ export function BrowseScholarshipsScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                backgroundColor: isDarkMode ? '#0B1120' : '#FFFFFF',
+                backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : '#0B1120') : '#FFFFFF',
                 borderWidth: 1,
                 borderColor: isPeriodModalOpen
-                  ? isDarkMode
-                    ? '#BFDBFE'
-                    : '#1E3A8A'
+                  ? palette.accent
                   : isDarkMode
-                    ? '#3A506B'
+                    ? palette.border
                     : '#E2E8F0',
                 borderRadius: 12,
                 paddingHorizontal: 14,
@@ -493,7 +501,7 @@ export function BrowseScholarshipsScreen() {
               }}
               activeOpacity={0.8}
             >
-              <IconSymbol name="calendar" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+              <Calendar size={16} color={palette.accent} />
               <Text
                 numberOfLines={1}
                 ellipsizeMode="tail"
@@ -501,16 +509,15 @@ export function BrowseScholarshipsScreen() {
                   flex: 1,
                   fontSize: 13.5,
                   fontWeight: '700',
-                  color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                  color: palette.text,
                 }}
               >
                 {selectedPeriodLabel}
               </Text>
               <Animated.View style={{ transform: [{ rotate: chevronRotate }] }}>
-                <IconSymbol
-                  name="chevron.down"
+                <ChevronDown
                   size={16}
-                  color={isDarkMode ? '#94A3B8' : '#64748B'}
+                  color={palette.textMuted}
                 />
               </Animated.View>
             </TouchableOpacity>
@@ -534,7 +541,12 @@ export function BrowseScholarshipsScreen() {
               style={[
                 styles.filterPill,
                 isActive ? styles.filterPillActive : styles.filterPillInactive,
-                isDarkMode && !isActive && styles.filterPillInactiveDark,
+                isActive && isNeutralDark && { backgroundColor: palette.accentFill, borderColor: palette.accentFill },
+                isDarkMode &&
+                  !isActive &&
+                  (isNeutralDark
+                    ? { backgroundColor: palette.surface, borderColor: palette.border }
+                    : styles.filterPillInactiveDark),
                 isLast && styles.filterPillLast,
               ]}
               onPress={() => handleSelectCategory(pill.id)}
@@ -545,7 +557,10 @@ export function BrowseScholarshipsScreen() {
                 style={[
                   styles.filterPillText,
                   isActive ? styles.filterPillTextActive : styles.filterPillTextInactive,
-                  isDarkMode && !isActive && styles.filterPillTextInactiveDark,
+                  isActive && isNeutralDark && primaryBtnText,
+                  isDarkMode &&
+                    !isActive &&
+                    (isNeutralDark ? { color: palette.textSecondary } : styles.filterPillTextInactiveDark),
                 ]}
               >
                 {pill.label}
@@ -562,12 +577,18 @@ export function BrowseScholarshipsScreen() {
           <Skeleton height={140} borderRadius={16} />
         </View>
       ) : filteredPrograms.length === 0 ? (
-        <View style={[styles.emptyContainer, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-          <IconSymbol name="magnifyingglass" size={40} color={isDarkMode ? '#64748B' : '#94A3B8'} />
-          <Text style={[styles.emptyTitle, isDarkMode && { color: '#F8FAFC' }]}>
+        <View
+          style={[
+            styles.emptyContainer,
+            isDarkMode &&
+              (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+          ]}
+        >
+          <Search size={40} color={isDarkMode ? palette.textMuted : '#94A3B8'} />
+          <Text style={[styles.emptyTitle, isDarkMode && { color: palette.text }]}>
             No Scholarships Found
           </Text>
-          <Text style={[styles.emptyText, isDarkMode && { color: '#94A3B8' }]}>
+          <Text style={[styles.emptyText, isDarkMode && { color: palette.textMuted }]}>
             {selectedCategory === 'All'
               ? 'There are currently no programs matching your filter criteria.'
               : 'No scholarship programs available for this category.'}
@@ -581,24 +602,34 @@ export function BrowseScholarshipsScreen() {
             const isOpen = statusLabel === 'Open';
 
             return (
-              <View key={program.program_id} style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+              <View
+                key={program.program_id}
+                style={[
+                  styles.card,
+                  isDarkMode &&
+                    (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+                ]}
+              >
                 <View style={styles.cardTop}>
                   <View style={styles.titleArea}>
                     <View
                       style={[
                         styles.categoryBadge,
-                        isDarkMode && {
-                          backgroundColor: 'rgba(56, 189, 248, 0.14)',
-                          borderWidth: 1,
-                          borderColor: 'rgba(56, 189, 248, 0.28)',
-                        },
+                        isDarkMode &&
+                          (isNeutralDark
+                            ? badge
+                            : {
+                                backgroundColor: 'rgba(56, 189, 248, 0.14)',
+                                borderWidth: 1,
+                                borderColor: 'rgba(56, 189, 248, 0.28)',
+                              }),
                       ]}
                     >
-                      <Text style={[styles.categoryText, isDarkMode && { color: '#BFDBFE' }]}>
+                      <Text style={[styles.categoryText, isDarkMode && badgeText]}>
                         {program.category_name || (program as any).category?.category_name || 'General'}
                       </Text>
                     </View>
-                    <Text style={[styles.programTitle, isDarkMode && { color: '#F8FAFC' }]}>
+                    <Text style={[styles.programTitle, isDarkMode && { color: palette.text }]}>
                       {program.program_name}
                     </Text>
                   </View>
@@ -627,8 +658,8 @@ export function BrowseScholarshipsScreen() {
 
                 {period && (period.academic_year || period.term) ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                    <IconSymbol name="calendar" size={12} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+                    <Calendar size={12} color={palette.accent} />
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: palette.textMuted }}>
                       AY {period.academic_year || ''} • {period.term || ''}
                     </Text>
                   </View>
@@ -636,7 +667,7 @@ export function BrowseScholarshipsScreen() {
 
                 {program.description ? (
                   <Text
-                    style={[styles.description, isDarkMode && { color: '#94A3B8' }]}
+                    style={[styles.description, isDarkMode && { color: palette.textMuted }]}
                     numberOfLines={2}
                   >
                     {program.description}
@@ -644,13 +675,13 @@ export function BrowseScholarshipsScreen() {
                 ) : null}
 
                 <PressableScale
-                  style={[styles.actionButton, styles.applyButton]}
+                  style={[styles.actionButton, styles.applyButton, primaryBtn]}
                   onPress={() => void openDetailsSheet(program)}
                   accessibilityRole="button"
                   accessibilityLabel={`View program details for ${program.program_name}`}
                 >
-                  <Text style={[styles.actionText, { color: '#FFFFFF' }]}>View Program Details</Text>
-                  <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+                  <Text style={[styles.actionText, primaryBtnText]}>View Program Details</Text>
+                  <ChevronRight size={14} color={palette.accentText} />
                 </PressableScale>
               </View>
             );
@@ -685,10 +716,10 @@ export function BrowseScholarshipsScreen() {
           >
           <Pressable
             style={{
-              backgroundColor: isDarkMode ? '#0B1120' : '#FFFFFF',
+              backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceElevated : '#0B1120') : '#FFFFFF',
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+              borderColor: isDarkMode ? palette.border : '#E2E8F0',
               paddingVertical: 6,
               paddingHorizontal: 6,
               shadowColor: '#0F172A',
@@ -709,7 +740,7 @@ export function BrowseScholarshipsScreen() {
                 borderRadius: 8,
                 backgroundColor: !activePeriodKey
                   ? isDarkMode
-                    ? '#1C2541'
+                    ? palette.accentSurface
                     : '#EFF6FF'
                   : 'transparent',
               }}
@@ -725,18 +756,16 @@ export function BrowseScholarshipsScreen() {
                   fontSize: 13.5,
                   fontWeight: !activePeriodKey ? '700' : '500',
                   color: !activePeriodKey
-                    ? isDarkMode
-                      ? '#BFDBFE'
-                      : '#1E3A8A'
+                    ? palette.accent
                     : isDarkMode
-                      ? '#E2E8F0'
+                      ? palette.textSecondary
                       : '#1E293B',
                 }}
               >
                 All Active Periods
               </Text>
               {!activePeriodKey ? (
-                <IconSymbol name="checkmark" size={15} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+                <Check size={15} color={palette.accent} />
               ) : null}
             </TouchableOpacity>
 
@@ -754,7 +783,7 @@ export function BrowseScholarshipsScreen() {
                     borderRadius: 8,
                     backgroundColor: isSelected
                       ? isDarkMode
-                        ? '#1C2541'
+                        ? palette.accentSurface
                         : '#EFF6FF'
                       : 'transparent',
                   }}
@@ -770,18 +799,16 @@ export function BrowseScholarshipsScreen() {
                       fontSize: 13.5,
                       fontWeight: isSelected ? '700' : '500',
                       color: isSelected
-                        ? isDarkMode
-                          ? '#BFDBFE'
-                          : '#1E3A8A'
+                        ? palette.accent
                         : isDarkMode
-                          ? '#E2E8F0'
+                          ? palette.textSecondary
                           : '#1E293B',
                     }}
                   >
                     {period.label}
                   </Text>
                   {isSelected ? (
-                    <IconSymbol name="checkmark" size={15} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+                    <Check size={15} color={palette.accent} />
                   ) : null}
                 </TouchableOpacity>
               );

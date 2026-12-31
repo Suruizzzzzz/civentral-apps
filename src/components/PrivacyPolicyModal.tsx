@@ -14,7 +14,9 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { X } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '@/src/context/ThemeContext';
 
 export type LegalDocumentTab = 'privacy' | 'terms';
 
@@ -29,6 +31,7 @@ export function PrivacyPolicyModal({
   onClose,
   initialTab = 'privacy',
 }: PrivacyPolicyModalProps) {
+  const { isNeutralDark } = useTheme();
   const [activeTab, setActiveTab] = useState<LegalDocumentTab>(initialTab);
   const [tabBarWidth, setTabBarWidth] = useState(0);
   const openKey = `${visible}:${initialTab}`;
@@ -67,7 +70,7 @@ export function PrivacyPolicyModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <SafeAreaView style={styles.overlay}>
+      <SafeAreaView style={[styles.overlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}>
         <View style={styles.card}>
           {/* Header */}
           <View style={styles.header}>
@@ -85,7 +88,7 @@ export function PrivacyPolicyModal({
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityLabel="Close privacy policy dialog"
             >
-              <Text style={styles.closeBtnText}>✕</Text>
+              <X size={16} color="#475569" />
             </TouchableOpacity>
           </View>
 
@@ -228,7 +231,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1,
-    color: '#165B7E',
+    color: '#1E3A8A',
     marginBottom: 2,
   },
   headerTitle: {
@@ -264,7 +267,7 @@ const styles = StyleSheet.create({
     bottom: 8,
     left: 8,
     borderRadius: 10,
-    backgroundColor: '#165B7E',
+    backgroundColor: '#1E3A8A',
   },
   tabBtn: {
     flex: 1,
@@ -275,7 +278,7 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   tabBtnActive: {
-    backgroundColor: '#165B7E',
+    backgroundColor: '#1E3A8A',
   },
   tabText: {
     fontSize: 12,
@@ -310,7 +313,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   ackBtn: {
-    backgroundColor: '#165B7E',
+    backgroundColor: '#1E3A8A',
     paddingVertical: 13,
     borderRadius: 10,
     alignItems: 'center',

@@ -9,7 +9,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Check, ChevronDown, Search } from 'lucide-react-native';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface DropdownOption {
   value: string;
@@ -35,9 +36,11 @@ export function SearchableAnchoredDropdown({
   searchPlaceholder = 'Search...',
   emptyText = 'No matching options',
   disabled = false,
-  isDarkMode,
+  isDarkMode: propDark,
   onSelect,
 }: SearchableAnchoredDropdownProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated } = useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [anchor, setAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
@@ -93,14 +96,12 @@ export function SearchableAnchoredDropdown({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
+          backgroundColor: isDarkMode ? (isNeutralDark ? palette.bg : '#0F172A') : '#FFFFFF',
           borderWidth: 1,
           borderColor: isOpen
-            ? isDarkMode
-              ? '#BFDBFE'
-              : '#1E3A8A'
+            ? palette.accent
             : isDarkMode
-              ? '#334155'
+              ? (isNeutralDark ? palette.border : '#334155')
               : '#CBD5E1',
           borderRadius: 10,
           paddingHorizontal: 14,
@@ -147,7 +148,7 @@ export function SearchableAnchoredDropdown({
             ],
           }}
         >
-          <IconSymbol name="chevron.down" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+          <ChevronDown size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
         </Animated.View>
       </TouchableOpacity>
 
@@ -184,10 +185,10 @@ export function SearchableAnchoredDropdown({
             >
               <Pressable
                 style={{
-                  backgroundColor: isDarkMode ? '#0B1120' : '#FFFFFF',
+                  backgroundColor: isDarkMode ? (isNeutralDark ? card.backgroundColor : '#0B1120') : '#FFFFFF',
                   borderRadius: 12,
                   borderWidth: 1,
-                  borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+                  borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#3A506B') : '#E2E8F0',
                   overflow: 'hidden',
                   shadowColor: '#0F172A',
                   shadowOffset: { width: 0, height: 6 },
@@ -205,17 +206,17 @@ export function SearchableAnchoredDropdown({
                       paddingHorizontal: 10,
                       paddingVertical: 8,
                       borderBottomWidth: 1,
-                      borderBottomColor: isDarkMode ? '#1E293B' : '#E2E8F0',
-                      backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
+                      borderBottomColor: isDarkMode ? (isNeutralDark ? palette.divider : '#1E293B') : '#E2E8F0',
+                      backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#0F172A') : '#F8FAFC',
                       gap: 8,
                     }}
                   >
-                    <IconSymbol name="magnifyingglass" size={14} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+                    <Search size={14} color={isDarkMode ? palette.textMuted : '#64748B'} />
                     <TextInput
                       style={{
                         flex: 1,
                         fontSize: 13,
-                        color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                        color: palette.text,
                         paddingVertical: 2,
                       }}
                       value={searchQuery}
@@ -259,7 +260,9 @@ export function SearchableAnchoredDropdown({
                             borderRadius: 8,
                             backgroundColor: isSelected
                               ? isDarkMode
-                                ? '#1C2541'
+                                ? isNeutralDark
+                                  ? elevated.backgroundColor
+                                  : '#1C2541'
                                 : '#EFF6FF'
                               : 'transparent',
                           }}
@@ -276,11 +279,9 @@ export function SearchableAnchoredDropdown({
                                 fontSize: 13.5,
                                 fontWeight: isSelected ? '700' : '500',
                                 color: isSelected
-                                  ? isDarkMode
-                                    ? '#BFDBFE'
-                                    : '#1E3A8A'
+                                  ? palette.accent
                                   : isDarkMode
-                                    ? '#E2E8F0'
+                                    ? palette.textSecondary
                                     : '#1E293B',
                               }}
                             >
@@ -291,7 +292,7 @@ export function SearchableAnchoredDropdown({
                                 numberOfLines={1}
                                 style={{
                                   fontSize: 11,
-                                  color: isDarkMode ? '#94A3B8' : '#64748B',
+                                  color: isDarkMode ? palette.textMuted : '#64748B',
                                   marginTop: 1,
                                 }}
                               >
@@ -300,7 +301,7 @@ export function SearchableAnchoredDropdown({
                             ) : null}
                           </View>
                           {isSelected ? (
-                            <IconSymbol name="checkmark" size={14} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+                            <Check size={14} color={palette.accent} />
                           ) : null}
                         </TouchableOpacity>
                       );

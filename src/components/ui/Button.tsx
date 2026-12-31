@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, TouchableOpacityProps, ViewStyle, TextStyle } from 'react-native';
+import { useTheme } from '@/src/context/ThemeContext';
 
 export interface ButtonProps extends TouchableOpacityProps {
   title: string;
@@ -8,22 +9,32 @@ export interface ButtonProps extends TouchableOpacityProps {
 }
 
 export function Button({ title, variant = 'primary', size = 'medium', style, ...props }: ButtonProps) {
+  const { isNeutralDark, palette } = useTheme();
+
   const getVariantStyle = (): ViewStyle => {
     switch (variant) {
       case 'secondary':
-        return { backgroundColor: '#3B82F6' };
+        return isNeutralDark
+          ? { backgroundColor: palette.surfaceElevated, borderWidth: 1, borderColor: palette.border }
+          : { backgroundColor: '#3B82F6' };
       case 'danger':
         return { backgroundColor: '#EF4444' };
       case 'outline':
-        return { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#2563EB' };
+        return { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: palette.accent };
       default:
-        return { backgroundColor: '#1E40AF' };
+        return { backgroundColor: palette.accentFill };
     }
   };
 
   const getTextStyle = (): TextStyle => {
     if (variant === 'outline') {
-      return { color: '#2563EB' };
+      return { color: palette.accent };
+    }
+    if (variant === 'secondary' && isNeutralDark) {
+      return { color: palette.text };
+    }
+    if (variant === 'primary') {
+      return { color: palette.accentText };
     }
     return { color: '#FFFFFF' };
   };

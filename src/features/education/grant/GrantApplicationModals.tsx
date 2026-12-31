@@ -10,10 +10,11 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { CircleCheck, FileText, QrCode, Sun, X } from 'lucide-react-native';
 import { formatCurrency } from '@/src/utils';
 import { GrantApplicationDetail } from './api/grantApi';
 import { styles } from './styles/ScholarshipGrant.styles';
+import { useEducationTheme } from '../styles/common.styles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -57,6 +58,8 @@ export function GrantApplicationModals({
   previewQrData,
   setPreviewQrData,
 }: GrantApplicationModalsProps) {
+  const { isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText, iconTile } =
+    useEducationTheme();
   const router = useRouter();
   const attachedDocs = (application?.documents || []).filter(
     (d) => d.submission_status !== 'Removed'
@@ -80,11 +83,11 @@ export function GrantApplicationModals({
           if (!submitting) setConfirmModalVisible(false);
         }}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}>
           <Animated.View
             style={[
               styles.confirmModalCard,
-              isDarkMode && styles.confirmModalCardDark,
+              isDarkMode && (isNeutralDark ? card : styles.confirmModalCardDark),
               {
                 opacity: confirmModalAnim,
                 transform: [
@@ -106,35 +109,34 @@ export function GrantApplicationModals({
             accessibilityRole="alert"
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={[styles.confirmIconContainer, isDarkMode && styles.confirmIconContainerDark]}>
-                <IconSymbol
-                  name="doc.text.fill"
+              <View style={[styles.confirmIconContainer, isDarkMode && (isNeutralDark ? iconTile : styles.confirmIconContainerDark)]}>
+                <FileText
                   size={18}
                   color={isDarkMode ? '#FB923C' : '#EA580C'}
                 />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text
-                  style={[styles.confirmModalTitle, isDarkMode && { color: '#F8FAFC' }]}
+                  style={[styles.confirmModalTitle, isDarkMode && { color: palette.text }]}
                   accessibilityRole="header"
                 >
                   Submit Grant Application
                 </Text>
-                <Text style={[styles.confirmModalSub, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[styles.confirmModalSub, isDarkMode && { color: palette.textMuted }]}>
                   Confirm your enrollment details and uploaded documents for review.
                 </Text>
               </View>
             </View>
 
-            <View style={[styles.summaryCard, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
+            <View style={[styles.summaryCard, isDarkMode && (isNeutralDark ? elevated : { backgroundColor: '#0F172A', borderColor: '#334155' })]}>
               <View
                 style={[
                   styles.summaryRow,
                   { flexDirection: 'column', alignItems: 'flex-start', gap: 3, paddingVertical: 10 },
-                  isDarkMode && { borderBottomColor: '#334155' },
+                  isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#334155' },
                 ]}
               >
-                <Text style={[styles.summaryLabel, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[styles.summaryLabel, isDarkMode && { color: palette.textMuted }]}>
                   GRANT REFERENCE
                 </Text>
                 <Text
@@ -149,17 +151,17 @@ export function GrantApplicationModals({
                 style={[
                   styles.summaryRow,
                   { flexDirection: 'column', alignItems: 'flex-start', gap: 3, paddingVertical: 10 },
-                  isDarkMode && { borderBottomColor: '#334155' },
+                  isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#334155' },
                 ]}
               >
-                <Text style={[styles.summaryLabel, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[styles.summaryLabel, isDarkMode && { color: palette.textMuted }]}>
                   INSTITUTION
                 </Text>
                 <Text
                   style={[
                     styles.summaryValueInst,
                     { textAlign: 'left', flex: 0, width: '100%' },
-                    isDarkMode && { color: '#F8FAFC' },
+                    isDarkMode && { color: palette.text },
                   ]}
                 >
                   {institutionDisplayName}
@@ -172,7 +174,7 @@ export function GrantApplicationModals({
                   { flexDirection: 'column', alignItems: 'flex-start', gap: 3, paddingVertical: 10, borderBottomWidth: 0 },
                 ]}
               >
-                <Text style={[styles.summaryLabel, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[styles.summaryLabel, isDarkMode && { color: palette.textMuted }]}>
                   DOCUMENTS
                 </Text>
                 <Text
@@ -188,14 +190,14 @@ export function GrantApplicationModals({
 
             <View style={styles.confirmBtnRow}>
               <TouchableOpacity
-                style={[styles.cancelBtn, { minHeight: 44 }, isDarkMode && styles.cancelBtnDark]}
+                style={[styles.cancelBtn, { minHeight: 44 }, isDarkMode && (isNeutralDark ? elevated : styles.cancelBtnDark)]}
                 onPress={() => setConfirmModalVisible(false)}
                 disabled={submitting}
                 activeOpacity={0.8}
                 accessibilityRole="button"
                 accessibilityLabel="Cancel grant submission"
               >
-                <Text style={[styles.cancelBtnText, isDarkMode && { color: '#CBD5E1' }]} numberOfLines={1}>
+                <Text style={[styles.cancelBtnText, isDarkMode && { color: palette.textSecondary }]} numberOfLines={1}>
                   Cancel
                 </Text>
               </TouchableOpacity>
@@ -203,7 +205,7 @@ export function GrantApplicationModals({
               <TouchableOpacity
                 style={[
                   styles.confirmSubmitBtn,
-                  { backgroundColor: '#EA580C', minHeight: 44 },
+                  { backgroundColor: isNeutralDark ? primaryBtn.backgroundColor : '#1E3A8A', minHeight: 44 },
                   submitting && styles.primaryBtnDisabled,
                 ]}
                 onPress={handleConfirmSubmit}
@@ -213,9 +215,9 @@ export function GrantApplicationModals({
                 accessibilityLabel="Confirm and submit grant application"
               >
                 {submitting ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={isNeutralDark ? palette.accentText : '#FFFFFF'} size="small" />
                 ) : (
-                  <Text style={styles.confirmSubmitBtnText} numberOfLines={1}>Confirm & Submit</Text>
+                  <Text style={[styles.confirmSubmitBtnText, isNeutralDark && primaryBtnText]} numberOfLines={1}>Confirm & Submit</Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -230,12 +232,12 @@ export function GrantApplicationModals({
         transparent
         onRequestClose={() => setSuccessModalVisible(false)}
       >
-        <View style={styles.successModalOverlay}>
+        <View style={[styles.successModalOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}>
           <Animated.View
             style={[
               styles.successModalCard,
               { borderRadius: 20, padding: 24 },
-              isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' },
+              isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
               {
                 opacity: successModalAnim,
                 transform: [
@@ -262,14 +264,13 @@ export function GrantApplicationModals({
                 isDarkMode && { backgroundColor: '#052E16' },
               ]}
             >
-              <IconSymbol
-                name="checkmark.circle.fill"
+              <CircleCheck
                 size={34}
                 color={isDarkMode ? '#4ADE80' : '#16A34A'}
               />
             </View>
 
-            <Text style={[styles.successModalTitle, { marginBottom: 8 }, isDarkMode && { color: '#F8FAFC' }]}>
+            <Text style={[styles.successModalTitle, { marginBottom: 8 }, isDarkMode && { color: palette.text }]}>
               Application Submitted Successfully
             </Text>
 
@@ -277,7 +278,7 @@ export function GrantApplicationModals({
               style={[
                 styles.successModalSub,
                 { marginBottom: grantReferenceCode ? 14 : 20, lineHeight: 20 },
-                isDarkMode && { color: '#94A3B8' },
+                isDarkMode && { color: palette.textMuted },
               ]}
             >
               Your grant documents have been sent. Please go to the Scholarship Dashboard and wait for updates on your review and payout progress.
@@ -286,9 +287,9 @@ export function GrantApplicationModals({
             {grantReferenceCode ? (
               <View
                 style={{
-                  backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
+                  backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#0F172A') : '#F8FAFC',
                   borderWidth: 1,
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                  borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#334155') : '#E2E8F0',
                   paddingHorizontal: 12,
                   paddingVertical: 6,
                   borderRadius: 999,
@@ -299,7 +300,7 @@ export function GrantApplicationModals({
                   style={{
                     fontSize: 12,
                     fontWeight: '700',
-                    color: isDarkMode ? '#CBD5E1' : '#475569',
+                    color: isDarkMode ? palette.textSecondary : '#475569',
                     letterSpacing: 0.3,
                   }}
                 >
@@ -311,7 +312,12 @@ export function GrantApplicationModals({
             <TouchableOpacity
               style={[
                 styles.primaryBtn,
-                { width: '100%', marginTop: 0, backgroundColor: '#EA580C', borderRadius: 12 },
+                {
+                  width: '100%',
+                  marginTop: 0,
+                  backgroundColor: isNeutralDark ? primaryBtn.backgroundColor : '#1E3A8A',
+                  borderRadius: 12,
+                },
               ]}
               onPress={() => {
                 setSuccessModalVisible(false);
@@ -319,7 +325,7 @@ export function GrantApplicationModals({
               }}
               activeOpacity={0.8}
             >
-              <Text style={styles.primaryBtnText}>Go to Dashboard</Text>
+              <Text style={[styles.primaryBtnText, isNeutralDark && primaryBtnText]}>Go to Dashboard</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -331,7 +337,7 @@ export function GrantApplicationModals({
                 style={{
                   fontSize: 13.5,
                   fontWeight: '600',
-                  color: isDarkMode ? '#94A3B8' : '#64748B',
+                  color: isDarkMode ? palette.textMuted : '#64748B',
                 }}
               >
                 Done
@@ -361,12 +367,12 @@ export function GrantApplicationModals({
             style={{
               width: '100%',
               maxWidth: 360,
-              backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
+              backgroundColor: isDarkMode ? (isNeutralDark ? card.backgroundColor : '#1E293B') : '#FFFFFF',
               borderRadius: 20,
               padding: 20,
               alignItems: 'center',
               borderWidth: 1,
-              borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+              borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#334155') : '#E2E8F0',
               shadowColor: '#000',
               shadowOffset: { width: 0, height: 10 },
               shadowOpacity: 0.25,
@@ -390,22 +396,21 @@ export function GrantApplicationModals({
                     width: 32,
                     height: 32,
                     borderRadius: 8,
-                    backgroundColor: isDarkMode ? '#0F3057' : '#EFF6FF',
+                    backgroundColor: isDarkMode ? (isNeutralDark ? iconTile.backgroundColor : '#0F3057') : '#EFF6FF',
                     justifyContent: 'center',
                     alignItems: 'center',
                   }}
                 >
-                  <IconSymbol
-                    name="qrcode"
+                  <QrCode
                     size={18}
-                    color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                    color={isNeutralDark ? palette.accent : isDarkMode ? '#38BDF8' : '#0284C7'}
                   />
                 </View>
                 <Text
                   style={{
                     fontSize: 15,
                     fontWeight: '700',
-                    color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                    color: isDarkMode ? palette.text : '#0F172A',
                   }}
                 >
                   Disbursement Claim QR
@@ -418,17 +423,16 @@ export function GrantApplicationModals({
                   width: 32,
                   height: 32,
                   borderRadius: 16,
-                  backgroundColor: isDarkMode ? '#334155' : '#F1F5F9',
+                  backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#334155') : '#F1F5F9',
                   justifyContent: 'center',
                   alignItems: 'center',
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="Close QR preview"
               >
-                <IconSymbol
-                  name="xmark"
+                <X
                   size={14}
-                  color={isDarkMode ? '#94A3B8' : '#64748B'}
+                  color={isDarkMode ? palette.textMuted : '#64748B'}
                 />
               </TouchableOpacity>
             </View>
@@ -436,7 +440,7 @@ export function GrantApplicationModals({
             <Text
               style={{
                 fontSize: 12,
-                color: isDarkMode ? '#94A3B8' : '#64748B',
+                color: isDarkMode ? palette.textMuted : '#64748B',
                 textAlign: 'center',
                 marginBottom: 16,
               }}
@@ -475,12 +479,12 @@ export function GrantApplicationModals({
               <View
                 style={{
                   marginTop: 14,
-                  backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
+                  backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#0F172A') : '#F8FAFC',
                   paddingVertical: 8,
                   paddingHorizontal: 16,
                   borderRadius: 10,
                   borderWidth: 1,
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                  borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#334155') : '#E2E8F0',
                   alignItems: 'center',
                   width: '100%',
                 }}
@@ -489,7 +493,7 @@ export function GrantApplicationModals({
                   style={{
                     fontSize: 10,
                     fontWeight: '700',
-                    color: isDarkMode ? '#94A3B8' : '#64748B',
+                    color: isDarkMode ? palette.textMuted : '#64748B',
                     letterSpacing: 0.5,
                   }}
                 >
@@ -518,14 +522,14 @@ export function GrantApplicationModals({
                   marginTop: 10,
                   width: '100%',
                   padding: 10,
-                  backgroundColor: isDarkMode ? '#0F172A' : '#F1F5F9',
+                  backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#0F172A') : '#F1F5F9',
                   borderRadius: 8,
                   gap: 4,
                 }}
               >
                 {previewQrData?.amount ? (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 11, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Entitlement</Text>
+                    <Text style={{ fontSize: 11, color: isDarkMode ? palette.textMuted : '#64748B' }}>Entitlement</Text>
                     <Text style={{ fontSize: 11, fontWeight: '700', color: isDarkMode ? '#34D399' : '#16A34A' }}>
                       {formatCurrency(previewQrData.amount)}
                     </Text>
@@ -533,8 +537,8 @@ export function GrantApplicationModals({
                 ) : null}
                 {previewQrData?.venueName ? (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 11, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Disbursement Venue</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: isDarkMode ? '#CBD5E1' : '#334155' }}>
+                    <Text style={{ fontSize: 11, color: isDarkMode ? palette.textMuted : '#64748B' }}>Disbursement Venue</Text>
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: isDarkMode ? palette.textSecondary : '#334155' }}>
                       {previewQrData.venueName}
                     </Text>
                   </View>
@@ -552,8 +556,8 @@ export function GrantApplicationModals({
                 marginBottom: 16,
               }}
             >
-              <IconSymbol name="sun.max.fill" size={13} color="#F59E0B" />
-              <Text style={{ fontSize: 11, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+              <Sun size={13} color="#F59E0B" />
+              <Text style={{ fontSize: 11, color: isDarkMode ? palette.textMuted : '#64748B' }}>
                 Increase screen brightness for optimal counter scanning
               </Text>
             </View>
@@ -564,14 +568,14 @@ export function GrantApplicationModals({
                 width: '100%',
                 paddingVertical: 12,
                 borderRadius: 10,
-                backgroundColor: isDarkMode ? '#334155' : '#0F172A',
+                backgroundColor: isNeutralDark ? primaryBtn.backgroundColor : '#1E3A8A',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
               onPress={() => setPreviewQrData(null)}
               activeOpacity={0.8}
             >
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>
+              <Text style={{ color: isNeutralDark ? palette.accentText : '#FFFFFF', fontSize: 14, fontWeight: '700' }}>
                 Done
               </Text>
             </TouchableOpacity>

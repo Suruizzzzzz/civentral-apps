@@ -1,7 +1,15 @@
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { AppIcon, type AppIconName } from '@/src/components/ui/AppIcon';
+import {
+  ArrowRight,
+  CircleX,
+  FileText,
+  Search,
+  ShieldCheck,
+  TriangleAlert,
+} from 'lucide-react-native';
 import { CitizenVerificationStatusType } from '@/src/services/citizenVerificationService';
 import { isApprovedVerificationStatus } from '@/src/features/identity/verification/VerificationStatusGuards';
 import {
@@ -15,6 +23,7 @@ import {
   ScholarshipProgram,
 } from './api/ScholarshipProgramApi';
 import { ScholarshipDetailsSheet } from './components/ScholarshipDetailsSheet';
+import { useEducationTheme } from '../styles/common.styles';
 import { styles } from './styles/ScholarshipMatching.styles';
 
 export interface MatchingResultsViewProps {
@@ -38,6 +47,17 @@ export function MatchingResultsView({
   router,
   handleRetake,
 }: MatchingResultsViewProps) {
+  const {
+    isNeutralDark,
+    palette,
+    card,
+    primaryBtn,
+    primaryBtnText,
+    outlineBtn,
+    outlineBtnText,
+    badge,
+    badgeText,
+  } = useEducationTheme();
   const [selectedSummaryProgram, setSelectedSummaryProgram] = useState<ScholarshipProgram | null>(null);
   const [detailProgram, setDetailProgram] = useState<ScholarshipProgram | null>(null);
   const [isLoadingSheetDetails, setIsLoadingSheetDetails] = useState(false);
@@ -110,10 +130,10 @@ export function MatchingResultsView({
               {/* COMPACT 3-COLUMN METRICS SUMMARY */}
               <View
                 style={{
-                  backgroundColor: isDarkMode ? "#031731" : "#FFFFFF",
+                  backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : "#031731") : "#FFFFFF",
                   borderRadius: 16,
                   borderWidth: 1,
-                  borderColor: isDarkMode ? "#0E2D56" : "#E2E8F0",
+                  borderColor: isDarkMode ? (isNeutralDark ? palette.border : "#0E2D56") : "#E2E8F0",
                   padding: 14,
                   marginBottom: 14,
                 }}
@@ -264,18 +284,18 @@ export function MatchingResultsView({
                         style={{
                           flexDirection: 'row',
                           alignItems: 'center',
-                          backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
+                          backgroundColor: palette.accentSurface,
                           borderRadius: 20,
                           paddingHorizontal: 10,
                           paddingVertical: 4,
                           borderWidth: 1,
-                          borderColor: isDarkMode ? '#1D4470' : '#BFDBFE',
+                          borderColor: isDarkMode ? (isNeutralDark ? palette.accentBorder : '#1D4470') : '#BFDBFE',
                         }}
                       >
-                        <Text style={{ fontSize: 10, fontWeight: '600', color: isDarkMode ? '#BFDBFE' : '#1E3A8A', marginRight: 3 }}>
+                        <Text style={{ fontSize: 10, fontWeight: '600', color: palette.accent, marginRight: 3 }}>
                           {chip.label}:
                         </Text>
-                        <Text style={{ fontSize: 10, fontWeight: '700', color: isDarkMode ? '#F0F9FF' : '#1E3A5F' }}>
+                        <Text style={{ fontSize: 10, fontWeight: '700', color: isDarkMode ? palette.text : '#1E3A5F' }}>
                           {chip.value}
                         </Text>
                       </View>
@@ -290,10 +310,10 @@ export function MatchingResultsView({
                   style={[
                     styles.resultCard,
                     { alignItems: "center", paddingVertical: 24 },
-                    isDarkMode && { backgroundColor: "#1E293B", borderColor: "#334155" },
+                    isDarkMode && (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
                   ]}
                 >
-                  <IconSymbol name="magnifyingglass" size={32} color={isDarkMode ? "#64748B" : "#94A3B8"} />
+                  <Search size={32} color={isDarkMode ? "#64748B" : "#94A3B8"} />
                   <Text style={[styles.headerSubtitle, { marginTop: 8, textAlign: "center" }, isDarkMode && { color: "#94A3B8" }]}>
                     No scholarship programs match the specified criteria.
                   </Text>
@@ -348,7 +368,7 @@ export function MatchingResultsView({
                       key={program.program_id}
                       style={[
                         styles.resultCard,
-                        isDarkMode && { backgroundColor: "#1E293B", borderColor: "#334155" },
+                        isDarkMode && (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
                       ]}
                     >
                       {/* TOP ROW: CATEGORY, TITLE, MATCH % PILL & STATUS BADGE */}
@@ -356,16 +376,19 @@ export function MatchingResultsView({
                         <View style={{ flex: 1, paddingRight: 8 }}>
                           {program.category_name ? (
                             <View
-                              style={{
-                                alignSelf: "flex-start",
-                                backgroundColor: isDarkMode ? "#172554" : "#EFF6FF",
-                                paddingHorizontal: 8,
-                                paddingVertical: 2,
-                                borderRadius: 6,
-                                marginBottom: 4,
-                              }}
+                              style={[
+                                {
+                                  alignSelf: "flex-start",
+                                  backgroundColor: palette.accentSurface,
+                                  paddingHorizontal: 8,
+                                  paddingVertical: 2,
+                                  borderRadius: 6,
+                                  marginBottom: 4,
+                                },
+                                isNeutralDark && badge,
+                              ]}
                             >
-                              <Text style={{ fontSize: 10, fontWeight: "700", color: isDarkMode ? "#BFDBFE" : "#1E3A8A" }}>
+                              <Text style={[{ fontSize: 10, fontWeight: "700", color: palette.accent }, isNeutralDark && badgeText]}>
                                 {program.category_name}
                               </Text>
                             </View>
@@ -472,8 +495,7 @@ export function MatchingResultsView({
                                 marginBottom: 12,
                               }}
                             >
-                              <IconSymbol
-                                name="xmark.circle.fill"
+                              <CircleX
                                 size={16}
                                 color={isDarkMode ? "#F87171" : "#DC2626"}
                                 style={{ marginTop: 1 }}
@@ -514,8 +536,7 @@ export function MatchingResultsView({
                                 marginBottom: 12,
                               }}
                             >
-                              <IconSymbol
-                                name="exclamationmark.triangle.fill"
+                              <TriangleAlert
                                 size={16}
                                 color={isDarkMode ? "#FBBF24" : "#D97706"}
                                 style={{ marginTop: 1 }}
@@ -559,11 +580,11 @@ export function MatchingResultsView({
                               const isNotMet = crit.status === "Not Met" || (crit as any).result === "Not Met";
                               const critIncomplete = crit.status === "Incomplete" || (crit as any).result === "Incomplete";
 
-                              const iconName = isPassed
-                                ? "checkmark.circle.fill"
+                              const iconName: AppIconName = isPassed
+                                ? "circle-check"
                                 : isNotMet
-                                  ? "xmark.circle.fill"
-                                  : "exclamationmark.triangle.fill";
+                                  ? "circle-x"
+                                  : "triangle-alert";
 
                               const iconColor = isPassed
                                 ? isDarkMode ? "#34D399" : "#16A34A"
@@ -577,7 +598,7 @@ export function MatchingResultsView({
                                   ? isDarkMode ? "#2D1212" : "#FEF2F2"
                                   : critIncomplete
                                     ? isDarkMode ? "#2B1D06" : "#FFFBEB"
-                                    : isDarkMode ? "#0F172A" : "#F8FAFC";
+                                    : isDarkMode ? (isNeutralDark ? palette.surfaceElevated : "#0F172A") : "#F8FAFC";
 
                               const borderColor = isPassed
                                 ? isDarkMode ? "#065F46" : "#DCFCE7"
@@ -585,7 +606,7 @@ export function MatchingResultsView({
                                   ? isDarkMode ? "#7F1D1D" : "#FEE2E2"
                                   : critIncomplete
                                     ? isDarkMode ? "#78350F" : "#FEF3C7"
-                                    : isDarkMode ? "#1E293B" : "#E2E8F0";
+                                    : isDarkMode ? (isNeutralDark ? palette.border : "#1E293B") : "#E2E8F0";
 
                               return (
                                 <View
@@ -600,7 +621,7 @@ export function MatchingResultsView({
                                   }}
                                 >
                                   <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-                                    <IconSymbol
+                                    <AppIcon
                                       name={iconName}
                                       size={17}
                                       color={iconColor}
@@ -684,17 +705,16 @@ export function MatchingResultsView({
                         return (
                           <View
                             style={{
-                              backgroundColor: isDarkMode ? "#0F172A" : "#F8FAFC",
+                              backgroundColor: isDarkMode ? (isNeutralDark ? palette.bg : "#0F172A") : "#F8FAFC",
                               borderRadius: 8,
                               borderWidth: 1,
-                              borderColor: isDarkMode ? "#334155" : "#E2E8F0",
+                              borderColor: isDarkMode ? palette.border : "#E2E8F0",
                               padding: 12,
                               marginTop: 8,
                             }}
                           >
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 5 }}>
-                              <IconSymbol
-                                name="doc.text.fill"
+                              <FileText
                                 size={14}
                                 color={isDarkMode ? "#94A3B8" : "#475569"}
                               />
@@ -728,7 +748,7 @@ export function MatchingResultsView({
                                   marginTop: 6,
                                   paddingTop: 6,
                                   borderTopWidth: 1,
-                                  borderTopColor: isDarkMode ? "#1E293B" : "#F1F5F9",
+                                  borderTopColor: isDarkMode ? (isNeutralDark ? palette.divider : "#1E293B") : "#F1F5F9",
                                 }}
                               >
                                 {program.rag_explanation}
@@ -742,24 +762,26 @@ export function MatchingResultsView({
                       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 14, gap: 8 }}>
                         {/* Secondary: always show View Program Details */}
                         <TouchableOpacity
-                          style={{
-                            flex: 1,
-                            flexDirection: "row",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            paddingVertical: 10,
-                            paddingHorizontal: 12,
-                            borderRadius: 8,
-                            borderWidth: 1,
-                            borderColor: isDarkMode ? "#334155" : "#CBD5E1",
-                            backgroundColor: isDarkMode ? "#0F172A" : "#F8FAFC",
-                          }}
+                          style={[
+                            {
+                              flex: 1,
+                              flexDirection: "row",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              paddingVertical: 10,
+                              paddingHorizontal: 12,
+                              borderRadius: 8,
+                              borderWidth: 1,
+                              borderColor: isDarkMode ? (isNeutralDark ? palette.border : "#334155") : "#CBD5E1",
+                              backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceAlt : "#0F172A") : "#F8FAFC",
+                            },
+                          ]}
                           onPress={() => openDetailsSheet(program)}
                           activeOpacity={0.75}
                           accessibilityRole="button"
                           accessibilityLabel={`View details for ${program.program_name}`}
                         >
-                          <Text style={{ fontSize: 12, fontWeight: "700", color: isDarkMode ? "#94A3B8" : "#475569" }}>
+                          <Text style={{ fontSize: 12, fontWeight: "700", color: isDarkMode ? palette.textSecondary : "#475569" }}>
                             View Details
                           </Text>
                         </TouchableOpacity>
@@ -776,25 +798,27 @@ export function MatchingResultsView({
                                 paddingVertical: 10,
                                 paddingHorizontal: 14,
                                 borderRadius: 8,
-                                backgroundColor: isDarkMode ? "#1E293B" : "#CBD5E1",
+                                backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceAlt : "#1E293B") : "#CBD5E1",
                                 gap: 6,
                               }}
                             >
-                              <ActivityIndicator size="small" color={isDarkMode ? "#94A3B8" : "#475569"} />
+                              <ActivityIndicator size="small" color={isDarkMode ? palette.textMuted : "#475569"} />
                             </View>
                           ) : isApprovedVerificationStatus(verificationStatus) ? (
                             <TouchableOpacity
-                              style={{
-                                flex: 2,
-                                flexDirection: "row",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                paddingVertical: 10,
-                                paddingHorizontal: 14,
-                                borderRadius: 8,
-                                backgroundColor: isDarkMode ? "#1E3A8A" : "#1E3A8A",
-                                gap: 6,
-                              }}
+                              style={[
+                                {
+                                  flex: 2,
+                                  flexDirection: "row",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  paddingVertical: 10,
+                                  paddingHorizontal: 14,
+                                  borderRadius: 8,
+                                  gap: 6,
+                                },
+                                primaryBtn,
+                              ]}
                               onPress={() =>
                                 router.push({
                                   pathname: "/education/new-applicant/application" as any,
@@ -807,10 +831,10 @@ export function MatchingResultsView({
                               }
                               activeOpacity={0.8}
                             >
-                              <Text style={{ fontSize: 13, fontWeight: "800", color: "#FFFFFF" }}>
+                              <Text style={[{ fontSize: 13, fontWeight: "800" }, primaryBtnText]}>
                                 Apply Now
                               </Text>
-                              <IconSymbol name="arrow.right" size={14} color="#FFFFFF" />
+                              <ArrowRight size={14} color={palette.accentText} />
                             </TouchableOpacity>
                           ) : (
                             <TouchableOpacity
@@ -828,7 +852,7 @@ export function MatchingResultsView({
                               onPress={() => router.push("/(auth)/verify-citizen" as any)}
                               activeOpacity={0.8}
                             >
-                              <IconSymbol name="checkmark.shield.fill" size={14} color="#FFFFFF" />
+                              <ShieldCheck size={14} color="#FFFFFF" />
                               <Text style={{ fontSize: 12.5, fontWeight: "800", color: "#FFFFFF" }}>
                                 Verify Account to Apply
                               </Text>
@@ -853,15 +877,19 @@ export function MatchingResultsView({
                     borderWidth: 1,
                     borderColor: isDarkMode ? "#0E2D56" : "#CBD5E1",
                   },
+                  isNeutralDark && outlineBtn,
                 ]}
                 onPress={handleRetake}
               >
                 <Text
-                  style={{
-                    fontSize: 13,
-                    fontWeight: "700",
-                    color: isDarkMode ? "#BFDBFE" : "#334155",
-                  }}
+                  style={[
+                    {
+                      fontSize: 13,
+                      fontWeight: "700",
+                      color: isDarkMode ? "#BFDBFE" : "#334155",
+                    },
+                    isNeutralDark && outlineBtnText,
+                  ]}
                 >
                   Retake Questionnaire
                 </Text>

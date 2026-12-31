@@ -1,7 +1,9 @@
 import React from "react";
 import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { X } from "lucide-react-native";
 import QRCode from "react-native-qrcode-svg";
 import { Badge } from "@/src/components/ui/Badge";
+import { useTheme } from "@/src/context/ThemeContext";
 import { OfficialCitizenCard } from "../../components/OfficialCitizenCard";
 import { styles } from "../../styles/ProfileScreen.styles";
 
@@ -36,6 +38,8 @@ function CitizenQrModalContent({
   userProfile,
   isDarkMode,
 }: CitizenQrModalProps) {
+  const { isNeutralDark, palette } = useTheme();
+
   return (
     <Modal
       visible={visible}
@@ -46,6 +50,7 @@ function CitizenQrModalContent({
       <View
         style={[
           styles.modalOverlay,
+          isNeutralDark && { backgroundColor: "rgba(0, 0, 0, 0.72)" },
           isCitizenApproved && { padding: 12 },
         ]}
       >
@@ -54,8 +59,8 @@ function CitizenQrModalContent({
             styles.qrModalContainer,
             isCitizenApproved && { padding: 16, maxHeight: "90%" },
             isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
               borderWidth: 1,
             },
           ]}
@@ -64,7 +69,7 @@ function CitizenQrModalContent({
             <Text
               style={[
                 styles.qrModalTitle,
-                isDarkMode && { color: "#F8FAFC" },
+                isDarkMode && { color: palette.text },
               ]}
             >
               {isCitizenApproved ? "Official Digital Citizen ID" : "Civentral Resident Pass"}
@@ -74,18 +79,11 @@ function CitizenQrModalContent({
               activeOpacity={0.7}
               style={[
                 styles.closeBtn,
-                isDarkMode && { backgroundColor: "#0B132B" },
+                isDarkMode && { backgroundColor: palette.bg },
               ]}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text
-                style={[
-                  styles.closeBtnText,
-                  isDarkMode && { color: "#F8FAFC" },
-                ]}
-              >
-                ✕
-              </Text>
+              <X size={16} color={isDarkMode ? palette.text : "#475569"} />
             </TouchableOpacity>
           </View>
 
@@ -159,12 +157,12 @@ function CitizenQrModalContent({
               </View>
 
               <Text
-                style={[styles.qrCitizenName, isDarkMode && { color: "#F8FAFC" }]}
+                style={[styles.qrCitizenName, isDarkMode && { color: palette.text }]}
               >
                 {userProfile.fullName || "Citizen Resident"}
               </Text>
               <Text
-                style={[styles.qrCitizenId, isDarkMode && { color: "#38BDF8" }]}
+                style={[styles.qrCitizenId, isDarkMode && { color: isNeutralDark ? palette.accent : "#38BDF8" }]}
               >
                 {effectiveCitizenIdNumber}
               </Text>
@@ -176,17 +174,24 @@ function CitizenQrModalContent({
                       : "ACTIVE RESIDENT • CIVENTRAL CITY"
                   }
                   variant={isGuestMode ? "neutral" : "info"}
-                  style={{
-                    alignSelf: "center",
-                  }}
-                  textStyle={{
-                    textAlign: "center",
-                  }}
+                  style={[
+                    { alignSelf: "center" },
+                    isNeutralDark &&
+                      !isGuestMode && {
+                        backgroundColor: palette.accentSurface,
+                        borderWidth: 1,
+                        borderColor: palette.accentBorder,
+                      },
+                  ]}
+                  textStyle={[
+                    { textAlign: "center" },
+                    isNeutralDark && !isGuestMode && { color: palette.accent },
+                  ]}
                 />
               </View>
 
               <Text
-                style={[styles.qrInstruction, isDarkMode && { color: "#CBD5E1" }]}
+                style={[styles.qrInstruction, isDarkMode && { color: palette.textSecondary }]}
               >
                 Scan this QR code at City Hall entry points, Barangay Health
                 Centers, or Civic Service counters to verify your citizen profile.
@@ -198,11 +203,12 @@ function CitizenQrModalContent({
             style={[
               styles.qrCloseActionBtn,
               isCitizenApproved && { marginTop: 12 },
+              isNeutralDark && { backgroundColor: palette.accentFill },
             ]}
             onPress={onClose}
             activeOpacity={0.85}
           >
-            <Text style={styles.qrCloseActionText}>Close</Text>
+            <Text style={[styles.qrCloseActionText, isNeutralDark && { color: palette.accentText }]}>Close</Text>
           </TouchableOpacity>
         </View>
       </View>

@@ -1,9 +1,11 @@
 import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { safeGoBack } from '@/src/utils';
 import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Info } from 'lucide-react-native';
 import { Skeleton } from '@/src/components/ui/Skeleton';
+import { useEducationTheme } from '../styles/common.styles';
 import { styles } from './styles/ScholarshipMatching.styles';
 import { MatchingResultsView } from './MatchingResultsView';
 import {
@@ -15,6 +17,15 @@ import {
 export { CRITERIA_PREDEFINED_OPTIONS, PS_CONDITIONAL_RULES };
 
 export function ScholarshipMatchingScreen() {
+  const insets = useSafeAreaInsets();
+  const {
+    isNeutralDark,
+    palette,
+    bg,
+    card,
+    primaryBtn,
+    primaryBtnText,
+  } = useEducationTheme();
   const {
     router,
     periodId,
@@ -39,11 +50,12 @@ export function ScholarshipMatchingScreen() {
   return (
     <SharedAxisZView animateOnBack>
     <ScrollView
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom, 12) + 108 },
+      ]}
       showsVerticalScrollIndicator={false}
-      style={{
-        backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
-      }}
+      style={bg}
     >
       {/* BACK BUTTON */}
       <SeamlessBackHeader
@@ -53,17 +65,17 @@ export function ScholarshipMatchingScreen() {
 
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={[styles.headerTitle, isDarkMode && { color: '#F8FAFC' }]}>
+        <Text style={[styles.headerTitle, isDarkMode && { color: palette.text }]}>
           Scholarship Pre-Screening
         </Text>
-        <Text style={[styles.headerSubtitle, isDarkMode && { color: '#94A3B8' }]}>
+        <Text style={[styles.headerSubtitle, isDarkMode && { color: palette.textMuted }]}>
           Select your current education level and answer brief pre-screening questions to evaluate your eligibility.
         </Text>
       </View>
 
       {/* ERROR BANNER */}
       {errorMessage ? (
-        <View style={[styles.sectionCard, { borderColor: '#EF4444', borderWidth: 1, padding: 16, marginBottom: 16 }]}>
+        <View style={[styles.sectionCard, isDarkMode && card, { borderColor: '#EF4444', borderWidth: 1, padding: 16, marginBottom: 16 }]}>
           <Text style={{ color: '#EF4444', fontSize: 14, fontWeight: '600' }}>
             {errorMessage}
           </Text>
@@ -74,8 +86,13 @@ export function ScholarshipMatchingScreen() {
         /* QUESTIONNAIRE STEP */
         <>
           {/* STEP 1: EDUCATION LEVEL SELECTION */}
-          <View style={[styles.sectionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-            <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }]}>
+          <View
+            style={[
+              styles.sectionCard,
+              isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+            ]}
+          >
+            <Text style={[styles.sectionTitle, isDarkMode && { color: palette.text }]}>
               Step 1: Select Education Level
             </Text>
             <View style={styles.levelGrid}>
@@ -87,7 +104,12 @@ export function ScholarshipMatchingScreen() {
                     style={[
                       styles.levelChip,
                       isSelected && styles.levelChipActive,
-                      isDarkMode && !isSelected && { backgroundColor: '#334155', borderColor: '#475569' },
+                      isSelected && isNeutralDark && { backgroundColor: palette.accentFill, borderColor: palette.accentFill },
+                      isDarkMode &&
+                        !isSelected && {
+                          backgroundColor: isNeutralDark ? palette.surfaceAlt : '#334155',
+                          borderColor: isNeutralDark ? palette.border : '#475569',
+                        },
                     ]}
                     onPress={() => handleSelectLevel(level)}
                   >
@@ -95,7 +117,8 @@ export function ScholarshipMatchingScreen() {
                       style={[
                         styles.levelChipText,
                         isSelected && styles.levelChipTextActive,
-                        isDarkMode && !isSelected && { color: '#94A3B8' },
+                        isSelected && isNeutralDark && primaryBtnText,
+                        isDarkMode && !isSelected && { color: palette.textMuted },
                       ]}
                     >
                       {level}
@@ -114,21 +137,32 @@ export function ScholarshipMatchingScreen() {
                 <Skeleton height={80} borderRadius={12} />
               </View>
             ) : questions.length === 0 ? (
-              <View style={[styles.sectionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }, { paddingVertical: 24, alignItems: 'center' }]}>
-                <IconSymbol name="info.circle" size={32} color={isDarkMode ? '#64748B' : '#94A3B8'} />
-                <Text style={{ color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 8, fontSize: 14 }}>
+              <View
+                style={[
+                  styles.sectionCard,
+                  isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+                  { paddingVertical: 24, alignItems: 'center' },
+                ]}
+              >
+                <Info size={32} color={isDarkMode ? palette.textMuted : '#94A3B8'} />
+                <Text style={{ color: palette.textMuted, marginTop: 8, fontSize: 14 }}>
                   No matching questions configured for {selectedLevel}.
                 </Text>
               </View>
             ) : (
-              <View style={[styles.sectionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-                <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }]}>
+              <View
+                style={[
+                  styles.sectionCard,
+                  isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+                ]}
+              >
+                <Text style={[styles.sectionTitle, isDarkMode && { color: palette.text }]}>
                   Step 2: Pre-Screening Questions
                 </Text>
 
                 {visibleQuestions.map((q, idx) => (
                   <View key={q.question_id || q.question_key} style={styles.questionCard}>
-                    <Text style={[styles.questionText, isDarkMode && { color: '#F8FAFC' }]}>
+                    <Text style={[styles.questionText, isDarkMode && { color: palette.text }]}>
                       {idx + 1}. {q.question_text}
                     </Text>
                     {(() => {
@@ -137,7 +171,7 @@ export function ScholarshipMatchingScreen() {
                           ? 'Enter your numeric GWA or equivalent grade (e.g. 1.50).'
                           : q.helper_text;
                       return helperText ? (
-                        <Text style={[styles.helperText, isDarkMode && { color: '#94A3B8' }]}>
+                        <Text style={[styles.helperText, isDarkMode && { color: palette.textMuted }]}>
                           {helperText}
                         </Text>
                       ) : null;
@@ -166,18 +200,41 @@ export function ScholarshipMatchingScreen() {
                                   style={[
                                     styles.optionItem,
                                     isSelected && styles.optionItemActive,
-                                    isDarkMode && !isSelected && { backgroundColor: '#0F172A', borderColor: '#334155' },
+                                    isSelected &&
+                                      isNeutralDark && {
+                                        backgroundColor: palette.accentSurface,
+                                        borderColor: palette.accentBorder,
+                                      },
+                                    isDarkMode &&
+                                      !isSelected && {
+                                        backgroundColor: isNeutralDark ? palette.bg : '#0F172A',
+                                        borderColor: isNeutralDark ? palette.border : '#334155',
+                                      },
                                   ]}
                                   onPress={() => handleOptionSelect(q.question_key, opt.option_value)}
                                 >
-                                  <View style={[styles.optionRadio, isSelected && styles.optionRadioActive]}>
-                                    {isSelected ? <View style={styles.optionRadioInner} /> : null}
+                                  <View
+                                    style={[
+                                      styles.optionRadio,
+                                      isSelected && styles.optionRadioActive,
+                                      isSelected && isNeutralDark && { borderColor: palette.accent },
+                                    ]}
+                                  >
+                                    {isSelected ? (
+                                      <View
+                                        style={[
+                                          styles.optionRadioInner,
+                                          isNeutralDark && { backgroundColor: palette.accent },
+                                        ]}
+                                      />
+                                    ) : null}
                                   </View>
                                   <Text
                                     style={[
                                       styles.optionLabel,
                                       isSelected && styles.optionLabelActive,
-                                      isDarkMode && !isSelected && { color: '#94A3B8' },
+                                      isSelected && isNeutralDark && { color: palette.accent },
+                                      isDarkMode && !isSelected && { color: palette.textMuted },
                                     ]}
                                   >
                                     {opt.option_label}
@@ -206,18 +263,41 @@ export function ScholarshipMatchingScreen() {
                                     styles.optionItem,
                                     { flex: 1, justifyContent: 'center' },
                                     isSelected && styles.optionItemActive,
-                                    isDarkMode && !isSelected && { backgroundColor: '#0F172A', borderColor: '#334155' },
+                                    isSelected &&
+                                      isNeutralDark && {
+                                        backgroundColor: palette.accentSurface,
+                                        borderColor: palette.accentBorder,
+                                      },
+                                    isDarkMode &&
+                                      !isSelected && {
+                                        backgroundColor: isNeutralDark ? palette.bg : '#0F172A',
+                                        borderColor: isNeutralDark ? palette.border : '#334155',
+                                      },
                                   ]}
                                   onPress={() => handleOptionSelect(q.question_key, opt.option_value)}
                                 >
-                                  <View style={[styles.optionRadio, isSelected && styles.optionRadioActive]}>
-                                    {isSelected ? <View style={styles.optionRadioInner} /> : null}
+                                  <View
+                                    style={[
+                                      styles.optionRadio,
+                                      isSelected && styles.optionRadioActive,
+                                      isSelected && isNeutralDark && { borderColor: palette.accent },
+                                    ]}
+                                  >
+                                    {isSelected ? (
+                                      <View
+                                        style={[
+                                          styles.optionRadioInner,
+                                          isNeutralDark && { backgroundColor: palette.accent },
+                                        ]}
+                                      />
+                                    ) : null}
                                   </View>
                                   <Text
                                     style={[
                                       styles.optionLabel,
                                       isSelected && styles.optionLabelActive,
-                                      isDarkMode && !isSelected && { color: '#94A3B8' },
+                                      isSelected && isNeutralDark && { color: palette.accent },
+                                      isDarkMode && !isSelected && { color: palette.textMuted },
                                     ]}
                                   >
                                     {opt.option_label}
@@ -243,21 +323,21 @@ export function ScholarshipMatchingScreen() {
                           <TextInput
                             style={[
                               {
-                                backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
-                                borderColor: isDarkMode ? '#334155' : '#CBD5E1',
+                                backgroundColor: isDarkMode ? (isNeutralDark ? palette.bg : '#0F172A') : '#F8FAFC',
+                                borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#334155') : '#CBD5E1',
                                 borderWidth: 1,
                                 borderRadius: 12,
                                 paddingHorizontal: 14,
                                 paddingVertical: 10,
                                 fontSize: 14,
-                                color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                                color: palette.text,
                               },
                             ]}
                             value={answers[q.question_key] || ''}
                             onChangeText={(val) => handleOptionSelect(q.question_key, val)}
                             keyboardType={isNumeric ? 'numeric' : 'default'}
                             placeholder={placeholder}
-                            placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                            placeholderTextColor={isDarkMode ? palette.textMuted : '#94A3B8'}
                           />
                         </View>
                       );
@@ -266,14 +346,14 @@ export function ScholarshipMatchingScreen() {
                 ))}
 
                 <TouchableOpacity
-                  style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
+                  style={[styles.submitButton, primaryBtn, isSubmitting && styles.submitButtonDisabled]}
                   onPress={handleRunMatching}
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
+                    <ActivityIndicator color={palette.accentText} size="small" />
                   ) : (
-                    <Text style={styles.submitButtonText}>Run Scholarship Pre-Screening</Text>
+                    <Text style={[styles.submitButtonText, primaryBtnText]}>Run Scholarship Pre-Screening</Text>
                   )}
                 </TouchableOpacity>
               </View>

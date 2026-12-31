@@ -1,8 +1,21 @@
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { useRouter } from "expo-router";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import {
+  BadgeCheck,
+  ChevronRight,
+  CircleX,
+  Clock,
+  IdCard,
+  Mail,
+  MapPin,
+  Pencil,
+  Phone,
+  TriangleAlert,
+  User,
+} from "lucide-react-native";
 import { OfficialCitizenCard } from "../../components/OfficialCitizenCard";
+import { useTheme } from "@/src/context/ThemeContext";
 import { styles } from "../../styles/ProfileScreen.styles";
 import { CitizenProfileData } from "@/src/services/profile-service";
 
@@ -28,6 +41,7 @@ export function ProfileOverviewTab({
   isDarkMode,
 }: ProfileOverviewTabProps) {
   const router = useRouter();
+  const { isNeutralDark, palette } = useTheme();
 
   return (
     <View style={styles.sectionStack}>
@@ -36,18 +50,18 @@ export function ProfileOverviewTab({
         style={[
           styles.card,
           isDarkMode && {
-            backgroundColor: "#1C2541",
-            borderColor: "#3A506B",
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
           },
         ]}
       >
         <View style={styles.cardHeaderRow}>
           <View style={styles.cardHeaderLeft}>
-            <IconSymbol name="person.fill" size={20} color="#176B87" />
+            <User size={20} color="#176B87" />
             <Text
               style={[
                 styles.cardTitle,
-                isDarkMode && { color: "#F8FAFC" },
+                isDarkMode && { color: palette.text },
               ]}
             >
               Personal Information
@@ -61,10 +75,10 @@ export function ProfileOverviewTab({
               <View
                 style={[
                   styles.editIconBadge,
-                  isDarkMode && { backgroundColor: "#176B87" },
+                  isDarkMode && { backgroundColor: "#1E3A8A", borderColor: "#1E3A8A" },
                 ]}
               >
-                <IconSymbol name="pencil" size={14} color="#FFFFFF" />
+                <Pencil size={14} color={isDarkMode ? "#FFFFFF" : "#1E3A8A"} />
                 <Text
                   style={[
                     styles.editText,
@@ -80,16 +94,15 @@ export function ProfileOverviewTab({
 
         <View style={styles.infoGrid}>
           <View style={styles.infoRow}>
-            <IconSymbol
-              name="envelope.fill"
+            <Mail
               size={16}
-              color={isDarkMode ? "#94A3B8" : "#64748B"}
+              color={isDarkMode ? palette.textMuted : "#64748B"}
             />
             <View style={styles.infoContent}>
               <Text
                 style={[
                   styles.infoLabel,
-                  isDarkMode && { color: "#94A3B8" },
+                  isDarkMode && { color: palette.textMuted },
                 ]}
               >
                 Email Address
@@ -97,7 +110,7 @@ export function ProfileOverviewTab({
               <Text
                 style={[
                   styles.infoValue,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 {userProfile.email || "Not set"}
@@ -108,21 +121,20 @@ export function ProfileOverviewTab({
           <View
             style={[
               styles.infoDivider,
-              isDarkMode && { backgroundColor: "#3A506B" },
+              isDarkMode && { backgroundColor: palette.divider },
             ]}
           />
 
           <View style={styles.infoRow}>
-            <IconSymbol
-              name="phone.fill"
+            <Phone
               size={16}
-              color={isDarkMode ? "#94A3B8" : "#64748B"}
+              color={isDarkMode ? palette.textMuted : "#64748B"}
             />
             <View style={styles.infoContent}>
               <Text
                 style={[
                   styles.infoLabel,
-                  isDarkMode && { color: "#94A3B8" },
+                  isDarkMode && { color: palette.textMuted },
                 ]}
               >
                 Mobile Number
@@ -130,7 +142,7 @@ export function ProfileOverviewTab({
               <Text
                 style={[
                   styles.infoValue,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 {userProfile.phone || "Not provided"}
@@ -141,29 +153,28 @@ export function ProfileOverviewTab({
           <View
             style={[
               styles.infoDivider,
-              isDarkMode && { backgroundColor: "#3A506B" },
+              isDarkMode && { backgroundColor: palette.divider },
             ]}
           />
 
           <View style={styles.infoRow}>
-            <IconSymbol
-              name="location.fill"
+            <MapPin
               size={16}
-              color={isDarkMode ? "#94A3B8" : "#64748B"}
+              color={isDarkMode ? palette.textMuted : "#64748B"}
             />
             <View style={styles.infoContent}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <Text
                   style={[
                     styles.infoLabel,
-                    isDarkMode && { color: "#94A3B8" },
+                    isDarkMode && { color: palette.textMuted },
                   ]}
                 >
                   Registered Address
                 </Text>
                 {isCitizenApproved ? (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#DCFCE7", paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 }}>
-                    <IconSymbol name="checkmark.seal.fill" size={10} color="#15803D" />
+                    <BadgeCheck size={10} color="#15803D" />
                     <Text style={{ fontSize: 9, fontWeight: "700", color: "#15803D" }}>VERIFIED</Text>
                   </View>
                 ) : null}
@@ -171,7 +182,7 @@ export function ProfileOverviewTab({
               <Text
                 style={[
                   styles.infoValue,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 {verifiedMunicipalAddress || userProfile.address || "Not set (Complete in Citizen Services)"}
@@ -182,7 +193,7 @@ export function ProfileOverviewTab({
           <View
             style={[
               styles.infoDivider,
-              isDarkMode && { backgroundColor: "#3A506B" },
+              isDarkMode && { backgroundColor: palette.divider },
             ]}
           />
 
@@ -191,7 +202,7 @@ export function ProfileOverviewTab({
               <Text
                 style={[
                   styles.infoLabel,
-                  isDarkMode && { color: "#94A3B8" },
+                  isDarkMode && { color: palette.textMuted },
                 ]}
               >
                 Last Active Login
@@ -199,7 +210,7 @@ export function ProfileOverviewTab({
               <Text
                 style={[
                   styles.infoValue,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 {userProfile.lastLogin || "N/A"}
@@ -209,7 +220,7 @@ export function ProfileOverviewTab({
               <Text
                 style={[
                   styles.infoLabel,
-                  isDarkMode && { color: "#94A3B8" },
+                  isDarkMode && { color: palette.textMuted },
                 ]}
               >
                 Registry Status
@@ -217,7 +228,7 @@ export function ProfileOverviewTab({
               <Text
                 style={[
                   styles.infoValue,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 {isGuestMode ? "Guest Session" : "Active (Verified)"}
@@ -285,7 +296,7 @@ export function ProfileOverviewTab({
                 justifyContent: "center",
               }}
             >
-              <IconSymbol name="clock.fill" size={24} color="#FFFFFF" />
+              <Clock size={24} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 16, fontWeight: "800", color: isDarkMode ? "#FDE68A" : "#92400E" }}>
@@ -315,7 +326,7 @@ export function ProfileOverviewTab({
             <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "800" }}>
               Check Application Status & Timeline
             </Text>
-            <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+            <ChevronRight size={14} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       ) : verificationStatus === "Returned_For_Correction" ? (
@@ -343,7 +354,7 @@ export function ProfileOverviewTab({
                 justifyContent: "center",
               }}
             >
-              <IconSymbol name="exclamationmark.triangle.fill" size={24} color="#FFFFFF" />
+              <TriangleAlert size={24} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 16, fontWeight: "800", color: isDarkMode ? "#FED7AA" : "#9A3412" }}>
@@ -373,7 +384,7 @@ export function ProfileOverviewTab({
             <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "800" }}>
               Review Remarks & Resubmit
             </Text>
-            <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+            <ChevronRight size={14} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       ) : verificationStatus === "Rejected" ? (
@@ -401,7 +412,7 @@ export function ProfileOverviewTab({
                 justifyContent: "center",
               }}
             >
-              <IconSymbol name="xmark.circle.fill" size={24} color="#FFFFFF" />
+              <CircleX size={24} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 16, fontWeight: "800", color: isDarkMode ? "#FECACA" : "#991B1B" }}>
@@ -431,7 +442,7 @@ export function ProfileOverviewTab({
             <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "800" }}>
               Review Reason & Re-apply
             </Text>
-            <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+            <ChevronRight size={14} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       ) : (
@@ -440,8 +451,8 @@ export function ProfileOverviewTab({
           style={[
             styles.card,
             {
-              backgroundColor: isDarkMode ? "#1E293B" : "#F8FAFC",
-              borderColor: isDarkMode ? "#334155" : "#CBD5E1",
+              backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : "#1E293B") : "#F8FAFC",
+              borderColor: isDarkMode ? (isNeutralDark ? palette.border : "#334155") : "#CBD5E1",
               borderWidth: 1.5,
               borderRadius: 16,
               padding: 18,
@@ -455,18 +466,18 @@ export function ProfileOverviewTab({
                 width: 48,
                 height: 48,
                 borderRadius: 24,
-                backgroundColor: isDarkMode ? "#0F4C81" : "#E0F2FE",
+                backgroundColor: isDarkMode ? (isNeutralDark ? palette.accentSurface : "#0F4C81") : "#E0F2FE",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <IconSymbol name="person.text.rectangle.fill" size={26} color={isDarkMode ? "#38BDF8" : "#0284C7"} />
+              <IdCard size={26} color={isDarkMode ? (isNeutralDark ? palette.accent : "#38BDF8") : "#0284C7"} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16, fontWeight: "800", color: isDarkMode ? "#F8FAFC" : "#0F172A" }}>
+              <Text style={{ fontSize: 16, fontWeight: "800", color: isDarkMode ? palette.text : "#0F172A" }}>
                 Get Official Citizen ID Card
               </Text>
-              <Text style={{ fontSize: 12, color: isDarkMode ? "#94A3B8" : "#64748B", marginTop: 2, lineHeight: 17 }}>
+              <Text style={{ fontSize: 12, color: isDarkMode ? palette.textMuted : "#64748B", marginTop: 2, lineHeight: 17 }}>
                 Submit your valid ID and selfie to receive your certified Civentral Digital Resident Card with cryptographic QR pass.
               </Text>
             </View>
@@ -477,7 +488,7 @@ export function ProfileOverviewTab({
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: "#0F4C81",
+              backgroundColor: "#1E3A8A",
               paddingVertical: 13,
               paddingHorizontal: 16,
               borderRadius: 12,
@@ -489,7 +500,7 @@ export function ProfileOverviewTab({
             <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "800" }}>
               Start Citizen Verification
             </Text>
-            <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+            <ChevronRight size={14} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       )}

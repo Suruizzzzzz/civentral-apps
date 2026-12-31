@@ -6,8 +6,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { LogOut, Shield } from "lucide-react-native";
 import { DialogCard } from "@/src/components/ui/DialogCard";
+import { useTheme } from "@/src/context/ThemeContext";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface LogoutConfirmModalProps {
@@ -32,6 +33,7 @@ export function LogoutConfirmModal({
   userProfile,
   isDarkMode,
 }: LogoutConfirmModalProps) {
+  const { isNeutralDark, palette } = useTheme();
   return (
     <Modal
       visible={visible}
@@ -39,13 +41,13 @@ export function LogoutConfirmModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.logoutOverlay}>
+      <View style={[styles.logoutOverlay, isNeutralDark && { backgroundColor: "rgba(0, 0, 0, 0.72)" }]}>
         <DialogCard
           style={[
             styles.logoutCard,
             isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
+              backgroundColor: isNeutralDark ? palette.surface : "#1C2541",
+              borderColor: isNeutralDark ? palette.border : "#3A506B",
               borderWidth: 1,
             },
           ]}
@@ -57,8 +59,7 @@ export function LogoutConfirmModal({
               isDarkMode && { backgroundColor: "#451A03" },
             ]}
           >
-            <IconSymbol
-              name="rectangle.portrait.and.arrow.right"
+            <LogOut
               size={32}
               color="#EF4444"
             />
@@ -85,13 +86,13 @@ export function LogoutConfirmModal({
             style={[
               styles.logoutCitizenStrip,
               isDarkMode && {
-                backgroundColor: "#0B132B",
-                borderColor: "#3A506B",
+                backgroundColor: isNeutralDark ? palette.surfaceElevated : "#0B132B",
+                borderColor: isNeutralDark ? palette.border : "#3A506B",
               },
             ]}
           >
-            <View style={styles.logoutCitizenAvatar}>
-              <Text style={styles.logoutCitizenAvatarText}>
+            <View style={[styles.logoutCitizenAvatar, isNeutralDark && { backgroundColor: palette.accentFill }]}>
+              <Text style={[styles.logoutCitizenAvatarText, isNeutralDark && { color: palette.accentText }]}>
                 {userProfile.initials || "CR"}
               </Text>
             </View>
@@ -134,8 +135,7 @@ export function LogoutConfirmModal({
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
                 <>
-                  <IconSymbol
-                    name="rectangle.portrait.and.arrow.right"
+                  <LogOut
                     size={18}
                     color="#FFFFFF"
                   />
@@ -150,8 +150,8 @@ export function LogoutConfirmModal({
               style={[
                 styles.logoutCancelBtn,
                 isDarkMode && {
-                  backgroundColor: "#334155",
-                  borderColor: "#475569",
+                  backgroundColor: isNeutralDark ? palette.surfaceElevated : "#334155",
+                  borderColor: isNeutralDark ? palette.border : "#475569",
                 },
               ]}
               onPress={onClose}
@@ -171,7 +171,7 @@ export function LogoutConfirmModal({
 
           {/* Footer Security Notice */}
           <View style={styles.logoutFooterNote}>
-            <IconSymbol name="shield.fill" size={12} color="#94A3B8" />
+            <Shield size={12} color="#94A3B8" />
             <Text
               style={[
                 styles.logoutFooterText,

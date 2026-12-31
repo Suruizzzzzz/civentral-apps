@@ -1,6 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { TriangleAlert } from 'lucide-react-native';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 
 export interface ErrorBoundaryProps {
@@ -61,7 +61,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       <View style={styles.container} accessibilityRole="alert">
         <View style={styles.card}>
           <View style={styles.iconCircle}>
-            <IconSymbol name="exclamationmark.triangle.fill" size={24} color="#D97706" />
+            <TriangleAlert size={24} color="#D97706" />
           </View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{this.state.errorMessage}</Text>
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   retryButton: {
-    backgroundColor: '#0F766E',
+    backgroundColor: '#1E3A8A',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 10,

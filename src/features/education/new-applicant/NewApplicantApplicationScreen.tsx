@@ -12,11 +12,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { safeGoBack } from '@/src/utils';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ShieldCheck } from 'lucide-react-native';
 import { AppDialog } from '@/src/components/ui/AppDialog';
 import { DirectionalStepView } from '@/src/components/ui/DirectionalStepView';
 import { Skeleton } from '@/src/components/ui/Skeleton';
-import { useTheme } from '@/src/context/ThemeContext';
+import { useEducationTheme } from '../styles/common.styles';
 import { styles } from './styles/NewApplicantApplication.styles';
 
 import {
@@ -50,7 +50,8 @@ export function NewApplicantApplicationScreen() {
     [key: string]: any;
   }>();
 
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette, card } =
+    useEducationTheme();
   const insets = useSafeAreaInsets();
   const { scrollViewRef, ...w } = useNewApplicantWizard(params, router);
 
@@ -71,16 +72,16 @@ export function NewApplicantApplicationScreen() {
 
   return (
     <SharedAxisZView animateOnBack>
-    <View style={{ flex: 1, backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC' }}>
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
       {/* PINNED BACK HEADER & STEPPER */}
       <View
         style={{
-          backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
+          backgroundColor: palette.bg,
           paddingHorizontal: 16,
           paddingTop: 10,
           paddingBottom: 6,
           borderBottomWidth: 1,
-          borderBottomColor: isDarkMode ? '#1E293B' : '#E2E8F0',
+          borderBottomColor: isDarkMode ? palette.divider : '#E2E8F0',
         }}
       >
         <SeamlessBackHeader
@@ -119,31 +120,31 @@ export function NewApplicantApplicationScreen() {
           backgroundColor:
             w.currentStep === 4
               ? isDarkMode
-                ? '#0B1120'
+                ? isNeutralDark
+                  ? palette.bg
+                  : '#0B1120'
                 : '#F4F6F9'
-              : isDarkMode
-                ? '#0B132B'
-                : '#F8FAFC',
+              : palette.bg,
         }}
         refreshControl={
           <RefreshControl
             refreshing={w.refreshing}
             onRefresh={w.onRefresh}
-            tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-            colors={['#1E3A8A']}
+            tintColor={palette.accent}
+            colors={[palette.accentFill]}
           />
         }
       >
 
       {/* ERROR STATE */}
       {w.fetchError ? (
-        <View style={[styles.sectionCard, { borderColor: '#EF4444', borderWidth: 1, padding: 16 }]}>
+        <View style={[styles.sectionCard, isDarkMode && card, { borderColor: '#EF4444', borderWidth: 1, padding: 16 }]}>
           <Text style={{ color: '#EF4444', fontSize: 16, fontWeight: '600', marginBottom: 8 }}>
             {w.fetchError}
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: '#1E3A8A',
+              backgroundColor: palette.accentFill,
               paddingVertical: 8,
               paddingHorizontal: 16,
               borderRadius: 8,
@@ -154,7 +155,7 @@ export function NewApplicantApplicationScreen() {
               w.loadData();
             }}
           >
-            <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Retry</Text>
+            <Text style={{ color: palette.accentText, fontWeight: '600' }}>Retry</Text>
           </TouchableOpacity>
         </View>
       ) : w.isLoading || w.isVerificationLoading ? (
@@ -173,7 +174,7 @@ export function NewApplicantApplicationScreen() {
               padding: 20,
               alignItems: 'center',
             },
-            isDarkMode && { backgroundColor: '#1E293B' },
+            isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B' }),
           ]}
         >
           <View
@@ -187,8 +188,7 @@ export function NewApplicantApplicationScreen() {
               marginBottom: 14,
             }}
           >
-            <IconSymbol
-              name="checkmark.shield.fill"
+            <ShieldCheck
               size={28}
               color={isDarkMode ? '#FBBF24' : '#D97706'}
             />

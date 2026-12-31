@@ -1,8 +1,9 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Badge } from '@/src/components/ui/Badge';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { CircleCheck } from 'lucide-react-native';
 import { formatDateTime } from '@/src/utils/dateUtils';
+import { useEducationTheme } from '../../styles/common.styles';
 import { SubmitApplicationResult } from '../api/ScholarshipProgramApi';
 
 export interface ApplicationSuccessViewProps {
@@ -13,16 +14,19 @@ export interface ApplicationSuccessViewProps {
 
 export function ApplicationSuccessView({
   submitResult,
-  isDarkMode,
+  isDarkMode: propDark,
   onTrackApplication,
 }: ApplicationSuccessViewProps) {
-  const canvasBg = isDarkMode ? '#0B1120' : '#FFFFFF';
-  const titleColor = isDarkMode ? '#F8FAFC' : '#0F172A';
-  const subColor = isDarkMode ? '#94A3B8' : '#64748B';
-  const labelColor = isDarkMode ? '#94A3B8' : '#64748B';
-  const valueColor = isDarkMode ? '#F8FAFC' : '#0F172A';
-  const dividerColor = isDarkMode ? '#1E293B' : '#E2E8F0';
-  const codeColor = isDarkMode ? '#93C5FD' : '#1E3A8A';
+  const { isDarkMode: themeDark, isNeutralDark, palette, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
+  const canvasBg = isDarkMode ? (isNeutralDark ? palette.bg : '#0B1120') : '#FFFFFF';
+  const titleColor = palette.text;
+  const subColor = palette.textMuted;
+  const labelColor = palette.textMuted;
+  const valueColor = palette.text;
+  const dividerColor = isDarkMode ? palette.divider : '#E2E8F0';
+  const codeColor = isDarkMode ? (isNeutralDark ? palette.accent : '#93C5FD') : '#1E3A8A';
 
   return (
     <ScrollView
@@ -37,8 +41,7 @@ export function ApplicationSuccessView({
             { backgroundColor: isDarkMode ? 'rgba(22, 163, 74, 0.18)' : '#DCFCE7' },
           ]}
         >
-          <IconSymbol
-            name="checkmark.circle.fill"
+          <CircleCheck
             size={34}
             color={isDarkMode ? '#4ADE80' : '#16A34A'}
           />
@@ -90,11 +93,11 @@ export function ApplicationSuccessView({
         </View>
 
         <TouchableOpacity
-          style={localStyles.ctaButton}
+          style={[localStyles.ctaButton, isNeutralDark && primaryBtn]}
           onPress={onTrackApplication}
           activeOpacity={0.85}
         >
-          <Text style={localStyles.ctaButtonText}>Track My Application</Text>
+          <Text style={[localStyles.ctaButtonText, isNeutralDark && primaryBtnText]}>Track My Application</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>

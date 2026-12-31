@@ -1,6 +1,7 @@
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Check, Clipboard as ClipboardIcon, X } from 'lucide-react-native';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
+import { useEducationTheme } from '../../styles/common.styles';
 import { formatCurrency, formatDateDisplay } from '@/src/utils';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -66,9 +67,12 @@ export function GrantClaimVoucherSheet({
   visible,
   voucher,
   isLoading = false,
-  isDarkMode,
+  isDarkMode: propDark,
   onClose,
 }: GrantClaimVoucherSheetProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isWide = width >= 768;
@@ -131,7 +135,11 @@ export function GrantClaimVoucherSheet({
         accessibilityViewIsModal={true}
       >
         <RNAnimated.View
-          style={[styles.backdrop, { opacity: backdropOpacity }]}
+          style={[
+            styles.backdrop,
+            { opacity: backdropOpacity },
+            isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+          ]}
         >
           <Pressable
             style={{ flex: 1 }}
@@ -145,19 +153,19 @@ export function GrantClaimVoucherSheet({
           style={[
             styles.sheetCard,
             isWide && styles.sheetCardWide,
-            isDarkMode && styles.darkSheetCard,
+            isDarkMode && (isNeutralDark ? card : styles.darkSheetCard),
             !isWide && { transform: [{ translateY }] },
           ]}
         >
           <View {...(!isWide ? panHandlers : {})}>
             {!isWide && (
               <View style={[styles.handleRow, { paddingTop: 12, paddingBottom: 8 }]}>
-                <View style={[styles.handle, isDarkMode && styles.darkHandle]} />
+                <View style={[styles.handle, isDarkMode && (isNeutralDark ? { backgroundColor: '#3F3F46' } : styles.darkHandle)]} />
               </View>
             )}
 
             {/* Header */}
-            <View style={[styles.header, isDarkMode && styles.darkBorderBottom]}>
+            <View style={[styles.header, isDarkMode && (isNeutralDark ? { borderBottomColor: palette.divider } : styles.darkBorderBottom)]}>
             {showSkeleton ? (
               <>
                 <View style={styles.headerTopRow}>
@@ -206,13 +214,13 @@ export function GrantClaimVoucherSheet({
                       <View
                         style={[
                           styles.codeBadge,
-                          isDarkMode && { backgroundColor: '#232A36' },
+                          isDarkMode && { backgroundColor: isNeutralDark ? elevated.backgroundColor : '#232A36' },
                         ]}
                       >
                         <Text
                           style={[
                             styles.codeBadgeText,
-                            isDarkMode && { color: '#94A3B8' },
+                            isDarkMode && { color: palette.textMuted },
                           ]}
                         >
                           {voucher.releaseCode}
@@ -222,24 +230,23 @@ export function GrantClaimVoucherSheet({
                   </View>
 
                   <TouchableOpacity
-                    style={[styles.closeBtn, isDarkMode && styles.darkCloseBtn]}
+                    style={[styles.closeBtn, isDarkMode && (isNeutralDark ? elevated : styles.darkCloseBtn)]}
                     onPress={() => animateClose()}
                     accessibilityRole="button"
                     accessibilityLabel="Close claim voucher"
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <IconSymbol
-                      name="xmark"
+                    <X
                       size={15}
-                      color={isDarkMode ? '#CBD5E1' : '#475569'}
+                      color={isDarkMode ? palette.textSecondary : '#475569'}
                     />
                   </TouchableOpacity>
                 </View>
 
-                <Text style={[styles.title, isDarkMode && { color: '#F8FAFC' }]}>
+                <Text style={[styles.title, isDarkMode && { color: palette.text }]}>
                   Grant Claim Pass
                 </Text>
-                <Text style={[styles.subtitle, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[styles.subtitle, isDarkMode && { color: palette.textMuted }]}>
                   Present this QR code and valid ID at the disbursement counter
                 </Text>
               </>
@@ -295,7 +302,7 @@ export function GrantClaimVoucherSheet({
                   <TouchableOpacity
                     style={[
                       styles.refCard,
-                      isDarkMode && styles.darkInnerCard,
+                      isDarkMode && (isNeutralDark ? elevated : styles.darkInnerCard),
                     ]}
                     onPress={handleCopyClaimRef}
                     activeOpacity={0.75}
@@ -305,7 +312,7 @@ export function GrantClaimVoucherSheet({
                     <Text
                       style={[
                         styles.refLabel,
-                        isDarkMode && { color: '#94A3B8' },
+                        isDarkMode && { color: palette.textMuted },
                       ]}
                     >
                       CLAIM REFERENCE CODE
@@ -315,24 +322,26 @@ export function GrantClaimVoucherSheet({
                         selectable
                         style={[
                           styles.refValue,
-                          isDarkMode && { color: '#BFDBFE' },
+                          isDarkMode && { color: palette.accent },
                         ]}
                       >
                         {voucher.claimRef}
                       </Text>
-                      <IconSymbol
-                        name={copiedRef ? 'checkmark' : 'clipboard'}
-                        size={14}
-                        color={
-                          copiedRef
-                            ? isDarkMode
+                      {copiedRef ? (
+                        <Check
+                          size={14}
+                          color={
+                            isDarkMode
                               ? '#4ADE80'
                               : '#15803D'
-                            : isDarkMode
-                            ? '#BFDBFE'
-                            : '#1E3A8A'
-                        }
-                      />
+                          }
+                        />
+                      ) : (
+                        <ClipboardIcon
+                          size={14}
+                          color={palette.accent}
+                        />
+                      )}
                     </View>
                   </TouchableOpacity>
                 ) : null}
@@ -346,7 +355,7 @@ export function GrantClaimVoucherSheet({
                   <View
                     style={[
                       styles.detailsCard,
-                      isDarkMode && styles.darkInnerCard,
+                      isDarkMode && (isNeutralDark ? elevated : styles.darkInnerCard),
                     ]}
                   >
                     {voucher.amount ? (
@@ -424,7 +433,7 @@ export function GrantClaimVoucherSheet({
           <View
             style={[
               styles.footer,
-              isDarkMode && styles.darkFooter,
+              isDarkMode && (isNeutralDark ? { backgroundColor: palette.surface, borderTopColor: palette.divider } : styles.darkFooter),
               { paddingBottom: Math.max(insets.bottom + 12, 18) },
             ]}
           >
@@ -432,13 +441,13 @@ export function GrantClaimVoucherSheet({
               <Skeleton width="100%" height={46} borderRadius={12} />
             ) : (
               <TouchableOpacity
-                style={styles.doneBtn}
+                style={[styles.doneBtn, isNeutralDark && primaryBtn]}
                 onPress={() => animateClose()}
                 activeOpacity={0.8}
                 accessibilityRole="button"
                 accessibilityLabel="Done"
               >
-                <Text style={styles.doneBtnText}>Done</Text>
+                <Text style={[styles.doneBtnText, isNeutralDark && primaryBtnText]}>Done</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -454,7 +463,10 @@ export function GrantClaimVoucherSheet({
           onRequestClose={() => setIsQrEnlarged(false)}
         >
           <Pressable
-            style={styles.enlargedOverlay}
+            style={[
+              styles.enlargedOverlay,
+              isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.86)' },
+            ]}
             onPress={() => setIsQrEnlarged(false)}
             accessibilityRole="button"
             accessibilityLabel="Close enlarged QR code"
@@ -467,7 +479,7 @@ export function GrantClaimVoucherSheet({
                 accessibilityLabel="Close enlarged QR code"
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <IconSymbol name="xmark" size={15} color="#475569" />
+                <X size={15} color="#475569" />
               </TouchableOpacity>
 
               <QRCode

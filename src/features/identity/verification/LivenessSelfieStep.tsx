@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Camera, CircleCheck, Eye, Smile, Sparkles, SquareUser, User } from 'lucide-react-native';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 
 export interface LivenessSelfieStepProps {
@@ -54,7 +54,7 @@ export function LivenessSelfieStep({
             <Image source={{ uri: selfieImageUri }} style={styles.photoPreviewImage} resizeMode="cover" />
             <View style={[styles.photoPreviewFooter, isDarkMode && { backgroundColor: '#152238', borderTopColor: '#1C2541' }]}>
               <View style={styles.photoStatusBadge}>
-                <IconSymbol name="checkmark.circle.fill" size={16} color="#10B981" />
+                <CircleCheck size={16} color="#10B981" />
                 <Text style={styles.photoStatusText}>Face Biometrics Verified</Text>
               </View>
               <View style={styles.photoActionsRow}>
@@ -63,7 +63,7 @@ export function LivenessSelfieStep({
                   onPress={() => onOpenPhotoPicker('selfie')}
                   activeOpacity={0.75}
                 >
-                  <Text style={styles.photoActionBtnText}>Retake</Text>
+                  <Text style={[styles.photoActionBtnText, isDarkMode && { color: '#BFDBFE' }]}>Retake</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.photoActionBtn, styles.photoRemoveBtn, isDarkMode && { backgroundColor: '#3F1515', borderColor: '#7F1D1D' }]}
@@ -90,10 +90,9 @@ export function LivenessSelfieStep({
                   isDarkMode && { borderColor: '#38BDF8', backgroundColor: 'rgba(56, 189, 248, 0.05)' },
                 ]}
               >
-                <IconSymbol
-                  name="person.fill"
+                <User
                   size={48}
-                  color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                 />
               </View>
               <View style={localStyles.ovalCrosshairH} />
@@ -102,11 +101,13 @@ export function LivenessSelfieStep({
 
             {/* Liveness Prompts Selector */}
             <View style={localStyles.promptPill}>
-              <IconSymbol
-                name={activePrompt === 'blink' ? 'eye.fill' : activePrompt === 'smile' ? 'face.smiling.fill' : 'sparkles'}
-                size={16}
-                color="#0284C7"
-              />
+              {activePrompt === 'blink' ? (
+                <Eye size={16} color="#0284C7" />
+              ) : activePrompt === 'smile' ? (
+                <Smile size={16} color="#0284C7" />
+              ) : (
+                <Sparkles size={16} color="#0284C7" />
+              )}
               <Text style={localStyles.promptPillText}>
                 {activePrompt === 'blink'
                   ? 'Prompt: Blink both eyes naturally'
@@ -121,7 +122,7 @@ export function LivenessSelfieStep({
                 style={[
                   localStyles.promptTab,
                   activePrompt === 'straight' && localStyles.promptTabActive,
-                  isDarkMode && { backgroundColor: activePrompt === 'straight' ? '#0369A1' : '#1C2541' },
+                  isDarkMode && { backgroundColor: activePrompt === 'straight' ? '#1E3A8A' : '#1C2541' },
                 ]}
                 onPress={() => setActivePrompt('straight')}
               >
@@ -133,7 +134,7 @@ export function LivenessSelfieStep({
                 style={[
                   localStyles.promptTab,
                   activePrompt === 'blink' && localStyles.promptTabActive,
-                  isDarkMode && { backgroundColor: activePrompt === 'blink' ? '#0369A1' : '#1C2541' },
+                  isDarkMode && { backgroundColor: activePrompt === 'blink' ? '#1E3A8A' : '#1C2541' },
                 ]}
                 onPress={() => setActivePrompt('blink')}
               >
@@ -145,7 +146,7 @@ export function LivenessSelfieStep({
                 style={[
                   localStyles.promptTab,
                   activePrompt === 'smile' && localStyles.promptTabActive,
-                  isDarkMode && { backgroundColor: activePrompt === 'smile' ? '#0369A1' : '#1C2541' },
+                  isDarkMode && { backgroundColor: activePrompt === 'smile' ? '#1E3A8A' : '#1C2541' },
                 ]}
                 onPress={() => setActivePrompt('smile')}
               >
@@ -164,7 +165,7 @@ export function LivenessSelfieStep({
               onPress={() => onOpenPhotoPicker('selfie')}
               activeOpacity={0.85}
             >
-              <IconSymbol name="camera.fill" size={18} color="#FFFFFF" />
+              <Camera size={18} color="#FFFFFF" />
               <Text style={localStyles.captureBtnText}>Start Liveness Capture</Text>
             </TouchableOpacity>
           </View>
@@ -184,7 +185,7 @@ export function LivenessSelfieStep({
             </View>
             <View style={[styles.photoPreviewFooter, isDarkMode && { backgroundColor: '#152238', borderTopColor: '#1C2541' }]}>
               <View style={styles.photoStatusBadge}>
-                <IconSymbol name="checkmark.circle.fill" size={16} color="#10B981" />
+                <CircleCheck size={16} color="#10B981" />
                 <Text style={styles.photoStatusText}>1x1 Photo Attached</Text>
               </View>
               <View style={styles.photoActionsRow}>
@@ -193,7 +194,7 @@ export function LivenessSelfieStep({
                   onPress={() => onOpenPhotoPicker('photo1x1')}
                   activeOpacity={0.75}
                 >
-                  <Text style={styles.photoActionBtnText}>Change</Text>
+                  <Text style={[styles.photoActionBtnText, isDarkMode && { color: '#BFDBFE' }]}>Change</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.photoActionBtn, styles.photoRemoveBtn, isDarkMode && { backgroundColor: '#3F1515', borderColor: '#7F1D1D' }]}
@@ -214,10 +215,9 @@ export function LivenessSelfieStep({
             onPress={() => onOpenPhotoPicker('photo1x1')}
             activeOpacity={0.8}
           >
-            <IconSymbol
-              name="person.crop.square.fill"
+            <SquareUser
               size={34}
-              color={isDarkMode ? '#38BDF8' : '#0284C7'}
+              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
             />
             <Text style={[styles.uploadTitle, { color: dmText }]}>
               Upload or Capture 1x1 Photo
@@ -322,7 +322,7 @@ const localStyles = StyleSheet.create({
     backgroundColor: '#E2E8F0',
   },
   promptTabActive: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
   },
   promptTabText: {
     fontSize: 11,
@@ -341,7 +341,7 @@ const localStyles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   captureBtn: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: 10,

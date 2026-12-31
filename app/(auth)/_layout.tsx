@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 
 export default function AuthLayout() {
-  const { isDarkMode } = useTheme();
+  const { palette } = useTheme();
   const reducedMotion = useReducedMotion();
 
   return (
@@ -14,7 +14,7 @@ export default function AuthLayout() {
         animationDuration: reducedMotion ? 0 : 240,
         gestureEnabled: true,
         contentStyle: {
-          backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
+          backgroundColor: palette.bg,
         },
       }}
     >

@@ -11,7 +11,21 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import { Ionicons } from "@expo/vector-icons";
+import { AppIcon } from "@/src/components/ui/AppIcon";
+import {
+  Building2,
+  Calendar,
+  Check,
+  ChevronRight,
+  Copy,
+  FilePenLine,
+  Mail,
+  MapPin,
+  Pencil,
+  Phone,
+  QrCode,
+  User,
+} from "lucide-react-native";
 import { useTheme } from "@/src/context/ThemeContext";
 import { OfflineNotice } from "@/src/components/common/OfflineNotice";
 import { usePressLock } from "@/src/hooks/usePressLock";
@@ -51,7 +65,7 @@ export function ProfileScreen() {
     handleSaveProfile,
   } = useProfileData(params);
 
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const { runWithLock } = usePressLock();
   const [isQrModalVisible, setIsQrModalVisible] = useState(false);
   const [isEditProfileModalVisible, setIsEditProfileModalVisible] =
@@ -135,6 +149,7 @@ export function ProfileScreen() {
     isReturned,
     isRejected,
     isDarkMode,
+    isNeutralDark,
   });
 
   const citizenCategory = isVerified
@@ -174,7 +189,7 @@ export function ProfileScreen() {
 
   const unverifiedActionCopy = isGuestMode
     ? {
-        icon: "person-circle-outline" as const,
+        icon: "circle-user" as const,
         title: "Sign In for Official Citizen Services",
         description:
           "Sign in or register an account to verify your residency and unlock your Digital Resident QR ID.",
@@ -182,7 +197,7 @@ export function ProfileScreen() {
       }
     : isReturned
       ? {
-          icon: "alert-circle-outline" as const,
+          icon: "circle-alert" as const,
           title: "Corrections Needed on Verification",
           description:
             verificationData?.admin_action_notes ||
@@ -191,7 +206,7 @@ export function ProfileScreen() {
         }
       : isRejected
         ? {
-            icon: "close-circle-outline" as const,
+            icon: "circle-x" as const,
             title: "Verification Not Approved",
             description:
               verificationData?.rejection_reason ||
@@ -200,25 +215,25 @@ export function ProfileScreen() {
           }
         : isUnderReview
           ? {
-              icon: "time-outline" as const,
+              icon: "clock" as const,
               title: "Identity Verification Under Review",
               description:
                 "City Civil Registry officers are reviewing your submitted identification and residency records.",
               ctaLabel: "Check Verification Status →",
             }
           : {
-              icon: "shield-checkmark-outline" as const,
+              icon: "shield-check" as const,
               title: "Verify Your Resident Identity",
               description:
                 "Verify once with a valid government ID to unlock your official QR Pass and municipal grants.",
               ctaLabel: "Verify Identity to Unlock QR →",
             };
 
-  const iconTint = isDarkMode ? "#BFDBFE" : "#1E3A8A";
+  const iconTint = palette.accent;
 
   return (
     <View
-      style={[styles.container, isDarkMode && { backgroundColor: "#0B132B" }]}
+      style={[styles.container, isDarkMode && { backgroundColor: palette.bg }]}
     >
       <ScrollView
         contentContainerStyle={[
@@ -231,7 +246,7 @@ export function ProfileScreen() {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={handleRefresh}
-              tintColor={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
+              tintColor={palette.accent}
             />
           ) : undefined
         }
@@ -247,11 +262,11 @@ export function ProfileScreen() {
             >
               <Path
                 d="M 0,0 L 360,0 L 360,52 Q 180,94 0,52 Z"
-                fill={isDarkMode ? "#172554" : "#EFF6FF"}
+                fill={palette.accentSurface}
               />
               <Path
                 d="M 0,52 Q 180,94 360,52"
-                stroke={isDarkMode ? "#1E3A8A" : "#BFDBFE"}
+                stroke={isDarkMode ? (isNeutralDark ? palette.accentBorder : "#1E3A8A") : palette.accentBorder}
                 strokeWidth={1.2}
                 fill="none"
               />
@@ -274,6 +289,7 @@ export function ProfileScreen() {
               style={[
                 styles.heroAvatarCircle,
                 isDarkMode && styles.heroAvatarCircleDark,
+                isNeutralDark && { borderColor: palette.bg, backgroundColor: palette.surfaceElevated },
               ]}
             >
               {isVerified && verifiedPhotoUrl && !avatarPhotoError ? (
@@ -295,12 +311,12 @@ export function ProfileScreen() {
                 style={[
                   styles.avatarEditBadge,
                   isDarkMode && styles.avatarEditBadgeDark,
+                  isNeutralDark && { backgroundColor: palette.accentFill, borderColor: palette.bg },
                 ]}
               >
-                <Ionicons
-                  name="pencil"
+                <Pencil
                   size={13}
-                  color={isDarkMode ? "#0B132B" : "#FFFFFF"}
+                  color={isDarkMode ? (isNeutralDark ? palette.accentText : palette.bg) : "#FFFFFF"}
                 />
               </View>
             ) : null}
@@ -311,6 +327,7 @@ export function ProfileScreen() {
               style={[
                 styles.heroDisplayName,
                 isDarkMode && styles.heroDisplayNameDark,
+                isNeutralDark && { color: palette.text },
               ]}
               numberOfLines={2}
             >
@@ -331,6 +348,7 @@ export function ProfileScreen() {
                     style={[
                       styles.heroCopyIdText,
                       isDarkMode && styles.heroCopyIdTextDark,
+                      isNeutralDark && { color: palette.accent },
                       copiedId && {
                         color: isDarkMode ? "#4ADE80" : "#15803D",
                       },
@@ -339,17 +357,17 @@ export function ProfileScreen() {
                   >
                     {copiedId ? "Copied" : displayId}
                   </Text>
-                  <Ionicons
-                    name={copiedId ? "checkmark" : "copy-outline"}
-                    size={12}
-                    color={
-                      copiedId
-                        ? isDarkMode
-                          ? "#4ADE80"
-                          : "#15803D"
-                        : iconTint
-                    }
-                  />
+                  {copiedId ? (
+                    <Check
+                      size={12}
+                      color={isDarkMode ? "#4ADE80" : "#15803D"}
+                    />
+                  ) : (
+                    <Copy
+                      size={12}
+                      color={iconTint}
+                    />
+                  )}
                 </TouchableOpacity>
               </View>
             ) : null}
@@ -364,7 +382,7 @@ export function ProfileScreen() {
                   },
                 ]}
               >
-                <Ionicons
+                <AppIcon
                   name={statusBadge.icon}
                   size={12}
                   color={statusBadge.text}
@@ -381,15 +399,15 @@ export function ProfileScreen() {
 
               {isVerified ? (
                 <View style={styles.heroLocationChip}>
-                  <Ionicons
-                    name="location-outline"
+                  <MapPin
                     size={13}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
+                    color={palette.textMuted}
                   />
                   <Text
                     style={[
                       styles.heroLocationText,
                       isDarkMode && styles.heroLocationTextDark,
+                      isNeutralDark && { color: palette.textMuted },
                     ]}
                     numberOfLines={1}
                   >
@@ -415,6 +433,7 @@ export function ProfileScreen() {
               style={[
                 styles.verifiedCredentialCard,
                 isDarkMode && styles.verifiedCredentialCardDark,
+                isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.accentBorder },
               ]}
             >
               <View style={styles.credentialTopRow}>
@@ -439,21 +458,22 @@ export function ProfileScreen() {
                 style={[
                   styles.credentialQrCtaBtn,
                   isDarkMode && styles.credentialQrCtaBtnDark,
+                  isNeutralDark && { backgroundColor: palette.accentFill },
                 ]}
                 onPress={() => runWithLock(() => setIsQrModalVisible(true))}
                 activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel="Open Digital ID and QR"
               >
-                <Ionicons
-                  name="qr-code-outline"
+                <QrCode
                   size={17}
-                  color={isDarkMode ? "#0B132B" : "#1E3A8A"}
+                  color={isDarkMode ? (isNeutralDark ? palette.accentText : palette.bg) : "#1E3A8A"}
                 />
                 <Text
                   style={[
                     styles.credentialQrCtaText,
                     isDarkMode && styles.credentialQrCtaTextDark,
+                    isNeutralDark && { color: palette.accentText },
                   ]}
                 >
                   Open Digital ID & QR →
@@ -465,6 +485,7 @@ export function ProfileScreen() {
               style={[
                 styles.verifyActionCard,
                 isDarkMode && styles.verifyActionCardDark,
+                isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
                 isReturned && { borderColor: "#EA580C" },
                 isRejected && {
                   borderColor: isDarkMode ? "#991B1B" : "#FCA5A5",
@@ -476,6 +497,7 @@ export function ProfileScreen() {
                   style={[
                     styles.verifyActionIconBox,
                     isDarkMode && styles.verifyActionIconBoxDark,
+                    isNeutralDark && { backgroundColor: palette.accentSurface },
                     isReturned && {
                       backgroundColor: isDarkMode
                         ? "rgba(234, 88, 12, 0.2)"
@@ -491,7 +513,7 @@ export function ProfileScreen() {
                     },
                   ]}
                 >
-                  <Ionicons
+                  <AppIcon
                     name={unverifiedActionCopy.icon}
                     size={20}
                     color={
@@ -515,6 +537,7 @@ export function ProfileScreen() {
                     style={[
                       styles.verifyActionTitle,
                       isDarkMode && styles.verifyActionTitleDark,
+                      isNeutralDark && { color: palette.text },
                     ]}
                   >
                     {unverifiedActionCopy.title}
@@ -523,6 +546,7 @@ export function ProfileScreen() {
                     style={[
                       styles.verifyActionSub,
                       isDarkMode && styles.verifyActionSubDark,
+                      isNeutralDark && { color: palette.textMuted },
                     ]}
                   >
                     {unverifiedActionCopy.description}
@@ -534,6 +558,7 @@ export function ProfileScreen() {
                 style={[
                   styles.verifyActionCtaBtn,
                   isDarkMode && styles.verifyActionCtaBtnDark,
+                  isNeutralDark && { backgroundColor: palette.accentFill },
                   isReturned && { backgroundColor: "#EA580C" },
                   isRejected && { backgroundColor: "#DC2626" },
                 ]}
@@ -542,7 +567,12 @@ export function ProfileScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={unverifiedActionCopy.ctaLabel}
               >
-                <Text style={styles.verifyActionCtaText}>
+                <Text
+                  style={[
+                    styles.verifyActionCtaText,
+                    isNeutralDark && !isReturned && !isRejected && { color: palette.accentText },
+                  ]}
+                >
                   {unverifiedActionCopy.ctaLabel}
                 </Text>
               </TouchableOpacity>
@@ -551,6 +581,7 @@ export function ProfileScreen() {
                 style={[
                   styles.verifyPerksLine,
                   isDarkMode && styles.verifyPerksLineDark,
+                  isNeutralDark && { color: palette.textMuted },
                 ]}
               >
                 Digital QR ID • Verified Profile • Grants
@@ -563,12 +594,14 @@ export function ProfileScreen() {
             style={[
               styles.dossierCard,
               isDarkMode && styles.dossierCardDark,
+              isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
             ]}
           >
             <Text
               style={[
                 styles.dossierSectionLabel,
                 isDarkMode && styles.dossierSectionLabelDark,
+                isNeutralDark && { color: palette.textMuted },
               ]}
             >
               Account & Contact
@@ -580,6 +613,7 @@ export function ProfileScreen() {
                   styles.dossierRow,
                   styles.dossierRowDivider,
                   isDarkMode && styles.dossierRowDividerDark,
+                  isNeutralDark && { borderBottomColor: palette.divider },
                 ]}
                 onPress={() => runWithLock(() => setIsEditProfileModalVisible(true))}
                 activeOpacity={0.7}
@@ -590,15 +624,17 @@ export function ProfileScreen() {
                   style={[
                     styles.dossierRowIconBox,
                     isDarkMode && styles.dossierRowIconBoxDark,
+                    isNeutralDark && { backgroundColor: palette.accentSurface },
                   ]}
                 >
-                  <Ionicons name="create-outline" size={16} color={iconTint} />
+                  <FilePenLine size={16} color={iconTint} />
                 </View>
                 <View style={styles.dossierRowContent}>
                   <Text
                     style={[
                       styles.dossierActionLabel,
                       isDarkMode && styles.dossierActionLabelDark,
+                      isNeutralDark && { color: palette.text },
                     ]}
                   >
                     Edit Profile Information
@@ -608,12 +644,12 @@ export function ProfileScreen() {
                       style={[
                         styles.dossierActionHint,
                         isDarkMode && styles.dossierActionHintDark,
+                        isNeutralDark && { color: palette.accent },
                       ]}
                     >
                       Update
                     </Text>
-                    <Ionicons
-                      name="chevron-forward"
+                    <ChevronRight
                       size={15}
                       color={iconTint}
                     />
@@ -627,21 +663,24 @@ export function ProfileScreen() {
                 styles.dossierRow,
                 styles.dossierRowDivider,
                 isDarkMode && styles.dossierRowDividerDark,
+                isNeutralDark && { borderBottomColor: palette.divider },
               ]}
             >
               <View
                 style={[
                   styles.dossierRowIconBox,
                   isDarkMode && styles.dossierRowIconBoxDark,
+                  isNeutralDark && { backgroundColor: palette.accentSurface },
                 ]}
               >
-                <Ionicons name="mail-outline" size={16} color={iconTint} />
+                <Mail size={16} color={iconTint} />
               </View>
               <View style={styles.dossierRowContent}>
                 <Text
                   style={[
                     styles.dossierRowLabel,
                     isDarkMode && styles.dossierRowLabelDark,
+                    isNeutralDark && { color: palette.textMuted },
                   ]}
                 >
                   Email Address
@@ -650,6 +689,7 @@ export function ProfileScreen() {
                   style={[
                     styles.dossierRowValue,
                     isDarkMode && styles.dossierRowValueDark,
+                    isNeutralDark && { color: palette.text },
                   ]}
                   numberOfLines={1}
                 >
@@ -663,15 +703,17 @@ export function ProfileScreen() {
                 style={[
                   styles.dossierRowIconBox,
                   isDarkMode && styles.dossierRowIconBoxDark,
+                  isNeutralDark && { backgroundColor: palette.accentSurface },
                 ]}
               >
-                <Ionicons name="call-outline" size={16} color={iconTint} />
+                <Phone size={16} color={iconTint} />
               </View>
               <View style={styles.dossierRowContent}>
                 <Text
                   style={[
                     styles.dossierRowLabel,
                     isDarkMode && styles.dossierRowLabelDark,
+                    isNeutralDark && { color: palette.textMuted },
                   ]}
                 >
                   Mobile Number
@@ -680,6 +722,7 @@ export function ProfileScreen() {
                   style={[
                     styles.dossierRowValue,
                     isDarkMode && styles.dossierRowValueDark,
+                    isNeutralDark && { color: palette.text },
                   ]}
                   numberOfLines={1}
                 >
@@ -695,12 +738,14 @@ export function ProfileScreen() {
               style={[
                 styles.dossierCard,
                 isDarkMode && styles.dossierCardDark,
+                isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
               ]}
             >
               <Text
                 style={[
                   styles.dossierSectionLabel,
                   isDarkMode && styles.dossierSectionLabelDark,
+                  isNeutralDark && { color: palette.textMuted },
                 ]}
               >
                 Civic Residency & Identity
@@ -711,16 +756,17 @@ export function ProfileScreen() {
                   styles.dossierRow,
                   styles.dossierRowDivider,
                   isDarkMode && styles.dossierRowDividerDark,
+                  isNeutralDark && { borderBottomColor: palette.divider },
                 ]}
               >
                 <View
                   style={[
                     styles.dossierRowIconBox,
                     isDarkMode && styles.dossierRowIconBoxDark,
+                    isNeutralDark && { backgroundColor: palette.accentSurface },
                   ]}
                 >
-                  <Ionicons
-                    name="calendar-outline"
+                  <Calendar
                     size={16}
                     color={iconTint}
                   />
@@ -730,6 +776,7 @@ export function ProfileScreen() {
                     style={[
                       styles.dossierRowLabel,
                       isDarkMode && styles.dossierRowLabelDark,
+                      isNeutralDark && { color: palette.textMuted },
                     ]}
                   >
                     Date of Birth
@@ -738,6 +785,7 @@ export function ProfileScreen() {
                     style={[
                       styles.dossierRowValue,
                       isDarkMode && styles.dossierRowValueDark,
+                      isNeutralDark && { color: palette.text },
                     ]}
                   >
                     {displayDob}
@@ -750,21 +798,24 @@ export function ProfileScreen() {
                   styles.dossierRow,
                   styles.dossierRowDivider,
                   isDarkMode && styles.dossierRowDividerDark,
+                  isNeutralDark && { borderBottomColor: palette.divider },
                 ]}
               >
                 <View
                   style={[
                     styles.dossierRowIconBox,
                     isDarkMode && styles.dossierRowIconBoxDark,
+                    isNeutralDark && { backgroundColor: palette.accentSurface },
                   ]}
                 >
-                  <Ionicons name="person-outline" size={16} color={iconTint} />
+                  <User size={16} color={iconTint} />
                 </View>
                 <View style={styles.dossierRowContent}>
                   <Text
                     style={[
                       styles.dossierRowLabel,
                       isDarkMode && styles.dossierRowLabelDark,
+                      isNeutralDark && { color: palette.textMuted },
                     ]}
                   >
                     Gender & Civil Status
@@ -773,6 +824,7 @@ export function ProfileScreen() {
                     style={[
                       styles.dossierRowValue,
                       isDarkMode && styles.dossierRowValueDark,
+                      isNeutralDark && { color: palette.text },
                     ]}
                   >
                     {displayGenderCivil}
@@ -785,16 +837,17 @@ export function ProfileScreen() {
                   styles.dossierRow,
                   styles.dossierRowDivider,
                   isDarkMode && styles.dossierRowDividerDark,
+                  isNeutralDark && { borderBottomColor: palette.divider },
                 ]}
               >
                 <View
                   style={[
                     styles.dossierRowIconBox,
                     isDarkMode && styles.dossierRowIconBoxDark,
+                    isNeutralDark && { backgroundColor: palette.accentSurface },
                   ]}
                 >
-                  <Ionicons
-                    name="business-outline"
+                  <Building2
                     size={16}
                     color={iconTint}
                   />
@@ -804,6 +857,7 @@ export function ProfileScreen() {
                     style={[
                       styles.dossierRowLabel,
                       isDarkMode && styles.dossierRowLabelDark,
+                      isNeutralDark && { color: palette.textMuted },
                     ]}
                   >
                     Barangay
@@ -812,6 +866,7 @@ export function ProfileScreen() {
                     style={[
                       styles.dossierRowValue,
                       isDarkMode && styles.dossierRowValueDark,
+                      isNeutralDark && { color: palette.text },
                     ]}
                   >
                     {displayBarangay
@@ -826,10 +881,10 @@ export function ProfileScreen() {
                   style={[
                     styles.dossierRowIconBox,
                     isDarkMode && styles.dossierRowIconBoxDark,
+                    isNeutralDark && { backgroundColor: palette.accentSurface },
                   ]}
                 >
-                  <Ionicons
-                    name="location-outline"
+                  <MapPin
                     size={16}
                     color={iconTint}
                   />
@@ -839,6 +894,7 @@ export function ProfileScreen() {
                     style={[
                       styles.dossierRowLabel,
                       isDarkMode && styles.dossierRowLabelDark,
+                      isNeutralDark && { color: palette.textMuted },
                     ]}
                   >
                     Residential Address
@@ -847,6 +903,7 @@ export function ProfileScreen() {
                     style={[
                       styles.dossierRowValueStacked,
                       isDarkMode && styles.dossierRowValueDark,
+                      isNeutralDark && { color: palette.text },
                     ]}
                   >
                     {displayAddress}

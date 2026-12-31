@@ -1,9 +1,9 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Check, CheckCircle2, CircleUser, X } from 'lucide-react-native';
 import { Badge } from '@/src/components/ui/Badge';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { styles } from '../styles/CitizenScholarshipDetail.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 import { ProgressStage } from './detailHelpers';
 
 export interface ApplicationTimelineSectionProps {
@@ -14,9 +14,12 @@ export interface ApplicationTimelineSectionProps {
 
 export function ApplicationTimelineSection({
   scholarshipStages,
-  isDarkMode,
+  isDarkMode: propDark,
   application,
 }: ApplicationTimelineSectionProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette } = useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
+
   return (
     <>
         <View style={{ marginTop: 4 }}>
@@ -48,33 +51,39 @@ export function ApplicationTimelineSection({
                         borderColor: "#16A34A",
                       },
                       isCurrent && {
-                        backgroundColor: isDarkMode
-                          ? "#2E1065"
-                          : "#FAF5FF",
-                        borderColor: isDarkMode
-                          ? "#C084FC"
-                          : "#7E22CE",
+                        backgroundColor: isNeutralDark
+                          ? palette.accentSurface
+                          : isDarkMode
+                            ? "#2E1065"
+                            : "#FAF5FF",
+                        borderColor: isNeutralDark
+                          ? palette.accent
+                          : isDarkMode
+                            ? "#C084FC"
+                            : "#7E22CE",
                         borderWidth: 2,
                       },
                       isNotReached && {
                         backgroundColor: isDarkMode
-                          ? "#111827"
+                          ? isNeutralDark
+                            ? palette.bg
+                            : "#111827"
                           : "#F8FAFC",
                         borderColor: isDarkMode
-                          ? "#374151"
+                          ? isNeutralDark
+                            ? palette.border
+                            : "#374151"
                           : "#E2E8F0",
                       },
                     ]}
                   >
                     {isStopped ? (
-                      <IconSymbol
-                        name="xmark"
+                      <X
                         size={12}
                         color="#DC2626"
                       />
                     ) : isCompleted ? (
-                      <IconSymbol
-                        name="checkmark"
+                      <Check
                         size={12}
                         color="#FFFFFF"
                       />
@@ -84,7 +93,7 @@ export function ApplicationTimelineSection({
                           width: 8,
                           height: 8,
                           borderRadius: 4,
-                          backgroundColor: "#7E22CE",
+                          backgroundColor: isNeutralDark ? palette.accent : "#7E22CE",
                         }}
                       />
                     ) : (
@@ -110,7 +119,7 @@ export function ApplicationTimelineSection({
                             : "#FCA5A5",
                         },
                         isNotReached && isDarkMode && {
-                          backgroundColor: "#374151",
+                          backgroundColor: isNeutralDark ? palette.divider : "#374151",
                         },
                       ]}
                     />
@@ -131,12 +140,16 @@ export function ApplicationTimelineSection({
                       borderWidth: 1,
                     },
                     isCurrent && {
-                      backgroundColor: isDarkMode
-                        ? "#1E1B4B"
-                        : "#F5F3FF",
-                      borderColor: isDarkMode
-                        ? "#4338CA"
-                        : "#DDD6FE",
+                      backgroundColor: isNeutralDark
+                        ? palette.surfaceElevated
+                        : isDarkMode
+                          ? "#1E1B4B"
+                          : "#F5F3FF",
+                      borderColor: isNeutralDark
+                        ? palette.accentBorder
+                        : isDarkMode
+                          ? "#4338CA"
+                          : "#DDD6FE",
                       borderWidth: 1,
                     },
                     isNotReached && { opacity: 0.7 },
@@ -147,12 +160,12 @@ export function ApplicationTimelineSection({
                       <Text
                         style={[
                           styles.timelineCategory,
-                          isDarkMode && { color: "#94A3B8" },
+                          isDarkMode && { color: palette.textMuted },
                           isStopped && {
                             color: isDarkMode ? "#FCA5A5" : "#991B1B",
                           },
                           isCurrent && {
-                            color: isDarkMode ? "#A5B4FC" : "#6366F1",
+                            color: isNeutralDark ? palette.accent : isDarkMode ? "#A5B4FC" : "#6366F1",
                           },
                         ]}
                       >
@@ -246,8 +259,7 @@ export function ApplicationTimelineSection({
                         marginTop: 8,
                       }}
                     >
-                      <Ionicons
-                        name="checkmark-circle"
+                      <CheckCircle2
                         size={12}
                         color={isDarkMode ? "#4ADE80" : "#16A34A"}
                       />
@@ -273,8 +285,7 @@ export function ApplicationTimelineSection({
                         marginTop: 6,
                       }}
                     >
-                      <Ionicons
-                        name="person-circle-outline"
+                      <CircleUser
                         size={13}
                         color={isDarkMode ? "#C084FC" : "#7E22CE"}
                       />

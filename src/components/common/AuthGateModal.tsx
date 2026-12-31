@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Shield, ShieldCheck, User, Users } from 'lucide-react-native';
 import { useTheme } from '@/src/context/ThemeContext';
 
 export interface AuthGateModalProps {
@@ -28,7 +28,7 @@ export function AuthGateModal({
   onRegister,
 }: AuthGateModalProps) {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
 
   const handleSignIn = () => {
     onClose();
@@ -55,13 +55,13 @@ export function AuthGateModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={styles.authGateOverlay}>
+      <View style={[styles.authGateOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}>
         <View
           style={[
             styles.authGateCard,
             isDarkMode && {
-              backgroundColor: '#1C2541',
-              borderColor: '#3A506B',
+              backgroundColor: isNeutralDark ? palette.surface : '#1C2541',
+              borderColor: isNeutralDark ? palette.border : '#3A506B',
               borderWidth: 1,
             },
           ]}
@@ -70,21 +70,23 @@ export function AuthGateModal({
           <View
             style={[
               styles.authGateIconRing,
-              isDarkMode && { backgroundColor: '#0F2942', borderColor: '#1E3A8A' },
+              isDarkMode && {
+                backgroundColor: isNeutralDark ? palette.accentSurface : '#0F2942',
+                borderColor: isNeutralDark ? palette.accentBorder : '#1E3A8A',
+              },
             ]}
           >
-            <IconSymbol
-              name="lock.shield.fill"
+            <ShieldCheck
               size={34}
-              color={isDarkMode ? '#38BDF8' : '#165B7E'}
+              color={isDarkMode ? (isNeutralDark ? palette.accent : '#38BDF8') : '#165B7E'}
             />
           </View>
 
           {/* Title & Subtitle */}
-          <Text style={[styles.authGateTitle, isDarkMode && { color: '#F8FAFC' }]}>
+          <Text style={[styles.authGateTitle, isDarkMode && { color: palette.text }]}>
             {title}
           </Text>
-          <Text style={[styles.authGateSub, isDarkMode && { color: '#CBD5E1' }]}>
+          <Text style={[styles.authGateSub, isDarkMode && { color: palette.textSecondary }]}>
             {message}
           </Text>
 
@@ -93,13 +95,13 @@ export function AuthGateModal({
             <View
               style={[
                 styles.authGateBrandLine,
-                isDarkMode && { backgroundColor: '#3A506B' },
+                isDarkMode && { backgroundColor: isNeutralDark ? palette.divider : '#3A506B' },
               ]}
             />
             <Text
               style={[
                 styles.authGateBrandText,
-                isDarkMode && { color: '#94A3B8' },
+                isDarkMode && { color: palette.textMuted },
               ]}
             >
               CIVENTRAL CITY GOVERNMENT
@@ -107,7 +109,7 @@ export function AuthGateModal({
             <View
               style={[
                 styles.authGateBrandLine,
-                isDarkMode && { backgroundColor: '#3A506B' },
+                isDarkMode && { backgroundColor: isNeutralDark ? palette.divider : '#3A506B' },
               ]}
             />
           </View>
@@ -115,22 +117,27 @@ export function AuthGateModal({
           {/* Action Buttons */}
           <View style={styles.authGateActions}>
             <TouchableOpacity
-              style={styles.authGateLoginBtn}
+              style={[
+                styles.authGateLoginBtn,
+                isNeutralDark && { backgroundColor: palette.accentFill },
+              ]}
               onPress={handleSignIn}
               activeOpacity={0.88}
               accessibilityRole="button"
               accessibilityLabel="Sign in to your account"
             >
-              <IconSymbol name="person.fill" size={16} color="#FFFFFF" />
-              <Text style={styles.authGateLoginText}>Sign In to My Account</Text>
+              <User size={16} color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
+              <Text style={[styles.authGateLoginText, isNeutralDark && { color: palette.accentText }]}>
+                Sign In to My Account
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[
                 styles.authGateRegisterBtn,
                 isDarkMode && {
-                  backgroundColor: '#0F2942',
-                  borderColor: '#1E40AF',
+                  backgroundColor: isNeutralDark ? palette.surfaceElevated : '#172554',
+                  borderColor: isNeutralDark ? palette.accentBorder : '#1E3A8A',
                 },
               ]}
               onPress={handleRegister}
@@ -138,15 +145,14 @@ export function AuthGateModal({
               accessibilityRole="button"
               accessibilityLabel="Create a citizen account"
             >
-              <IconSymbol
-                name="person.2.fill"
+              <Users
                 size={16}
-                color={isDarkMode ? '#38BDF8' : '#165B7E'}
+                color={isDarkMode ? palette.accent : '#1E3A8A'}
               />
               <Text
                 style={[
                   styles.authGateRegisterText,
-                  isDarkMode && { color: '#38BDF8' },
+                  isDarkMode && { color: palette.accent },
                 ]}
               >
                 Create a Citizen Account
@@ -156,7 +162,10 @@ export function AuthGateModal({
             <TouchableOpacity
               style={[
                 styles.authGateCancelBtn,
-                isDarkMode && { backgroundColor: '#334155', borderColor: '#475569' },
+                isDarkMode && {
+                  backgroundColor: isNeutralDark ? palette.surfaceElevated : '#334155',
+                  borderColor: isNeutralDark ? palette.border : '#475569',
+                },
               ]}
               onPress={onClose}
               activeOpacity={0.7}
@@ -166,7 +175,7 @@ export function AuthGateModal({
               <Text
                 style={[
                   styles.authGateCancelText,
-                  isDarkMode && { color: '#F8FAFC' },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 Continue Browsing as Guest
@@ -176,7 +185,7 @@ export function AuthGateModal({
 
           {/* Footer Security Badge */}
           <View style={styles.authGateFooter}>
-            <IconSymbol name="shield.fill" size={11} color="#94A3B8" />
+            <Shield size={11} color="#94A3B8" />
             <Text
               style={[
                 styles.authGateFooterText,
@@ -262,7 +271,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#165B7E',
+    backgroundColor: '#1E3A8A',
     borderRadius: 14,
     paddingVertical: 15,
     gap: 8,
@@ -286,7 +295,7 @@ const styles = StyleSheet.create({
   authGateRegisterText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#165B7E',
+    color: '#1E3A8A',
   },
   authGateCancelBtn: {
     alignItems: 'center',

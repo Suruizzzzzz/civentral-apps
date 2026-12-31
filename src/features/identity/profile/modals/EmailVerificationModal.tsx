@@ -9,8 +9,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { Mail } from "lucide-react-native";
 import { DirectionalStepView } from "@/src/components/ui/DirectionalStepView";
+import { useTheme } from "@/src/context/ThemeContext";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface EmailVerificationModalProps {
@@ -28,6 +29,7 @@ export function EmailVerificationModal({
   onVerified,
   isDarkMode,
 }: EmailVerificationModalProps) {
+  const { isNeutralDark, palette } = useTheme();
   const [email, setEmail] = useState(currentEmail);
   const [otpCode, setOtpCode] = useState("");
   const [step, setStep] = useState<"email" | "otp">("email");
@@ -101,13 +103,13 @@ export function EmailVerificationModal({
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardAvoidOverlay}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: "rgba(0, 0, 0, 0.72)" }]}>
           <View
             style={[
               styles.editModalContainer,
               isDarkMode && {
-                backgroundColor: "#1C2541",
-                borderColor: "#3A506B",
+                backgroundColor: isNeutralDark ? palette.surface : "#1C2541",
+                borderColor: isNeutralDark ? palette.border : "#3A506B",
                 borderWidth: 1,
               },
             ]}
@@ -118,12 +120,12 @@ export function EmailVerificationModal({
                   width: 36,
                   height: 36,
                   borderRadius: 18,
-                  backgroundColor: isDarkMode ? "#1E1B4B" : "#EEF2FF",
+                  backgroundColor: isDarkMode ? (isNeutralDark ? palette.accentSurface : "#1E1B4B") : "#EEF2FF",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <IconSymbol name="envelope.fill" size={18} color="#4F46E5" />
+                <Mail size={18} color={isNeutralDark ? palette.accent : "#4F46E5"} />
               </View>
               <Text
                 style={[
@@ -163,9 +165,9 @@ export function EmailVerificationModal({
                   style={[
                     styles.modalInput,
                     isDarkMode && {
-                      backgroundColor: "#0F172A",
-                      borderColor: "#3A506B",
-                      color: "#F8FAFC",
+                      backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                      borderColor: isNeutralDark ? palette.border : "#3A506B",
+                      color: palette.text,
                     },
                   ]}
                   placeholder="name@example.com"
@@ -183,7 +185,7 @@ export function EmailVerificationModal({
                   <TouchableOpacity
                     style={[
                       styles.modalCancelBtn,
-                      isDarkMode && { backgroundColor: "#334155" },
+                      isDarkMode && { backgroundColor: isNeutralDark ? palette.surfaceElevated : "#334155" },
                     ]}
                     onPress={onClose}
                     activeOpacity={0.7}
@@ -199,15 +201,15 @@ export function EmailVerificationModal({
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={styles.modalSaveBtn}
+                    style={[styles.modalSaveBtn, isNeutralDark && { backgroundColor: palette.accentFill }]}
                     onPress={handleSendOtp}
                     disabled={isSending}
                     activeOpacity={0.85}
                   >
                     {isSending ? (
-                      <ActivityIndicator color="#FFFFFF" size="small" />
+                      <ActivityIndicator color={isNeutralDark ? palette.accentText : "#FFFFFF"} size="small" />
                     ) : (
-                      <Text style={styles.modalSaveText}>Send Code</Text>
+                      <Text style={[styles.modalSaveText, isNeutralDark && { color: palette.accentText }]}>Send Code</Text>
                     )}
                   </TouchableOpacity>
                 </View>
@@ -222,9 +224,9 @@ export function EmailVerificationModal({
                     styles.modalInput,
                     { letterSpacing: 6, fontSize: 18, textAlign: "center", fontWeight: "700" },
                     isDarkMode && {
-                      backgroundColor: "#0F172A",
-                      borderColor: "#3A506B",
-                      color: "#F8FAFC",
+                      backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                      borderColor: isNeutralDark ? palette.border : "#3A506B",
+                      color: palette.text,
                     },
                   ]}
                   placeholder="------"
@@ -243,13 +245,13 @@ export function EmailVerificationModal({
                     onPress={() => setStep("email")}
                     activeOpacity={0.7}
                   >
-                    <Text style={{ fontSize: 13, color: isDarkMode ? "#818CF8" : "#4F46E5", fontWeight: "600" }}>
+                    <Text style={{ fontSize: 13, color: isDarkMode ? palette.accent : "#1E3A8A", fontWeight: "600" }}>
                       Change Email
                     </Text>
                   </TouchableOpacity>
 
                   {countdown > 0 ? (
-                    <Text style={{ fontSize: 13, color: isDarkMode ? "#94A3B8" : "#64748B" }}>
+                    <Text style={{ fontSize: 13, color: isDarkMode ? palette.textMuted : "#64748B" }}>
                       Resend in {countdown}s
                     </Text>
                   ) : (
@@ -257,7 +259,7 @@ export function EmailVerificationModal({
                       onPress={handleSendOtp}
                       activeOpacity={0.7}
                     >
-                      <Text style={{ fontSize: 13, color: isDarkMode ? "#818CF8" : "#4F46E5", fontWeight: "700" }}>
+                      <Text style={{ fontSize: 13, color: isDarkMode ? palette.accent : "#1E3A8A", fontWeight: "700" }}>
                         Resend Code
                       </Text>
                     </TouchableOpacity>
@@ -268,7 +270,7 @@ export function EmailVerificationModal({
                   <TouchableOpacity
                     style={[
                       styles.modalCancelBtn,
-                      isDarkMode && { backgroundColor: "#334155" },
+                      isDarkMode && { backgroundColor: isNeutralDark ? palette.surfaceElevated : "#334155" },
                     ]}
                     onPress={onClose}
                     activeOpacity={0.7}
@@ -286,6 +288,7 @@ export function EmailVerificationModal({
                   <TouchableOpacity
                     style={[
                       styles.modalSaveBtn,
+                      isNeutralDark && { backgroundColor: palette.accentFill },
                       otpCode.length < 6 && styles.modalSaveBtnDisabled,
                     ]}
                     onPress={handleVerifyOtp}
@@ -293,9 +296,9 @@ export function EmailVerificationModal({
                     activeOpacity={0.85}
                   >
                     {isVerifying ? (
-                      <ActivityIndicator color="#FFFFFF" size="small" />
+                      <ActivityIndicator color={isNeutralDark ? palette.accentText : "#FFFFFF"} size="small" />
                     ) : (
-                      <Text style={styles.modalSaveText}>Verify Email</Text>
+                      <Text style={[styles.modalSaveText, isNeutralDark && { color: palette.accentText }]}>Verify Email</Text>
                     )}
                   </TouchableOpacity>
                 </View>

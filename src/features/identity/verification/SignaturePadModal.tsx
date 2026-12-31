@@ -8,7 +8,8 @@ import {
   View,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Check, Image as ImageIcon, Signature, Trash2, X } from 'lucide-react-native';
+import { useTheme } from '@/src/context/ThemeContext';
 
 export interface SignaturePadModalProps {
   visible: boolean;
@@ -25,6 +26,7 @@ export function SignaturePadModal({
   onUploadPhotoInstead,
   isDarkMode,
 }: SignaturePadModalProps) {
+  const { isNeutralDark, palette } = useTheme();
   const [paths, setPaths] = useState<string[]>([]);
   const currentPathRef = useRef<string>('');
 
@@ -78,8 +80,16 @@ export function SignaturePadModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={localStyles.overlay}>
-        <View style={[localStyles.card, isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' }]}>
+      <View style={[localStyles.overlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}>
+        <View
+          style={[
+            localStyles.card,
+            isDarkMode && {
+              backgroundColor: isNeutralDark ? palette.surface : '#1C2541',
+              borderColor: isNeutralDark ? palette.border : '#3A506B',
+            },
+          ]}
+        >
           <View style={localStyles.header}>
             <View>
               <Text style={[localStyles.title, isDarkMode && { color: '#F8FAFC' }]}>
@@ -90,7 +100,7 @@ export function SignaturePadModal({
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <IconSymbol name="xmark" size={20} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+              <X size={20} color={isDarkMode ? '#94A3B8' : '#64748B'} />
             </TouchableOpacity>
           </View>
 
@@ -98,7 +108,10 @@ export function SignaturePadModal({
           <View
             style={[
               localStyles.canvasContainer,
-              isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' },
+              isDarkMode && {
+                backgroundColor: isNeutralDark ? palette.bg : '#0F172A',
+                borderColor: isNeutralDark ? palette.border : '#334155',
+              },
             ]}
             onStartShouldSetResponder={() => true}
             onMoveShouldSetResponder={() => true}
@@ -111,7 +124,7 @@ export function SignaturePadModal({
                 <Path
                   key={idx}
                   d={p}
-                  stroke={isDarkMode ? '#38BDF8' : '#0F172A'}
+                  stroke={isDarkMode ? palette.accent : '#0F172A'}
                   strokeWidth={3}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -122,7 +135,7 @@ export function SignaturePadModal({
 
             {paths.length === 0 ? (
               <View style={localStyles.placeholderBox} pointerEvents="none">
-                <IconSymbol name="signature" size={32} color={isDarkMode ? '#334155' : '#CBD5E1'} />
+                <Signature size={32} color={isDarkMode ? '#334155' : '#CBD5E1'} />
                 <Text style={[localStyles.placeholderText, isDarkMode && { color: '#64748B' }]}>
                   Sign here with your finger
                 </Text>
@@ -138,7 +151,7 @@ export function SignaturePadModal({
                 onPress={handleClear}
                 activeOpacity={0.8}
               >
-                <IconSymbol name="trash" size={16} color={isDarkMode ? '#CBD5E1' : '#475569'} />
+                <Trash2 size={16} color={isDarkMode ? '#CBD5E1' : '#475569'} />
                 <Text style={[localStyles.btnSecondaryText, isDarkMode && { color: '#CBD5E1' }]}>Clear</Text>
               </TouchableOpacity>
 
@@ -151,8 +164,8 @@ export function SignaturePadModal({
                   }}
                   activeOpacity={0.8}
                 >
-                  <IconSymbol name="photo.fill" size={16} color={isDarkMode ? '#38BDF8' : '#0284C7'} />
-                  <Text style={[localStyles.btnSecondaryText, isDarkMode && { color: '#38BDF8' }]}>Upload Photo</Text>
+                  <ImageIcon size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+                  <Text style={[localStyles.btnSecondaryText, isDarkMode && { color: '#BFDBFE' }]}>Upload Photo</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -166,7 +179,7 @@ export function SignaturePadModal({
               disabled={paths.length === 0}
               activeOpacity={0.85}
             >
-              <IconSymbol name="checkmark" size={16} color="#FFFFFF" />
+              <Check size={16} color="#FFFFFF" />
               <Text style={localStyles.btnPrimaryText}>Confirm Signature</Text>
             </TouchableOpacity>
           </View>
@@ -273,7 +286,7 @@ const localStyles = StyleSheet.create({
     height: 48,
     paddingHorizontal: 16,
     borderRadius: 12,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,

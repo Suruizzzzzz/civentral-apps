@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ChevronLeft, Eye, EyeOff } from 'lucide-react-native';
 import { AuthService } from '@/src/services/auth-service';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { useGoogleAuth } from '../hooks/useGoogleAuth';
@@ -127,7 +127,7 @@ export function LoginScreen() {
               activeOpacity={0.75}
               accessibilityRole="button"
               accessibilityLabel="Go back to authentication options">
-              <IconSymbol name="chevron.right" size={20} color="#0F172A" style={styles.backIcon} />
+              <ChevronLeft size={20} color="#0F172A" />
             </TouchableOpacity>
           </View>
 
@@ -179,11 +179,11 @@ export function LoginScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
                 accessibilityState={{ selected: isPasswordVisible }}>
-                <IconSymbol
-                  name={isPasswordVisible ? 'eye.slash.fill' : 'eye.fill'}
-                  size={20}
-                  color="#64748B"
-                />
+                {isPasswordVisible ? (
+                  <EyeOff size={20} color="#64748B" />
+                ) : (
+                  <Eye size={20} color="#64748B" />
+                )}
               </TouchableOpacity>
             </View>
 

@@ -4,20 +4,23 @@ import { Stack, useRouter } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { HeaderBar } from '@/src/components/common/HeaderBar';
 import { StandaloneTabBar } from '@/src/components/navigation/StandaloneTabBar';
+import { useTheme } from '@/src/context/ThemeContext';
 
 export default function HousingLayout() {
   const router = useRouter();
+  const { palette } = useTheme();
   const reducedMotion = useReducedMotion();
   return (
-    <View style={styles.shell}>
+    <View style={[styles.shell, { backgroundColor: palette.bg }]}>
       <HeaderBar subtitle="Housing & Urban Development" onNotificationPress={() => router.push('/(tabs)/notifications' as any)} />
-      <View style={styles.content}>
+      <View style={[styles.content, { backgroundColor: palette.bg }]}>
         <Stack
           screenOptions={{
             headerShown: false,
             animation: reducedMotion ? 'none' : 'fade',
             animationDuration: reducedMotion ? 0 : 240,
             gestureEnabled: true,
+            contentStyle: { backgroundColor: palette.bg },
           }}
         />
       </View>
@@ -25,4 +28,4 @@ export default function HousingLayout() {
     </View>
   );
 }
-const styles = StyleSheet.create({ shell: { flex: 1, backgroundColor: '#F8FAFC' }, content: { flex: 1 } });
+const styles = StyleSheet.create({ shell: { flex: 1 }, content: { flex: 1 } });

@@ -20,8 +20,17 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
 import NetInfo from '@react-native-community/netinfo';
-import { Ionicons } from '@expo/vector-icons';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import {
+  ArrowDownToLine,
+  File as FileIcon,
+  FileText,
+  Maximize2,
+  Minimize2,
+  Search,
+  Share2,
+  TriangleAlert,
+  X,
+} from 'lucide-react-native';
 import { useTheme } from '@/src/context/ThemeContext';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { styles } from './InAppDocumentViewer.styles';
@@ -126,7 +135,7 @@ function InAppDocumentViewerModalContent({
   onDownloadSuccess,
   onRetry,
 }: InAppDocumentViewerModalProps) {
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
 
@@ -623,7 +632,13 @@ function InAppDocumentViewerModalContent({
       onRequestClose={handleClose}
     >
       <View style={styles.modalOverlay}>
-        <Animated.View style={[styles.backdrop, { opacity: backdropAnim }]}>
+        <Animated.View
+          style={[
+            styles.backdrop,
+            { opacity: backdropAnim },
+            isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+          ]}
+        >
           <Pressable
             style={{ flex: 1 }}
             onPress={handleClose}
@@ -638,6 +653,7 @@ function InAppDocumentViewerModalContent({
             isFullscreen && styles.modalContainerFullscreen,
             isFullscreen && { paddingTop: Math.max(insets.top, 12) },
             isDarkMode ? styles.darkBg : styles.lightBg,
+            isNeutralDark && { backgroundColor: palette.surface },
             { transform: [{ translateY: slideAnim }] },
           ]}
         >
@@ -649,6 +665,7 @@ function InAppDocumentViewerModalContent({
                   style={[
                     styles.sheetHandle,
                     isDarkMode && styles.sheetHandleDark,
+                    isNeutralDark && { backgroundColor: palette.border },
                   ]}
                 />
               </View>
@@ -659,15 +676,15 @@ function InAppDocumentViewerModalContent({
               style={[
                 styles.headerContainer,
                 isDarkMode ? styles.darkBorder : styles.lightBorder,
+                isNeutralDark && { borderBottomColor: palette.divider },
               ]}
             >
             <View style={styles.headerInfoCol}>
               {/* Title Row */}
               <View style={styles.titleRow}>
-                <IconSymbol
-                  name="doc.text.fill"
+                <FileText
                   size={17}
-                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                  color={isDarkMode ? palette.accent : '#1E3A8A'}
                 />
                 <Text
                   style={[
@@ -745,14 +762,14 @@ function InAppDocumentViewerModalContent({
             style={[
               styles.closeCircleBtn,
               isDarkMode ? styles.closeCircleBtnDark : styles.closeCircleBtnLight,
+              isNeutralDark && { backgroundColor: palette.surfaceElevated },
             ]}
             onPress={handleClose}
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Close document viewer"
           >
-            <IconSymbol
-              name="xmark"
+            <X
               size={16}
               color={isDarkMode ? '#E2E8F0' : '#475569'}
             />
@@ -765,12 +782,13 @@ function InAppDocumentViewerModalContent({
           style={[
             styles.viewportContainer,
             isDarkMode && styles.viewportContainerDark,
+            isNeutralDark && { backgroundColor: palette.bg },
             { opacity: localUri ? contentFadeAnim : 1 },
           ]}
         >
           {loadError ? (
             <View style={styles.errorBox}>
-              <IconSymbol name="exclamationmark.triangle.fill" size={36} color="#EF4444" />
+              <TriangleAlert size={36} color="#EF4444" />
               <Text style={styles.errorTitle}>Preview Unavailable</Text>
               <Text style={styles.errorSubtitle}>{loadError}</Text>
               {isMissingLocalFile ? (
@@ -789,35 +807,37 @@ function InAppDocumentViewerModalContent({
                   onPress={handleDownloadPress}
                   activeOpacity={0.8}
                 >
-                  <IconSymbol name="arrow.down.circle.fill" size={16} color="#FFFFFF" />
+                  <ArrowDownToLine size={16} color="#FFFFFF" />
                   <Text style={styles.errorDownloadBtnText}>Save File to Device</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
           ) : isOfflinePdfFallback && localUri ? (
             <View style={styles.errorBox}>
-              <IconSymbol name="doc.fill" size={38} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
-              <Text style={[styles.errorTitle, isDarkMode && { color: '#F8FAFC' }]}>
+              <FileIcon size={38} color={isDarkMode ? palette.accent : '#1E3A8A'} />
+              <Text style={[styles.errorTitle, isDarkMode && { color: palette.text }]}>
                 Cached Document Ready Offline
               </Text>
-              <Text style={[styles.errorSubtitle, isDarkMode && { color: '#CBD5E1' }]}>
+              <Text style={[styles.errorSubtitle, isDarkMode && { color: palette.textSecondary }]}>
                 {documentTitle || cleanFilename}
                 {referenceNumber ? `\nReference: ${referenceNumber}` : ''}
                 {date ? `\nIssued: ${date}` : ''}
                 {'\n\nIn-app PDF preview requires connectivity for first-time renderer load, but your saved PDF is ready to open externally or save.'}
               </Text>
               <TouchableOpacity
-                style={styles.errorDownloadBtn}
+                style={[styles.errorDownloadBtn, isNeutralDark && { backgroundColor: palette.accentFill }]}
                 onPress={handleShareExternally}
                 activeOpacity={0.8}
               >
-                <IconSymbol name="square.and.arrow.up" size={16} color="#FFFFFF" />
-                <Text style={styles.errorDownloadBtnText}>Share / Open Externally</Text>
+                <Share2 size={16} color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
+                <Text style={[styles.errorDownloadBtnText, isNeutralDark && { color: palette.accentText }]}>
+                  Share / Open Externally
+                </Text>
               </TouchableOpacity>
             </View>
           ) : !localUri ? (
             <View style={styles.loadingBox}>
-              <ActivityIndicator size="large" color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+              <ActivityIndicator size="large" color={isDarkMode ? palette.accent : '#1E3A8A'} />
               <Text
                 style={[
                   styles.loadingText,
@@ -870,7 +890,7 @@ function InAppDocumentViewerModalContent({
             </ScrollView>
           ) : (
             <View style={styles.errorBox}>
-              <IconSymbol name="doc.fill" size={40} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+              <FileIcon size={40} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
               <Text style={styles.errorTitle}>Unsupported Format</Text>
               <Text style={styles.errorSubtitle}>
                 This file type cannot be displayed in preview. Use the button below to download the file directly.
@@ -880,7 +900,7 @@ function InAppDocumentViewerModalContent({
                 onPress={handleDownloadPress}
                 activeOpacity={0.8}
               >
-                <IconSymbol name="arrow.down.circle.fill" size={16} color="#FFFFFF" />
+                <ArrowDownToLine size={16} color="#FFFFFF" />
                 <Text style={styles.errorDownloadBtnText}>Download Document</Text>
               </TouchableOpacity>
             </View>
@@ -889,14 +909,25 @@ function InAppDocumentViewerModalContent({
 
         {/* SUBTLE ZOOM & FULLSCREEN AFFORDANCE BAR */}
         {localUri && !loadError && !isOfflinePdfFallback && (isPdf || isImage) ? (
-          <View style={[styles.viewerToolbarBar, isDarkMode && styles.viewerToolbarBarDark]}>
-            <View style={[styles.zoomHintPill, isDarkMode && styles.zoomHintPillDark]}>
-              <IconSymbol
-                name="magnifyingglass"
+          <View
+            style={[
+              styles.viewerToolbarBar,
+              isDarkMode && styles.viewerToolbarBarDark,
+              isNeutralDark && { backgroundColor: palette.surface, borderTopColor: palette.divider },
+            ]}
+          >
+            <View
+              style={[
+                styles.zoomHintPill,
+                isDarkMode && styles.zoomHintPillDark,
+                isNeutralDark && { backgroundColor: palette.surfaceElevated },
+              ]}
+            >
+              <Search
                 size={12}
-                color={isDarkMode ? '#94A3B8' : '#475569'}
+                color={isDarkMode ? palette.textMuted : '#475569'}
               />
-              <Text style={[styles.zoomHintText, isDarkMode && styles.zoomHintTextDark]}>
+              <Text style={[styles.zoomHintText, isDarkMode && styles.zoomHintTextDark, isNeutralDark && { color: palette.textMuted }]}>
                 Pinch to zoom
               </Text>
             </View>
@@ -908,12 +939,18 @@ function InAppDocumentViewerModalContent({
               accessibilityRole="button"
               accessibilityLabel={isFullscreen ? 'Exit fullscreen preview' : 'Enter fullscreen preview'}
             >
-              <Ionicons
-                name={isFullscreen ? 'contract-outline' : 'expand-outline'}
-                size={14}
-                color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-              />
-              <Text style={[styles.fullscreenToggleText, isDarkMode && styles.fullscreenToggleTextDark]}>
+              {isFullscreen ? (
+                <Minimize2
+                  size={14}
+                  color={isDarkMode ? palette.accent : '#1E3A8A'}
+                />
+              ) : (
+                <Maximize2
+                  size={14}
+                  color={isDarkMode ? palette.accent : '#1E3A8A'}
+                />
+              )}
+              <Text style={[styles.fullscreenToggleText, isDarkMode && styles.fullscreenToggleTextDark, isNeutralDark && { color: palette.accent }]}>
                 {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
               </Text>
             </TouchableOpacity>
@@ -925,6 +962,7 @@ function InAppDocumentViewerModalContent({
           style={[
             styles.footerContainer,
             isDarkMode ? styles.darkFooterBg : styles.lightFooterBg,
+            isNeutralDark && { backgroundColor: palette.surface, borderTopColor: palette.divider },
             { paddingBottom: Math.max(insets.bottom, 16) },
           ]}
         >
@@ -933,6 +971,7 @@ function InAppDocumentViewerModalContent({
               style={[
                 styles.shareOutlineBtn,
                 isDarkMode ? styles.shareOutlineBtnDark : styles.shareOutlineBtnLight,
+                isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.accentBorder },
                 !localUri && styles.btnDisabled,
               ]}
               onPress={handleShareExternally}
@@ -941,15 +980,15 @@ function InAppDocumentViewerModalContent({
               accessibilityRole="button"
               accessibilityLabel="Share or open document externally"
             >
-              <IconSymbol
-                name="square.and.arrow.up"
+              <Share2
                 size={16}
-                color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                color={isDarkMode ? palette.accent : '#1E3A8A'}
               />
               <Text
                 style={[
                   styles.shareOutlineBtnText,
                   isDarkMode ? styles.shareOutlineBtnTextDark : styles.shareOutlineBtnTextLight,
+                  isNeutralDark && { color: palette.accent },
                 ]}
               >
                 Share
@@ -957,7 +996,11 @@ function InAppDocumentViewerModalContent({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.fullDownloadBtn, (isDownloading || !localUri) && styles.btnDisabled]}
+              style={[
+                styles.fullDownloadBtn,
+                isNeutralDark && { backgroundColor: palette.accentFill },
+                (isDownloading || !localUri) && styles.btnDisabled,
+              ]}
               onPress={handleDownloadPress}
               disabled={isDownloading || !localUri}
               activeOpacity={0.85}
@@ -965,11 +1008,11 @@ function InAppDocumentViewerModalContent({
               accessibilityLabel="Download PDF to device"
             >
               {isDownloading ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
               ) : (
-                <IconSymbol name="arrow.down.circle.fill" size={18} color="#FFFFFF" />
+                <ArrowDownToLine size={18} color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
               )}
-              <Text style={styles.fullDownloadBtnText}>
+              <Text style={[styles.fullDownloadBtnText, isNeutralDark && { color: palette.accentText }]}>
                 {isDownloading ? 'Saving...' : 'Download PDF'}
               </Text>
             </TouchableOpacity>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { BadgeCheck, CircleCheck } from 'lucide-react-native';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 import {
   AnimatedChevron,
@@ -91,7 +91,7 @@ export function VerificationDemographicSection({
           style={[
             styles.dropdownTrigger,
             isEmploymentDropdownOpen && styles.dropdownTriggerActive,
-            { backgroundColor: dmInputBg, borderColor: isEmploymentDropdownOpen ? '#0284C7' : dmBorder },
+            { backgroundColor: dmInputBg, borderColor: isEmploymentDropdownOpen ? '#1E3A8A' : dmBorder },
           ]}
           onPress={() => {
             triggerSelectionHaptic();
@@ -132,7 +132,7 @@ export function VerificationDemographicSection({
                   styles.dropdownOptionItem,
                   isSelected && styles.dropdownOptionItemActive,
                   isDarkMode && { borderBottomColor: '#152238' },
-                  isDarkMode && isSelected && { backgroundColor: '#0369A1' },
+                  isDarkMode && isSelected && { backgroundColor: '#1E3A8A' },
                 ]}
                 onPress={() => {
                   triggerSelectionHaptic();
@@ -151,10 +151,9 @@ export function VerificationDemographicSection({
                     {item}
                   </Text>
                   {isSelected && (
-                    <IconSymbol
-                      name="checkmark.circle.fill"
+                    <CircleCheck
                       size={18}
-                      color={isDarkMode ? '#FFFFFF' : '#0284C7'}
+                      color={isDarkMode ? '#FFFFFF' : '#1E3A8A'}
                     />
                   )}
                 </TouchableOpacity>
@@ -172,7 +171,7 @@ export function VerificationDemographicSection({
           style={[
             styles.dropdownTrigger,
             isOccupationDropdownOpen && styles.dropdownTriggerActive,
-            { backgroundColor: dmInputBg, borderColor: isOccupationDropdownOpen ? '#0284C7' : dmBorder },
+            { backgroundColor: dmInputBg, borderColor: isOccupationDropdownOpen ? '#1E3A8A' : dmBorder },
           ]}
           onPress={() => {
             triggerSelectionHaptic();
@@ -213,7 +212,7 @@ export function VerificationDemographicSection({
                   styles.dropdownOptionItem,
                   isSelected && styles.dropdownOptionItemActive,
                   isDarkMode && { borderBottomColor: '#152238' },
-                  isDarkMode && isSelected && { backgroundColor: '#0369A1' },
+                  isDarkMode && isSelected && { backgroundColor: '#1E3A8A' },
                 ]}
                 onPress={() => {
                   triggerSelectionHaptic();
@@ -232,10 +231,9 @@ export function VerificationDemographicSection({
                     {item}
                   </Text>
                   {isSelected && (
-                    <IconSymbol
-                      name="checkmark.circle.fill"
+                    <CircleCheck
                       size={18}
-                      color={isDarkMode ? '#FFFFFF' : '#0284C7'}
+                      color={isDarkMode ? '#FFFFFF' : '#1E3A8A'}
                     />
                   )}
                 </TouchableOpacity>
@@ -253,7 +251,7 @@ export function VerificationDemographicSection({
           style={[
             styles.dropdownTrigger,
             isEducationDropdownOpen && styles.dropdownTriggerActive,
-            { backgroundColor: dmInputBg, borderColor: isEducationDropdownOpen ? '#0284C7' : dmBorder },
+            { backgroundColor: dmInputBg, borderColor: isEducationDropdownOpen ? '#1E3A8A' : dmBorder },
           ]}
           onPress={() => {
             triggerSelectionHaptic();
@@ -294,7 +292,7 @@ export function VerificationDemographicSection({
                   styles.dropdownOptionItem,
                   isSelected && styles.dropdownOptionItemActive,
                   isDarkMode && { borderBottomColor: '#152238' },
-                  isDarkMode && isSelected && { backgroundColor: '#0369A1' },
+                  isDarkMode && isSelected && { backgroundColor: '#1E3A8A' },
                 ]}
                 onPress={() => {
                   triggerSelectionHaptic();
@@ -313,10 +311,9 @@ export function VerificationDemographicSection({
                     {item}
                   </Text>
                   {isSelected && (
-                    <IconSymbol
-                      name="checkmark.circle.fill"
+                    <CircleCheck
                       size={18}
-                      color={isDarkMode ? '#FFFFFF' : '#0284C7'}
+                      color={isDarkMode ? '#FFFFFF' : '#1E3A8A'}
                     />
                   )}
                 </TouchableOpacity>
@@ -359,7 +356,7 @@ export function VerificationDemographicSection({
               marginBottom: 10,
             }}
           >
-            <IconSymbol name="checkmark.seal.fill" size={16} color={isDarkMode ? '#60A5FA' : '#2563EB'} />
+            <BadgeCheck size={16} color={isDarkMode ? '#60A5FA' : '#2563EB'} />
             <Text
               style={{
                 flex: 1,

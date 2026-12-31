@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleProp, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ChevronLeft } from 'lucide-react-native';
 import { useTheme } from '@/src/context/ThemeContext';
 
 export interface SeamlessBackHeaderProps {
@@ -20,8 +20,8 @@ export function SeamlessBackHeader({
   showDivider = true,
   containerStyle,
 }: SeamlessBackHeaderProps) {
-  const { isDarkMode } = useTheme();
-  const accentColor = isDarkMode ? '#BFDBFE' : '#1E3A8A';
+  const { palette } = useTheme();
+  const accentColor = palette.accent;
 
   return (
     <View style={[styles.wrapper, containerStyle]}>
@@ -32,7 +32,7 @@ export function SeamlessBackHeader({
         accessibilityRole="button"
         accessibilityLabel={label}
       >
-        <IconSymbol name="chevron.left" size={16} color={accentColor} />
+        <ChevronLeft size={16} color={accentColor} />
         <Text style={[styles.backText, { color: accentColor }]}>{label}</Text>
       </TouchableOpacity>
 
@@ -40,7 +40,7 @@ export function SeamlessBackHeader({
         <View
           style={[
             styles.divider,
-            { backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' },
+            { backgroundColor: palette.divider },
             !title && { marginBottom: 10 },
           ]}
         />
@@ -48,11 +48,11 @@ export function SeamlessBackHeader({
 
       {title ? (
         <View style={styles.titleBlock}>
-          <Text style={[styles.title, isDarkMode && { color: '#F8FAFC' }]}>
+          <Text style={[styles.title, { color: palette.text }]}>
             {title}
           </Text>
           {subtitle ? (
-            <Text style={[styles.subtitle, isDarkMode && { color: '#94A3B8' }]}>
+            <Text style={[styles.subtitle, { color: palette.textMuted }]}>
               {subtitle}
             </Text>
           ) : null}

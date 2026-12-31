@@ -10,12 +10,13 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Badge } from "@/src/components/ui/Badge";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { Circle, CircleCheck, Clock, FileText, ShieldCheck } from "lucide-react-native";
 import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
 import { Skeleton } from "@/src/components/ui/Skeleton";
-import { useTheme } from "@/src/context/ThemeContext";
+import { useEducationTheme } from "../styles/common.styles";
 import { AuthService } from "@/src/services/auth-service";
 import {
   CitizenVerificationService,
@@ -44,7 +45,9 @@ export function ScholarshipDetailsScreen() {
   const periodId = params.period_id ? String(params.period_id).trim() : undefined;
   const isDashboardSource = params.source === "dashboard";
 
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette, card, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const insets = useSafeAreaInsets();
 
   const [program, setProgram] = useState<ScholarshipProgram | null>(null);
   const [dashboardData, setDashboardData] =
@@ -164,17 +167,20 @@ export function ScholarshipDetailsScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom, 12) + 108 },
+      ]}
       showsVerticalScrollIndicator={false}
       style={{
-        backgroundColor: isDarkMode ? "#0B132B" : "#F8FAFC",
+        backgroundColor: palette.bg,
       }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
-          colors={["#1E3A8A"]}
+          tintColor={palette.accent}
+          colors={[palette.accentFill]}
         />
       }
     >
@@ -189,6 +195,7 @@ export function ScholarshipDetailsScreen() {
         <View
           style={[
             styles.sectionCard,
+            isDarkMode && card,
             { borderColor: "#EF4444", borderWidth: 1, padding: 16 },
           ]}
         >
@@ -204,7 +211,7 @@ export function ScholarshipDetailsScreen() {
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: "#1E3A8A",
+              backgroundColor: palette.accentFill,
               paddingVertical: 8,
               paddingHorizontal: 16,
               borderRadius: 8,
@@ -216,7 +223,7 @@ export function ScholarshipDetailsScreen() {
               loadDetails();
             }}
           >
-            <Text style={{ color: "#FFFFFF", fontWeight: "600" }}>Retry</Text>
+            <Text style={{ color: palette.accentText, fontWeight: "600" }}>Retry</Text>
           </TouchableOpacity>
         </View>
       ) : isLoading ? (
@@ -231,10 +238,8 @@ export function ScholarshipDetailsScreen() {
           <View
             style={[
               styles.headerCard,
-              isDarkMode && {
-                backgroundColor: "#1E293B",
-                borderColor: "#334155",
-              },
+              isDarkMode &&
+                (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
             ]}
           >
             <View style={styles.badgeRow}>
@@ -269,16 +274,14 @@ export function ScholarshipDetailsScreen() {
             <View
               style={[
                 styles.sectionCard,
-                isDarkMode && {
-                  backgroundColor: "#1E293B",
-                  borderColor: "#334155",
-                },
+                isDarkMode &&
+                  (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
               ]}
             >
               <Text
                 style={[
                   styles.sectionTitle,
-                  isDarkMode && { color: "#F8FAFC", marginBottom: 12 },
+                  isDarkMode && { color: palette.text, marginBottom: 12 },
                 ]}
               >
                 Scholarship Status & Timeline
@@ -314,23 +317,22 @@ export function ScholarshipDetailsScreen() {
                               : "#F1F5F9",
                         }}
                       >
-                        <IconSymbol
-                          name={
-                            item.is_completed
-                              ? "checkmark.circle.fill"
-                              : item.is_current
-                                ? "clock.fill"
-                                : "circle"
-                          }
-                          size={14}
-                          color={
-                            item.is_completed
-                              ? "#16A34A"
-                              : item.is_current
-                                ? "#D97706"
-                                : "#94A3B8"
-                          }
-                        />
+                        {item.is_completed ? (
+                          <CircleCheck
+                            size={14}
+                            color="#16A34A"
+                          />
+                        ) : item.is_current ? (
+                          <Clock
+                            size={14}
+                            color="#D97706"
+                          />
+                        ) : (
+                          <Circle
+                            size={14}
+                            color="#94A3B8"
+                          />
+                        )}
                       </View>
                     </View>
                     <View style={{ flex: 1 }}>
@@ -371,19 +373,17 @@ export function ScholarshipDetailsScreen() {
           <View
             style={[
               styles.sectionCard,
-              isDarkMode && {
-                backgroundColor: "#1E293B",
-                borderColor: "#334155",
-              },
+              isDarkMode &&
+                (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
             ]}
           >
             <Text
-              style={[styles.sectionTitle, isDarkMode && { color: "#F8FAFC" }]}
+              style={[styles.sectionTitle, isDarkMode && { color: palette.text }]}
             >
               1. Overview
             </Text>
             <Text
-              style={[styles.description, isDarkMode && { color: "#94A3B8" }]}
+              style={[styles.description, isDarkMode && { color: palette.textMuted }]}
             >
               {program.description ||
                 "No detailed overview description available for this program."}
@@ -394,14 +394,12 @@ export function ScholarshipDetailsScreen() {
           <View
             style={[
               styles.sectionCard,
-              isDarkMode && {
-                backgroundColor: "#1E293B",
-                borderColor: "#334155",
-              },
+              isDarkMode &&
+                (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
             ]}
           >
             <Text
-              style={[styles.sectionTitle, isDarkMode && { color: "#F8FAFC" }]}
+              style={[styles.sectionTitle, isDarkMode && { color: palette.text }]}
             >
               2. Eligibility Requirements
             </Text>
@@ -410,8 +408,7 @@ export function ScholarshipDetailsScreen() {
             program.eligibility_requirements.length > 0 ? (
               program.eligibility_requirements.map((req: any, idx: number) => (
                 <View key={req.eligibility_id || idx} style={styles.listItem}>
-                  <IconSymbol
-                    name="checkmark.circle.fill"
+                  <CircleCheck
                     size={18}
                     color="#16A34A"
                   />
@@ -419,7 +416,7 @@ export function ScholarshipDetailsScreen() {
                     <Text
                       style={[
                         styles.listTitle,
-                        isDarkMode && { color: "#F8FAFC" },
+                        isDarkMode && { color: palette.text },
                       ]}
                     >
                       {req.criteria_name}
@@ -427,7 +424,7 @@ export function ScholarshipDetailsScreen() {
                     <Text
                       style={[
                         styles.listSub,
-                        isDarkMode && { color: "#94A3B8" },
+                        isDarkMode && { color: palette.textMuted },
                       ]}
                     >
                       Requirement:{" "}
@@ -438,7 +435,7 @@ export function ScholarshipDetailsScreen() {
               ))
             ) : (
               <Text
-                style={[styles.description, isDarkMode && { color: "#94A3B8" }]}
+                style={[styles.description, isDarkMode && { color: palette.textMuted }]}
               >
                 No specific eligibility criteria configured.
               </Text>
@@ -449,14 +446,12 @@ export function ScholarshipDetailsScreen() {
           <View
             style={[
               styles.sectionCard,
-              isDarkMode && {
-                backgroundColor: "#1E293B",
-                borderColor: "#334155",
-              },
+              isDarkMode &&
+                (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
             ]}
           >
             <Text
-              style={[styles.sectionTitle, isDarkMode && { color: "#F8FAFC" }]}
+              style={[styles.sectionTitle, isDarkMode && { color: palette.text }]}
             >
               3. Required Documents
             </Text>
@@ -468,12 +463,12 @@ export function ScholarshipDetailsScreen() {
                   key={doc.document_requirement_id || idx}
                   style={styles.listItem}
                 >
-                  <IconSymbol name="doc.text.fill" size={18} color="#1E3A8A" />
+                  <FileText size={18} color={palette.accent} />
                   <View style={styles.listContent}>
                     <Text
                       style={[
                         styles.listTitle,
-                        isDarkMode && { color: "#F8FAFC" },
+                        isDarkMode && { color: palette.text },
                       ]}
                     >
                       {doc.document_name} ({doc.requirement_level})
@@ -482,7 +477,7 @@ export function ScholarshipDetailsScreen() {
                       <Text
                         style={[
                           styles.listSub,
-                          isDarkMode && { color: "#94A3B8" },
+                          isDarkMode && { color: palette.textMuted },
                         ]}
                       >
                         {doc.description}
@@ -493,7 +488,7 @@ export function ScholarshipDetailsScreen() {
               ))
             ) : (
               <Text
-                style={[styles.description, isDarkMode && { color: "#94A3B8" }]}
+                style={[styles.description, isDarkMode && { color: palette.textMuted }]}
               >
                 No mandatory document uploads specified.
               </Text>
@@ -504,14 +499,12 @@ export function ScholarshipDetailsScreen() {
           <View
             style={[
               styles.sectionCard,
-              isDarkMode && {
-                backgroundColor: "#1E293B",
-                borderColor: "#334155",
-              },
+              isDarkMode &&
+                (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
             ]}
           >
             <Text
-              style={[styles.sectionTitle, isDarkMode && { color: "#F8FAFC" }]}
+              style={[styles.sectionTitle, isDarkMode && { color: palette.text }]}
             >
               4. Application Schedule
             </Text>
@@ -519,19 +512,19 @@ export function ScholarshipDetailsScreen() {
             {program.application_period ? (
               <View style={styles.applyContainer}>
                 <Text
-                  style={[styles.listTitle, isDarkMode && { color: "#F8FAFC" }]}
+                  style={[styles.listTitle, isDarkMode && { color: palette.text }]}
                 >
                   AY {program.application_period.academic_year} —{" "}
                   {program.application_period.term}
                 </Text>
                 <Text
-                  style={[styles.listSub, isDarkMode && { color: "#94A3B8" }]}
+                  style={[styles.listSub, isDarkMode && { color: palette.textMuted }]}
                 >
                   Opening Date:{" "}
                   {formatDate(program.application_period.opening_date, "—")}
                 </Text>
                 <Text
-                  style={[styles.listSub, isDarkMode && { color: "#94A3B8" }]}
+                  style={[styles.listSub, isDarkMode && { color: palette.textMuted }]}
                 >
                   Closing Date:{" "}
                   {formatDate(program.application_period.closing_date, "—")}
@@ -539,7 +532,7 @@ export function ScholarshipDetailsScreen() {
               </View>
             ) : (
               <Text
-                style={[styles.description, isDarkMode && { color: "#94A3B8" }]}
+                style={[styles.description, isDarkMode && { color: palette.textMuted }]}
               >
                 No active application period currently scheduled for this
                 program.
@@ -551,14 +544,12 @@ export function ScholarshipDetailsScreen() {
           <View
             style={[
               styles.sectionCard,
-              isDarkMode && {
-                backgroundColor: "#1E293B",
-                borderColor: "#334155",
-              },
+              isDarkMode &&
+                (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
             ]}
           >
             <Text
-              style={[styles.sectionTitle, isDarkMode && { color: "#F8FAFC" }]}
+              style={[styles.sectionTitle, isDarkMode && { color: palette.text }]}
             >
               5. Program Benefits
             </Text>
@@ -570,7 +561,7 @@ export function ScholarshipDetailsScreen() {
                     <Text
                       style={[
                         styles.listTitle,
-                        isDarkMode && { color: "#F8FAFC" },
+                        isDarkMode && { color: palette.text },
                       ]}
                     >
                       {b.benefit_name}
@@ -578,7 +569,7 @@ export function ScholarshipDetailsScreen() {
                     <Text
                       style={[
                         styles.listSub,
-                        isDarkMode && { color: "#94A3B8" },
+                        isDarkMode && { color: palette.textMuted },
                       ]}
                     >
                       {formatCurrency(b.amount)} ({b.amount_basis})
@@ -588,7 +579,7 @@ export function ScholarshipDetailsScreen() {
               ))
             ) : (
               <Text
-                style={[styles.description, isDarkMode && { color: "#94A3B8" }]}
+                style={[styles.description, isDarkMode && { color: palette.textMuted }]}
               >
                 No specific financial benefit amounts configured.
               </Text>
@@ -601,22 +592,17 @@ export function ScholarshipDetailsScreen() {
               style={[
                 styles.sectionCard,
                 styles.applyContainer,
-                isDarkMode && {
-                  backgroundColor: "#1E293B",
-                  borderColor: "#334155",
-                },
+                isDarkMode &&
+                  (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
               ]}
             >
               {ctaState.canApply ? (
                 <TouchableOpacity
-                  style={[
-                    styles.activeApplyBtn,
-                    isDarkMode && { backgroundColor: "#BFDBFE" },
-                  ]}
+                  style={[styles.activeApplyBtn, isNeutralDark && primaryBtn]}
                   onPress={handleApplyPress}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.activeApplyText}>
+                  <Text style={[styles.activeApplyText, isNeutralDark && primaryBtnText]}>
                     {ctaState.buttonText}
                   </Text>
                 </TouchableOpacity>
@@ -630,7 +616,7 @@ export function ScholarshipDetailsScreen() {
                   onPress={handleVerifyPress}
                   activeOpacity={0.8}
                 >
-                  <IconSymbol name="checkmark.shield.fill" size={18} color="#FFFFFF" />
+                  <ShieldCheck size={18} color="#FFFFFF" />
                   <Text style={styles.activeApplyText}>
                     {ctaState.buttonText}
                   </Text>
@@ -655,7 +641,7 @@ export function ScholarshipDetailsScreen() {
                 <Text
                   style={[
                     styles.applyNotice,
-                    isDarkMode && { color: "#94A3B8" },
+                    isDarkMode && { color: palette.textMuted },
                   ]}
                 >
                   {ctaState.noticeText}
@@ -667,10 +653,8 @@ export function ScholarshipDetailsScreen() {
               style={[
                 styles.sectionCard,
                 { alignItems: "center", padding: 16 },
-                isDarkMode && {
-                  backgroundColor: "#1E293B",
-                  borderColor: "#334155",
-                },
+                isDarkMode &&
+                  (isNeutralDark ? card : { backgroundColor: "#1E293B", borderColor: "#334155" }),
               ]}
             >
               <Badge variant="success" label="Active Scholar" />

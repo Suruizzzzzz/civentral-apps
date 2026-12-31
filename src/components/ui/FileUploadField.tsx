@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { FilePlus, FileText, X } from 'lucide-react-native';
+import { AppIcon, type AppIconName } from '@/src/components/ui/AppIcon';
 import { useTheme } from '@/src/context/ThemeContext';
 
 export interface FileUploadFieldFile {
@@ -124,7 +124,7 @@ function getFileVisualConfig(
   fallbackDocCode?: string | null
 ): {
   category: FileCategory;
-  iconName: React.ComponentProps<typeof MaterialIcons>['name'];
+  iconName: AppIconName;
   bgColor: string;
   iconColor: string;
 } {
@@ -134,7 +134,7 @@ function getFileVisualConfig(
     case 'pdf':
       return {
         category,
-        iconName: 'picture-as-pdf',
+        iconName: 'file-text',
         bgColor: isDarkMode ? '#172554' : '#EFF6FF',
         iconColor: isDarkMode ? '#93C5FD' : '#1E3A8A',
       };
@@ -148,28 +148,28 @@ function getFileVisualConfig(
     case 'spreadsheet':
       return {
         category,
-        iconName: 'table-chart',
+        iconName: 'file-spreadsheet',
         bgColor: isDarkMode ? '#1E293B' : '#F1F5F9',
         iconColor: isDarkMode ? '#CBD5E1' : '#475569',
       };
     case 'document':
       return {
         category,
-        iconName: 'description',
+        iconName: 'file-text',
         bgColor: isDarkMode ? '#1E293B' : '#F1F5F9',
         iconColor: isDarkMode ? '#CBD5E1' : '#475569',
       };
     case 'video':
       return {
         category,
-        iconName: 'videocam',
+        iconName: 'file-video',
         bgColor: isDarkMode ? '#1E293B' : '#F1F5F9',
         iconColor: isDarkMode ? '#CBD5E1' : '#475569',
       };
     default:
       return {
         category,
-        iconName: 'insert-drive-file',
+        iconName: 'file',
         bgColor: isDarkMode ? '#1E293B' : '#F1F5F9',
         iconColor: isDarkMode ? '#CBD5E1' : '#475569',
       };
@@ -215,8 +215,7 @@ export function FileUploadField({
             isDarkMode && styles.iconBoxDark,
           ]}
         >
-          <IconSymbol
-            name="doc.text.fill"
+          <FileText
             size={15}
             color={isDarkMode ? '#93C5FD' : '#1E3A8A'}
           />
@@ -285,7 +284,7 @@ export function FileUploadField({
                   { backgroundColor: fileVisual.bgColor },
                 ]}
               >
-                <MaterialIcons
+                <AppIcon
                   name={fileVisual.iconName}
                   size={15}
                   color={fileVisual.iconColor}
@@ -351,8 +350,7 @@ export function FileUploadField({
                 accessibilityRole="button"
                 accessibilityLabel={`Remove ${title}`}
               >
-                <IconSymbol
-                  name="xmark"
+                <X
                   size={13}
                   color={isDarkMode ? '#CBD5E1' : '#64748B'}
                 />
@@ -374,8 +372,7 @@ export function FileUploadField({
           accessibilityRole="button"
           accessibilityLabel={`Upload ${title}`}
         >
-          <IconSymbol
-            name="doc.badge.plus"
+          <FilePlus
             size={16}
             color={isDarkMode ? '#93C5FD' : '#1E3A8A'}
           />

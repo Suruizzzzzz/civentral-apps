@@ -86,10 +86,10 @@ export const styles = StyleSheet.create({
   toggleText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#165B7E',
+    color: '#1E3A8A',
   },
   primaryButton: {
-    backgroundColor: '#165B7E',
+    backgroundColor: '#1E3A8A',
     borderRadius: 24,
     height: 48,
     alignItems: 'center',
@@ -145,7 +145,7 @@ export const styles = StyleSheet.create({
     lineHeight: 18,
   },
   footerLink: {
-    color: '#165B7E',
+    color: '#1E3A8A',
     fontWeight: '600',
   },
 });

@@ -41,7 +41,7 @@ interface DocumentValidationState {
 
 export function useRenewalApplication() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const insets = useSafeAreaInsets();
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -448,7 +448,7 @@ export function useRenewalApplication() {
       switch (renewalStatus) {
         case 'Completed':
           return {
-            icon: 'checkmark.circle.fill',
+            icon: 'circle-check',
             color: '#16A34A',
             bgLight: '#F0FDF4',
             bgDark: '#052E16',
@@ -460,7 +460,7 @@ export function useRenewalApplication() {
         case 'For Certificate':
         case 'Recommended for Continuation':
           return {
-            icon: 'doc.badge.arrow.up.fill',
+            icon: 'file-up',
             color: '#16A34A',
             bgLight: '#F0FDF4',
             bgDark: '#052E16',
@@ -472,7 +472,7 @@ export function useRenewalApplication() {
         case 'For Compliance':
         case 'Returned':
           return {
-            icon: 'exclamationmark.triangle.fill',
+            icon: 'triangle-alert',
             color: '#D97706',
             bgLight: '#FFFBEB',
             bgDark: '#451A03',
@@ -486,12 +486,12 @@ export function useRenewalApplication() {
         case 'Under Review':
         case 'For Evaluation':
           return {
-            icon: 'clock.fill',
-            color: '#0284C7',
+            icon: 'clock',
+            color: isNeutralDark ? palette.accent : '#0284C7',
             bgLight: '#F0F9FF',
-            bgDark: '#082F49',
+            bgDark: isNeutralDark ? palette.accentSurface : '#082F49',
             borderLight: '#BAE6FD',
-            borderDark: '#0369A1',
+            borderDark: isNeutralDark ? palette.accentBorder : '#0369A1',
             title: 'Under Review',
             description: 'Your renewal application and academic records are undergoing evaluation by the scholarship committee.',
           };
@@ -499,7 +499,7 @@ export function useRenewalApplication() {
         default:
           if (citizenActionRequired) {
             return {
-              icon: 'exclamationmark.triangle.fill',
+              icon: 'triangle-alert',
               color: '#D97706',
               bgLight: '#FFFBEB',
               bgDark: '#451A03',
@@ -510,12 +510,12 @@ export function useRenewalApplication() {
             };
           }
           return {
-            icon: 'checkmark.seal.fill',
-            color: '#0284C7',
+            icon: 'badge-check',
+            color: isNeutralDark ? palette.accent : '#0284C7',
             bgLight: '#F0F9FF',
-            bgDark: '#082F49',
+            bgDark: isNeutralDark ? palette.accentSurface : '#082F49',
             borderLight: '#BAE6FD',
-            borderDark: '#0369A1',
+            borderDark: isNeutralDark ? palette.accentBorder : '#0369A1',
             title: 'Application Submitted',
             description: 'Your renewal application has been submitted and is currently queued for coordinator verification.',
           };
@@ -524,12 +524,12 @@ export function useRenewalApplication() {
 
     if (overview?.state === 'GRANT_IN_PROGRESS') {
       return {
-        icon: 'clock.badge.checkmark.fill',
-        color: '#0284C7',
+        icon: 'clock',
+        color: isNeutralDark ? palette.accent : '#0284C7',
         bgLight: '#F0F9FF',
-        bgDark: '#082F49',
+        bgDark: isNeutralDark ? palette.accentSurface : '#082F49',
         borderLight: '#BAE6FD',
-        borderDark: '#0369A1',
+        borderDark: isNeutralDark ? palette.accentBorder : '#0369A1',
         title: 'Grant Disbursement In Progress',
         description: overview?.ineligibility_reason || 'Your scholarship grant for the current academic period is currently being processed for disbursement. Scholarship renewal for the next cycle will open once disbursement is completed.',
       };
@@ -537,7 +537,7 @@ export function useRenewalApplication() {
 
     if (overview?.state === 'RENEWAL_AVAILABLE') {
       return {
-        icon: 'pencil.circle.fill',
+        icon: 'pencil',
         color: '#15803D',
         bgLight: '#F0FDF4',
         bgDark: '#052E16',
@@ -550,7 +550,7 @@ export function useRenewalApplication() {
 
     if (overview?.state === 'RENEWAL_NOT_OPEN') {
       return {
-        icon: 'clock.fill',
+        icon: 'clock',
         color: '#D97706',
         bgLight: '#FFFBEB',
         bgDark: '#451A03',
@@ -563,7 +563,7 @@ export function useRenewalApplication() {
 
     if (overview?.state === 'SCHOLAR_INACTIVE') {
       return {
-        icon: 'xmark.circle.fill',
+        icon: 'circle-x',
         color: '#DC2626',
         bgLight: '#FEF2F2',
         bgDark: '#450A0A',
@@ -575,12 +575,12 @@ export function useRenewalApplication() {
     }
 
     return {
-      icon: 'info.circle.fill',
-      color: '#2563EB',
+      icon: 'info',
+      color: isNeutralDark ? palette.accent : '#2563EB',
       bgLight: '#EFF6FF',
-      bgDark: '#0F243A',
+      bgDark: isNeutralDark ? palette.accentSurface : '#0F243A',
       borderLight: '#BFDBFE',
-      borderDark: '#1E40AF',
+      borderDark: isNeutralDark ? palette.accentBorder : '#1E40AF',
       title: 'Municipal Scholars Only',
       description: 'Scholarship renewal is available exclusively for active municipal scholars.',
     };

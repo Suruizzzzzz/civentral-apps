@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { PhoneCall } from 'lucide-react-native';
+import { AppIcon } from '@/src/components/ui/AppIcon';
 import { useTheme } from '@/src/context/ThemeContext';
 import {
   getActionNeededBadgeCount,
@@ -10,29 +11,47 @@ import {
 } from '@/src/utils/trackerBadge';
 
 /**
- * StandaloneTabBar — identical pill design to CustomTabBar,
+ * StandaloneTabBar — identical floating capsule design to CustomTabBar,
  * but uses useRouter/usePathname instead of Tabs navigator props.
  * Used by department layout screens (education, health, etc.)
  * that live outside (tabs)/ but still need the nav bar.
  */
 
 const TAB_ITEMS = [
-  { route: '/(tabs)/', icon: 'house.fill', label: 'Home' },
-  { route: '/(tabs)/services', icon: 'square.grid.2x2.fill', label: 'Services' },
-  { route: '/(tabs)/sos', icon: 'shield.fill', label: 'SOS', isSOS: true },
-  { route: '/(tabs)/tracker', icon: 'doc.text.fill', label: 'Transaction' },
-  { route: '/(tabs)/profile', icon: 'person.crop.circle.fill', label: 'Profile' },
+  { route: '/(tabs)/', icon: 'home', label: 'Home' },
+  { route: '/(tabs)/services', icon: 'layout-grid', label: 'Services' },
+  { route: '/(tabs)/sos', icon: 'phone-call', label: 'Emergency hotline', isSOS: true },
+  { route: '/(tabs)/tracker', icon: 'file-text', label: 'Transaction' },
+  { route: '/(tabs)/profile', icon: 'circle-user', label: 'Profile' },
 ] as const;
+
+const SERVICE_SUB_ROUTE_PREFIXES = [
+  '/services',
+  '/education',
+  '/facilities',
+  '/transport',
+  '/health',
+  '/business',
+  '/housing',
+] as const;
+
+function matchesRoutePrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
 
 export function StandaloneTabBar() {
   const router = useRouter();
   const pathname = usePathname();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, 10);
+  const bottomOffset = Math.max(insets.bottom, 12) + 8;
 
-  const activeColor = isDarkMode ? '#BFDBFE' : '#1E3A8A';
-  const inactiveColor = isDarkMode ? '#64748B' : '#94A3B8';
+  const activeColor = palette.accent;
+  const inactiveColor = isDarkMode
+    ? isNeutralDark
+      ? palette.textMuted
+      : '#64748B'
+    : '#94A3B8';
 
   // Badge counter state
   const [trackerBadgeCount, setTrackerBadgeCount] = useState(0);
@@ -63,10 +82,9 @@ export function StandaloneTabBar() {
       style={[
         styles.container,
         {
-          height: 60 + bottomInset,
-          paddingBottom: bottomInset,
+          bottom: bottomOffset,
         },
-        isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+        isDarkMode && { backgroundColor: palette.surface, borderColor: palette.border },
       ]}>
       {TAB_ITEMS.map((item) => {
         const isSOS = 'isSOS' in item && item.isSOS;
@@ -76,20 +94,26 @@ export function StandaloneTabBar() {
             <TouchableOpacity
               key={item.route}
               accessibilityRole="button"
+              accessibilityLabel="Emergency hotline"
               onPress={() => router.push(item.route as any)}
               activeOpacity={0.85}
               style={styles.sosButtonContainer}>
-              <View style={[styles.sosCircle, isDarkMode && { borderColor: '#1C2541' }]}>
-                <IconSymbol name={item.icon as any} size={30} color="#FFFFFF" />
+              <View style={[styles.sosCircle, isDarkMode && { borderColor: palette.surface }]}>
+                <PhoneCall size={24} color="#FFFFFF" />
               </View>
             </TouchableOpacity>
           );
         }
 
-        // Consider tab active if pathname starts with the tab root
-        const isActive = item.label === 'Home'
-          ? pathname === '/'
-          : pathname.startsWith(item.route.replace('/(tabs)', ''));
+        // Keep Services highlighted when navigating into service sub-routes
+        const isActive =
+          item.label === 'Home'
+            ? pathname === '/'
+            : item.label === 'Services'
+              ? SERVICE_SUB_ROUTE_PREFIXES.some((prefix) =>
+                  matchesRoutePrefix(pathname, prefix),
+                )
+              : pathname.startsWith(item.route.replace('/(tabs)', ''));
 
         const color = isActive ? activeColor : inactiveColor;
 
@@ -97,11 +121,13 @@ export function StandaloneTabBar() {
           <TouchableOpacity
             key={item.route}
             accessibilityRole="button"
+            accessibilityState={isActive ? { selected: true } : {}}
+            accessibilityLabel={item.label}
             onPress={() => router.push(item.route as any)}
             activeOpacity={0.7}
             style={styles.tabItem}>
             <View style={styles.iconWrapper}>
-              <IconSymbol name={item.icon as any} size={22} color={color} />
+              <AppIcon name={item.icon} size={22} color={color} />
               {item.label === 'Transaction' && trackerBadgeCount > 0 && (
                 <View style={[
                   styles.badge,
@@ -129,25 +155,23 @@ export function StandaloneTabBar() {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+    bottom: 20,
+    left: 16,
+    right: 16,
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    height: 70,
-    paddingHorizontal: 12,
+    borderRadius: 32,
+    height: 64,
+    paddingHorizontal: 10,
     borderWidth: 1,
-    borderBottomWidth: 0,
     borderColor: '#E2E8F0',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 10,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 8,
   },
   tabItem: {
     flex: 1,
@@ -163,25 +187,25 @@ const styles = StyleSheet.create({
   sosButtonContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: 64,
-    height: 60,
+    width: 60,
+    height: 64,
   },
   sosCircle: {
     position: 'absolute',
-    top: -28,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    top: -18,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     backgroundColor: '#DC2626',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 3.5,
+    borderWidth: 4,
     borderColor: '#FFFFFF',
-    shadowColor: '#DC2626',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.45,
-    shadowRadius: 10,
-    elevation: 12,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    elevation: 6,
   },
   // Badge counter styles
   iconWrapper: {

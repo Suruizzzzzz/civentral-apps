@@ -4,9 +4,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { AlertCircle, Check, ChevronRight, QrCode } from "lucide-react-native";
 import { Badge } from "@/src/components/ui/Badge";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { formatDate } from "@/src/utils";
 import { CitizenGrantOverviewData } from "../../grant/api/grantApi";
@@ -15,6 +14,7 @@ import {
   CitizenGrantReleaseItem,
 } from "../../grant/api/grantReleaseApi";
 import { styles } from "../styles/CitizenScholarshipDetail.styles";
+import { useEducationTheme } from "../../styles/common.styles";
 
 import { getGrantBadgeConfig, getGrantTimelineItems } from "./grantPayoutHelpers";
 import { GrantReleaseBreakdownCard } from "./GrantReleaseBreakdownCard";
@@ -56,12 +56,15 @@ export function GrantPayoutTab({
   recordPeriod = "—",
   grantReqText = "—",
   scholarshipProgramName = "Academic Scholarship",
-  isDarkMode,
+  isDarkMode: propDark,
   onOpenVoucher,
   onOpenApplication,
   onRetryGrantOverview,
   viewMode = "full",
 }: GrantPayoutTabProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const grantApp = grantOverview?.application;
   const isGrantTerminal =
     isExplicitRelease ||
@@ -87,10 +90,7 @@ export function GrantPayoutTab({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <View
@@ -129,7 +129,7 @@ export function GrantPayoutTab({
               <Text style={[styles.infoLabel, isDarkMode && { color: "#94A3B8" }]}>
                 Grant Reference
               </Text>
-              <Text style={[styles.infoValue, { color: "#0284C7" }]}>
+              <Text style={[styles.infoValue, { color: isNeutralDark ? palette.accent : "#0284C7" }]}>
                 {recordReference}
               </Text>
             </View>
@@ -210,17 +210,20 @@ export function GrantPayoutTab({
             <TouchableOpacity
               style={[
                 styles.primaryActionBtn,
-                { backgroundColor: "#EA580C", shadowColor: "#EA580C" },
+                {
+                  backgroundColor: isNeutralDark ? primaryBtn.backgroundColor : "#1E3A8A",
+                  shadowColor: isNeutralDark ? "#000000" : "#1E3A8A",
+                },
               ]}
               onPress={onOpenApplication}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel="View Full Grant Application"
             >
-              <Text style={styles.primaryActionBtnText}>
+              <Text style={[styles.primaryActionBtnText, isNeutralDark && primaryBtnText]}>
                 VIEW FULL GRANT APPLICATION
               </Text>
-              <IconSymbol name="chevron.right" size={16} color="#FFFFFF" />
+              <ChevronRight size={16} color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
             </TouchableOpacity>
           )}
         </View>
@@ -245,10 +248,7 @@ export function GrantPayoutTab({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <View
@@ -294,13 +294,13 @@ export function GrantPayoutTab({
               {onRetryGrantOverview && (
                 <TouchableOpacity
                   style={{
-                    backgroundColor: isDarkMode ? "#0F172A" : "#F1F5F9",
+                    backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceElevated : "#0F172A") : "#F1F5F9",
                     paddingVertical: 6,
                     paddingHorizontal: 12,
                     borderRadius: 8,
                     alignSelf: "flex-start",
                     borderWidth: 1,
-                    borderColor: isDarkMode ? "#334155" : "#CBD5E1",
+                    borderColor: isDarkMode ? (isNeutralDark ? palette.border : "#334155") : "#CBD5E1",
                   }}
                   onPress={onRetryGrantOverview}
                 >
@@ -342,18 +342,18 @@ export function GrantPayoutTab({
                   style={[
                     styles.primaryActionBtn,
                     {
-                      backgroundColor: "#EA580C",
-                      shadowColor: "#EA580C",
+                      backgroundColor: isNeutralDark ? primaryBtn.backgroundColor : "#1E3A8A",
+                      shadowColor: isNeutralDark ? "#000000" : "#1E3A8A",
                       marginTop: 12,
                     },
                   ]}
                   onPress={onOpenApplication}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.primaryActionBtnText}>
+                  <Text style={[styles.primaryActionBtnText, isNeutralDark && primaryBtnText]}>
                     APPLY FOR SCHOLARSHIP GRANT
                   </Text>
-                  <IconSymbol name="chevron.right" size={16} color="#FFFFFF" />
+                  <ChevronRight size={16} color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
                 </TouchableOpacity>
               )}
             </View>
@@ -374,12 +374,16 @@ export function GrantPayoutTab({
                               borderColor: "#16A34A",
                             },
                             step.isCurrent && {
-                              backgroundColor: isDarkMode
-                                ? "#2E1065"
-                                : "#FAF5FF",
-                              borderColor: isDarkMode
-                                ? "#C084FC"
-                                : "#7E22CE",
+                              backgroundColor: isNeutralDark
+                                ? palette.accentSurface
+                                : isDarkMode
+                                  ? "#2E1065"
+                                  : "#FAF5FF",
+                              borderColor: isNeutralDark
+                                ? palette.accent
+                                : isDarkMode
+                                  ? "#C084FC"
+                                  : "#7E22CE",
                               borderWidth: 2,
                             },
                             step.isWarning && {
@@ -390,14 +394,12 @@ export function GrantPayoutTab({
                           ]}
                         >
                           {step.isCompleted ? (
-                            <IconSymbol
-                              name="checkmark"
+                            <Check
                               size={12}
                               color="#FFFFFF"
                             />
                           ) : step.isWarning ? (
-                            <IconSymbol
-                              name="exclamationmark"
+                            <AlertCircle
                               size={12}
                               color="#DC2626"
                             />
@@ -407,7 +409,7 @@ export function GrantPayoutTab({
                                 width: 8,
                                 height: 8,
                                 borderRadius: 4,
-                                backgroundColor: "#7E22CE",
+                                backgroundColor: isNeutralDark ? palette.accent : "#7E22CE",
                               }}
                             />
                           ) : (
@@ -438,12 +440,16 @@ export function GrantPayoutTab({
                         style={[
                           styles.timelineContentCard,
                           step.isCurrent && {
-                            backgroundColor: isDarkMode
-                              ? "#1E1B4B"
-                              : "#F5F3FF",
-                            borderColor: isDarkMode
-                              ? "#4338CA"
-                              : "#DDD6FE",
+                            backgroundColor: isNeutralDark
+                              ? elevated.backgroundColor
+                              : isDarkMode
+                                ? "#1E1B4B"
+                                : "#F5F3FF",
+                            borderColor: isNeutralDark
+                              ? palette.accentBorder
+                              : isDarkMode
+                                ? "#4338CA"
+                                : "#DDD6FE",
                             borderWidth: 1,
                           },
                         ]}
@@ -482,9 +488,9 @@ export function GrantPayoutTab({
                   marginTop: 16,
                   padding: 14,
                   borderRadius: 12,
-                  backgroundColor: isDarkMode ? "#0F172A" : "#F8FAFC",
+                  backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : "#0F172A") : "#F8FAFC",
                   borderWidth: 1,
-                  borderColor: isDarkMode ? "#334155" : "#E2E8F0",
+                  borderColor: isDarkMode ? (isNeutralDark ? palette.border : "#334155") : "#E2E8F0",
                 }}
               >
                 <View
@@ -495,12 +501,12 @@ export function GrantPayoutTab({
                     marginBottom: 6,
                   }}
                 >
-                  <Ionicons name="qr-code-outline" size={18} color="#EA580C" />
+                  <QrCode size={18} color={isNeutralDark ? palette.accent : "#EA580C"} />
                   <Text
                     style={{
                       fontSize: 13,
                       fontWeight: "700",
-                      color: isDarkMode ? "#F8FAFC" : "#0F172A",
+                      color: isDarkMode ? palette.text : "#0F172A",
                     }}
                   >
                     Disbursement Claim Voucher
@@ -509,7 +515,7 @@ export function GrantPayoutTab({
                 <Text
                   style={{
                     fontSize: 12,
-                    color: isDarkMode ? "#CBD5E1" : "#475569",
+                    color: isDarkMode ? palette.textSecondary : "#475569",
                     lineHeight: 17,
                     marginBottom: 10,
                   }}
@@ -520,19 +526,19 @@ export function GrantPayoutTab({
                   style={[
                     styles.primaryActionBtn,
                     {
-                      backgroundColor: "#EA580C",
-                      shadowColor: "#EA580C",
+                      backgroundColor: isNeutralDark ? primaryBtn.backgroundColor : "#1E3A8A",
+                      shadowColor: isNeutralDark ? "#000000" : "#1E3A8A",
                       paddingVertical: 10,
                     },
                   ]}
                   onPress={onOpenVoucher}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="qr-code" size={14} color="#FFFFFF" />
-                  <Text style={[styles.primaryActionBtnText, { fontSize: 13 }]}>
+                  <QrCode size={14} color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
+                  <Text style={[styles.primaryActionBtnText, { fontSize: 13 }, isNeutralDark && primaryBtnText]}>
                     Open QR Claim Voucher
                   </Text>
-                  <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+                  <ChevronRight size={14} color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
                 </TouchableOpacity>
               </View>
             </>

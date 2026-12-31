@@ -5,7 +5,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { CircleCheck, Info, TriangleAlert } from 'lucide-react-native';
 import { ClarityResult } from '@/src/utils/imageCompression';
 
 export interface OcrValidationState {
@@ -152,8 +152,7 @@ export function OcrValidationBadge({
           isDarkMode && { backgroundColor: '#052E16', borderColor: '#15803D' },
         ]}
       >
-        <IconSymbol
-          name="checkmark.circle.fill"
+        <CircleCheck
           size={15}
           color={isDarkMode ? '#4ADE80' : '#2E7D32'}
         />
@@ -179,11 +178,17 @@ export function OcrValidationBadge({
           isDarkMode && { backgroundColor: '#451A03', borderColor: '#B45309' },
         ]}
       >
-        <IconSymbol
-          name={isMismatch ? 'exclamationmark.triangle.fill' : 'info.circle.fill'}
-          size={15}
-          color={isDarkMode ? '#FBBF24' : '#E65100'}
-        />
+        {isMismatch ? (
+          <TriangleAlert
+            size={15}
+            color={isDarkMode ? '#FBBF24' : '#E65100'}
+          />
+        ) : (
+          <Info
+            size={15}
+            color={isDarkMode ? '#FBBF24' : '#E65100'}
+          />
+        )}
         <Text
           style={[styles.advisoryText, isDarkMode && { color: '#FDE68A' }]}
         >

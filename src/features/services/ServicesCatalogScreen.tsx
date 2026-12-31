@@ -3,7 +3,7 @@ import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-nativ
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Lock, Search, X } from 'lucide-react-native';
 import { useTheme } from '@/src/context/ThemeContext';
 import { AuthService } from '@/src/services/auth-service';
 import { UnderDevelopmentModal } from '@/src/components/common/UnderDevelopmentModal';
@@ -21,7 +21,7 @@ export type { ServiceCatalogItem };
 export function ServicesCatalogScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const params = useLocalSearchParams<{ isGuest?: string }>();
 
   // Detect guest mode via params OR session
@@ -74,36 +74,38 @@ export function ServicesCatalogScreen() {
     });
   };
 
+  const mutedColor = isDarkMode ? (isNeutralDark ? palette.textMuted : '#64748B') : '#94A3B8';
+
   return (
-    <View style={[styles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
+    <View style={[styles.container, isDarkMode && { backgroundColor: palette.bg }]}>
       {/* Fixed Directory Header, Search & Filter Chips */}
       <View
         style={[
           styles.pinnedHeader,
-          isDarkMode && { backgroundColor: '#0B132B', borderBottomColor: '#1E293B' },
+          isDarkMode && { backgroundColor: palette.bg, borderBottomColor: palette.divider },
         ]}
       >
         <View style={styles.headerContainer}>
-          <Text style={[styles.headerTitle, isDarkMode && { color: '#F8FAFC' }]}>
+          <Text style={[styles.headerTitle, isDarkMode && { color: palette.text }]}>
             Municipal Services Directory
           </Text>
-          <Text style={[styles.headerSubtitle, isDarkMode && { color: '#94A3B8' }]}>
+          <Text style={[styles.headerSubtitle, isDarkMode && { color: palette.textMuted }]}>
             Access official Civentral City government e-services, permits, education grants &amp; digital clearance.
           </Text>
         </View>
 
-        <View style={[styles.searchBox, isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' }]}>
-          <IconSymbol name="magnifyingglass" size={18} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+        <View style={[styles.searchBox, isDarkMode && { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <Search size={18} color={isDarkMode ? palette.textMuted : '#64748B'} />
           <TextInput
-            style={[styles.searchInput, isDarkMode && { color: '#F8FAFC' }]}
+            style={[styles.searchInput, isDarkMode && { color: palette.text }]}
             placeholder="Search municipal service, scholarship or permit..."
-            placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+            placeholderTextColor={mutedColor}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
           {searchQuery.length > 0 ? (
             <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
-              <Text style={styles.clearSearchText}>✕</Text>
+              <X size={14} color={isDarkMode ? palette.textMuted : '#64748B'} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -116,15 +118,18 @@ export function ServicesCatalogScreen() {
                 key={cat}
                 style={[
                   styles.categoryPill,
-                  isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
-                  isSelected && styles.categoryPillActive,
+                  isDarkMode && { backgroundColor: palette.surface, borderColor: palette.border },
+                  isSelected && {
+                    backgroundColor: palette.accentFill,
+                    borderColor: palette.accentFill,
+                  },
                 ]}
                 onPress={() => setSelectedCategory(cat)}
                 activeOpacity={0.8}>
                 <Text style={[
                   styles.categoryPillText,
-                  isDarkMode && { color: '#CBD5E1' },
-                  isSelected && { color: '#FFFFFF' }
+                  isDarkMode && { color: palette.textSecondary },
+                  isSelected && { color: palette.accentText, fontWeight: '700' },
                 ]}>
                   {CATEGORY_LABELS[cat] || cat}
                 </Text>
@@ -138,13 +143,13 @@ export function ServicesCatalogScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 96, 120) },
+          { paddingBottom: Math.max(insets.bottom, 12) + 108 },
         ]}
         showsVerticalScrollIndicator={false}>
         {/* Guest Warning Banner */}
         {isGuestMode && (
           <View style={styles.guestWarningBanner}>
-            <IconSymbol name="lock.fill" size={14} color="#B45309" />
+            <Lock size={14} color="#B45309" />
             <Text style={styles.guestWarningText}>
               {' '}Sign in or register to access municipal e-services.
             </Text>

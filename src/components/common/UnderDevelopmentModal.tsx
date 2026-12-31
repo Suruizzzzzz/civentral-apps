@@ -8,7 +8,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Wrench, X } from 'lucide-react-native';
 import { DialogCard } from '@/src/components/ui/DialogCard';
 import { useTheme } from '@/src/context/ThemeContext';
 
@@ -23,13 +23,14 @@ export function UnderDevelopmentModal({
   onClose,
   serviceName = 'This Service',
 }: UnderDevelopmentModalProps) {
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
 
-  const dmBg = isDarkMode ? '#1C2541' : '#FFFFFF';
-  const dmBorder = isDarkMode ? '#3A506B' : '#E2E8F0';
-  const dmTitle = isDarkMode ? '#F8FAFC' : '#0F172A';
-  const dmSub = isDarkMode ? '#94A3B8' : '#64748B';
-  const btnBg = isDarkMode ? '#0284C7' : '#176B87';
+  const dmBg = isDarkMode ? (isNeutralDark ? palette.surface : '#1C2541') : '#FFFFFF';
+  const dmBorder = isDarkMode ? (isNeutralDark ? palette.border : '#3A506B') : '#E2E8F0';
+  const dmTitle = isDarkMode ? palette.text : '#0F172A';
+  const dmSub = isDarkMode ? palette.textMuted : '#64748B';
+  const btnBg = isNeutralDark ? palette.accentFill : '#1E3A8A';
+  const btnTextColor = isNeutralDark ? palette.accentText : '#FFFFFF';
 
   return (
     <Modal
@@ -39,7 +40,7 @@ export function UnderDevelopmentModal({
       onRequestClose={onClose}
     >
       <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}>
           <TouchableWithoutFeedback>
             <DialogCard
               style={[
@@ -54,15 +55,14 @@ export function UnderDevelopmentModal({
               <TouchableOpacity
                 style={[
                   styles.closeButton,
-                  isDarkMode && { backgroundColor: '#0B132B' },
+                  isDarkMode && { backgroundColor: isNeutralDark ? palette.bg : '#0B132B' },
                 ]}
                 onPress={onClose}
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel="Close dialog"
               >
-                <IconSymbol
-                  name="xmark"
+                <X
                   size={16}
                   color={isDarkMode ? '#94A3B8' : '#64748B'}
                 />
@@ -81,18 +81,17 @@ export function UnderDevelopmentModal({
               <View
                 style={[
                   styles.statusBadge,
-                  isDarkMode && { backgroundColor: '#0F2942' },
+                  isDarkMode && { backgroundColor: isNeutralDark ? palette.accentSurface : '#0F2942' },
                 ]}
               >
-                <IconSymbol
-                  name="wrench.and.screwdriver.fill"
+                <Wrench
                   size={12}
-                  color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                  color={isDarkMode ? (isNeutralDark ? palette.accent : '#38BDF8') : '#0284C7'}
                 />
                 <Text
                   style={[
                     styles.statusBadgeText,
-                    isDarkMode && { color: '#38BDF8' },
+                    isDarkMode && { color: isNeutralDark ? palette.accent : '#38BDF8' },
                   ]}
                 >
                   FEATURE IN INTEGRATION
@@ -118,7 +117,7 @@ export function UnderDevelopmentModal({
                 accessibilityRole="button"
                 accessibilityLabel="Got it, back to services"
               >
-                <Text style={styles.actionBtnText}>Got it, Back to Services</Text>
+                <Text style={[styles.actionBtnText, { color: btnTextColor }]}>Got it, Back to Services</Text>
               </TouchableOpacity>
             </DialogCard>
           </TouchableWithoutFeedback>

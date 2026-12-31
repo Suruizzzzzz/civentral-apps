@@ -1,9 +1,11 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function HealthIndexRoute() {
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) + 108 }]}>
       <View style={styles.content}>
         <Text style={styles.title}>Health & Medical Services</Text>
         <Text style={styles.sub}>Coming Soon — Health Department Team</Text>

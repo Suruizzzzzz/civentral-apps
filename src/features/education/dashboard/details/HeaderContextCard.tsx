@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { Badge } from "@/src/components/ui/Badge";
 import { elevatedCard } from "@/src/styles";
 import { styles } from "../styles/CitizenScholarshipDetail.styles";
+import { useEducationTheme } from "../../styles/common.styles";
 import { BadgeConfig } from "./detailHelpers";
 
 export interface HeaderContextCardProps {
@@ -22,17 +23,18 @@ export function HeaderContextCard({
   headerSubtitle,
   recordReference,
   recordPeriod,
-  isDarkMode,
+  isDarkMode: propDark,
 }: HeaderContextCardProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
+
   return (
     <View
       style={[
         elevatedCard,
         styles.headerCard,
-        isDarkMode && {
-          backgroundColor: "#1C2541",
-          borderColor: "#3A506B",
-        },
+        isDarkMode && card,
       ]}
     >
       <View style={styles.headerTopRow}>
@@ -40,7 +42,7 @@ export function HeaderContextCard({
           style={{
             fontSize: 12,
             fontWeight: "700",
-            color: isDarkMode ? "#C084FC" : "#7E22CE",
+            color: isNeutralDark ? palette.accent : isDarkMode ? "#C084FC" : "#7E22CE",
           }}
         >
           {activeRecordType.toUpperCase()} RECORD
@@ -52,12 +54,12 @@ export function HeaderContextCard({
       </View>
 
       <Text
-        style={[styles.headerTitle, isDarkMode && { color: "#F8FAFC" }]}
+        style={[styles.headerTitle, isDarkMode && { color: palette.text }]}
       >
         {programName || "Academic Scholarship Program"}
       </Text>
       <Text
-        style={[styles.headerSub, isDarkMode && { color: "#CBD5E1" }]}
+        style={[styles.headerSub, isDarkMode && { color: palette.textSecondary }]}
       >
         {headerSubtitle}
       </Text>
@@ -65,7 +67,7 @@ export function HeaderContextCard({
       <View
         style={[
           styles.headerMetaRow,
-          isDarkMode && { backgroundColor: "#111827" },
+          isDarkMode && (isNeutralDark ? elevated : { backgroundColor: "#111827" }),
         ]}
       >
         <View style={styles.headerMetaCol}>

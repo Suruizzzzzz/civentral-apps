@@ -8,9 +8,10 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { IconSymbol, IconSymbolName } from '@/src/components/ui/icon-symbol';
+import { AppIcon, type AppIconName } from '@/src/components/ui/AppIcon';
 import { ScholarshipProgram } from '../api/ScholarshipProgramApi';
 import { styles } from '../styles/NewApplicantApplication.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface WizardStepperHeaderProps {
   program: ScholarshipProgram;
@@ -19,24 +20,32 @@ export interface WizardStepperHeaderProps {
   onGoToStep: (step: 1 | 2 | 3 | 4) => void;
 }
 
-const WIZARD_STEPS: { step: 1 | 2 | 3 | 4; label: string; icon: IconSymbolName }[] = [
-  { step: 1, label: 'Personal', icon: 'person.fill' },
-  { step: 2, label: 'Academic', icon: 'book.closed.fill' },
-  { step: 3, label: 'Documents', icon: 'doc.text.fill' },
-  { step: 4, label: 'Verify', icon: 'checkmark.seal.fill' },
+const WIZARD_STEPS: { step: 1 | 2 | 3 | 4; label: string; icon: AppIconName }[] = [
+  { step: 1, label: 'Personal', icon: 'user' },
+  { step: 2, label: 'Academic', icon: 'book-open' },
+  { step: 3, label: 'Documents', icon: 'file-text' },
+  { step: 4, label: 'Verify', icon: 'badge-check' },
 ];
 
 function AnimatedStepNode({
   isActive,
   isCompleted,
   isDarkMode,
+  isNeutralDark,
+  accentFill,
+  borderColor,
+  bgColor,
   icon,
   iconColor,
 }: {
   isActive: boolean;
   isCompleted: boolean;
   isDarkMode: boolean;
-  icon: IconSymbolName;
+  isNeutralDark: boolean;
+  accentFill: string;
+  borderColor: string;
+  bgColor: string;
+  icon: AppIconName;
   iconColor: string;
 }) {
   const scale = useSharedValue(isActive ? 1.08 : 1);
@@ -54,17 +63,20 @@ function AnimatedStepNode({
       style={[
         styles.stepNode,
         isActive
-          ? styles.stepNodeActive
+          ? [styles.stepNodeActive, isNeutralDark && { backgroundColor: accentFill, borderColor: accentFill }]
           : isCompleted
             ? styles.stepNodeCompleted
             : styles.stepNodeUpcoming,
         isDarkMode && isCompleted && { backgroundColor: '#2E7D32', borderColor: '#2E7D32' },
-        isDarkMode && !isActive && !isCompleted && { backgroundColor: '#0F172A', borderColor: '#334155' },
+        isDarkMode && !isActive && !isCompleted && {
+          backgroundColor: isNeutralDark ? bgColor : '#0F172A',
+          borderColor: isNeutralDark ? borderColor : '#334155',
+        },
         animStyle,
       ]}
     >
-      <IconSymbol
-        name={isCompleted ? 'checkmark' : icon}
+      <AppIcon
+        name={isCompleted ? 'check' : icon}
         size={13}
         color={iconColor}
       />
@@ -75,9 +87,12 @@ function AnimatedStepNode({
 export function WizardStepperHeader({
   program,
   currentStep,
-  isDarkMode,
+  isDarkMode: propDark,
   onGoToStep,
 }: WizardStepperHeaderProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette } = useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
+
   return (
     <>
       {/* COMPACT BORDERLESS TITLE + CODE (Step 1 only) */}
@@ -91,13 +106,13 @@ export function WizardStepperHeader({
             style={[
               styles.programTitle,
               { fontSize: 17, lineHeight: 22, marginBottom: 2 },
-              isDarkMode && { color: '#F8FAFC' },
+              isDarkMode && { color: palette.text },
             ]}
             numberOfLines={1}
           >
             New Application: {program.program_name}
           </Text>
-          <Text style={[styles.programCode, { marginBottom: 0 }, isDarkMode && { color: '#94A3B8' }]}>
+          <Text style={[styles.programCode, { marginBottom: 0 }, isDarkMode && { color: palette.textMuted }]}>
             Code: {program.program_code}
           </Text>
         </Animated.View>
@@ -109,11 +124,13 @@ export function WizardStepperHeader({
           {WIZARD_STEPS.map((item, idx) => {
             const isCompleted = currentStep > item.step;
             const isActive = currentStep === item.step;
-            const iconColor = isCompleted || isActive
+            const iconColor = isCompleted
               ? '#FFFFFF'
-              : isDarkMode
-                ? '#64748B'
-                : '#94A3B8';
+              : isActive
+                ? palette.accentText
+                : isDarkMode
+                  ? palette.textMuted
+                  : '#94A3B8';
 
             return (
               <React.Fragment key={item.step}>
@@ -130,6 +147,10 @@ export function WizardStepperHeader({
                     isActive={isActive}
                     isCompleted={isCompleted}
                     isDarkMode={isDarkMode}
+                    isNeutralDark={isNeutralDark}
+                    accentFill={palette.accentFill}
+                    borderColor={palette.border}
+                    bgColor={palette.bg}
                     icon={item.icon}
                     iconColor={iconColor}
                   />
@@ -139,10 +160,10 @@ export function WizardStepperHeader({
                       styles.stepLabel,
                       { fontSize: 11, marginTop: 4, lineHeight: 14 },
                       isActive
-                        ? [styles.stepLabelActive, isDarkMode && { color: '#93C5FD' }]
+                        ? [styles.stepLabelActive, isDarkMode && { color: isNeutralDark ? palette.accent : '#93C5FD' }]
                         : isCompleted
                           ? [styles.stepLabelCompleted, isDarkMode && { color: '#4ADE80' }]
-                          : [styles.stepLabelUpcoming, isDarkMode && { color: '#64748B' }],
+                          : [styles.stepLabelUpcoming, isDarkMode && { color: palette.textMuted }],
                     ]}
                   >
                     {item.label}
@@ -158,11 +179,9 @@ export function WizardStepperHeader({
                       marginBottom: 18,
                       borderRadius: 1,
                       backgroundColor: isCompleted
-                        ? isDarkMode
-                          ? '#2E7D32'
-                          : '#2E7D32'
+                        ? '#2E7D32'
                         : isDarkMode
-                          ? '#334155'
+                          ? (isNeutralDark ? palette.divider : '#334155')
                           : '#E2E8F0',
                     }}
                   />

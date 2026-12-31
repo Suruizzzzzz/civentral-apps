@@ -1,36 +1,43 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { AppIcon, type AppIconName } from '@/src/components/ui/AppIcon';
+import { Car, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '@/src/context/ThemeContext';
 
-const TRANSPORT_SERVICES = [
+const TRANSPORT_SERVICES: {
+  id: string;
+  title: string;
+  desc: string;
+  icon: AppIconName;
+  badge: string;
+}[] = [
   {
     id: 'PUV',
     title: 'PUV Services & Route Management',
     desc: 'Tricycle, jeepney, and shuttle route permits, terminal slots & official fare matrix schedules.',
-    icon: 'car.fill',
+    icon: 'car',
     badge: 'ACTIVE ROUTES',
   },
   {
     id: 'FRAN',
     title: 'Tricycle Franchise Application / Renewal',
     desc: 'Apply for new TODA franchise, annual renewal, body number assignment & operator ID card.',
-    icon: 'creditcard.fill',
+    icon: 'credit-card',
     badge: 'ONLINE RENEWAL',
   },
   {
     id: 'TRAF',
     title: 'Traffic Violations & Ordinance Tickets',
     desc: 'Check CPTMD traffic violation tickets, contest citations, and settle fines online.',
-    icon: 'exclamationmark.triangle.fill',
+    icon: 'triangle-alert',
     badge: 'PAY FINES',
   },
   {
     id: 'INSP',
     title: 'Vehicle & Emission Inspection',
     desc: 'Schedule public transport emission testing, roadworthiness inspection & safety checks.',
-    icon: 'wrench.and.screwdriver.fill',
+    icon: 'wrench',
     badge: 'INSPECTION',
   },
 ];
@@ -45,7 +52,7 @@ export default function TransportIndexRoute() {
       {/* Top Nav Bar */}
       <View style={[styles.topNav, { backgroundColor: dm ? '#1C2541' : '#FFFFFF', borderColor: dm ? '#3A506B' : '#E2E8F0' }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.75}>
-          <IconSymbol name="chevron.left" size={20} color={dm ? '#F8FAFC' : '#0F172A'} />
+          <ChevronLeft size={20} color={dm ? '#F8FAFC' : '#0F172A'} />
         </TouchableOpacity>
         <Text style={[styles.navTitle, { color: dm ? '#F8FAFC' : '#0F172A' }]}>Transport & Mobility Services</Text>
         <View style={{ width: 36 }} />
@@ -55,7 +62,7 @@ export default function TransportIndexRoute() {
         {/* Banner Card */}
         <View style={[styles.bannerCard, { backgroundColor: dm ? '#1C2541' : '#0284C7', borderColor: dm ? '#3A506B' : '#0284C7' }]}>
           <View style={styles.bannerIconBadge}>
-            <IconSymbol name="car.fill" size={28} color="#FFFFFF" />
+            <Car size={28} color="#FFFFFF" />
           </View>
           <Text style={styles.bannerTitle}>Civentral Transport & Mobility Office</Text>
           <Text style={styles.bannerSub}>
@@ -71,7 +78,7 @@ export default function TransportIndexRoute() {
               style={[styles.serviceCard, { backgroundColor: dm ? '#1C2541' : '#FFFFFF', borderColor: dm ? '#3A506B' : '#E2E8F0' }]}>
               <View style={styles.cardHeader}>
                 <View style={[styles.iconCircle, { backgroundColor: dm ? '#0F2942' : '#E0F2FE' }]}>
-                  <IconSymbol name={item.icon as any} size={22} color={dm ? '#38BDF8' : '#0284C7'} />
+                  <AppIcon name={item.icon} size={22} color={dm ? '#38BDF8' : '#0284C7'} />
                 </View>
                 <View style={[styles.badge, { backgroundColor: dm ? '#0369A1' : '#E0F2FE' }]}>
                   <Text style={[styles.badgeText, { color: dm ? '#E0F2FE' : '#0369A1' }]}>{item.badge}</Text>
@@ -82,11 +89,11 @@ export default function TransportIndexRoute() {
               <Text style={[styles.cardDesc, { color: dm ? '#CBD5E1' : '#64748B' }]}>{item.desc}</Text>
 
               <TouchableOpacity
-                style={[styles.actionBtn, { backgroundColor: dm ? '#0284C7' : '#176B87' }]}
+                style={[styles.actionBtn, { backgroundColor: '#1E3A8A' }]}
                 onPress={() => router.push('/(tabs)/tracker')}
                 activeOpacity={0.85}>
                 <Text style={styles.actionBtnText}>Open E-Service</Text>
-                <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+                <ChevronRight size={14} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
           ))}

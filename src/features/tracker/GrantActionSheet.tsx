@@ -13,8 +13,9 @@ import {
 import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import * as DocumentPicker from 'expo-document-picker';
 import { EdgeInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { X } from 'lucide-react-native';
 import { FileUploadField } from '@/src/components/ui/FileUploadField';
+import { useTheme } from '@/src/context/ThemeContext';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import {
   CitizenGrantOverviewData,
@@ -54,6 +55,7 @@ export function GrantActionSheet({
   onSubmitted,
   onFallbackToFullApplication,
 }: GrantActionSheetProps) {
+  const { isNeutralDark, palette } = useTheme();
   const [corFile, setCorFile] = useState<PickedDoc | null>(null);
   const [soaFile, setSoaFile] = useState<PickedDoc | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -173,7 +175,7 @@ export function GrantActionSheet({
         title: 'Unable to Open File Picker',
         message: 'Please wait for the current file selection to finish, then try again.',
         tone: 'danger',
-        icon: 'exclamationmark.triangle.fill',
+        icon: 'triangle-alert',
         centered: true,
       });
     } finally {
@@ -341,7 +343,7 @@ export function GrantActionSheet({
           animationType="none"
           onRequestClose={() => animateClose()}
         >
-          <View style={trackerStyles.sheetOverlay} accessibilityViewIsModal={true}>
+          <View style={[trackerStyles.sheetOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.68)' }]} accessibilityViewIsModal={true}>
         <Animated.View style={[trackerStyles.sheetBackdrop, { opacity: backdropOpacity }]}>
           <Pressable style={{ flex: 1 }} onPress={() => animateClose()} />
         </Animated.View>
@@ -350,6 +352,7 @@ export function GrantActionSheet({
           style={[
             trackerStyles.sheetCard,
             isDarkMode && trackerStyles.darkSheetCard,
+            isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
             { paddingBottom: Math.max(insets.bottom + 12, 20), transform: [{ translateY }] },
           ]}
         >
@@ -360,6 +363,7 @@ export function GrantActionSheet({
                   trackerStyles.sheetHandle,
                   { marginBottom: 0 },
                   isDarkMode && trackerStyles.darkSheetHandle,
+                  isNeutralDark && { backgroundColor: palette.border },
                 ]}
               />
             </View>
@@ -386,6 +390,7 @@ export function GrantActionSheet({
                   style={[
                     trackerStyles.sheetTitleText,
                     isDarkMode && trackerStyles.darkSheetTitleText,
+                    isNeutralDark && { color: palette.text },
                   ]}
                 >
                   Scholarship Grant Requirements
@@ -394,6 +399,7 @@ export function GrantActionSheet({
                   style={[
                     trackerStyles.sheetMetaText,
                     isDarkMode && trackerStyles.darkSheetMetaText,
+                    isNeutralDark && { color: palette.textSecondary },
                   ]}
                 >
                   {app?.grant_application_code ? `${app.grant_application_code} · ` : ''}
@@ -405,15 +411,15 @@ export function GrantActionSheet({
                 style={[
                   trackerStyles.sheetCloseBtn,
                   isDarkMode && trackerStyles.darkSheetCloseBtn,
+                  isNeutralDark && { backgroundColor: palette.bg },
                 ]}
                 onPress={() => animateClose()}
                 hitSlop={8}
                 accessibilityLabel="Close grant requirements"
               >
-                <IconSymbol
-                  name="xmark"
+                <X
                   size={16}
-                  color={isDarkMode ? '#CBD5E1' : '#475569'}
+                  color={isDarkMode ? palette.textSecondary : '#475569'}
                 />
               </TouchableOpacity>
             </View>
@@ -472,12 +478,14 @@ export function GrantActionSheet({
                 style={[
                   localStyles.checklistCard,
                   isDarkMode && localStyles.checklistCardDark,
+                  isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
                 ]}
               >
                 <Text
                   style={[
                     localStyles.checklistHeading,
                     isDarkMode && localStyles.checklistHeadingDark,
+                    isNeutralDark && { color: palette.text },
                     { marginBottom: 6 },
                   ]}
                 >
@@ -487,6 +495,7 @@ export function GrantActionSheet({
                   style={[
                     localStyles.fileStatusText,
                     isDarkMode && localStyles.fileStatusTextDark,
+                    isNeutralDark && { color: palette.textMuted },
                     { marginBottom: 12, lineHeight: 18 },
                   ]}
                 >
@@ -507,6 +516,7 @@ export function GrantActionSheet({
                 style={[
                   localStyles.checklistCard,
                   isDarkMode && localStyles.checklistCardDark,
+                  isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
                 ]}
               >
                 <View style={localStyles.checklistHeader}>
@@ -514,6 +524,7 @@ export function GrantActionSheet({
                     style={[
                       localStyles.checklistHeading,
                       isDarkMode && localStyles.checklistHeadingDark,
+                      isNeutralDark && { color: palette.text },
                     ]}
                   >
                     Required Documents
@@ -522,6 +533,7 @@ export function GrantActionSheet({
                     style={[
                       localStyles.checklistFormatHint,
                       isDarkMode && localStyles.checklistFormatHintDark,
+                      isNeutralDark && { color: palette.textMuted },
                     ]}
                   >
                     PDF, PNG, JPG · Max 5 MB
@@ -535,6 +547,7 @@ export function GrantActionSheet({
                       style={[
                         localStyles.rowDivider,
                         isDarkMode && localStyles.rowDividerDark,
+                        isNeutralDark && { backgroundColor: palette.divider },
                       ]}
                     />
                     {renderDocRow('SOA', 'Statement of Account (SOA)', soaFile, existingSoa)}
@@ -569,6 +582,7 @@ export function GrantActionSheet({
               style={[
                 trackerStyles.sheetSecondaryBtn,
                 isDarkMode && trackerStyles.darkSheetSecondaryBtn,
+                isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
               ]}
               onPress={() => animateClose()}
               activeOpacity={0.85}
@@ -577,6 +591,7 @@ export function GrantActionSheet({
                 style={[
                   trackerStyles.sheetSecondaryBtnText,
                   isDarkMode && trackerStyles.darkSheetSecondaryBtnText,
+                  isNeutralDark && { color: palette.textSecondary },
                 ]}
               >
                 Close

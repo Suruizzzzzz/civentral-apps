@@ -9,8 +9,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { ShieldHalf, X } from "lucide-react-native";
 import { AuthService } from "@/src/services/auth-service";
+import { useTheme } from "@/src/context/ThemeContext";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface TwoFactorAuthModalProps {
@@ -41,6 +42,7 @@ export function TwoFactorAuthModal({
   userEmail,
   isGuestMode,
 }: TwoFactorAuthModalProps) {
+  const { isNeutralDark, palette } = useTheme();
   const session = AuthService.getCurrentUser();
   const resolvedGuest = Boolean(isGuestMode || AuthService.isGuestMode() || !session.citizen_user_id);
   const resolvedEmail = (userEmail || session.email || "").trim();
@@ -182,14 +184,14 @@ export function TwoFactorAuthModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={styles.modalOverlay}>
+      <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: "rgba(0, 0, 0, 0.72)" }]}>
         <View
           style={[
             styles.changePasswordModalContainer,
             { maxHeight: "90%" },
             isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
+              backgroundColor: isNeutralDark ? palette.surface : "#1C2541",
+              borderColor: isNeutralDark ? palette.border : "#3A506B",
               borderWidth: 1,
             },
           ]}
@@ -217,7 +219,7 @@ export function TwoFactorAuthModal({
                     justifyContent: "center",
                   }}
                 >
-                  <IconSymbol name="shield.lefthalf.filled" size={18} color="#16A34A" />
+                  <ShieldHalf size={18} color="#16A34A" />
                 </View>
                 <Text
                   style={[
@@ -237,9 +239,7 @@ export function TwoFactorAuthModal({
                 accessibilityLabel="Close two-factor authentication modal"
                 accessibilityState={{ disabled: isSaving }}
               >
-                <Text style={{ fontSize: 18, color: isDarkMode ? "#94A3B8" : "#64748B" }}>
-                  ✕
-                </Text>
+                <X size={18} color={isDarkMode ? "#94A3B8" : "#64748B"} />
               </TouchableOpacity>
             </View>
 
@@ -257,7 +257,7 @@ export function TwoFactorAuthModal({
                 style={[
                   styles.card,
                   {
-                    backgroundColor: isDarkMode ? "#0F172A" : "#FEF2F2",
+                    backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceElevated : "#0F172A") : "#FEF2F2",
                     borderColor: isDarkMode ? "#7F1D1D" : "#FECACA",
                     marginTop: 12,
                     padding: 14,
@@ -290,7 +290,7 @@ export function TwoFactorAuthModal({
               style={[
                 styles.settingRow,
                 {
-                  backgroundColor: isDarkMode ? "#0F172A" : "#F8FAFC",
+                  backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceElevated : "#0F172A") : "#F8FAFC",
                   padding: 14,
                   borderRadius: 12,
                   marginVertical: 12,
@@ -348,8 +348,8 @@ export function TwoFactorAuthModal({
                   style={[
                     styles.card,
                     {
-                      backgroundColor: isDarkMode ? "#0F172A" : "#F0F9FF",
-                      borderColor: isDarkMode ? "#3A506B" : "#BAE6FD",
+                      backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceElevated : "#0F172A") : "#F0F9FF",
+                      borderColor: isDarkMode ? (isNeutralDark ? palette.border : "#3A506B") : "#BAE6FD",
                       padding: 12,
                     },
                   ]}
@@ -357,7 +357,7 @@ export function TwoFactorAuthModal({
                   <Text
                     style={{
                       fontSize: 12,
-                      color: isDarkMode ? "#94A3B8" : "#0369A1",
+                      color: isDarkMode ? palette.textMuted : "#0369A1",
                       marginBottom: 4,
                     }}
                   >
@@ -367,7 +367,7 @@ export function TwoFactorAuthModal({
                     style={{
                       fontSize: 13,
                       fontWeight: "700",
-                      color: isDarkMode ? "#F8FAFC" : "#0F172A",
+                      color: isDarkMode ? palette.text : "#0F172A",
                       marginBottom: 10,
                     }}
                   >
@@ -379,7 +379,11 @@ export function TwoFactorAuthModal({
                       {
                         marginTop: 0,
                         backgroundColor:
-                          cooldownSeconds > 0 || isSendingCode ? "#64748B" : "#176B87",
+                          cooldownSeconds > 0 || isSendingCode
+                            ? "#64748B"
+                            : isNeutralDark
+                              ? palette.accentFill
+                              : "#1E3A8A",
                       },
                     ]}
                     onPress={handleSendOtpCode}
@@ -399,9 +403,17 @@ export function TwoFactorAuthModal({
                     }}
                   >
                     {isSendingCode ? (
-                      <ActivityIndicator color="#FFFFFF" size="small" />
+                      <ActivityIndicator
+                        color={isNeutralDark && cooldownSeconds === 0 ? palette.accentText : "#FFFFFF"}
+                        size="small"
+                      />
                     ) : (
-                      <Text style={styles.modalSaveText}>
+                      <Text
+                        style={[
+                          styles.modalSaveText,
+                          isNeutralDark && !(cooldownSeconds > 0) && { color: palette.accentText },
+                        ]}
+                      >
                         {cooldownSeconds > 0
                           ? `Resend Code (${cooldownSeconds}s)`
                           : codeSent
@@ -416,7 +428,7 @@ export function TwoFactorAuthModal({
                   style={[
                     styles.inputLabel,
                     { marginTop: 2 },
-                    isDarkMode && { color: "#CBD5E1" },
+                    isDarkMode && { color: palette.textSecondary },
                   ]}
                 >
                   Step 2: Enter the 6-Digit Email Code
@@ -431,9 +443,9 @@ export function TwoFactorAuthModal({
                       fontWeight: "700",
                     },
                     isDarkMode && {
-                      backgroundColor: "#0F172A",
-                      borderColor: "#3A506B",
-                      color: "#F8FAFC",
+                      backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                      borderColor: isNeutralDark ? palette.border : "#3A506B",
+                      color: palette.text,
                     },
                   ]}
                   placeholder="------"
@@ -465,6 +477,7 @@ export function TwoFactorAuthModal({
                 <TouchableOpacity
                   style={[
                     styles.modalSaveBtn,
+                    isNeutralDark && { backgroundColor: palette.accentFill },
                     (authCode.length !== 6 || !codeSent || isSaving) &&
                       styles.modalSaveBtnDisabled,
                   ]}
@@ -479,9 +492,9 @@ export function TwoFactorAuthModal({
                   }}
                 >
                   {isSaving ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
+                    <ActivityIndicator color={isNeutralDark ? palette.accentText : "#FFFFFF"} size="small" />
                   ) : (
-                    <Text style={styles.modalSaveText}>
+                    <Text style={[styles.modalSaveText, isNeutralDark && { color: palette.accentText }]}>
                       Verify & Enable 2-Factor Authentication
                     </Text>
                   )}
@@ -515,7 +528,7 @@ export function TwoFactorAuthModal({
                 style={[
                   styles.card,
                   {
-                    backgroundColor: isDarkMode ? "#0F172A" : "#ECFDF5",
+                    backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceElevated : "#0F172A") : "#ECFDF5",
                     borderColor: isDarkMode ? "#065F46" : "#A7F3D0",
                     marginTop: 8,
                     padding: 14,
@@ -544,7 +557,11 @@ export function TwoFactorAuthModal({
             ) : null}
 
             <TouchableOpacity
-              style={[styles.qrCloseActionBtn, { marginTop: 16 }]}
+              style={[
+                styles.qrCloseActionBtn,
+                { marginTop: 16 },
+                isNeutralDark && { backgroundColor: palette.accentFill },
+              ]}
               onPress={onClose}
               disabled={isSaving}
               activeOpacity={0.85}
@@ -552,7 +569,7 @@ export function TwoFactorAuthModal({
               accessibilityLabel="Done"
               accessibilityState={{ disabled: isSaving }}
             >
-              <Text style={styles.qrCloseActionText}>Done</Text>
+              <Text style={[styles.qrCloseActionText, isNeutralDark && { color: palette.accentText }]}>Done</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>

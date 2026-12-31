@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { AppIcon, type AppIconName } from '@/src/components/ui/AppIcon';
 import { useTheme } from '@/src/context/ThemeContext';
 import { usePressLock } from '@/src/hooks/usePressLock';
 
@@ -29,7 +29,7 @@ export interface AppDialogProps {
   title: string;
   message: string;
   tone?: AppDialogTone;
-  icon?: React.ComponentProps<typeof IconSymbol>['name'];
+  icon?: AppIconName;
   centered?: boolean;
   metaChip?: string;
   summaryRows?: AppDialogSummaryRow[];
@@ -44,7 +44,7 @@ export interface AppDialogConfig {
   title: string;
   message: string;
   tone?: AppDialogTone;
-  icon?: React.ComponentProps<typeof IconSymbol>['name'];
+  icon?: AppIconName;
   centered?: boolean;
   metaChip?: string;
   summaryRows?: AppDialogSummaryRow[];
@@ -54,11 +54,11 @@ export interface AppDialogConfig {
   dismissable?: boolean;
 }
 
-const DEFAULT_TONE_ICON: Record<AppDialogTone, React.ComponentProps<typeof IconSymbol>['name']> = {
-  info: 'info.circle.fill',
-  warning: 'exclamationmark.triangle.fill',
-  danger: 'exclamationmark.circle.fill',
-  success: 'checkmark.circle.fill',
+const DEFAULT_TONE_ICON: Record<AppDialogTone, AppIconName> = {
+  info: 'info',
+  warning: 'triangle-alert',
+  danger: 'circle-alert',
+  success: 'circle-check',
 };
 
 export function AppDialog({
@@ -76,7 +76,7 @@ export function AppDialog({
   onDismiss,
   dismissable = true,
 }: AppDialogProps) {
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const { runWithLock } = usePressLock(450);
 
   if (!visible) return null;
@@ -104,9 +104,13 @@ export function AppDialog({
       case 'info':
       default:
         return {
-          bg: isDarkMode ? '#172554' : '#EFF6FF',
-          fg: isDarkMode ? '#BFDBFE' : '#1E3A8A',
-          ring: isDarkMode ? 'rgba(30, 58, 138, 0.45)' : '#DBEAFE',
+          bg: palette.accentSurface,
+          fg: palette.accent,
+          ring: isNeutralDark
+            ? palette.accentBorder
+            : isDarkMode
+              ? 'rgba(30, 58, 138, 0.45)'
+              : '#DBEAFE',
         };
     }
   })();
@@ -124,7 +128,11 @@ export function AppDialog({
   const primaryBg =
     resolvedPrimary.variant === 'danger'
       ? '#DC2626'
-      : '#1E3A8A';
+      : palette.accentFill;
+  const primaryTextColor =
+    resolvedPrimary.variant === 'danger'
+      ? '#FFFFFF'
+      : palette.accentText;
 
   return (
     <Modal
@@ -136,7 +144,13 @@ export function AppDialog({
         if (dismissable) onDismiss?.();
       }}
     >
-      <View style={[styles.overlay, centered && styles.overlayCentered]}>
+      <View
+        style={[
+          styles.overlay,
+          centered && styles.overlayCentered,
+          isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+        ]}
+      >
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => {
@@ -149,8 +163,8 @@ export function AppDialog({
             styles.card,
             centered && styles.cardCentered,
             {
-              backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
-              borderColor: isDarkMode ? '#1E293B' : '#E2E8F0',
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
             },
           ]}
         >
@@ -165,14 +179,14 @@ export function AppDialog({
               },
             ]}
           >
-            <IconSymbol name={resolvedIcon} size={centered ? 28 : 20} color={tonePalette.fg} />
+            <AppIcon name={resolvedIcon} size={centered ? 28 : 20} color={tonePalette.fg} />
           </View>
 
           <Text
             style={[
               styles.title,
               centered && styles.titleCentered,
-              { color: isDarkMode ? '#F8FAFC' : '#0F172A' },
+              { color: palette.text },
             ]}
           >
             {title}
@@ -182,7 +196,7 @@ export function AppDialog({
             style={[
               styles.message,
               centered && styles.messageCentered,
-              { color: isDarkMode ? '#94A3B8' : '#475569' },
+              { color: palette.textSecondary },
               centered && (metaChip || (summaryRows && summaryRows.length > 0) || nextStepNote)
                 ? { marginBottom: 14 }
                 : null,
@@ -196,8 +210,8 @@ export function AppDialog({
               style={[
                 styles.summaryBox,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                  backgroundColor: palette.surfaceAlt,
+                  borderColor: palette.border,
                 },
               ]}
             >
@@ -208,14 +222,14 @@ export function AppDialog({
                     styles.summaryRow,
                     idx > 0 && {
                       borderTopWidth: StyleSheet.hairlineWidth,
-                      borderTopColor: isDarkMode ? '#334155' : '#E2E8F0',
+                      borderTopColor: palette.divider,
                     },
                   ]}
                 >
                   <Text
                     style={[
                       styles.summaryLabel,
-                      { color: isDarkMode ? '#94A3B8' : '#64748B' },
+                      { color: palette.textMuted },
                     ]}
                   >
                     {row.label}
@@ -223,7 +237,7 @@ export function AppDialog({
                   <Text
                     style={[
                       styles.summaryValue,
-                      { color: isDarkMode ? '#F8FAFC' : '#0F172A' },
+                      { color: palette.text },
                     ]}
                     numberOfLines={1}
                     ellipsizeMode="tail"
@@ -240,15 +254,19 @@ export function AppDialog({
               style={[
                 styles.nextStepBox,
                 {
-                  backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
-                  borderColor: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+                  backgroundColor: palette.accentSurface,
+                  borderColor: isDarkMode
+                ? isNeutralDark
+                  ? palette.accentBorder
+                  : '#1E3A8A'
+                : palette.accentBorder,
                 },
               ]}
             >
               <Text
                 style={[
                   styles.nextStepText,
-                  { color: isDarkMode ? '#BFDBFE' : '#1E3A8A' },
+                  { color: palette.accent },
                 ]}
               >
                 <Text style={styles.nextStepBold}>Next Step: </Text>
@@ -262,14 +280,14 @@ export function AppDialog({
               style={[
                 styles.metaChip,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                  backgroundColor: palette.surfaceAlt,
+                  borderColor: palette.border,
                 },
                 centered && { alignSelf: 'center' },
               ]}
             >
               <Text
-                style={[styles.metaChipText, { color: isDarkMode ? '#CBD5E1' : '#334155' }]}
+                style={[styles.metaChipText, { color: palette.textSecondary }]}
                 numberOfLines={1}
                 ellipsizeMode="middle"
               >
@@ -286,8 +304,8 @@ export function AppDialog({
                   centered && styles.buttonCentered,
                   styles.secondaryButton,
                   {
-                    backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9',
-                    borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                    backgroundColor: palette.surfaceAlt,
+                    borderColor: palette.border,
                   },
                 ]}
                 activeOpacity={0.8}
@@ -296,7 +314,7 @@ export function AppDialog({
                 <Text
                   style={[
                     styles.secondaryButtonText,
-                    { color: isDarkMode ? '#E2E8F0' : '#334155' },
+                    { color: palette.textSecondary },
                   ]}
                   numberOfLines={1}
                 >
@@ -316,7 +334,7 @@ export function AppDialog({
               activeOpacity={0.85}
               onPress={() => handleAction(resolvedPrimary)}
             >
-              <Text style={styles.primaryButtonText} numberOfLines={1}>
+              <Text style={[styles.primaryButtonText, { color: primaryTextColor }]} numberOfLines={1}>
                 {resolvedPrimary.label}
               </Text>
             </TouchableOpacity>

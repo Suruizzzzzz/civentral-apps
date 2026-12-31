@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { ChevronRight, FileText, Lock, TriangleAlert } from "lucide-react-native";
 import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
 import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -13,20 +13,30 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { safeGoBack } from "@/src/utils";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
-import { useTheme } from "@/src/context/ThemeContext";
 import { usePressLock } from "@/src/hooks/usePressLock";
 import {
   CitizenRenewalOverview,
   fetchCitizenRenewalOverview,
 } from "./api/renewalApi";
 import { RenewalStatusBottomSheet } from "./components/RenewalStatusBottomSheet";
+import { useEducationTheme } from "../styles/common.styles";
 import { styles } from "./styles/ScholarshipRenewal.styles";
 
 export function ScholarshipRenewalScreen() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const {
+    isDarkMode,
+    isNeutralDark,
+    palette,
+    bg,
+    card,
+    primaryBtn,
+    primaryBtnText,
+    iconTile,
+    badge,
+    badgeText,
+  } = useEducationTheme();
   const insets = useSafeAreaInsets();
   const { runWithLock } = usePressLock();
 
@@ -118,15 +128,13 @@ export function ScholarshipRenewalScreen() {
         },
       ]}
       showsVerticalScrollIndicator={false}
-      style={{
-        backgroundColor: isDarkMode ? "#0B132B" : "#F8FAFC",
-      }}
+      style={bg}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
-          colors={["#1E3A8A"]}
+          tintColor={palette.accent}
+          colors={[palette.accent]}
         />
       }
     >
@@ -151,10 +159,7 @@ export function ScholarshipRenewalScreen() {
               key={idx}
               style={[
                 styles.card,
-                isDarkMode && {
-                  backgroundColor: "#1C2541",
-                  borderColor: "#3A506B",
-                },
+                isDarkMode && card,
                 { gap: 14 },
               ]}
             >
@@ -175,21 +180,20 @@ export function ScholarshipRenewalScreen() {
         <View
           style={[
             styles.centerContainer,
-            isDarkMode && { backgroundColor: "#1C2541", borderColor: "#3A506B" },
+            isDarkMode && card,
           ]}
         >
-          <IconSymbol
-            name="exclamationmark.triangle.fill"
+          <TriangleAlert
             size={36}
             color="#EF4444"
           />
           <Text style={styles.errorTitle}>Unable to Load Renewal</Text>
-          <Text style={[styles.errorText, isDarkMode && { color: "#CBD5E1" }]}>{error}</Text>
+          <Text style={[styles.errorText, isDarkMode && { color: palette.textSecondary }]}>{error}</Text>
           <TouchableOpacity
-            style={[styles.retryBtn, isDarkMode && { backgroundColor: "#1E3A8A" }]}
+            style={[styles.retryBtn, isDarkMode && primaryBtn]}
             onPress={loadData}
           >
-            <Text style={styles.retryBtnText}>Retry</Text>
+            <Text style={[styles.retryBtnText, isNeutralDark && primaryBtnText]}>Retry</Text>
           </TouchableOpacity>
         </View>
       ) : data && data.state === "NOT_A_SCHOLAR" ? (
@@ -207,16 +211,17 @@ export function ScholarshipRenewalScreen() {
               width: 56,
               height: 56,
               borderRadius: 28,
-              backgroundColor: isDarkMode ? "#172554" : "#EFF6FF",
+              backgroundColor: palette.accentSurface,
+              borderWidth: isNeutralDark ? 1 : 0,
+              borderColor: palette.accentBorder,
               alignItems: "center",
               justifyContent: "center",
               marginBottom: 16,
             }}
           >
-            <IconSymbol
-              name="lock.fill"
+            <Lock
               size={24}
-              color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
+              color={palette.accent}
             />
           </View>
 
@@ -224,7 +229,7 @@ export function ScholarshipRenewalScreen() {
             style={{
               fontSize: 19,
               fontWeight: "700",
-              color: isDarkMode ? "#F8FAFC" : "#0F172A",
+              color: palette.text,
               textAlign: "center",
               marginBottom: 8,
             }}
@@ -236,7 +241,7 @@ export function ScholarshipRenewalScreen() {
             style={{
               fontSize: 14,
               lineHeight: 21,
-              color: isDarkMode ? "#94A3B8" : "#64748B",
+              color: palette.textMuted,
               textAlign: "center",
               maxWidth: 290,
               marginBottom: 22,
@@ -246,16 +251,18 @@ export function ScholarshipRenewalScreen() {
           </Text>
 
           <TouchableOpacity
-            style={{
-              backgroundColor: "#1E3A8A",
-              height: 48,
-              borderRadius: 12,
-              paddingHorizontal: 24,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-            }}
+            style={[
+              {
+                height: 48,
+                borderRadius: 12,
+                paddingHorizontal: 24,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+              },
+              primaryBtn,
+            ]}
             onPress={() =>
               runWithLock(() =>
                 router.push("/education/new-applicant/browse-scholarships" as any)
@@ -265,10 +272,10 @@ export function ScholarshipRenewalScreen() {
             accessibilityRole="button"
             accessibilityLabel="Browse Available Scholarships"
           >
-            <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>
+            <Text style={[{ fontSize: 14, fontWeight: "700" }, primaryBtnText]}>
               Browse Available Scholarships
             </Text>
-            <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+            <ChevronRight size={14} color={palette.accentText} />
           </TouchableOpacity>
         </View>
       ) : data ? (
@@ -277,10 +284,7 @@ export function ScholarshipRenewalScreen() {
           <View
             style={[
               styles.card,
-              isDarkMode && {
-                backgroundColor: "#1C2541",
-                borderColor: "#3A506B",
-              },
+              isDarkMode && card,
             ]}
           >
             {/* Top Row: 40x40 Icon Badge + Title + Status Pill */}
@@ -289,17 +293,16 @@ export function ScholarshipRenewalScreen() {
                 <View
                   style={[
                     styles.iconBadge,
-                    isDarkMode && { backgroundColor: "#172554", borderColor: "#1E3A8A" },
+                    isDarkMode && iconTile,
                   ]}
                 >
-                  <Ionicons
-                    name="document-text-outline"
+                  <FileText
                     size={20}
-                    color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
+                    color={palette.accent}
                   />
                 </View>
                 <Text
-                  style={[styles.cardTitle, isDarkMode && { color: "#F8FAFC" }]}
+                  style={[styles.cardTitle, isDarkMode && { color: palette.text }]}
                   numberOfLines={1}
                 >
                   Renewal Application
@@ -321,10 +324,10 @@ export function ScholarshipRenewalScreen() {
                 <View
                   style={[
                     styles.recBadge,
-                    isDarkMode && { backgroundColor: "#1E3A8A" },
+                    isDarkMode && (isNeutralDark ? badge : { backgroundColor: "#1E3A8A" }),
                   ]}
                 >
-                  <Text style={styles.recBadgeText}>
+                  <Text style={[styles.recBadgeText, isNeutralDark && badgeText]}>
                     {data.renewal?.renewal_status === "Completed"
                       ? "Completed"
                       : data.renewal?.renewal_status === "For Certificate"
@@ -358,10 +361,13 @@ export function ScholarshipRenewalScreen() {
                 <View
                   style={[
                     styles.neutralBadge,
-                    isDarkMode && { backgroundColor: "#1E293B", borderColor: "#334155" },
+                    isDarkMode && {
+                      backgroundColor: isNeutralDark ? palette.surfaceAlt : "#1E293B",
+                      borderColor: isNeutralDark ? palette.border : "#334155",
+                    },
                   ]}
                 >
-                  <Text style={[styles.neutralBadgeText, isDarkMode && { color: "#94A3B8" }]}>
+                  <Text style={[styles.neutralBadgeText, isDarkMode && { color: palette.textMuted }]}>
                     Not a Scholar
                   </Text>
                 </View>
@@ -370,7 +376,7 @@ export function ScholarshipRenewalScreen() {
 
             {/* Body */}
             <Text
-              style={[styles.cardSub, { marginBottom: 12 }, isDarkMode && { color: "#CBD5E1" }]}
+              style={[styles.cardSub, { marginBottom: 12 }, isDarkMode && { color: palette.textSecondary }]}
               numberOfLines={2}
             >
               {data.state === "NOT_A_SCHOLAR"
@@ -381,7 +387,7 @@ export function ScholarshipRenewalScreen() {
             <View
               style={{
                 borderTopWidth: 1,
-                borderTopColor: isDarkMode ? "#293548" : "#F1F5F9",
+                borderTopColor: isDarkMode ? (isNeutralDark ? palette.divider : "#293548") : "#F1F5F9",
                 paddingTop: 10,
                 marginBottom: 14,
                 flexDirection: "row",
@@ -390,11 +396,11 @@ export function ScholarshipRenewalScreen() {
                 gap: 8,
               }}
             >
-              <Text style={{ fontSize: 11.5, fontWeight: "600", color: isDarkMode ? "#94A3B8" : "#64748B" }}>
+              <Text style={{ fontSize: 11.5, fontWeight: "600", color: palette.textMuted }}>
                 Period
               </Text>
               <Text
-                style={{ fontSize: 12, fontWeight: "600", color: isDarkMode ? "#E2E8F0" : "#334155" }}
+                style={{ fontSize: 12, fontWeight: "600", color: isDarkMode ? palette.textSecondary : "#334155" }}
                 numberOfLines={1}
               >
                 {periodMeta}
@@ -404,12 +410,14 @@ export function ScholarshipRenewalScreen() {
               <TouchableOpacity
                 style={[
                   styles.primaryActionBtn,
-                  isDarkMode && { backgroundColor: "#1E3A8A" },
+                  isDarkMode && primaryBtn,
                 ]}
                 onPress={handleViewRenewalPress}
                 activeOpacity={0.8}
               >
-                <Text style={styles.primaryActionBtnText}>View Renewal Application →</Text>
+                <Text style={[styles.primaryActionBtnText, isNeutralDark && primaryBtnText]}>
+                  View Renewal Application →
+                </Text>
               </TouchableOpacity>
           </View>
         </>

@@ -1,13 +1,14 @@
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { Badge } from '@/src/components/ui/Badge';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ChevronRight } from 'lucide-react-native';
 import { formatCurrency } from '@/src/utils';
 import {
   CitizenGrantReleaseComponent,
   CitizenGrantReleaseItem,
 } from '../../grant/api/grantReleaseApi';
 import { styles } from '../styles/CitizenScholarshipDetail.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface GrantReleaseBreakdownCardProps {
   isDarkMode: boolean;
@@ -25,7 +26,7 @@ export interface GrantReleaseBreakdownCardProps {
 }
 
 export function GrantReleaseBreakdownCard({
-  isDarkMode,
+  isDarkMode: propDark,
   showOverview,
   isGrantTerminal,
   effectiveGrantStatus,
@@ -38,16 +39,17 @@ export function GrantReleaseBreakdownCard({
   isExplicitRelease,
   recordPeriod,
 }: GrantReleaseBreakdownCardProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
+
   return (
     <>
       {showOverview && isGrantTerminal && (
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <View
@@ -76,12 +78,12 @@ export function GrantReleaseBreakdownCard({
           {/* Financial Totals Row */}
           <View
             style={{
-              backgroundColor: isDarkMode ? "#0F172A" : "#F8FAFC",
+              backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : "#0F172A") : "#F8FAFC",
               borderRadius: 14,
               padding: 14,
               marginBottom: 16,
               borderWidth: 1,
-              borderColor: isDarkMode ? "#334155" : "#E2E8F0",
+              borderColor: isDarkMode ? (isNeutralDark ? palette.border : "#334155") : "#E2E8F0",
               flexDirection: "row",
               justifyContent: "space-between",
               alignItems: "center",
@@ -213,10 +215,10 @@ export function GrantReleaseBreakdownCard({
                     key={comp.component_id}
                     style={{
                       padding: 12,
-                      backgroundColor: isDarkMode ? "#0F172A" : "#F8FAFC",
+                      backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : "#0F172A") : "#F8FAFC",
                       borderRadius: 10,
                       borderWidth: 1,
-                      borderColor: isDarkMode ? "#334155" : "#E2E8F0",
+                      borderColor: isDarkMode ? (isNeutralDark ? palette.border : "#334155") : "#E2E8F0",
                     }}
                   >
                     <View
@@ -339,8 +341,8 @@ export function GrantReleaseBreakdownCard({
                           style={[
                             styles.primaryActionBtn,
                             {
-                              backgroundColor: "#0284C7",
-                              shadowColor: "#0284C7",
+                              backgroundColor: isNeutralDark ? primaryBtn.backgroundColor : "#1E3A8A",
+                              shadowColor: isNeutralDark ? "#000000" : "#1E3A8A",
                               marginTop: 10,
                               paddingVertical: 10,
                             },
@@ -352,14 +354,14 @@ export function GrantReleaseBreakdownCard({
                             style={[
                               styles.primaryActionBtnText,
                               { fontSize: 13 },
+                              isNeutralDark && primaryBtnText,
                             ]}
                           >
                             VIEW CLAIM VOUCHER
                           </Text>
-                          <IconSymbol
-                            name="chevron.right"
+                          <ChevronRight
                             size={14}
-                            color="#FFFFFF"
+                            color={isNeutralDark ? palette.accentText : "#FFFFFF"}
                           />
                         </TouchableOpacity>
                       </View>

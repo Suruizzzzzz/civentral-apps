@@ -163,7 +163,7 @@ export const dashboardModalsStyles = StyleSheet.create({
   },
 
   withdrawnBrowseBtn: {
-    backgroundColor: "#7E22CE",
+    backgroundColor: "#1E3A8A",
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 8,
@@ -442,7 +442,7 @@ export const dashboardModalsStyles = StyleSheet.create({
     paddingVertical: 5.5,
     paddingHorizontal: 11,
     borderRadius: 6,
-    backgroundColor: "#7E22CE",
+    backgroundColor: "#1E3A8A",
   },
 
   modalBtnPrimaryText: {

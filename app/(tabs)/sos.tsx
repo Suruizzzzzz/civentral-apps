@@ -1,13 +1,6 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { EmergencyHotlinesScreen } from '@/src/features/emergency/EmergencyHotlinesScreen';
 
 export default function SOSScreen() {
-  return <View style={styles.container} />;
+  return <EmergencyHotlinesScreen />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-});

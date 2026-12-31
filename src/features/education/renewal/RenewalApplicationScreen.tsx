@@ -15,9 +15,11 @@ import { AppDialog } from '@/src/components/ui/AppDialog';
 import { Badge } from '@/src/components/ui/Badge';
 import { OcrValidationBadge } from '@/src/components/common/OcrValidationBadge';
 import { getStatusBadgeVariant } from '@/src/utils/statusTheme';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { AppIcon } from '@/src/components/ui/AppIcon';
+import { BookOpen, ChevronRight, CircleCheck, Info, TriangleAlert } from 'lucide-react-native';
 import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { Skeleton } from '@/src/components/ui/Skeleton';
+import { useEducationTheme } from '../styles/common.styles';
 import { styles } from './styles/RenewalApplication.styles';
 import {
   SelectedFileState,
@@ -66,6 +68,17 @@ function RenewalBackButton({ onPress }: RenewalBackButtonProps) {
 
 export function RenewalApplicationScreen() {
   const {
+    isNeutralDark,
+    palette,
+    bg,
+    card,
+    primaryBtn,
+    primaryBtnText,
+    iconTile,
+    badge,
+    badgeText,
+  } = useEducationTheme();
+  const {
     router,
     isDarkMode,
     insets,
@@ -103,15 +116,13 @@ export function RenewalApplicationScreen() {
         { paddingBottom: Math.max(insets.bottom + 168, 180) },
       ]}
       showsVerticalScrollIndicator={false}
-      style={{
-        backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
-      }}
+      style={isNeutralDark ? bg : { backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC' }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-          colors={['#1E3A8A']}
+          tintColor={palette.accent}
+          colors={[palette.accent]}
         />
       }
     >
@@ -125,60 +136,78 @@ export function RenewalApplicationScreen() {
           <Skeleton height={180} borderRadius={16} />
         </View>
       ) : fetchError ? (
-        <View style={[styles.card, { alignItems: 'center', padding: 24 }, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-          <IconSymbol name="exclamationmark.triangle.fill" size={36} color="#EF4444" />
+        <View
+          style={[
+            styles.card,
+            { alignItems: 'center', padding: 24 },
+            isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+          ]}
+        >
+          <TriangleAlert size={36} color="#EF4444" />
           <Text style={{ fontSize: 16, fontWeight: '700', color: '#EF4444', marginTop: 8 }}>
             Unable to Load Form
           </Text>
-          <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B', textAlign: 'center', marginTop: 4, marginBottom: 16 }}>
+          <Text style={{ fontSize: 13, color: palette.textMuted, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>
             {fetchError}
           </Text>
           <TouchableOpacity
-            style={{ backgroundColor: '#1E3A8A', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12 }}
+            style={[{ paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12 }, primaryBtn]}
             onPress={loadData}
           >
-            <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Retry</Text>
+            <Text style={[{ fontWeight: '700' }, primaryBtnText]}>Retry</Text>
           </TouchableOpacity>
         </View>
       ) : submitSuccess ? (
         /* SUCCESS SCREEN STATE */
-        <View style={[styles.card, { alignItems: 'center', paddingVertical: 36 }, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-          <IconSymbol name="checkmark.circle.fill" size={56} color="#16A34A" />
-          <Text style={[styles.programTitle, { fontSize: 22, marginTop: 16, textAlign: 'center' }, isDarkMode && { color: '#F8FAFC' }]}>
+        <View
+          style={[
+            styles.card,
+            { alignItems: 'center', paddingVertical: 36 },
+            isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+          ]}
+        >
+          <CircleCheck size={56} color="#16A34A" />
+          <Text style={[styles.programTitle, { fontSize: 22, marginTop: 16, textAlign: 'center' }, isDarkMode && { color: palette.text }]}>
             Renewal Submitted
           </Text>
-          <Text style={[styles.sectionDescription, { textAlign: 'center', marginTop: 6, paddingHorizontal: 16 }, isDarkMode && { color: '#94A3B8' }]}>
+          <Text style={[styles.sectionDescription, { textAlign: 'center', marginTop: 6, paddingHorizontal: 16 }, isDarkMode && { color: palette.textMuted }]}>
             Your scholarship renewal application has been submitted successfully and is now queued for coordinator review.
           </Text>
           <TouchableOpacity
-            style={[styles.submitBtn, { marginTop: 24, paddingHorizontal: 28 }]}
+            style={[styles.submitBtn, primaryBtn, { marginTop: 24, paddingHorizontal: 28 }]}
             onPress={() => router.replace('/education/renewal' as any)}
           >
-            <Text style={styles.submitBtnText}>Return to Scholarship Renewal</Text>
+            <Text style={[styles.submitBtnText, primaryBtnText]}>Return to Scholarship Renewal</Text>
           </TouchableOpacity>
         </View>
       ) : overview?.state === 'NOT_A_SCHOLAR' ? (
         /* NON-SCHOLAR EMPTY STATE GUARD */
-        <View style={[styles.card, { alignItems: 'center', paddingVertical: 36, paddingHorizontal: 20 }, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-          <IconSymbol name="info.circle.fill" size={52} color="#64748B" />
-          <Text style={[styles.programTitle, { fontSize: 20, marginTop: 16, textAlign: 'center' }, isDarkMode && { color: '#F8FAFC' }]}>
+        <View
+          style={[
+            styles.card,
+            { alignItems: 'center', paddingVertical: 36, paddingHorizontal: 20 },
+            isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+          ]}
+        >
+          <Info size={52} color="#64748B" />
+          <Text style={[styles.programTitle, { fontSize: 20, marginTop: 16, textAlign: 'center' }, isDarkMode && { color: palette.text }]}>
             Scholarship Renewal Restricted
           </Text>
-          <Text style={[styles.sectionDescription, { textAlign: 'center', marginTop: 8, paddingHorizontal: 8, lineHeight: 20 }, isDarkMode && { color: '#94A3B8' }]}>
+          <Text style={[styles.sectionDescription, { textAlign: 'center', marginTop: 8, paddingHorizontal: 8, lineHeight: 20 }, isDarkMode && { color: palette.textMuted }]}>
             Renewal is exclusively available to verified scholars enrolled in active municipal education programs. If you believe this is an error, please coordinate with your scholarship administrator or explore new scholarship opportunities.
           </Text>
           <View style={{ width: '100%', gap: 10, marginTop: 24 }}>
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: '#1E3A8A' }]}
+              style={[styles.submitBtn, primaryBtn]}
               onPress={() => router.replace('/(tabs)/education' as any)}
             >
-              <Text style={styles.submitBtnText}>Return to Education Hub</Text>
+              <Text style={[styles.submitBtnText, primaryBtnText]}>Return to Education Hub</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: isDarkMode ? '#334155' : '#E2E8F0' }]}
+              style={[styles.submitBtn, { backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceAlt : '#334155') : '#E2E8F0' }]}
               onPress={() => router.replace('/education/renewal' as any)}
             >
-              <Text style={[styles.submitBtnText, { color: isDarkMode ? '#F8FAFC' : '#1E293B' }]}>
+              <Text style={[styles.submitBtnText, { color: isDarkMode ? palette.text : '#1E293B' }]}>
                 Back to Renewal Overview
               </Text>
             </TouchableOpacity>
@@ -187,7 +216,12 @@ export function RenewalApplicationScreen() {
       ) : (
         <>
           {/* 1. COMPACT RENEWAL IDENTITY CARD */}
-          <View style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+          <View
+            style={[
+              styles.card,
+              isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+            ]}
+          >
             <View style={styles.headerMainRow}>
               {/* Left Column: Status Badge, Category, Program Title, Academic Period */}
               <View style={styles.headerTextCol}>
@@ -197,14 +231,12 @@ export function RenewalApplicationScreen() {
                     variant={canApply && !overview?.renewal ? 'info' : getStatusBadgeVariant(getHeaderBadgeText())}
                     style={
                       canApply && !overview?.renewal
-                        ? isDarkMode
-                          ? { backgroundColor: '#172554', borderWidth: 1, borderColor: '#1E3A8A' }
-                          : { backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE' }
+                        ? badge
                         : undefined
                     }
                     textStyle={
                       canApply && !overview?.renewal
-                        ? { color: isDarkMode ? '#BFDBFE' : '#1E3A8A' }
+                        ? badgeText
                         : undefined
                     }
                   />
@@ -213,14 +245,14 @@ export function RenewalApplicationScreen() {
                   )}
                 </View>
                 <Text
-                  style={[styles.headerProgramTitle, isDarkMode && { color: '#F8FAFC' }]}
+                  style={[styles.headerProgramTitle, isDarkMode && { color: palette.text }]}
                   numberOfLines={2}
                   ellipsizeMode="tail"
                 >
                   {overview?.program?.program_name || 'Academic Scholarship'}
                 </Text>
                 <Text
-                  style={[styles.headerAcademicPeriod, isDarkMode && { color: '#CBD5E1' }]}
+                  style={[styles.headerAcademicPeriod, isDarkMode && { color: palette.textSecondary }]}
                   numberOfLines={1}
                   ellipsizeMode="tail"
                 >
@@ -231,7 +263,7 @@ export function RenewalApplicationScreen() {
                     style={{
                       fontSize: 12,
                       fontWeight: '500',
-                      color: isDarkMode ? '#94A3B8' : '#64748B',
+                      color: palette.textMuted,
                       marginTop: 2,
                     }}
                     numberOfLines={1}
@@ -241,27 +273,26 @@ export function RenewalApplicationScreen() {
                 ) : null}
               </View>
 
-              {/* Right Column: Royal Navy Blue Icon Tile */}
-              <View style={[styles.headerArtworkBox, isDarkMode && styles.headerArtworkBoxDark]}>
-                <IconSymbol
-                  name="book.closed.fill"
+              {/* Right Column: Icon Tile */}
+              <View style={[styles.headerArtworkBox, isDarkMode && iconTile]}>
+                <BookOpen
                   size={22}
-                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                  color={palette.accent}
                 />
               </View>
             </View>
 
             {/* Secondary Metadata: Program Code & Scholar Code */}
             {(overview?.program?.program_code || overview?.scholar?.scholar_code) && (
-              <View style={[styles.headerMetaDividerRow, isDarkMode && { borderTopColor: '#334155' }]}>
+              <View style={[styles.headerMetaDividerRow, isDarkMode && { borderTopColor: isNeutralDark ? palette.divider : '#334155' }]}>
                 {overview?.program?.program_code ? (
-                  <Text style={[styles.headerMetaText, isDarkMode && { color: '#94A3B8' }]}>
-                    Program: <Text style={{ fontWeight: '600', color: isDarkMode ? '#CBD5E1' : '#334155' }}>{overview.program.program_code}</Text>
+                  <Text style={[styles.headerMetaText, isDarkMode && { color: palette.textMuted }]}>
+                    Program: <Text style={{ fontWeight: '600', color: isDarkMode ? palette.textSecondary : '#334155' }}>{overview.program.program_code}</Text>
                   </Text>
                 ) : null}
                 {overview?.scholar?.scholar_code ? (
-                  <Text style={[styles.headerMetaText, isDarkMode && { color: '#94A3B8' }]}>
-                    Scholar: <Text style={{ fontWeight: '600', color: isDarkMode ? '#CBD5E1' : '#334155' }}>{overview.scholar.scholar_code}</Text>
+                  <Text style={[styles.headerMetaText, isDarkMode && { color: palette.textMuted }]}>
+                    Scholar: <Text style={{ fontWeight: '600', color: isDarkMode ? palette.textSecondary : '#334155' }}>{overview.scholar.scholar_code}</Text>
                   </Text>
                 ) : null}
               </View>
@@ -282,7 +313,7 @@ export function RenewalApplicationScreen() {
                 ]}
               >
                 <View style={styles.statusHeroHeader}>
-                  <IconSymbol name={statusConfig.icon as any} size={18} color={statusConfig.color} />
+                  <AppIcon name={statusConfig.icon} size={18} color={statusConfig.color} />
                   <Text style={[styles.statusHeroTitle, isDarkMode && { color: '#F8FAFC' }]}>
                     {statusConfig.title}
                   </Text>
@@ -298,13 +329,13 @@ export function RenewalApplicationScreen() {
                     activeOpacity={0.8}
                   >
                     <Text style={styles.complianceActionBtnText}>Open Renewal Compliance</Text>
-                    <IconSymbol name="chevron.right" size={14} color="#FFFFFF" />
+                    <ChevronRight size={14} color="#FFFFFF" />
                   </TouchableOpacity>
                 )}
               </View>
 
               {(overview?.renewal || overview?.renewal_period || overview?.upcoming_renewal_period) && (
-                <View style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+                <View style={[styles.card, isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' })]}>
                   <View style={styles.cardHeaderRow}>
                     <Text style={[styles.cardSectionLabel, isDarkMode && { color: '#94A3B8' }]}>
                       RENEWAL DETAILS
@@ -381,7 +412,7 @@ export function RenewalApplicationScreen() {
               {/* SUBMIT ERROR BANNER */}
               {submitError && (
                 <View style={[styles.noticeBox, { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', justifyContent: 'space-between' }]}>
-                  <IconSymbol name="exclamationmark.triangle.fill" size={20} color="#DC2626" />
+                  <TriangleAlert size={20} color="#DC2626" />
                   <Text style={[styles.noticeText, { color: '#991B1B' }]}>
                     {submitError}
                   </Text>
@@ -389,14 +420,16 @@ export function RenewalApplicationScreen() {
                     <TouchableOpacity
                       onPress={() => void handleConfirmSubmit()}
                       activeOpacity={0.8}
-                      style={{
-                        backgroundColor: '#1E3A8A',
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        borderRadius: 8,
-                      }}
+                      style={[
+                        {
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 8,
+                        },
+                        primaryBtn,
+                      ]}
                     >
-                      <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>
+                      <Text style={[{ fontSize: 12, fontWeight: '700' }, primaryBtnText]}>
                         Retry
                       </Text>
                     </TouchableOpacity>
@@ -512,9 +545,10 @@ export function RenewalApplicationScreen() {
               <TouchableOpacity
                 style={[
                   styles.submitBtn,
+                  primaryBtn,
                   { marginTop: 4 },
                   (!isFormComplete || submitting) && {
-                    backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0',
+                    backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceAlt : '#1E293B') : '#E2E8F0',
                     shadowOpacity: 0,
                     elevation: 0,
                   },
@@ -525,23 +559,23 @@ export function RenewalApplicationScreen() {
               >
                 {submitting ? (
                   <>
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                    <Text style={styles.submitBtnText}>Submitting Application...</Text>
+                    <ActivityIndicator color={palette.accentText} size="small" />
+                    <Text style={[styles.submitBtnText, primaryBtnText]}>Submitting Application...</Text>
                   </>
                 ) : (
                   <>
                     <Text
                       style={[
                         styles.submitBtnText,
-                        (!isFormComplete || submitting) && { color: isDarkMode ? '#94A3B8' : '#64748B' },
+                        primaryBtnText,
+                        (!isFormComplete || submitting) && { color: isDarkMode ? palette.textMuted : '#64748B' },
                       ]}
                     >
                       Apply for Renewal
                     </Text>
-                    <IconSymbol
-                      name="chevron.right"
+                    <ChevronRight
                       size={16}
-                      color={!isFormComplete || submitting ? (isDarkMode ? '#94A3B8' : '#64748B') : '#FFFFFF'}
+                      color={!isFormComplete || submitting ? (isDarkMode ? palette.textMuted : '#64748B') : palette.accentText}
                     />
                   </>
                 )}
@@ -557,7 +591,7 @@ export function RenewalApplicationScreen() {
         title="Apply for Renewal?"
         message="Please confirm that the uploaded Proof of Enrollment and Academic Record are accurate. After submission, your application will be reviewed by the scholarship coordinator."
         tone="info"
-        icon="doc.text.fill"
+        icon="file-text"
         secondaryAction={{
           label: 'Cancel',
           onPress: () => setShowConfirmModal(false),

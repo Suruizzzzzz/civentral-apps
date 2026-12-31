@@ -9,11 +9,11 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Calendar, CircleUser, X } from 'lucide-react-native';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { ProgressStage } from '../details/detailHelpers';
 import { styles } from '../styles/ScholarshipDashboard.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface StageDetailModalProps {
   stage: ProgressStage | null;
@@ -21,7 +21,11 @@ export interface StageDetailModalProps {
   isDarkMode: boolean;
 }
 
-function getStageStatusConfig(stage: ProgressStage, isDarkMode: boolean) {
+function getStageStatusConfig(
+  stage: ProgressStage,
+  isDarkMode: boolean,
+  isNeutralDark: boolean
+) {
   switch (stage.state) {
     case 'completed':
       return {
@@ -32,8 +36,8 @@ function getStageStatusConfig(stage: ProgressStage, isDarkMode: boolean) {
     case 'current':
       return {
         label: stage.statusLabel || 'In Progress',
-        bg: isDarkMode ? '#172554' : '#EFF6FF',
-        text: isDarkMode ? '#BFDBFE' : '#1E3A8A',
+        bg: isNeutralDark ? '#272A30' : isDarkMode ? '#172554' : '#EFF6FF',
+        text: isNeutralDark ? '#FFFFFF' : isDarkMode ? '#BFDBFE' : '#1E3A8A',
       };
     case 'stopped':
       return {
@@ -44,14 +48,14 @@ function getStageStatusConfig(stage: ProgressStage, isDarkMode: boolean) {
     case 'not_reached':
       return {
         label: stage.statusLabel || 'Not Reached',
-        bg: isDarkMode ? '#0F172A' : '#F1F5F9',
-        text: isDarkMode ? '#64748B' : '#94A3B8',
+        bg: isNeutralDark ? '#24272D' : isDarkMode ? '#0F172A' : '#F1F5F9',
+        text: isNeutralDark ? '#9CA3AF' : isDarkMode ? '#64748B' : '#94A3B8',
       };
     default:
       return {
         label: stage.statusLabel || 'Pending',
-        bg: isDarkMode ? '#0F172A' : '#F1F5F9',
-        text: isDarkMode ? '#94A3B8' : '#64748B',
+        bg: isNeutralDark ? '#24272D' : isDarkMode ? '#0F172A' : '#F1F5F9',
+        text: isNeutralDark ? '#9CA3AF' : isDarkMode ? '#94A3B8' : '#64748B',
       };
   }
 }
@@ -59,8 +63,10 @@ function getStageStatusConfig(stage: ProgressStage, isDarkMode: boolean) {
 export function StageDetailModal({
   stage,
   onClose,
-  isDarkMode,
+  isDarkMode: propDark,
 }: StageDetailModalProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated } = useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const insets = useSafeAreaInsets();
   const [cachedStage, setCachedStage] = useState<ProgressStage | null>(stage);
 
@@ -84,7 +90,7 @@ export function StageDetailModal({
   const displayStage = stage || cachedStage;
   if (!isMounted || !displayStage) return null;
 
-  const statusConfig = getStageStatusConfig(displayStage, isDarkMode);
+  const statusConfig = getStageStatusConfig(displayStage, isDarkMode, isNeutralDark);
 
   return (
     <Modal
@@ -100,7 +106,10 @@ export function StageDetailModal({
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: 'rgba(15, 23, 42, 0.55)', opacity: backdropOpacity },
+            {
+              backgroundColor: isNeutralDark ? 'rgba(0, 0, 0, 0.72)' : 'rgba(15, 23, 42, 0.55)',
+              opacity: backdropOpacity,
+            },
           ]}
         >
           <Pressable
@@ -118,10 +127,7 @@ export function StageDetailModal({
               paddingBottom: Math.max(insets.bottom + 12, 24),
               transform: [{ translateY }],
             },
-            isDarkMode && {
-              backgroundColor: '#1C2541',
-              borderColor: '#3A506B',
-            },
+            isDarkMode && card,
           ]}
         >
           {/* Draggable Handle + Header */}
@@ -132,7 +138,7 @@ export function StageDetailModal({
                   width: 40,
                   height: 4,
                   borderRadius: 2,
-                  backgroundColor: isDarkMode ? '#475569' : '#CBD5E1',
+                  backgroundColor: isDarkMode ? (isNeutralDark ? '#3F3F46' : '#475569') : '#CBD5E1',
                 }}
               />
             </View>
@@ -141,7 +147,7 @@ export function StageDetailModal({
               style={[
                 styles.progressModalHeader,
                 { paddingTop: 6 },
-                isDarkMode && { borderBottomColor: '#293548' },
+                isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#293548' },
               ]}
             >
               <View style={styles.progressModalHeaderTextCol}>
@@ -198,7 +204,7 @@ export function StageDetailModal({
               <TouchableOpacity
                 style={[
                   styles.progressModalCloseBtn,
-                  isDarkMode && { backgroundColor: '#334155' },
+                  isDarkMode && { backgroundColor: isNeutralDark ? elevated.backgroundColor : '#334155' },
                 ]}
                 onPress={() => animateClose()}
                 activeOpacity={0.7}
@@ -206,10 +212,9 @@ export function StageDetailModal({
                 accessibilityLabel="Close stage details"
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <IconSymbol
-                  name="xmark"
+                <X
                   size={18}
-                  color={isDarkMode ? '#F8FAFC' : '#0F172A'}
+                  color={isDarkMode ? palette.text : '#0F172A'}
                 />
               </TouchableOpacity>
             </View>
@@ -225,16 +230,13 @@ export function StageDetailModal({
                 gap: 8,
               }}
             >
-              <Ionicons
-                name="calendar-outline"
+              <Calendar
                 size={15}
                 color={
                   displayStage.date
-                    ? isDarkMode
-                      ? '#BFDBFE'
-                      : '#1E3A8A'
+                    ? palette.accent
                     : isDarkMode
-                    ? '#64748B'
+                    ? palette.textMuted
                     : '#94A3B8'
                 }
               />
@@ -243,11 +245,9 @@ export function StageDetailModal({
                   fontSize: 13,
                   fontWeight: '600',
                   color: displayStage.date
-                    ? isDarkMode
-                      ? '#F8FAFC'
-                      : '#0F172A'
+                    ? palette.text
                     : isDarkMode
-                    ? '#94A3B8'
+                    ? palette.textMuted
                     : '#64748B',
                 }}
               >
@@ -267,16 +267,15 @@ export function StageDetailModal({
                   gap: 8,
                 }}
               >
-                <Ionicons
-                  name="person-circle-outline"
+                <CircleUser
                   size={16}
-                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                  color={palette.accent}
                 />
                 <Text
                   style={{
                     fontSize: 13,
                     fontWeight: '600',
-                    color: isDarkMode ? '#CBD5E1' : '#334155',
+                    color: isDarkMode ? palette.textSecondary : '#334155',
                     flex: 1,
                   }}
                 >
@@ -288,8 +287,8 @@ export function StageDetailModal({
             {/* Description & Notes Card */}
             <View
               style={{
-                backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
-                borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#1E293B') : '#F8FAFC',
+                borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#334155') : '#E2E8F0',
                 borderWidth: 1,
                 borderRadius: 12,
                 padding: 14,

@@ -9,11 +9,12 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Badge } from "@/src/components/ui/Badge";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { BookOpen, Calendar, CircleCheck, FileText, MapPin, Maximize2 } from "lucide-react-native";
 import { Skeleton } from "@/src/components/ui/Skeleton";
-import { useTheme } from "@/src/context/ThemeContext";
+import { useEducationTheme } from "../styles/common.styles";
 import { formatCurrency, formatDateDisplay, getStatusBadgeVariant, safeGoBack } from "@/src/utils";
 import {
   CitizenGrantReleaseItem,
@@ -25,7 +26,9 @@ import { styles } from "./styles/DistributionSchedule.styles";
 
 export function DistributionScheduleScreen() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette, card, elevated, iconTile, badge, badgeText } =
+    useEducationTheme();
+  const insets = useSafeAreaInsets();
 
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,17 +70,20 @@ export function DistributionScheduleScreen() {
   return (
     <SharedAxisZView animateOnBack>
     <ScrollView
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom + 108, 160) },
+      ]}
       showsVerticalScrollIndicator={false}
       style={{
-        backgroundColor: isDarkMode ? "#0B132B" : "#F8FAFC",
+        backgroundColor: palette.bg,
       }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? "#FB923C" : "#EA580C"}
-          colors={["#EA580C"]}
+          tintColor={isNeutralDark ? palette.accent : isDarkMode ? "#FB923C" : "#EA580C"}
+          colors={[isNeutralDark ? palette.accentFill : "#EA580C"]}
         />
       }
     >
@@ -92,15 +98,18 @@ export function DistributionScheduleScreen() {
         <View
           style={[
             styles.heroBanner,
-            isDarkMode && { backgroundColor: "#1C2541", borderWidth: 1, borderColor: "#3A506B" },
+            isDarkMode &&
+              (isNeutralDark
+                ? card
+                : { backgroundColor: "#1C2541", borderWidth: 1, borderColor: "#3A506B" }),
           ]}
         >
-          <View style={styles.heroBadge}>
-            <IconSymbol name="location.fill" size={14} color="#FFFFFF" />
-            <Text style={styles.heroBadgeText}>PAYOUT CALENDAR</Text>
+          <View style={[styles.heroBadge, isNeutralDark && badge]}>
+            <MapPin size={14} color={isNeutralDark ? palette.accent : "#FFFFFF"} />
+            <Text style={[styles.heroBadgeText, isNeutralDark && badgeText]}>PAYOUT CALENDAR</Text>
           </View>
-          <Text style={styles.title}>Distribution Schedule</Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.title, isNeutralDark && { color: palette.text }]}>Distribution Schedule</Text>
+          <Text style={[styles.subtitle, isNeutralDark && { color: palette.textSecondary }]}>
             Educational stipend payouts, barangay venues & tuition release status
           </Text>
         </View>
@@ -112,7 +121,7 @@ export function DistributionScheduleScreen() {
           style={[
             styles.card,
             { borderColor: "#EF4444", borderWidth: 1, padding: 16, marginBottom: 16 },
-            isDarkMode && { backgroundColor: "#1C2541" },
+            isDarkMode && card,
           ]}
         >
           <Text
@@ -127,7 +136,7 @@ export function DistributionScheduleScreen() {
           </Text>
           <Text
             style={{
-              color: isDarkMode ? "#94A3B8" : "#64748B",
+              color: isDarkMode ? palette.textMuted : "#64748B",
               fontSize: 13,
               marginBottom: 12,
             }}
@@ -136,7 +145,7 @@ export function DistributionScheduleScreen() {
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: "#EA580C",
+              backgroundColor: palette.accentFill,
               paddingVertical: 8,
               paddingHorizontal: 16,
               borderRadius: 8,
@@ -147,7 +156,7 @@ export function DistributionScheduleScreen() {
               loadData();
             }}
           >
-            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13 }}>
+            <Text style={{ color: palette.accentText, fontWeight: "700", fontSize: 13 }}>
               Retry
             </Text>
           </TouchableOpacity>
@@ -168,10 +177,7 @@ export function DistributionScheduleScreen() {
               key={rel.release_code || (rel.grant_release_id ? `rel-${rel.grant_release_id}` : relIdx)}
               style={[
                 styles.card,
-                isDarkMode && {
-                  backgroundColor: "#1C2541",
-                  borderColor: "#3A506B",
-                },
+                isDarkMode && card,
               ]}
             >
               {/* RELEASE HEADER */}
@@ -182,7 +188,7 @@ export function DistributionScheduleScreen() {
                   alignItems: "flex-start",
                   marginBottom: 12,
                   borderBottomWidth: 1,
-                  borderBottomColor: isDarkMode ? "#293548" : "#F1F5F9",
+                  borderBottomColor: isDarkMode ? palette.divider : "#F1F5F9",
                   paddingBottom: 10,
                 }}
               >
@@ -202,7 +208,7 @@ export function DistributionScheduleScreen() {
                     style={{
                       fontSize: 13,
                       fontWeight: "700",
-                      color: isDarkMode ? "#F8FAFC" : "#0F172A",
+                      color: isDarkMode ? palette.text : "#0F172A",
                     }}
                   >
                     AY {rel.academic_year} • {rel.academic_term}
@@ -225,23 +231,23 @@ export function DistributionScheduleScreen() {
               <View
                 style={[
                   styles.financialCard,
-                  isDarkMode && { backgroundColor: "#0F172A", borderColor: "#334155" },
+                  isDarkMode && elevated,
                 ]}
               >
                 <View style={styles.financialCol}>
                   <Text style={styles.financialLabel}>Total Approved</Text>
-                  <Text style={[styles.financialVal, isDarkMode && { color: "#F8FAFC" }]}>
+                  <Text style={[styles.financialVal, isDarkMode && { color: palette.text }]}>
                     {formatCurrency(rel.authorized_amount)}
                   </Text>
                 </View>
-                <View style={[styles.financialDivider, isDarkMode && { backgroundColor: "#334155" }]} />
+                <View style={[styles.financialDivider, isDarkMode && { backgroundColor: palette.divider }]} />
                 <View style={styles.financialCol}>
                   <Text style={styles.financialLabel}>Released</Text>
                   <Text style={[styles.financialVal, { color: "#16A34A" }]}>
                     {formatCurrency(rel.total_released_amount)}
                   </Text>
                 </View>
-                <View style={[styles.financialDivider, isDarkMode && { backgroundColor: "#334155" }]} />
+                <View style={[styles.financialDivider, isDarkMode && { backgroundColor: palette.divider }]} />
                 <View style={styles.financialCol}>
                   <Text style={styles.financialLabel}>Remaining</Text>
                   <Text style={[styles.financialVal, { color: isDarkMode ? "#FB923C" : "#EA580C" }]}>
@@ -263,7 +269,7 @@ export function DistributionScheduleScreen() {
                       key={comp.component_id}
                       style={[
                         styles.componentBox,
-                        isDarkMode && { backgroundColor: "#0F172A", borderColor: "#334155" },
+                        isDarkMode && elevated,
                       ]}
                     >
                       {/* COMPONENT TOP ROW */}
@@ -276,7 +282,7 @@ export function DistributionScheduleScreen() {
                           <Text
                             style={[
                               styles.componentMethod,
-                              isDarkMode && { color: "#94A3B8" },
+                              isDarkMode && { color: palette.textMuted },
                             ]}
                           >
                             {comp.release_method}
@@ -286,7 +292,7 @@ export function DistributionScheduleScreen() {
                         <Text
                           style={[
                             styles.componentAmount,
-                            isDarkMode && { color: "#38BDF8" },
+                            isDarkMode && { color: isNeutralDark ? palette.accent : "#38BDF8" },
                           ]}
                         >
                           {formatCurrency(comp.amount)}
@@ -307,7 +313,7 @@ export function DistributionScheduleScreen() {
                               style={{
                                 fontSize: 12,
                                 fontWeight: "700",
-                                color: isDarkMode ? "#F8FAFC" : "#0F172A",
+                                color: isDarkMode ? palette.text : "#0F172A",
                               }}
                             >
                               Claim Status
@@ -320,8 +326,7 @@ export function DistributionScheduleScreen() {
 
                           {f2f?.release_date && (
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                              <IconSymbol
-                                name="calendar"
+                              <Calendar
                                 size={14}
                                 color={isDarkMode ? "#FB923C" : "#EA580C"}
                               />
@@ -329,7 +334,7 @@ export function DistributionScheduleScreen() {
                                 style={{
                                   fontSize: 13,
                                   fontWeight: "600",
-                                  color: isDarkMode ? "#F8FAFC" : "#1E293B",
+                                  color: isDarkMode ? palette.text : "#1E293B",
                                 }}
                               >
                                 {formatDateDisplay(f2f.release_date, "")}
@@ -342,8 +347,7 @@ export function DistributionScheduleScreen() {
 
                           {f2f?.venue_name && (
                             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
-                              <IconSymbol
-                                name="location.fill"
+                              <MapPin
                                 size={14}
                                 color={isDarkMode ? "#FB923C" : "#EA580C"}
                               />
@@ -352,7 +356,7 @@ export function DistributionScheduleScreen() {
                                   style={{
                                     fontSize: 13,
                                     fontWeight: "700",
-                                    color: isDarkMode ? "#F8FAFC" : "#1E293B",
+                                    color: isDarkMode ? palette.text : "#1E293B",
                                   }}
                                 >
                                   {f2f.venue_name}
@@ -361,7 +365,7 @@ export function DistributionScheduleScreen() {
                                   <Text
                                     style={{
                                       fontSize: 11,
-                                      color: isDarkMode ? "#94A3B8" : "#64748B",
+                                      color: isDarkMode ? palette.textMuted : "#64748B",
                                       marginTop: 1,
                                     }}
                                   >
@@ -376,7 +380,7 @@ export function DistributionScheduleScreen() {
                           {hasClaimRef && (
                             <View
                               style={{
-                                backgroundColor: isDarkMode ? "#1E293B" : "#DCFCE7",
+                                backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : "#1E293B") : "#DCFCE7",
                                 borderRadius: 8,
                                 paddingVertical: 6,
                                 paddingHorizontal: 10,
@@ -385,7 +389,7 @@ export function DistributionScheduleScreen() {
                                 alignItems: "center",
                                 marginTop: 4,
                                 borderWidth: 1,
-                                borderColor: isDarkMode ? "#334155" : "#BBF7D0",
+                                borderColor: isDarkMode ? palette.border : "#BBF7D0",
                               }}
                             >
                               <Text
@@ -465,7 +469,7 @@ export function DistributionScheduleScreen() {
                                     borderRadius: 6,
                                   }}
                                 >
-                                  <IconSymbol name="arrow.up.left.and.arrow.down.right" size={10} color="#64748B" />
+                                  <Maximize2 size={10} color="#64748B" />
                                   <Text style={{ fontSize: 10, fontWeight: "600", color: "#64748B" }}>
                                     Tap to enlarge
                                   </Text>
@@ -496,16 +500,15 @@ export function DistributionScheduleScreen() {
                           </View>
 
                           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                            <IconSymbol
-                              name="book.closed.fill"
+                            <BookOpen
                               size={14}
-                              color={isDarkMode ? "#38BDF8" : "#0284C7"}
+                              color={isNeutralDark ? palette.accent : isDarkMode ? "#38BDF8" : "#0284C7"}
                             />
                             <Text
                               style={{
                                 fontSize: 13,
                                 fontWeight: "700",
-                                color: isDarkMode ? "#F8FAFC" : "#1E293B",
+                                color: isDarkMode ? palette.text : "#1E293B",
                                 flex: 1,
                               }}
                             >
@@ -527,23 +530,19 @@ export function DistributionScheduleScreen() {
           style={[
             styles.card,
             { paddingVertical: 32, alignItems: "center" },
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <View
             style={[
               styles.topIconCircle,
               { width: 56, height: 56, borderRadius: 28, marginBottom: 12 },
-              isDarkMode && { backgroundColor: "#1E293B" },
+              isDarkMode && (isNeutralDark ? iconTile : { backgroundColor: "#1E293B" }),
             ]}
           >
-            <IconSymbol
-              name="calendar"
+            <Calendar
               size={28}
-              color={isDarkMode ? "#94A3B8" : "#64748B"}
+              color={isDarkMode ? palette.textMuted : "#64748B"}
             />
           </View>
 
@@ -551,7 +550,7 @@ export function DistributionScheduleScreen() {
             style={[
               styles.topHeaderTitle,
               { textAlign: "center", marginBottom: 6, fontSize: 16 },
-              isDarkMode && { color: "#F8FAFC" },
+              isDarkMode && { color: palette.text },
             ]}
           >
             No distribution schedule is currently available.
@@ -561,7 +560,7 @@ export function DistributionScheduleScreen() {
             style={[
               styles.topHeaderSub,
               { textAlign: "center", paddingHorizontal: 16, lineHeight: 18 },
-              isDarkMode && { color: "#CBD5E1" },
+              isDarkMode && { color: palette.textSecondary },
             ]}
           >
             Your scholarship distribution details will appear here once a grant release schedule has been published.
@@ -573,10 +572,7 @@ export function DistributionScheduleScreen() {
       <View
         style={[
           styles.reqCard,
-          isDarkMode && {
-            backgroundColor: "#1C2541",
-            borderColor: "#3A506B",
-          },
+          isDarkMode && card,
         ]}
       >
         <View style={styles.reqHeaderRow}>
@@ -586,35 +582,32 @@ export function DistributionScheduleScreen() {
               isDarkMode && { backgroundColor: "#064E3B" },
             ]}
           >
-            <IconSymbol
-              name="doc.text.fill"
+            <FileText
               size={20}
               color={isDarkMode ? "#34D399" : "#16A34A"}
             />
           </View>
-          <Text style={[styles.reqTitle, isDarkMode && { color: "#F8FAFC" }]}>
+          <Text style={[styles.reqTitle, isDarkMode && { color: palette.text }]}>
             General Claiming Guidelines
           </Text>
         </View>
 
         <View style={styles.reqList}>
-          <View style={[styles.reqItem, isDarkMode && { backgroundColor: "#0F172A", borderColor: "#334155" }]}>
-            <IconSymbol
-              name="checkmark.circle.fill"
+          <View style={[styles.reqItem, isDarkMode && elevated]}>
+            <CircleCheck
               size={18}
               color={isDarkMode ? "#34D399" : "#16A34A"}
             />
-            <Text style={[styles.reqText, isDarkMode && { color: "#CBD5E1" }]}>
+            <Text style={[styles.reqText, isDarkMode && { color: palette.textSecondary }]}>
               Valid Student ID or Citizen ID
             </Text>
           </View>
-          <View style={[styles.reqItem, isDarkMode && { backgroundColor: "#0F172A", borderColor: "#334155" }]}>
-            <IconSymbol
-              name="checkmark.circle.fill"
+          <View style={[styles.reqItem, isDarkMode && elevated]}>
+            <CircleCheck
               size={18}
               color={isDarkMode ? "#34D399" : "#16A34A"}
             />
-            <Text style={[styles.reqText, isDarkMode && { color: "#CBD5E1" }]}>
+            <Text style={[styles.reqText, isDarkMode && { color: palette.textSecondary }]}>
               Official Certificate of Enrollment (COR)
             </Text>
           </View>

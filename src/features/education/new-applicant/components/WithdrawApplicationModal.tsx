@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import { DialogCard } from '@/src/components/ui/DialogCard';
+import { useEducationTheme } from '../../styles/common.styles';
 import { styles } from '../styles/MyApplication.styles';
 
 export interface WithdrawApplicationModalProps {
@@ -35,8 +36,10 @@ export function WithdrawApplicationModal({
   applicationTitle,
   applicationId,
   isSubmitting = false,
-  isDarkMode = false,
+  isDarkMode: propDark,
 }: WithdrawApplicationModalProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated } = useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const [withdrawReason, setWithdrawReason] = useState(WITHDRAWAL_REASONS[0]);
   const [otherReasonText, setOtherReasonText] = useState('');
   const { showDialog, dialogProps } = useAppDialog();
@@ -91,7 +94,7 @@ export function WithdrawApplicationModal({
               borderColor: '#F43F5E',
               borderWidth: 1,
             },
-            isDarkMode && { backgroundColor: '#1E293B' },
+            isDarkMode && { backgroundColor: isNeutralDark ? card.backgroundColor : '#1E293B' },
           ]}
         >
           <Text
@@ -153,7 +156,9 @@ export function WithdrawApplicationModal({
                   marginBottom: 4,
                   backgroundColor: isSelected
                     ? isDarkMode
-                      ? '#334155'
+                      ? isNeutralDark
+                        ? elevated.backgroundColor
+                        : '#334155'
                       : '#FFE4E6'
                     : 'transparent',
                 }}
@@ -215,9 +220,9 @@ export function WithdrawApplicationModal({
               <TextInput
                 style={{
                   borderWidth: 1,
-                  borderColor: isDarkMode ? '#475569' : '#CBD5E1',
-                  backgroundColor: isDarkMode ? '#0F172A' : '#FFFFFF',
-                  color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                  borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#475569') : '#CBD5E1',
+                  backgroundColor: isDarkMode ? (isNeutralDark ? palette.bg : '#0F172A') : '#FFFFFF',
+                  color: palette.text,
                   borderRadius: 8,
                   padding: 8,
                   fontSize: 12,
@@ -248,7 +253,7 @@ export function WithdrawApplicationModal({
                 paddingVertical: 9,
                 paddingHorizontal: 16,
                 borderRadius: 8,
-                backgroundColor: isDarkMode ? '#334155' : '#E2E8F0',
+                backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#334155') : '#E2E8F0',
               }}
               onPress={handleClose}
               disabled={isSubmitting}
@@ -257,7 +262,7 @@ export function WithdrawApplicationModal({
                 style={{
                   fontSize: 12,
                   fontWeight: '600',
-                  color: isDarkMode ? '#CBD5E1' : '#475569',
+                  color: isDarkMode ? palette.textSecondary : '#475569',
                 }}
               >
                 Keep Application

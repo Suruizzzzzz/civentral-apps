@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Badge } from "@/src/components/ui/Badge";
 import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
 import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { BookOpen, ChevronRight, FileText, Pencil } from "lucide-react-native";
 import { useTheme } from "@/src/context/ThemeContext";
 import { AuthService } from "@/src/services/auth-service";
 import { ScholarshipConsentModal } from "./new-applicant/components/ScholarshipConsentModal";
@@ -15,7 +15,7 @@ import { styles } from "./EducationScreen.styles";
 
 export function EducationScreen() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const insets = useSafeAreaInsets();
   const isNavigatingRef = useRef(false);
   const [isConsentModalVisible, setIsConsentModalVisible] = useState(false);
@@ -73,25 +73,25 @@ export function EducationScreen() {
     }
   };
 
-  const navyIconBg = isDarkMode ? "#172554" : "#EFF6FF";
-  const navyAccent = isDarkMode ? "#BFDBFE" : "#1E3A8A";
-  const navyBadgeStyle = isDarkMode
+  const accentIconBg = palette.accentSurface;
+  const accentColor = palette.accent;
+  const accentBadgeStyle = isDarkMode
     ? {
-        backgroundColor: "#172554",
+        backgroundColor: palette.accentSurface,
         borderWidth: 1,
-        borderColor: "#1E3A8A",
+        borderColor: isNeutralDark ? palette.accentBorder : "#1E3A8A",
       }
     : {
-        backgroundColor: "#EFF6FF",
+        backgroundColor: palette.accentSurface,
         borderWidth: 1,
-        borderColor: "#BFDBFE",
+        borderColor: palette.accentBorder,
       };
-  const navyBadgeTextStyle = { color: navyAccent };
+  const accentBadgeTextStyle = { color: accentColor };
 
   return (
     <SharedAxisZView animateOnBack>
     <View
-      style={[styles.container, isDarkMode && { backgroundColor: "#0B132B" }]}
+      style={[styles.container, isDarkMode && { backgroundColor: palette.bg }]}
     >
       <ScrollView
         contentContainerStyle={[
@@ -117,8 +117,8 @@ export function EducationScreen() {
               style={[
                 styles.hubCardButton,
                 isDarkMode && {
-                  backgroundColor: "#1C2541",
-                  borderColor: "#3A506B",
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
                 },
               ]}
               onPress={() => safeNavigate("/education/dashboard")}
@@ -128,32 +128,31 @@ export function EducationScreen() {
                 <View
                   style={[
                     styles.hubIconCircle,
-                    { backgroundColor: navyIconBg },
+                    { backgroundColor: accentIconBg },
                   ]}
                 >
-                  <IconSymbol
-                    name="book.closed.fill"
+                  <BookOpen
                     size={22}
-                    color={navyAccent}
+                    color={accentColor}
                   />
                 </View>
                 <Badge
                   label="ACTIVE GRANT"
                   variant="info"
-                  style={navyBadgeStyle}
-                  textStyle={navyBadgeTextStyle}
+                  style={accentBadgeStyle}
+                  textStyle={accentBadgeTextStyle}
                 />
               </View>
               <Text
                 style={[
                   styles.hubCardTitle,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 Scholarship Dashboard
               </Text>
               <Text
-                style={[styles.hubCardSub, isDarkMode && { color: "#CBD5E1" }]}
+                style={[styles.hubCardSub, isDarkMode && { color: palette.textSecondary }]}
                 numberOfLines={2}
               >
                 Track active grant status, maintaining GWA records, and disbursement schedules.
@@ -161,21 +160,20 @@ export function EducationScreen() {
               <View
                 style={[
                   styles.hubCardFooter,
-                  isDarkMode && { borderColor: "#293548" },
+                  isDarkMode && { borderColor: palette.divider },
                 ]}
               >
                 <Text
                   style={[
                     styles.hubCardActionText,
-                    { color: navyAccent },
+                    { color: accentColor },
                   ]}
                 >
                   Open Dashboard
                 </Text>
-                <IconSymbol
-                  name="chevron.right"
+                <ChevronRight
                   size={14}
-                  color={navyAccent}
+                  color={accentColor}
                 />
               </View>
             </TouchableOpacity>
@@ -185,8 +183,8 @@ export function EducationScreen() {
               style={[
                 styles.hubCardButton,
                 isDarkMode && {
-                  backgroundColor: "#1C2541",
-                  borderColor: "#3A506B",
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
                 },
               ]}
               onPress={handleNewApplicantPress}
@@ -196,32 +194,31 @@ export function EducationScreen() {
                 <View
                   style={[
                     styles.hubIconCircle,
-                    { backgroundColor: navyIconBg },
+                    { backgroundColor: accentIconBg },
                   ]}
                 >
-                  <IconSymbol
-                    name="doc.text.fill"
+                  <FileText
                     size={22}
-                    color={navyAccent}
+                    color={accentColor}
                   />
                 </View>
                 <Badge
                   label="APPLY ONLINE"
                   variant="info"
-                  style={navyBadgeStyle}
-                  textStyle={navyBadgeTextStyle}
+                  style={accentBadgeStyle}
+                  textStyle={accentBadgeTextStyle}
                 />
               </View>
               <Text
                 style={[
                   styles.hubCardTitle,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 New Applicant
               </Text>
               <Text
-                style={[styles.hubCardSub, isDarkMode && { color: "#CBD5E1" }]}
+                style={[styles.hubCardSub, isDarkMode && { color: palette.textSecondary }]}
                 numberOfLines={2}
               >
                 Apply online for Tertiary College, Senior High School, and SPED municipal grants.
@@ -229,21 +226,20 @@ export function EducationScreen() {
               <View
                 style={[
                   styles.hubCardFooter,
-                  isDarkMode && { borderColor: "#293548" },
+                  isDarkMode && { borderColor: palette.divider },
                 ]}
               >
                 <Text
                   style={[
                     styles.hubCardActionText,
-                    { color: navyAccent },
+                    { color: accentColor },
                   ]}
                 >
                   Start Application
                 </Text>
-                <IconSymbol
-                  name="chevron.right"
+                <ChevronRight
                   size={14}
-                  color={navyAccent}
+                  color={accentColor}
                 />
               </View>
             </TouchableOpacity>
@@ -253,8 +249,8 @@ export function EducationScreen() {
               style={[
                 styles.hubCardButton,
                 isDarkMode && {
-                  backgroundColor: "#1C2541",
-                  borderColor: "#3A506B",
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
                 },
               ]}
               onPress={() => safeNavigate("/education/renewal")}
@@ -264,32 +260,31 @@ export function EducationScreen() {
                 <View
                   style={[
                     styles.hubIconCircle,
-                    { backgroundColor: navyIconBg },
+                    { backgroundColor: accentIconBg },
                   ]}
                 >
-                  <IconSymbol
-                    name="pencil"
+                  <Pencil
                     size={22}
-                    color={navyAccent}
+                    color={accentColor}
                   />
                 </View>
                 <Badge
                   label="FOR SCHOLARS"
                   variant="info"
-                  style={navyBadgeStyle}
-                  textStyle={navyBadgeTextStyle}
+                  style={accentBadgeStyle}
+                  textStyle={accentBadgeTextStyle}
                 />
               </View>
               <Text
                 style={[
                   styles.hubCardTitle,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 Scholarship Renewal
               </Text>
               <Text
-                style={[styles.hubCardSub, isDarkMode && { color: "#CBD5E1" }]}
+                style={[styles.hubCardSub, isDarkMode && { color: palette.textSecondary }]}
                 numberOfLines={2}
               >
                 Submit maintaining grade sheets and enrollment documents for the upcoming term.
@@ -297,21 +292,20 @@ export function EducationScreen() {
               <View
                 style={[
                   styles.hubCardFooter,
-                  isDarkMode && { borderColor: "#293548" },
+                  isDarkMode && { borderColor: palette.divider },
                 ]}
               >
                 <Text
                   style={[
                     styles.hubCardActionText,
-                    { color: navyAccent },
+                    { color: accentColor },
                   ]}
                 >
                   Submit Renewal
                 </Text>
-                <IconSymbol
-                  name="chevron.right"
+                <ChevronRight
                   size={14}
-                  color={navyAccent}
+                  color={accentColor}
                 />
               </View>
             </TouchableOpacity>

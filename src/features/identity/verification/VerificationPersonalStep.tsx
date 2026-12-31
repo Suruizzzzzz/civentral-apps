@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleCheck } from 'lucide-react-native';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 import {
   AnimatedChevron,
@@ -176,7 +176,7 @@ export function VerificationPersonalStep({
             borderColor: isDarkMode ? '#0369A1' : '#BAE6FD',
           }}
         >
-          <IconSymbol name="checkmark.circle.fill" size={15} color="#0284C7" />
+          <CircleCheck size={15} color="#0284C7" />
           <Text
             style={{
               fontSize: 11.5,
@@ -264,7 +264,7 @@ export function VerificationPersonalStep({
               style={[
                 styles.chipItem,
                 sex === item && styles.chipItemActive,
-                isDarkMode && { backgroundColor: sex === item ? '#0369A1' : '#152238', borderColor: dmBorder },
+                isDarkMode && { backgroundColor: sex === item ? '#1E3A8A' : '#152238', borderColor: dmBorder },
               ]}
               onPress={() => setSex(item)}
               activeOpacity={0.8}
@@ -306,26 +306,31 @@ export function VerificationPersonalStep({
           style={[
             styles.dropdownTrigger,
             isCalendarOpen && styles.dropdownTriggerActive,
-            { backgroundColor: dmInputBg, borderColor: isCalendarOpen ? '#0284C7' : dmBorder },
+            { backgroundColor: dmInputBg, borderColor: isCalendarOpen ? '#1E3A8A' : dmBorder },
           ]}
           onPress={() => setIsCalendarOpen((prev) => !prev)}
           activeOpacity={0.8}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <IconSymbol
-              name="calendar"
+            <Calendar
               size={18}
-              color={isDarkMode ? '#38BDF8' : '#0284C7'}
+              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
             />
             <Text style={[styles.dropdownValueText, { color: dmText }]}>
               {birthDate || 'Select Date of Birth'}
             </Text>
           </View>
-          <IconSymbol
-            name={isCalendarOpen ? 'chevron.up' : 'chevron.down'}
-            size={20}
-            color={isDarkMode ? '#94A3B8' : '#64748B'}
-          />
+          {isCalendarOpen ? (
+            <ChevronUp
+              size={20}
+              color={isDarkMode ? '#94A3B8' : '#64748B'}
+            />
+          ) : (
+            <ChevronDown
+              size={20}
+              color={isDarkMode ? '#94A3B8' : '#64748B'}
+            />
+          )}
         </TouchableOpacity>
 
         {isCalendarOpen && (
@@ -343,7 +348,7 @@ export function VerificationPersonalStep({
                 onPress={handlePrevMonth}
                 activeOpacity={0.7}
               >
-                <IconSymbol name="chevron.left" size={18} color={isDarkMode ? '#FFFFFF' : '#0F172A'} />
+                <ChevronLeft size={18} color={isDarkMode ? '#FFFFFF' : '#0F172A'} />
               </TouchableOpacity>
 
               {/* Month Dropdown Button */}
@@ -351,7 +356,7 @@ export function VerificationPersonalStep({
                 style={[
                   styles.calendarDropdownBtn,
                   isCalMonthDropdownOpen && styles.calendarDropdownBtnActive,
-                  isDarkMode && { backgroundColor: isCalMonthDropdownOpen ? '#0369A1' : '#152238', borderColor: dmBorder },
+                  isDarkMode && { backgroundColor: isCalMonthDropdownOpen ? '#1E3A8A' : '#152238', borderColor: dmBorder },
                 ]}
                 onPress={() => {
                   triggerSelectionHaptic();
@@ -375,7 +380,7 @@ export function VerificationPersonalStep({
                 style={[
                   styles.calendarDropdownBtn,
                   isCalYearDropdownOpen && styles.calendarDropdownBtnActive,
-                  isDarkMode && { backgroundColor: isCalYearDropdownOpen ? '#0369A1' : '#152238', borderColor: dmBorder },
+                  isDarkMode && { backgroundColor: isCalYearDropdownOpen ? '#1E3A8A' : '#152238', borderColor: dmBorder },
                 ]}
                 onPress={() => {
                   triggerSelectionHaptic();
@@ -400,7 +405,7 @@ export function VerificationPersonalStep({
                 onPress={handleNextMonth}
                 activeOpacity={0.7}
               >
-                <IconSymbol name="chevron.right" size={18} color={isDarkMode ? '#FFFFFF' : '#0F172A'} />
+                <ChevronRight size={18} color={isDarkMode ? '#FFFFFF' : '#0F172A'} />
               </TouchableOpacity>
             </View>
 
@@ -482,8 +487,7 @@ export function VerificationPersonalStep({
                         {yr}
                       </Text>
                       {isSelected && (
-                        <IconSymbol
-                          name="checkmark.circle.fill"
+                        <CircleCheck
                           size={16}
                           color="#FFFFFF"
                         />
@@ -551,7 +555,7 @@ export function VerificationPersonalStep({
           style={[
             styles.dropdownTrigger,
             isCivilStatusDropdownOpen && styles.dropdownTriggerActive,
-            { backgroundColor: dmInputBg, borderColor: isCivilStatusDropdownOpen ? '#0284C7' : dmBorder },
+            { backgroundColor: dmInputBg, borderColor: isCivilStatusDropdownOpen ? '#1E3A8A' : dmBorder },
           ]}
           onPress={() => {
             triggerSelectionHaptic();
@@ -589,7 +593,7 @@ export function VerificationPersonalStep({
                   styles.dropdownOptionItem,
                   isSelected && styles.dropdownOptionItemActive,
                   isDarkMode && { borderBottomColor: '#2B3958' },
-                  isDarkMode && isSelected && { backgroundColor: '#152E52' },
+                  isDarkMode && isSelected && { backgroundColor: '#172554' },
                 ]}
                 onPress={() => {
                   triggerSelectionHaptic();
@@ -602,16 +606,15 @@ export function VerificationPersonalStep({
                   style={[
                     styles.dropdownOptionText,
                     isSelected && styles.dropdownOptionTextActive,
-                    isDarkMode && { color: isSelected ? '#38BDF8' : '#E2E8F0' },
+                    isDarkMode && { color: isSelected ? '#BFDBFE' : '#E2E8F0' },
                   ]}
                 >
                   {status}
                 </Text>
                 {isSelected && (
-                  <IconSymbol
-                    name="checkmark.circle.fill"
+                  <CircleCheck
                     size={18}
-                    color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                    color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
                   />
                 )}
               </TouchableOpacity>

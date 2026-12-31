@@ -5,12 +5,12 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { ArrowDownToLine, Calendar, CircleCheck, FileText } from "lucide-react-native";
 import { Badge } from "@/src/components/ui/Badge";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { formatDate } from "@/utils/dateUtils";
 import { CitizenOfficialDocumentItem } from "../api/citizenDocumentApi";
 import { styles } from "../styles/CitizenScholarshipDetail.styles";
+import { useEducationTheme } from "../../styles/common.styles";
 
 export interface ContractUndertakingTabProps {
   initialOfficialDocs: CitizenOfficialDocumentItem[];
@@ -36,9 +36,12 @@ export function ContractUndertakingTab({
   orientation,
   actionLoadingDocKey,
   handleOfficialDocAction,
-  isDarkMode,
+  isDarkMode: propDark,
   activeRecordType = "Application",
 }: ContractUndertakingTabProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const showInitial =
     activeRecordType === "Application" ||
     (activeRecordType !== "Renewal" && initialOfficialDocs.length > 0);
@@ -54,7 +57,7 @@ export function ContractUndertakingTab({
           style={[
             styles.sectionCard,
             {
-              backgroundColor: isDarkMode ? "#1E293B" : "#F0FDF4",
+              backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : "#1E293B") : "#F0FDF4",
               borderColor: isDarkMode ? "#059669" : "#BBF7D0",
               borderWidth: 1,
             },
@@ -69,7 +72,7 @@ export function ContractUndertakingTab({
             }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Ionicons name="calendar" size={18} color="#16A34A" />
+              <Calendar size={18} color="#16A34A" />
               <Text
                 style={[
                   styles.sectionTitle,
@@ -154,7 +157,7 @@ export function ContractUndertakingTab({
                 <Text
                   style={[
                     styles.infoValueStacked,
-                    { color: isDarkMode ? "#38BDF8" : "#0284C7" },
+                    { color: isNeutralDark ? palette.accent : isDarkMode ? "#38BDF8" : "#0284C7" },
                   ]}
                 >
                   {orientation.venue}
@@ -170,16 +173,13 @@ export function ContractUndertakingTab({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <Text
             style={[
               styles.sectionTitle,
-              isDarkMode && { color: "#F8FAFC" },
+              isDarkMode && { color: palette.text },
             ]}
           >
             Initial Official Certificates & Contracts
@@ -196,15 +196,14 @@ export function ContractUndertakingTab({
                   key={`${doc.type}_${doc.id}`}
                   style={[
                     styles.certCard,
-                    isDarkMode && {
+                    isDarkMode && (isNeutralDark ? elevated : {
                       backgroundColor: "#111827",
                       borderColor: "#374151",
-                    },
+                    }),
                   ]}
                 >
                   <View style={styles.certHeader}>
-                    <IconSymbol
-                      name="checkmark.circle.fill"
+                    <CircleCheck
                       size={24}
                       color="#16A34A"
                     />
@@ -251,21 +250,20 @@ export function ContractUndertakingTab({
 
                   <View style={styles.certBtnRow}>
                     <TouchableOpacity
-                      style={styles.certPrimaryBtn}
+                      style={[styles.certPrimaryBtn, isNeutralDark && primaryBtn]}
                       disabled={Boolean(actionLoadingDocKey)}
                       onPress={() => handleOfficialDocAction(doc, "view")}
                       activeOpacity={0.8}
                     >
                       {isViewLoading ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
                       ) : (
-                        <IconSymbol
-                          name="doc.text.fill"
+                        <FileText
                           size={14}
-                          color="#FFFFFF"
+                          color={isNeutralDark ? palette.accentText : "#FFFFFF"}
                         />
                       )}
-                      <Text style={styles.certPrimaryBtnText}>
+                      <Text style={[styles.certPrimaryBtnText, isNeutralDark && primaryBtnText]}>
                         {isViewLoading ? "Opening..." : "View"}
                       </Text>
                     </TouchableOpacity>
@@ -282,8 +280,7 @@ export function ContractUndertakingTab({
                       {isDlLoading ? (
                         <ActivityIndicator size="small" color="#FFFFFF" />
                       ) : (
-                        <IconSymbol
-                          name="arrow.down.circle.fill"
+                        <ArrowDownToLine
                           size={14}
                           color="#FFFFFF"
                         />
@@ -305,16 +302,13 @@ export function ContractUndertakingTab({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <Text
             style={[
               styles.sectionTitle,
-              isDarkMode && { color: "#F8FAFC" },
+              isDarkMode && { color: palette.text },
             ]}
           >
             Renewal Official Documents & Certificates
@@ -331,17 +325,16 @@ export function ContractUndertakingTab({
                   key={`${doc.type}_${doc.id}`}
                   style={[
                     styles.certCard,
-                    isDarkMode && {
+                    isDarkMode && (isNeutralDark ? elevated : {
                       backgroundColor: "#111827",
                       borderColor: "#374151",
-                    },
+                    }),
                   ]}
                 >
                   <View style={styles.certHeader}>
-                    <IconSymbol
-                      name="checkmark.circle.fill"
+                    <CircleCheck
                       size={24}
-                      color="#7E22CE"
+                      color={isNeutralDark ? palette.accent : "#7E22CE"}
                     />
                     <View style={{ flex: 1 }}>
                       <Text
@@ -407,21 +400,20 @@ export function ContractUndertakingTab({
 
                   <View style={styles.certBtnRow}>
                     <TouchableOpacity
-                      style={styles.certPrimaryBtn}
+                      style={[styles.certPrimaryBtn, isNeutralDark && primaryBtn]}
                       disabled={Boolean(actionLoadingDocKey)}
                       onPress={() => handleOfficialDocAction(doc, "view")}
                       activeOpacity={0.8}
                     >
                       {isViewLoading ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
                       ) : (
-                        <IconSymbol
-                          name="doc.text.fill"
+                        <FileText
                           size={14}
-                          color="#FFFFFF"
+                          color={isNeutralDark ? palette.accentText : "#FFFFFF"}
                         />
                       )}
-                      <Text style={styles.certPrimaryBtnText}>
+                      <Text style={[styles.certPrimaryBtnText, isNeutralDark && primaryBtnText]}>
                         {isViewLoading ? "Opening..." : "View"}
                       </Text>
                     </TouchableOpacity>
@@ -438,8 +430,7 @@ export function ContractUndertakingTab({
                       {isDlLoading ? (
                         <ActivityIndicator size="small" color="#FFFFFF" />
                       ) : (
-                        <IconSymbol
-                          name="arrow.down.circle.fill"
+                        <ArrowDownToLine
                           size={14}
                           color="#FFFFFF"
                         />
@@ -461,10 +452,7 @@ export function ContractUndertakingTab({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <Text

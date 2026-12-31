@@ -15,10 +15,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { safeGoBack } from '@/src/utils';
 import { Badge } from '@/src/components/ui/Badge';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { AppIcon, type AppIconName } from '@/src/components/ui/AppIcon';
+import { BadgeCheck } from 'lucide-react-native';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
-import { useTheme } from '@/src/context/ThemeContext';
+import { useEducationTheme } from '../styles/common.styles';
 import { submitApplicationComplianceReplacement } from './api/newApplicantComplianceApi';
 import {
   ComplianceSource,
@@ -40,7 +41,7 @@ function getSourceBadgeVariant(source: ComplianceSource): 'info' | 'success' | '
 export function UnifiedComplianceScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette, iconTile } = useEducationTheme();
   const { showDialog, dialogProps } = useAppDialog();
 
   const [items, setItems] = useState<UnifiedComplianceItem[]>([]);
@@ -126,14 +127,14 @@ export function UnifiedComplianceScreen() {
   const monitoredScopes: {
     key: ComplianceSource;
     label: string;
-    icon: 'doc.text.fill' | 'pencil' | 'wallet.pass.fill';
+    icon: AppIconName;
     count: number;
     route: string;
   }[] = [
     {
       key: 'New Application',
       label: 'New Application',
-      icon: 'doc.text.fill',
+      icon: 'file-text',
       count: newAppCount,
       route: '/education/new-applicant/compliance',
     },
@@ -147,7 +148,7 @@ export function UnifiedComplianceScreen() {
     {
       key: 'Scholarship Grant',
       label: 'Scholarship Grant',
-      icon: 'wallet.pass.fill',
+      icon: 'wallet',
       count: grantCount,
       route: '/education/grant/compliance',
     },
@@ -155,7 +156,7 @@ export function UnifiedComplianceScreen() {
 
   return (
     <SharedAxisZView animateOnBack>
-    <View style={{ flex: 1, backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC' }}>
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 16,
@@ -167,8 +168,8 @@ export function UnifiedComplianceScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-            colors={['#1E3A8A']}
+            tintColor={palette.accent}
+            colors={[palette.accentFill]}
           />
         }
       >
@@ -186,11 +187,11 @@ export function UnifiedComplianceScreen() {
               <View
                 key={idx}
                 style={{
-                  backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
+                  backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : '#1C2541') : '#FFFFFF',
                   borderRadius: 16,
                   padding: 16,
                   borderWidth: 1,
-                  borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+                  borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#3A506B') : '#E2E8F0',
                   gap: 12,
                 }}
               >
@@ -215,11 +216,11 @@ export function UnifiedComplianceScreen() {
         ) : items.length === 0 ? (
           <View
             style={{
-              backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
+              backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : '#1C2541') : '#FFFFFF',
               borderRadius: 16,
               padding: 24,
               borderWidth: 1,
-              borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+              borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#3A506B') : '#E2E8F0',
               alignItems: 'center',
               gap: 10,
             }}
@@ -234,18 +235,18 @@ export function UnifiedComplianceScreen() {
                 justifyContent: 'center',
               }}
             >
-              <IconSymbol name="checkmark.seal.fill" size={28} color={isDarkMode ? '#4ADE80' : '#15803D'} />
+              <BadgeCheck size={28} color={isDarkMode ? '#4ADE80' : '#15803D'} />
             </View>
             <View style={{ alignSelf: 'center' }}>
               <Badge label="ALL CLEAR" variant="success" />
             </View>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: isDarkMode ? '#F8FAFC' : '#0F172A', textAlign: 'center', marginTop: 2 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: palette.text, textAlign: 'center', marginTop: 2 }}>
               No Pending Compliance Actions
             </Text>
-            <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B', textAlign: 'center', lineHeight: 19 }}>
+            <Text style={{ fontSize: 13, color: palette.textMuted, textAlign: 'center', lineHeight: 19 }}>
               All submitted documents across your new applications, renewals, and grants are in good standing.
             </Text>
-            <Text style={{ fontSize: 11, color: isDarkMode ? '#64748B' : '#94A3B8', marginTop: 4, textAlign: 'center' }}>
+            <Text style={{ fontSize: 11, color: palette.textMuted, marginTop: 4, textAlign: 'center' }}>
               Last checked just now • Pull down to refresh
             </Text>
           </View>
@@ -257,11 +258,11 @@ export function UnifiedComplianceScreen() {
                 <View
                   key={item.key}
                   style={{
-                    backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
+                    backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : '#1C2541') : '#FFFFFF',
                     borderRadius: 16,
                     padding: 16,
                     borderWidth: 1,
-                    borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+                    borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#3A506B') : '#E2E8F0',
                     gap: 10,
                   }}
                 >
@@ -271,15 +272,15 @@ export function UnifiedComplianceScreen() {
                   </View>
 
                   <View>
-                    <Text style={{ fontSize: 15.5, fontWeight: '800', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
+                    <Text style={{ fontSize: 15.5, fontWeight: '800', color: palette.text }}>
                       {item.title}
                     </Text>
-                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 2 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: palette.textMuted, marginTop: 2 }}>
                       Ref: {item.code}
                     </Text>
                   </View>
 
-                  <Text style={{ fontSize: 13, color: isDarkMode ? '#CBD5E1' : '#475569', lineHeight: 19 }}>
+                  <Text style={{ fontSize: 13, color: palette.textSecondary, lineHeight: 19 }}>
                     {item.instructions}
                   </Text>
 
@@ -288,7 +289,7 @@ export function UnifiedComplianceScreen() {
                       <TouchableOpacity
                         style={{
                           flex: 1,
-                          backgroundColor: '#1E3A8A',
+                          backgroundColor: palette.accentFill,
                           borderRadius: 10,
                           paddingVertical: 11,
                           alignItems: 'center',
@@ -299,9 +300,9 @@ export function UnifiedComplianceScreen() {
                         activeOpacity={0.85}
                       >
                         {isUploading ? (
-                          <ActivityIndicator size="small" color="#FFFFFF" />
+                          <ActivityIndicator size="small" color={palette.accentText} />
                         ) : (
-                          <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
+                          <Text style={{ fontSize: 13, fontWeight: '700', color: palette.accentText }}>
                             Upload Replacement
                           </Text>
                         )}
@@ -311,9 +312,9 @@ export function UnifiedComplianceScreen() {
                     <TouchableOpacity
                       style={{
                         flex: 1,
-                        backgroundColor: isDarkMode ? '#0B1120' : '#F1F5F9',
+                        backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceElevated : '#0B1120') : '#F1F5F9',
                         borderWidth: 1,
-                        borderColor: isDarkMode ? '#3A506B' : '#CBD5E1',
+                        borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#3A506B') : '#CBD5E1',
                         borderRadius: 10,
                         paddingVertical: 11,
                         alignItems: 'center',
@@ -322,7 +323,7 @@ export function UnifiedComplianceScreen() {
                       onPress={() => router.push(item.route as any)}
                       activeOpacity={0.85}
                     >
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: isDarkMode ? '#BFDBFE' : '#0F172A' }}>
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: isDarkMode ? palette.accent : '#0F172A' }}>
                         Open {item.source} Form
                       </Text>
                     </TouchableOpacity>
@@ -336,11 +337,11 @@ export function UnifiedComplianceScreen() {
         {!isLoading ? (
           <View
             style={{
-              backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
+              backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : '#1C2541') : '#FFFFFF',
               borderRadius: 16,
               padding: 16,
               borderWidth: 1,
-              borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+              borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#3A506B') : '#E2E8F0',
               marginTop: 14,
             }}
           >
@@ -348,7 +349,7 @@ export function UnifiedComplianceScreen() {
               style={{
                 fontSize: 11,
                 fontWeight: '700',
-                color: isDarkMode ? '#94A3B8' : '#64748B',
+                color: palette.textMuted,
                 letterSpacing: 0.6,
                 marginBottom: 10,
               }}
@@ -366,7 +367,7 @@ export function UnifiedComplianceScreen() {
                     justifyContent: 'space-between',
                     paddingVertical: 11,
                     borderTopWidth: idx === 0 ? 0 : 1,
-                    borderTopColor: isDarkMode ? '#293548' : '#F1F5F9',
+                    borderTopColor: isDarkMode ? palette.divider : '#F1F5F9',
                   }}
                   onPress={() => router.push(scope.route as any)}
                   activeOpacity={0.75}
@@ -377,18 +378,20 @@ export function UnifiedComplianceScreen() {
                         width: 32,
                         height: 32,
                         borderRadius: 10,
-                        backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
+                        backgroundColor: isDarkMode ? iconTile.backgroundColor : '#EFF6FF',
+                        borderWidth: isNeutralDark ? 1 : 0,
+                        borderColor: iconTile.borderColor,
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
-                      <IconSymbol
+                      <AppIcon
                         name={scope.icon}
                         size={16}
-                        color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                        color={palette.accent}
                       />
                     </View>
-                    <Text style={{ fontSize: 13.5, fontWeight: '600', color: isDarkMode ? '#F8FAFC' : '#0F172A' }}>
+                    <Text style={{ fontSize: 13.5, fontWeight: '600', color: palette.text }}>
                       {scope.label}
                     </Text>
                   </View>

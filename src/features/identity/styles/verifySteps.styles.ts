@@ -23,8 +23,8 @@ export const verifyStepsStyles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   calendarMonthGridCellActive: {
-    backgroundColor: '#0284C7',
-    borderColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
+    borderColor: '#1E3A8A',
   },
   calendarMonthGridText: {
     fontSize: 12,
@@ -55,7 +55,7 @@ export const verifyStepsStyles = StyleSheet.create({
     alignItems: 'center',
   },
   calendarYearOptionActive: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
   },
   calendarYearOptionText: {
     fontSize: 13,
@@ -94,7 +94,7 @@ export const verifyStepsStyles = StyleSheet.create({
     borderRadius: 8,
   },
   calendarDayCellActive: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
   },
   calendarDayText: {
     fontSize: 13,
@@ -177,7 +177,7 @@ export const verifyStepsStyles = StyleSheet.create({
     borderRadius: 10,
   },
   modalListItemActive: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EFF6FF',
   },
   modalListItemText: {
     fontSize: 14,
@@ -185,7 +185,7 @@ export const verifyStepsStyles = StyleSheet.create({
     fontWeight: '500',
   },
   modalListItemTextActive: {
-    color: '#0284C7',
+    color: '#1E3A8A',
     fontWeight: '700',
   },
   emptyListText: {
@@ -246,10 +246,10 @@ export const verifyStepsStyles = StyleSheet.create({
     flex: 2,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#0284C7',
+    shadowColor: '#1E3A8A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -367,13 +367,13 @@ export const verifyStepsStyles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#BFDBFE',
   },
   photoActionBtnText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#0284C7',
+    color: '#1E3A8A',
   },
 });

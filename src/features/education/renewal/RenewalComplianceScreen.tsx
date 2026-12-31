@@ -1,16 +1,20 @@
 import React from 'react';
 import { ActivityIndicator, Modal, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { safeGoBack } from '@/src/utils';
 import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react-native';
 import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { Skeleton } from '@/src/components/ui/Skeleton';
+import { useEducationTheme } from '../styles/common.styles';
 import { styles } from './styles/RenewalCompliance.styles';
 import { useRenewalCompliance } from './useRenewalCompliance';
 
 export function RenewalComplianceScreen() {
+  const insets = useSafeAreaInsets();
+  const { isNeutralDark, palette, bg, card, elevated, primaryBtn, primaryBtnText } = useEducationTheme();
   const {
     router,
     isDarkMode,
@@ -44,17 +48,18 @@ export function RenewalComplianceScreen() {
   return (
     <SharedAxisZView animateOnBack>
     <ScrollView
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom, 12) + 108 },
+      ]}
       showsVerticalScrollIndicator={false}
-      style={{
-        backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
-      }}
+      style={bg}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-          colors={['#1E3A8A']}
+          tintColor={palette.accent}
+          colors={[palette.accent]}
         />
       }
     >
@@ -79,7 +84,7 @@ export function RenewalComplianceScreen() {
           <View
             style={[
               styles.instructionCard,
-              isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' },
+              isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
               { alignItems: 'center', paddingVertical: 32, paddingHorizontal: 20 },
             ]}
           >
@@ -94,23 +99,22 @@ export function RenewalComplianceScreen() {
                 marginBottom: 14,
               }}
             >
-              <IconSymbol
-                name="checkmark.circle.fill"
+              <CircleCheck
                 size={32}
                 color={isDarkMode ? '#34D399' : '#16A34A'}
               />
             </View>
-            <Text style={{ fontSize: 16, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A', marginTop: 10, marginBottom: 4 }}>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: palette.text, marginTop: 10, marginBottom: 4 }}>
               No Compliance Action Required
             </Text>
-            <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B', textAlign: 'center', marginBottom: 20 }}>
+            <Text style={{ fontSize: 13, color: palette.textMuted, textAlign: 'center', marginBottom: 20 }}>
               Your scholarship renewal has no outstanding compliance requests.
             </Text>
             <TouchableOpacity
-              style={{ backgroundColor: '#1E3A8A', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
+              style={[{ paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }, primaryBtn]}
               onPress={() => router.replace('/education/renewal' as any)}
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Return to Overview</Text>
+              <Text style={[{ fontWeight: '700' }, primaryBtnText]}>Return to Overview</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -119,41 +123,48 @@ export function RenewalComplianceScreen() {
             style={[
               styles.instructionCard,
               { borderColor: '#EF4444', borderWidth: 1, padding: 16 },
-              isDarkMode && { backgroundColor: '#1E293B', borderColor: '#991B1B' },
+              isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#991B1B' }),
+              isNeutralDark && { borderColor: '#991B1B' },
             ]}
           >
             <Text style={{ color: '#EF4444', fontSize: 16, fontWeight: '600', marginBottom: 8 }}>
               Unable to load compliance details.
             </Text>
-            <Text style={{ color: isDarkMode ? '#94A3B8' : '#64748B', fontSize: 13, marginBottom: 12 }}>
+            <Text style={{ color: palette.textMuted, fontSize: 13, marginBottom: 12 }}>
               {fetchError}
             </Text>
             <TouchableOpacity
-              style={{ backgroundColor: '#1E3A8A', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8, alignSelf: 'flex-start' }}
+              style={[{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8, alignSelf: 'flex-start' }, primaryBtn]}
               onPress={() => {
                 setLoading(true);
                 loadData();
               }}
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Retry</Text>
+              <Text style={[{ fontWeight: '600' }, primaryBtnText]}>Retry</Text>
             </TouchableOpacity>
           </View>
         )
       ) : submitSuccess ? (
         /* SUCCESS SCREEN STATE */
-        <View style={[styles.instructionCard, { alignItems: 'center', paddingVertical: 32 }, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-          <IconSymbol name="checkmark.circle.fill" size={56} color="#16A34A" />
-          <Text style={[styles.title, { fontSize: 20, marginTop: 16, textAlign: 'center' }, isDarkMode && { color: '#F8FAFC' }]}>
+        <View
+          style={[
+            styles.instructionCard,
+            { alignItems: 'center', paddingVertical: 32 },
+            isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+          ]}
+        >
+          <CircleCheck size={56} color="#16A34A" />
+          <Text style={[styles.title, { fontSize: 20, marginTop: 16, textAlign: 'center' }, isDarkMode && { color: palette.text }]}>
             Response Submitted
           </Text>
-          <Text style={[styles.subtitle, { textAlign: 'center', marginTop: 6, paddingHorizontal: 16 }, isDarkMode && { color: '#94A3B8' }]}>
+          <Text style={[styles.subtitle, { textAlign: 'center', marginTop: 6, paddingHorizontal: 16 }, isDarkMode && { color: palette.textMuted }]}>
             Your renewal response has been submitted successfully.
           </Text>
           <TouchableOpacity
-            style={[styles.submitBtn, { marginTop: 24, paddingHorizontal: 32 }]}
+            style={[styles.submitBtn, primaryBtn, { marginTop: 24, paddingHorizontal: 32 }]}
             onPress={() => router.replace('/education/renewal' as any)}
           >
-            <Text style={styles.submitBtnText}>Return to Renewal Overview</Text>
+            <Text style={[styles.submitBtnText, primaryBtnText]}>Return to Renewal Overview</Text>
           </TouchableOpacity>
         </View>
       ) : isNoActionRequired ? (
@@ -161,7 +172,7 @@ export function RenewalComplianceScreen() {
         <View
           style={[
             styles.instructionCard,
-            isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' },
+            isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
             { alignItems: 'center', paddingVertical: 32, paddingHorizontal: 20 },
           ]}
         >
@@ -176,36 +187,35 @@ export function RenewalComplianceScreen() {
               marginBottom: 14,
             }}
           >
-            <IconSymbol
-              name="checkmark.circle.fill"
+            <CircleCheck
               size={32}
               color={isDarkMode ? '#34D399' : '#16A34A'}
             />
           </View>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A', marginTop: 10, marginBottom: 4 }}>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: palette.text, marginTop: 10, marginBottom: 4 }}>
             No Compliance Action Required
           </Text>
-          <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B', textAlign: 'center', marginBottom: 20 }}>
+          <Text style={{ fontSize: 13, color: palette.textMuted, textAlign: 'center', marginBottom: 20 }}>
             Your scholarship renewal has no outstanding compliance requests.
           </Text>
           <TouchableOpacity
-            style={{ backgroundColor: isDarkMode ? '#059669' : '#16A34A', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
+            style={[{ paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }, primaryBtn]}
             onPress={() => router.replace('/education/renewal' as any)}
           >
-            <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Return to Overview</Text>
+            <Text style={[{ fontWeight: '700' }, primaryBtnText]}>Return to Overview</Text>
           </TouchableOpacity>
         </View>
       ) : details ? (
         <>
           {/* CURRENT RENEWAL STATUS CARD */}
-          <View style={[styles.statusCard, isDarkMode && { backgroundColor: '#1E1B4B', borderColor: '#3730A3' }]}>
+          <View style={[styles.statusCard, isDarkMode && (isNeutralDark ? elevated : { backgroundColor: '#1E1B4B', borderColor: '#3730A3' })]}>
             <View style={styles.statusHeader}>
-              <IconSymbol name="exclamationmark.circle.fill" size={24} color={details.renewal_status === 'Returned' ? '#DC2626' : '#D97706'} />
+              <CircleAlert size={24} color={details.renewal_status === 'Returned' ? '#DC2626' : '#D97706'} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.statusTitle, isDarkMode && { color: '#F8FAFC' }]}>
+                <Text style={[styles.statusTitle, isDarkMode && { color: palette.text }]}>
                   Status: {details.renewal_status}
                 </Text>
-                <Text style={[styles.statusCode, isDarkMode && { color: '#C084FC' }]}>
+                <Text style={[styles.statusCode, isDarkMode && { color: isNeutralDark ? palette.accent : '#C084FC' }]}>
                   Renewal Code: {details.renewal_code}
                 </Text>
               </View>
@@ -215,7 +225,7 @@ export function RenewalComplianceScreen() {
           {/* SUBMIT ERROR BANNER */}
           {submitError && (
             <View style={{ backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 16, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-              <IconSymbol name="exclamationmark.triangle.fill" size={20} color="#DC2626" />
+              <TriangleAlert size={20} color="#DC2626" />
               <Text style={{ flex: 1, fontSize: 13, color: '#991B1B', lineHeight: 18 }}>
                 {submitError}
               </Text>
@@ -229,7 +239,13 @@ export function RenewalComplianceScreen() {
 
           {/* UNRESOLVED COMPLIANCE REQUESTS */}
           {details.unresolved_compliance_requests.map((req) => (
-            <View key={req.renewal_compliance_id} style={[styles.instructionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+            <View
+              key={req.renewal_compliance_id}
+              style={[
+                styles.instructionCard,
+                isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
+              ]}
+            >
               <View style={styles.reqTypeBadge}>
                 <Text style={styles.reqTypeText}>{req.request_type}</Text>
               </View>
@@ -337,14 +353,17 @@ export function RenewalComplianceScreen() {
 
           {/* CLARIFICATION TEXT INPUT SECTION */}
           {isClarificationRequired && (
-            <View style={[styles.textAreaCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+            <View style={[styles.textAreaCard, isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' })]}>
               <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
                 Your Response / Clarification
               </Text>
               <TextInput
                 style={[
                   styles.textInput,
-                  isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+                  isDarkMode &&
+                    (isNeutralDark
+                      ? { backgroundColor: palette.surfaceElevated, borderColor: palette.border, color: palette.text }
+                      : { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' }),
                 ]}
                 placeholder="Enter details or clarification for the renewal review team..."
                 placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
@@ -358,13 +377,13 @@ export function RenewalComplianceScreen() {
           )}
 
           {/* SUBMISSION SUMMARY CARD */}
-          <View style={[styles.reviewCard, isDarkMode && { backgroundColor: '#1E1B4B', borderColor: '#3730A3' }]}>
-            <Text style={[styles.reviewTitle, isDarkMode && { color: '#C084FC' }]}>
+          <View style={[styles.reviewCard, isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E1B4B', borderColor: '#3730A3' })]}>
+            <Text style={[styles.reviewTitle, isDarkMode && { color: isNeutralDark ? palette.text : '#C084FC' }]}>
               Submission Summary
             </Text>
 
             <View style={styles.reviewRow}>
-              <Text style={[styles.reviewLabel, isDarkMode && { color: '#E0E7FF' }]}>Replacement Documents</Text>
+              <Text style={[styles.reviewLabel, isDarkMode && { color: isNeutralDark ? palette.textSecondary : '#E0E7FF' }]}>Replacement Documents</Text>
               <Text style={[styles.reviewStatusText, { color: isFormValid ? '#16A34A' : '#DC2626' }]}>
                 {isCorRequested || isCogRequested || isSoaRequested
                   ? `${[files.cor ? 'COR' : null, files.cog ? 'COG' : null, files.soa ? 'SOA' : null].filter(Boolean).join(', ') || 'None selected'}`
@@ -373,7 +392,7 @@ export function RenewalComplianceScreen() {
             </View>
 
             <View style={styles.reviewRow}>
-              <Text style={[styles.reviewLabel, isDarkMode && { color: '#E0E7FF' }]}>Clarification Text</Text>
+              <Text style={[styles.reviewLabel, isDarkMode && { color: isNeutralDark ? palette.textSecondary : '#E0E7FF' }]}>Clarification Text</Text>
               <Text style={[styles.reviewStatusText, { color: !isClarificationRequired || clarificationText.trim() ? '#16A34A' : '#DC2626' }]}>
                 {isClarificationRequired
                   ? clarificationText.trim()
@@ -388,6 +407,7 @@ export function RenewalComplianceScreen() {
           <TouchableOpacity
             style={[
               styles.submitBtn,
+              primaryBtn,
               (!isFormValid || submitting) && styles.submitBtnDisabled,
             ]}
             onPress={handleSubmitPress}
@@ -396,11 +416,11 @@ export function RenewalComplianceScreen() {
           >
             {submitting ? (
               <>
-                <ActivityIndicator color="#FFFFFF" size="small" />
-                <Text style={styles.submitBtnText}>Submitting Response...</Text>
+                <ActivityIndicator color={palette.accentText} size="small" />
+                <Text style={[styles.submitBtnText, primaryBtnText]}>Submitting Response...</Text>
               </>
             ) : (
-              <Text style={styles.submitBtnText}>Submit Response</Text>
+              <Text style={[styles.submitBtnText, primaryBtnText]}>Submit Response</Text>
             )}
           </TouchableOpacity>
         </>
@@ -413,30 +433,30 @@ export function RenewalComplianceScreen() {
         animationType="fade"
         onRequestClose={() => setShowConfirmModal(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, isDarkMode && { backgroundColor: '#1E293B' }]}>
-            <Text style={[styles.modalTitle, isDarkMode && { color: '#F8FAFC' }]}>
+        <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}>
+          <View style={[styles.modalContent, isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B' })]}>
+            <Text style={[styles.modalTitle, isDarkMode && { color: palette.text }]}>
               Submit Response?
             </Text>
-            <Text style={[styles.modalMessage, isDarkMode && { color: '#CBD5E1' }]}>
+            <Text style={[styles.modalMessage, isDarkMode && { color: palette.textSecondary }]}>
               Your response will be sent for renewal review.
             </Text>
 
             <View style={styles.modalBtnRow}>
               <TouchableOpacity
-                style={[styles.modalCancelBtn, isDarkMode && { borderColor: '#475569' }]}
+                style={[styles.modalCancelBtn, isDarkMode && { borderColor: palette.border }]}
                 onPress={() => setShowConfirmModal(false)}
               >
-                <Text style={[styles.modalCancelText, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[styles.modalCancelText, isDarkMode && { color: palette.textMuted }]}>
                   Cancel
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.modalConfirmBtn}
+                style={[styles.modalConfirmBtn, primaryBtn]}
                 onPress={handleConfirmSubmit}
               >
-                <Text style={styles.modalConfirmText}>
+                <Text style={[styles.modalConfirmText, primaryBtnText]}>
                   Submit Response
                 </Text>
               </TouchableOpacity>

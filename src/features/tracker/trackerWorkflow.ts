@@ -53,7 +53,8 @@ export function classifyTransactionBucket(item: TrackedItem): TransactionBucket 
 export function getSemanticPillPresentation(
   item: TrackedItem,
   bucket: TransactionBucket,
-  isDarkMode: boolean
+  isDarkMode: boolean,
+  isNeutralDark = false
 ) {
   const combined = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
 
@@ -73,18 +74,18 @@ export function getSemanticPillPresentation(
         : 'In Progress';
     return {
       label,
-      bg: isDarkMode ? '#172554' : '#EFF6FF',
-      border: isDarkMode ? '#1E3A8A' : '#BFDBFE',
-      text: isDarkMode ? '#BFDBFE' : '#1E3A8A',
+      bg: isDarkMode ? (isNeutralDark ? '#272A30' : '#172554') : '#EFF6FF',
+      border: isDarkMode ? (isNeutralDark ? '#3F3F46' : '#1E3A8A') : '#BFDBFE',
+      text: isDarkMode ? (isNeutralDark ? '#FFFFFF' : '#BFDBFE') : '#1E3A8A',
     };
   }
 
   if (combined.includes('cancel') || combined.includes('withdraw')) {
     return {
       label: 'Cancelled',
-      bg: isDarkMode ? '#1E293B' : '#F1F5F9',
-      border: isDarkMode ? '#334155' : '#E2E8F0',
-      text: isDarkMode ? '#CBD5E1' : '#475569',
+      bg: isDarkMode ? (isNeutralDark ? '#24272D' : '#1E293B') : '#F1F5F9',
+      border: isDarkMode ? (isNeutralDark ? '#2E323B' : '#334155') : '#E2E8F0',
+      text: isDarkMode ? (isNeutralDark ? '#D4D4D8' : '#CBD5E1') : '#475569',
     };
   }
 
@@ -213,7 +214,11 @@ export function getDepartmentLabel(domain?: string): string {
   return DEPARTMENT_LABELS[domain] || domain.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export function getStatusPresentation(status: string, isDarkMode: boolean) {
+export function getStatusPresentation(
+  status: string,
+  isDarkMode: boolean,
+  isNeutralDark = false
+) {
   const normalized = (status || '').trim();
   const lower = normalized.toLowerCase();
 
@@ -267,9 +272,9 @@ export function getStatusPresentation(status: string, isDarkMode: boolean) {
     return {
       label: displayLabel,
       tone: 'info' as const,
-      bg: isDarkMode ? '#172554' : '#EFF6FF',
-      border: isDarkMode ? '#1E3A8A' : '#BFDBFE',
-      text: isDarkMode ? '#BFDBFE' : '#1E3A8A',
+      bg: isDarkMode ? (isNeutralDark ? '#272A30' : '#172554') : '#EFF6FF',
+      border: isDarkMode ? (isNeutralDark ? '#3F3F46' : '#1E3A8A') : '#BFDBFE',
+      text: isDarkMode ? (isNeutralDark ? '#FFFFFF' : '#BFDBFE') : '#1E3A8A',
     };
   }
 
@@ -295,9 +300,9 @@ export function getStatusPresentation(status: string, isDarkMode: boolean) {
   return {
     label: normalized || 'Pending',
     tone: 'neutral' as const,
-    bg: isDarkMode ? '#0F2942' : '#F1F5F9',
-    border: isDarkMode ? '#3A506B' : '#E2E8F0',
-    text: isDarkMode ? '#CBD5E1' : '#475569',
+    bg: isDarkMode ? (isNeutralDark ? '#24272D' : '#0F2942') : '#F1F5F9',
+    border: isDarkMode ? (isNeutralDark ? '#2E323B' : '#3A506B') : '#E2E8F0',
+    text: isDarkMode ? (isNeutralDark ? '#D4D4D8' : '#CBD5E1') : '#475569',
   };
 }
 

@@ -148,8 +148,8 @@ export const styles = StyleSheet.create({
     marginRight: 8,
   },
   checkboxChecked: {
-    borderColor: '#165B7E',
-    backgroundColor: '#165B7E',
+    borderColor: '#1E3A8A',
+    backgroundColor: '#1E3A8A',
   },
   checkboxInner: {
     width: 6,
@@ -259,7 +259,7 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
   },
   primaryButton: {
-    backgroundColor: '#165B7E',
+    backgroundColor: '#1E3A8A',
     borderRadius: 24,
     height: 50,
     alignItems: 'center',

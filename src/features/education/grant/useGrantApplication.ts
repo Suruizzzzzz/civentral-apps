@@ -8,6 +8,7 @@ import { safeGoBack } from '@/src/utils';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/context/ThemeContext';
+import { useEducationTheme } from '../styles/common.styles';
 import { isApiValidationError } from '@/src/services/api-client';
 import {
   CitizenGrantOverviewData,
@@ -37,6 +38,7 @@ export function useGrantApplication() {
   const { autostart } = useLocalSearchParams<{ autostart?: string }>();
   const insets = useSafeAreaInsets();
   const { isDarkMode } = useTheme();
+  const { isNeutralDark, palette } = useEducationTheme();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -490,7 +492,7 @@ export function useGrantApplication() {
     switch (grantStatusText) {
       case 'Approved for Payroll':
         return {
-          icon: 'checkmark.seal.fill',
+          icon: 'badge-check',
           title: 'Approved for Payroll',
           color: '#16A34A',
           bgLight: '#F0FDF4',
@@ -501,7 +503,7 @@ export function useGrantApplication() {
         };
       case 'Approved':
         return {
-          icon: 'checkmark.circle.fill',
+          icon: 'circle-check',
           title: 'Grant Application Approved',
           color: '#16A34A',
           bgLight: '#F0FDF4',
@@ -514,18 +516,18 @@ export function useGrantApplication() {
       case 'Under Review':
       case 'For Review':
         return {
-          icon: 'clock.fill',
+          icon: 'clock',
           title: 'Under Secretariat Review',
-          color: '#0284C7',
+          color: isNeutralDark ? palette.accent : '#0284C7',
           bgLight: '#F0F9FF',
-          bgDark: '#082F49',
+          bgDark: isNeutralDark ? palette.accentSurface : '#082F49',
           borderLight: '#BAE6FD',
-          borderDark: '#0369A1',
+          borderDark: isNeutralDark ? palette.accentBorder : '#0369A1',
           desc: 'Your grant application and documents have been received and are undergoing verification.',
         };
       case 'For Compliance':
         return {
-          icon: 'exclamationmark.triangle.fill',
+          icon: 'triangle-alert',
           title: 'Document Correction Required',
           color: '#D97706',
           bgLight: '#FFFBEB',
@@ -537,20 +539,20 @@ export function useGrantApplication() {
       case 'Processing':
       case 'Ready for Processing':
         return {
-          icon: 'arrow.triangle.2.circlepath',
+          icon: 'refresh-cw',
           title: 'Processing Grant Release',
-          color: '#0284C7',
+          color: isNeutralDark ? palette.accent : '#0284C7',
           bgLight: '#F0F9FF',
-          bgDark: '#082F49',
+          bgDark: isNeutralDark ? palette.accentSurface : '#082F49',
           borderLight: '#BAE6FD',
-          borderDark: '#0369A1',
+          borderDark: isNeutralDark ? palette.accentBorder : '#0369A1',
           desc: 'Your approved grant entitlement is currently being processed for financial release.',
         };
       case 'Disbursed':
       case 'Released':
       case 'Paid':
         return {
-          icon: 'banknote.fill',
+          icon: 'banknote',
           title: 'Grant Entitlement Released',
           color: '#16A34A',
           bgLight: '#F0FDF4',
@@ -561,7 +563,7 @@ export function useGrantApplication() {
         };
       case 'Draft':
         return {
-          icon: 'document-text-outline',
+          icon: 'file-text',
           title: 'Application Draft Initiated',
           color: '#EA580C',
           bgLight: '#FFF7ED',
@@ -575,24 +577,24 @@ export function useGrantApplication() {
       case 'Not Started':
       case '--':
         return {
-          icon: 'info.circle.fill',
+          icon: 'info',
           title: 'Not Started',
-          color: '#0284C7',
+          color: isNeutralDark ? palette.accent : '#0284C7',
           bgLight: '#F0F9FF',
-          bgDark: '#082F49',
+          bgDark: isNeutralDark ? palette.accentSurface : '#082F49',
           borderLight: '#BAE6FD',
-          borderDark: '#0369A1',
+          borderDark: isNeutralDark ? palette.accentBorder : '#0369A1',
           desc: 'You have not submitted an educational grant application for the current academic period. Begin your application to confirm school enrollment and submit verification documents.',
         };
       default:
         return {
-          icon: 'info.circle.fill',
+          icon: 'info',
           title: `Status: ${grantStatusText}`,
-          color: '#64748B',
+          color: isNeutralDark ? palette.textMuted : '#64748B',
           bgLight: '#F8FAFC',
-          bgDark: '#1E293B',
+          bgDark: isNeutralDark ? palette.surfaceElevated : '#1E293B',
           borderLight: '#E2E8F0',
-          borderDark: '#334155',
+          borderDark: isNeutralDark ? palette.border : '#334155',
           desc: `Your grant application is currently marked as ${grantStatusText}.`,
         };
     }

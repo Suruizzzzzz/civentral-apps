@@ -1,19 +1,26 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Skeleton } from '@/src/components/ui/Skeleton';
+import { useEducationTheme } from '../styles/common.styles';
 
 export interface ScholarshipDashboardSkeletonProps {
-  isDarkMode: boolean;
+  isDarkMode?: boolean;
 }
 
-export function ScholarshipDashboardSkeleton({ isDarkMode }: ScholarshipDashboardSkeletonProps) {
+export function ScholarshipDashboardSkeleton({ isDarkMode: propDark }: ScholarshipDashboardSkeletonProps) {
+  const { isDarkMode: themeDark, isNeutralDark } = useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
+  const cardBg = isDarkMode ? (isNeutralDark ? '#1C1E22' : '#1C2541') : '#FFFFFF';
+  const cardBorder = isDarkMode ? (isNeutralDark ? '#2E323B' : '#3A506B') : '#E2E8F0';
+  const lineDivider = isDarkMode ? (isNeutralDark ? '#272A30' : '#2D3B5E') : '#E2E8F0';
+
   return (
         <View style={{ gap: 14 }}>
           {/* Official Scholar Pass Hero Skeleton (~185px) */}
           <View
             style={{
-              backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
-              borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+              backgroundColor: cardBg,
+              borderColor: cardBorder,
               borderWidth: 1,
               borderRadius: 18,
               padding: 20,
@@ -35,7 +42,7 @@ export function ScholarshipDashboardSkeleton({ isDarkMode }: ScholarshipDashboar
               style={{
                 flexDirection: 'row',
                 borderTopWidth: 1,
-                borderTopColor: isDarkMode ? '#2D3B5E' : '#E2E8F0',
+                borderTopColor: lineDivider,
                 paddingTop: 12,
                 gap: 16,
               }}
@@ -54,8 +61,8 @@ export function ScholarshipDashboardSkeleton({ isDarkMode }: ScholarshipDashboar
           {/* Application & Payout Timeline Vertical Ledger Card Skeleton */}
           <View
             style={{
-              backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
-              borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+              backgroundColor: cardBg,
+              borderColor: cardBorder,
               borderWidth: 1,
               borderRadius: 16,
               padding: 18,
@@ -80,8 +87,8 @@ export function ScholarshipDashboardSkeleton({ isDarkMode }: ScholarshipDashboar
           {/* Official Certificates Card Skeleton (Header + 3 compact document rows) */}
           <View
             style={{
-              backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
-              borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+              backgroundColor: cardBg,
+              borderColor: cardBorder,
               borderWidth: 1,
               borderRadius: 16,
               padding: 18,
@@ -102,7 +109,7 @@ export function ScholarshipDashboardSkeleton({ isDarkMode }: ScholarshipDashboar
                   justifyContent: 'space-between',
                   paddingVertical: 8,
                   borderTopWidth: idx === 0 ? 0 : 1,
-                  borderTopColor: isDarkMode ? '#2D3B5E' : '#E2E8F0',
+                  borderTopColor: lineDivider,
                   gap: 12,
                 }}
               >

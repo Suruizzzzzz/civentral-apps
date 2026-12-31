@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Image, Text, TouchableOpacity, View } from "react-native";
 import { Badge } from "@/src/components/ui/Badge";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { MapPin, QrCode } from "lucide-react-native";
+import { useTheme } from "@/src/context/ThemeContext";
 import { CitizenProfileData } from "@/src/services/profile-service";
 import { styles } from "../../styles/ProfileScreen.styles";
 
@@ -34,14 +35,15 @@ export function ProfileHeaderCard({
   isDarkMode,
 }: ProfileHeaderCardProps) {
   const [avatarPhotoError, setAvatarPhotoError] = useState(false);
+  const { palette } = useTheme();
 
   return (
     <View
       style={[
         styles.headerCard,
         isDarkMode && {
-          backgroundColor: "#1C2541",
-          borderColor: "#3A506B",
+          backgroundColor: palette.surface,
+          borderColor: palette.border,
         },
       ]}
     >
@@ -71,7 +73,7 @@ export function ProfileHeaderCard({
             <Text
               style={[
                 styles.userNameText,
-                isDarkMode && { color: "#F8FAFC" },
+                isDarkMode && { color: palette.text },
               ]}
             >
               {userProfile.fullName || "Loading Profile..."}
@@ -81,7 +83,7 @@ export function ProfileHeaderCard({
             <Text
               style={[
                 styles.citizenIdText,
-                isDarkMode && { color: "#94A3B8" },
+                isDarkMode && { color: palette.textMuted },
               ]}
             >
               ID: {effectiveCitizenIdNumber}
@@ -94,8 +96,7 @@ export function ProfileHeaderCard({
               marginTop: 2,
             }}
           >
-            <IconSymbol
-              name="location.fill"
+            <MapPin
               size={12}
               color="#176B87"
               style={{ marginRight: 4 }}
@@ -103,7 +104,7 @@ export function ProfileHeaderCard({
             <Text
               style={[
                 styles.barangayText,
-                isDarkMode && { color: "#CBD5E1" },
+                isDarkMode && { color: palette.textSecondary },
               ]}
             >
               {userProfile.barangay
@@ -116,15 +117,15 @@ export function ProfileHeaderCard({
           style={[
             styles.qrHeaderBtn,
             isDarkMode && {
-              backgroundColor: "#0F172A",
-              borderColor: "#3A506B",
+              backgroundColor: "#172554",
+              borderColor: "#1E3A8A",
             },
           ]}
           onPress={onOpenQr}
           activeOpacity={0.8}
         >
-          <IconSymbol name="qrcode" size={24} color="#176B87" />
-          <Text style={styles.qrBtnLabel}>QR ID</Text>
+          <QrCode size={24} color={isDarkMode ? "#BFDBFE" : "#1E3A8A"} />
+          <Text style={[styles.qrBtnLabel, isDarkMode && { color: "#BFDBFE" }]}>QR ID</Text>
         </TouchableOpacity>
       </View>
 

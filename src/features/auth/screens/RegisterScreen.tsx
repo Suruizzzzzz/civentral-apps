@@ -13,7 +13,15 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LegalDocumentTab, PrivacyPolicyModal } from '@/src/components/PrivacyPolicyModal';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import {
+  BadgeCheck,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  EyeOff,
+} from 'lucide-react-native';
 import { useRegisterForm } from '../hooks/useRegisterForm';
 import { styles } from '../styles/RegisterScreen.styles';
 
@@ -83,7 +91,7 @@ export function RegisterScreen() {
               activeOpacity={0.75}
               accessibilityRole="button"
               accessibilityLabel="Go back">
-              <IconSymbol name="chevron.right" size={20} color="#0F172A" style={styles.backIcon} />
+              <ChevronLeft size={20} color="#0F172A" />
             </TouchableOpacity>
           </View>
 
@@ -161,12 +169,7 @@ export function RegisterScreen() {
                   <Text style={{ fontSize: 14, color: suffix ? '#0F172A' : '#94A3B8' }}>
                     {suffix || 'Suffix'}
                   </Text>
-                  <IconSymbol
-                    name="chevron.right"
-                    size={14}
-                    color="#94A3B8"
-                    style={{ transform: [{ rotate: '90deg' }] }}
-                  />
+                  <ChevronDown size={14} color="#94A3B8" />
                 </TouchableOpacity>
               </View>
             </View>
@@ -194,7 +197,7 @@ export function RegisterScreen() {
               accessibilityState={{ checked: noMiddleName }}
               accessibilityLabel="I have no middle name">
               <View style={[styles.checkbox, noMiddleName && styles.checkboxChecked]}>
-                {noMiddleName && <IconSymbol name="checkmark" size={12} color="#FFFFFF" />}
+                {noMiddleName && <Check size={12} color="#FFFFFF" />}
               </View>
               <Text style={styles.checkboxLabel}>I have no middle name</Text>
             </TouchableOpacity>
@@ -231,7 +234,11 @@ export function RegisterScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
                 accessibilityState={{ selected: isPasswordVisible }}>
-                <IconSymbol name={isPasswordVisible ? 'eye.slash.fill' : 'eye.fill'} size={20} color="#64748B" />
+                {isPasswordVisible ? (
+                  <EyeOff size={20} color="#64748B" />
+                ) : (
+                  <Eye size={20} color="#64748B" />
+                )}
               </TouchableOpacity>
             </View>
 
@@ -280,44 +287,44 @@ export function RegisterScreen() {
                 {/* Password Criteria Checklist */}
                 <View style={styles.checklistContainer}>
                   <View style={styles.checkItem}>
-                    <IconSymbol
-                      name={hasMinLength ? 'checkmark.seal.fill' : 'chevron.right'}
-                      size={14}
-                      color={hasMinLength ? '#10B981' : '#94A3B8'}
-                    />
+                    {hasMinLength ? (
+                      <BadgeCheck size={14} color="#10B981" />
+                    ) : (
+                      <ChevronRight size={14} color="#94A3B8" />
+                    )}
                     <Text style={[styles.checkText, hasMinLength && styles.checkTextActive]}>
                       At least 8 characters
                     </Text>
                   </View>
 
                   <View style={styles.checkItem}>
-                    <IconSymbol
-                      name={hasUpper && hasLower ? 'checkmark.seal.fill' : 'chevron.right'}
-                      size={14}
-                      color={hasUpper && hasLower ? '#10B981' : '#94A3B8'}
-                    />
+                    {hasUpper && hasLower ? (
+                      <BadgeCheck size={14} color="#10B981" />
+                    ) : (
+                      <ChevronRight size={14} color="#94A3B8" />
+                    )}
                     <Text style={[styles.checkText, hasUpper && hasLower && styles.checkTextActive]}>
                       Uppercase & lowercase letters
                     </Text>
                   </View>
 
                   <View style={styles.checkItem}>
-                    <IconSymbol
-                      name={hasNumber ? 'checkmark.seal.fill' : 'chevron.right'}
-                      size={14}
-                      color={hasNumber ? '#10B981' : '#94A3B8'}
-                    />
+                    {hasNumber ? (
+                      <BadgeCheck size={14} color="#10B981" />
+                    ) : (
+                      <ChevronRight size={14} color="#94A3B8" />
+                    )}
                     <Text style={[styles.checkText, hasNumber && styles.checkTextActive]}>
                       At least 1 number (0-9)
                     </Text>
                   </View>
 
                   <View style={styles.checkItem}>
-                    <IconSymbol
-                      name={hasSymbol ? 'checkmark.seal.fill' : 'chevron.right'}
-                      size={14}
-                      color={hasSymbol ? '#10B981' : '#94A3B8'}
-                    />
+                    {hasSymbol ? (
+                      <BadgeCheck size={14} color="#10B981" />
+                    ) : (
+                      <ChevronRight size={14} color="#94A3B8" />
+                    )}
                     <Text style={[styles.checkText, hasSymbol && styles.checkTextActive]}>
                       At least 1 special symbol (!@#$%^&*)
                     </Text>
@@ -346,7 +353,11 @@ export function RegisterScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={isConfirmPasswordVisible ? 'Hide confirm password' : 'Show confirm password'}
                 accessibilityState={{ selected: isConfirmPasswordVisible }}>
-                <IconSymbol name={isConfirmPasswordVisible ? 'eye.slash.fill' : 'eye.fill'} size={20} color="#64748B" />
+                {isConfirmPasswordVisible ? (
+                  <EyeOff size={20} color="#64748B" />
+                ) : (
+                  <Eye size={20} color="#64748B" />
+                )}
               </TouchableOpacity>
             </View>
 
@@ -361,7 +372,7 @@ export function RegisterScreen() {
                 accessibilityLabel="Agree to RA 10173 Data Privacy Policy and Terms of Service"
               >
                 <View style={[styles.checkbox, acceptedPrivacyPolicy && styles.checkboxChecked, { marginTop: 2 }]}>
-                  {acceptedPrivacyPolicy && <IconSymbol name="checkmark" size={12} color="#FFFFFF" />}
+                  {acceptedPrivacyPolicy && <Check size={12} color="#FFFFFF" />}
                 </View>
               </TouchableOpacity>
               <Text
@@ -468,11 +479,11 @@ export function RegisterScreen() {
                 accessibilityLabel={`Select suffix ${opt}`}
                 accessibilityState={{ selected: suffix === opt || (!suffix && opt === 'None') }}
               >
-                <Text style={{ fontSize: 15, fontWeight: (suffix === opt || (!suffix && opt === 'None')) ? '700' : '400', color: (suffix === opt || (!suffix && opt === 'None')) ? '#165B7E' : '#334155' }}>
+                <Text style={{ fontSize: 15, fontWeight: (suffix === opt || (!suffix && opt === 'None')) ? '700' : '400', color: (suffix === opt || (!suffix && opt === 'None')) ? '#1E3A8A' : '#334155' }}>
                   {opt}
                 </Text>
                 {(suffix === opt || (!suffix && opt === 'None')) && (
-                  <IconSymbol name="checkmark" size={16} color="#165B7E" />
+                  <Check size={16} color="#1E3A8A" />
                 )}
               </TouchableOpacity>
             ))}

@@ -10,8 +10,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '@/src/context/ThemeContext';
+import { ArrowRight, Check, Info, Shield, ShieldCheck, Sparkles, X } from 'lucide-react-native';
+import { useEducationTheme } from '../../styles/common.styles';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 
 export interface ScholarshipConsentModalProps {
@@ -25,7 +25,8 @@ export function ScholarshipConsentModal({
   onClose,
   onAccept,
 }: ScholarshipConsentModalProps) {
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText, iconTile } =
+    useEducationTheme();
   const insets = useSafeAreaInsets();
   const [isChecked, setIsChecked] = useState(false);
 
@@ -67,7 +68,10 @@ export function ScholarshipConsentModal({
         <Animated.View
           style={[
             styles.backdropTouchArea,
-            { backgroundColor: 'rgba(15, 23, 42, 0.55)', opacity: backdropOpacity },
+            {
+              backgroundColor: isNeutralDark ? 'rgba(0, 0, 0, 0.72)' : 'rgba(15, 23, 42, 0.55)',
+              opacity: backdropOpacity,
+            },
           ]}
         >
           <Pressable style={{ flex: 1 }} onPress={handleClose} />
@@ -77,8 +81,8 @@ export function ScholarshipConsentModal({
           style={[
             styles.sheetContainer,
             {
-              backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
-              borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+              backgroundColor: isDarkMode ? (isNeutralDark ? card.backgroundColor : '#1C2541') : '#FFFFFF',
+              borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#3A506B') : '#E2E8F0',
               transform: [{ translateY }],
             },
           ]}
@@ -89,7 +93,7 @@ export function ScholarshipConsentModal({
               <View
                 style={[
                   styles.dragHandle,
-                  { backgroundColor: isDarkMode ? '#475569' : '#CBD5E1' },
+                  { backgroundColor: isDarkMode ? (isNeutralDark ? '#3F3F46' : '#475569') : '#CBD5E1' },
                 ]}
               />
             </View>
@@ -98,7 +102,7 @@ export function ScholarshipConsentModal({
             <View
               style={[
                 styles.header,
-                { borderBottomColor: isDarkMode ? '#334155' : '#F1F5F9' },
+                { borderBottomColor: isDarkMode ? (isNeutralDark ? palette.divider : '#334155') : '#F1F5F9' },
               ]}
             >
             <View style={styles.headerLeft}>
@@ -106,22 +110,21 @@ export function ScholarshipConsentModal({
                 style={[
                   styles.iconCircle,
                   {
-                    backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
-                    borderColor: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+                    backgroundColor: isDarkMode ? (isNeutralDark ? iconTile.backgroundColor : '#172554') : '#EFF6FF',
+                    borderColor: isDarkMode ? (isNeutralDark ? iconTile.borderColor : '#1E3A8A') : '#BFDBFE',
                   },
                 ]}
               >
-                <Ionicons
-                  name="shield-checkmark"
+                <ShieldCheck
                   size={22}
-                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                  color={palette.accent}
                 />
               </View>
               <View style={styles.headerTextGroup}>
                 <Text
                   style={[
                     styles.headerTitle,
-                    { color: isDarkMode ? '#F8FAFC' : '#0F172A' },
+                    { color: palette.text },
                   ]}
                   numberOfLines={1}
                 >
@@ -130,7 +133,7 @@ export function ScholarshipConsentModal({
                 <Text
                   style={[
                     styles.headerSubtitle,
-                    { color: isDarkMode ? '#94A3B8' : '#64748B' },
+                    { color: palette.textMuted },
                   ]}
                   numberOfLines={1}
                 >
@@ -143,17 +146,16 @@ export function ScholarshipConsentModal({
               onPress={handleClose}
               style={[
                 styles.closeButton,
-                { backgroundColor: isDarkMode ? '#334155' : '#F1F5F9' },
+                { backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#334155') : '#F1F5F9' },
               ]}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               activeOpacity={0.7}
               accessibilityLabel="Close modal"
               accessibilityRole="button"
             >
-              <Ionicons
-                name="close"
+              <X
                 size={18}
-                color={isDarkMode ? '#CBD5E1' : '#64748B'}
+                color={isDarkMode ? palette.textSecondary : '#64748B'}
               />
             </TouchableOpacity>
           </View>
@@ -170,15 +172,15 @@ export function ScholarshipConsentModal({
               style={[
                 styles.welcomeCard,
                 {
-                  backgroundColor: isDarkMode ? '#111827' : '#F8FAFC',
-                  borderColor: isDarkMode ? '#374151' : '#E2E8F0',
+                  backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#111827') : '#F8FAFC',
+                  borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#374151') : '#E2E8F0',
                 },
               ]}
             >
               <Text
                 style={[
                   styles.welcomeText,
-                  { color: isDarkMode ? '#E2E8F0' : '#334155' },
+                  { color: isDarkMode ? palette.textSecondary : '#334155' },
                 ]}
               >
                 Welcome to the Scholarship Application Portal of CIVENTRAL.
@@ -199,8 +201,7 @@ export function ScholarshipConsentModal({
               ]}
             >
               <View style={styles.calloutHeaderRow}>
-                <Ionicons
-                  name="information-circle"
+                <Info
                   size={18}
                   color={isDarkMode ? '#FBBF24' : '#D97706'}
                 />
@@ -230,21 +231,20 @@ export function ScholarshipConsentModal({
               style={[
                 styles.calloutCard,
                 {
-                  backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
-                  borderColor: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+                  backgroundColor: isDarkMode ? palette.accentSurface : '#EFF6FF',
+                  borderColor: isDarkMode ? palette.accentBorder : '#BFDBFE',
                 },
               ]}
             >
               <View style={styles.calloutHeaderRow}>
-                <Ionicons
-                  name="sparkles"
+                <Sparkles
                   size={18}
-                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                  color={palette.accent}
                 />
                 <Text
                   style={[
                     styles.calloutTitle,
-                    { color: isDarkMode ? '#BFDBFE' : '#581C87' },
+                    { color: isDarkMode ? palette.accent : '#581C87' },
                   ]}
                 >
                   AI-Assisted Scholarship Matching
@@ -253,7 +253,7 @@ export function ScholarshipConsentModal({
               <Text
                 style={[
                   styles.calloutBody,
-                  { color: isDarkMode ? '#BFDBFE' : '#172554' },
+                  { color: isDarkMode ? palette.textSecondary : '#172554' },
                 ]}
               >
                 AI-Assisted Scholarship Matching: Applicants may select their
@@ -277,8 +277,7 @@ export function ScholarshipConsentModal({
               ]}
             >
               <View style={styles.calloutHeaderRow}>
-                <Ionicons
-                  name="shield"
+                <Shield
                   size={18}
                   color={isDarkMode ? '#34D399' : '#059669'}
                 />
@@ -312,8 +311,8 @@ export function ScholarshipConsentModal({
             style={[
               styles.bottomBar,
               {
-                backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
-                borderTopColor: isDarkMode ? '#334155' : '#E2E8F0',
+                backgroundColor: isDarkMode ? (isNeutralDark ? card.backgroundColor : '#1C2541') : '#FFFFFF',
+                borderTopColor: isDarkMode ? (isNeutralDark ? palette.divider : '#334155') : '#E2E8F0',
                 paddingBottom: Math.max(insets.bottom, 16),
               },
             ]}
@@ -331,26 +330,28 @@ export function ScholarshipConsentModal({
                   styles.checkboxBox,
                   {
                     borderColor: isChecked
-                      ? '#1E3A8A'
+                      ? palette.accentFill
                       : isDarkMode
                       ? '#64748B'
                       : '#94A3B8',
                     backgroundColor: isChecked
-                      ? '#1E3A8A'
+                      ? palette.accentFill
                       : isDarkMode
-                      ? '#0F172A'
+                      ? isNeutralDark
+                        ? palette.bg
+                        : '#0F172A'
                       : '#FFFFFF',
                   },
                 ]}
               >
                 {isChecked && (
-                  <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                  <Check size={14} color={palette.accentText} />
                 )}
               </View>
               <Text
                 style={[
                   styles.checkboxLabel,
-                  { color: isDarkMode ? '#E2E8F0' : '#1E293B' },
+                  { color: isDarkMode ? palette.textSecondary : '#1E293B' },
                 ]}
               >
                 I confirm that my submitted information is true and accurate,
@@ -365,8 +366,8 @@ export function ScholarshipConsentModal({
                 style={[
                   styles.cancelBtn,
                   {
-                    backgroundColor: isDarkMode ? '#334155' : '#F1F5F9',
-                    borderColor: isDarkMode ? '#475569' : '#CBD5E1',
+                    backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#334155') : '#F1F5F9',
+                    borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#475569') : '#CBD5E1',
                   },
                 ]}
                 onPress={handleClose}
@@ -377,7 +378,7 @@ export function ScholarshipConsentModal({
                 <Text
                   style={[
                     styles.cancelBtnText,
-                    { color: isDarkMode ? '#CBD5E1' : '#475569' },
+                    { color: isDarkMode ? palette.textSecondary : '#475569' },
                   ]}
                 >
                   Cancel
@@ -387,7 +388,9 @@ export function ScholarshipConsentModal({
               <TouchableOpacity
                 style={[
                   styles.acceptBtn,
-                  isChecked ? styles.acceptBtnEnabled : styles.acceptBtnDisabled,
+                  isChecked
+                    ? [styles.acceptBtnEnabled, isNeutralDark && primaryBtn]
+                    : [styles.acceptBtnDisabled, isNeutralDark && { backgroundColor: '#52525B' }],
                 ]}
                 onPress={handleAccept}
                 disabled={!isChecked}
@@ -396,11 +399,10 @@ export function ScholarshipConsentModal({
                 accessibilityLabel="Accept & Continue"
                 accessibilityState={{ disabled: !isChecked }}
               >
-                <Text style={styles.acceptBtnText}>Accept &amp; Continue</Text>
-                <Ionicons
-                  name="arrow-forward"
+                <Text style={[styles.acceptBtnText, isChecked && isNeutralDark && primaryBtnText]}>Accept &amp; Continue</Text>
+                <ArrowRight
                   size={15}
-                  color="#FFFFFF"
+                  color={isChecked && isNeutralDark ? palette.accentText : '#FFFFFF'}
                   style={{ marginLeft: 6 }}
                 />
               </TouchableOpacity>

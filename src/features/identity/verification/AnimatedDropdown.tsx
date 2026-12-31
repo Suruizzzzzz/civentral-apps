@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ChevronDown } from 'lucide-react-native';
 
 export function triggerSelectionHaptic() {
   Haptics.selectionAsync().catch(() => {});
@@ -33,7 +33,7 @@ export function AnimatedChevron({ isOpen, size = 20, color }: AnimatedChevronPro
 
   return (
     <Animated.View style={animatedStyle}>
-      <IconSymbol name="chevron.down" size={size} color={color} />
+      <ChevronDown size={size} color={color} />
     </Animated.View>
   );
 }

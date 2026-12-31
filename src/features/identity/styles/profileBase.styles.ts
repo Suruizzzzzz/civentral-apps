@@ -94,17 +94,17 @@ export const profileBaseStyles = StyleSheet.create({
   qrHeaderBtn: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F0F9FF",
+    backgroundColor: "#EFF6FF",
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
   },
   qrBtnLabel: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#176B87",
+    color: "#1E3A8A",
     marginTop: 2,
   },
   badgesRow: {
@@ -182,17 +182,17 @@ export const profileBaseStyles = StyleSheet.create({
   editIconBadge: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F0F9FF",
+    backgroundColor: "#EFF6FF",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#BFDBFE",
   },
   editText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#176B87",
+    color: "#1E3A8A",
     marginLeft: 4,
   },
   infoGrid: {
@@ -503,7 +503,7 @@ export const profileBaseStyles = StyleSheet.create({
     lineHeight: 18,
   },
   qrCloseActionBtn: {
-    backgroundColor: "#176B87",
+    backgroundColor: "#1E3A8A",
     borderRadius: 14,
     paddingVertical: 12,
     width: "100%",

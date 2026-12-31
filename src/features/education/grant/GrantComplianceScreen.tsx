@@ -11,13 +11,14 @@ import {
 } from 'react-native';
 import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pickAndValidateDocument } from '../shared/useDocumentPickAndValidate';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { Badge } from '@/src/components/ui/Badge';
 import { FileUploadField } from '@/src/components/ui/FileUploadField';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { CircleCheck, TriangleAlert } from 'lucide-react-native';
 import { Skeleton } from '@/src/components/ui/Skeleton';
-import { useTheme } from '@/src/context/ThemeContext';
+import { useEducationTheme } from '../styles/common.styles';
 import {
   CitizenGrantOverviewData,
   fetchCitizenGrantOverview,
@@ -28,7 +29,8 @@ import { styles } from './styles/ScholarshipGrant.styles';
 
 export default function GrantComplianceScreen() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { isDarkMode, isNeutralDark, palette, card } = useEducationTheme();
   const { showDialog, dialogProps } = useAppDialog();
 
   const [loading, setLoading] = useState(true);
@@ -137,8 +139,8 @@ export default function GrantComplianceScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, isDarkMode && { backgroundColor: '#0F172A' }]}>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+      <View style={[styles.container, isDarkMode && { backgroundColor: isNeutralDark ? palette.bg : '#0F172A' }]}>
+        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 12) + 108 }]}>
           {renderBackButton()}
           <Skeleton height={140} borderRadius={16} />
           <View style={{ height: 16 }} />
@@ -160,21 +162,24 @@ export default function GrantComplianceScreen() {
 
   return (
     <SharedAxisZView animateOnBack>
-    <View style={[styles.container, isDarkMode && { backgroundColor: '#0F172A' }]}>
+    <View style={[styles.container, isDarkMode && { backgroundColor: isNeutralDark ? palette.bg : '#0F172A' }]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 12) + 108 },
+        ]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {renderBackButton()}
 
         {/* Header Summary */}
-        <View style={[styles.card, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+        <View style={[styles.card, isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' })]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
             <View style={{ flex: 1, marginRight: 8 }}>
-              <Text style={[styles.cardTitle, isDarkMode && { color: '#F8FAFC' }]}>
+              <Text style={[styles.cardTitle, isDarkMode && { color: palette.text }]}>
                 Grant Compliance
               </Text>
-              <Text style={[styles.cardSubtitle, isDarkMode && { color: '#94A3B8' }, { marginBottom: 4 }]}>
+              <Text style={[styles.cardSubtitle, isDarkMode && { color: palette.textMuted }, { marginBottom: 4 }]}>
                 {application?.grant_application_code
                   ? `Grant Ref: ${application.grant_application_code}`
                   : 'Document Correction & Compliance'}
@@ -187,7 +192,7 @@ export default function GrantComplianceScreen() {
           </View>
 
           {overview?.scholar && (
-            <Text style={{ fontSize: 12, color: isDarkMode ? '#CBD5E1' : '#64748B' }}>
+            <Text style={{ fontSize: 12, color: isDarkMode ? palette.textSecondary : '#64748B' }}>
               Scholar: {overview.scholar.scholar_name} ({overview.scholar.scholar_code})
             </Text>
           )}
@@ -199,7 +204,7 @@ export default function GrantComplianceScreen() {
           <View
             style={[
               styles.card,
-              isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' },
+              isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
               { alignItems: 'center', paddingVertical: 32, paddingHorizontal: 20 },
             ]}
           >
@@ -214,23 +219,22 @@ export default function GrantComplianceScreen() {
                 marginBottom: 14,
               }}
             >
-              <IconSymbol
-                name="checkmark.circle.fill"
+              <CircleCheck
                 size={32}
                 color={isDarkMode ? '#34D399' : '#16A34A'}
               />
             </View>
-            <Text style={{ fontSize: 16, fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A', marginTop: 10, marginBottom: 4 }}>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: palette.text, marginTop: 10, marginBottom: 4 }}>
               No Compliance Action Required
             </Text>
-            <Text style={{ fontSize: 13, color: isDarkMode ? '#94A3B8' : '#64748B', textAlign: 'center', marginBottom: 20 }}>
+            <Text style={{ fontSize: 13, color: palette.textMuted, textAlign: 'center', marginBottom: 20 }}>
               Your scholarship grant has no outstanding document correction requests.
             </Text>
             <TouchableOpacity
-              style={{ backgroundColor: isDarkMode ? '#C2410C' : '#EA580C', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
+              style={{ backgroundColor: palette.accentFill, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
               onPress={handleGoBack}
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Return to Overview</Text>
+              <Text style={{ color: palette.accentText, fontWeight: '700' }}>Return to Overview</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -243,7 +247,7 @@ export default function GrantComplianceScreen() {
             >
               <View style={styles.complianceActionHeader}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <IconSymbol name="exclamationmark.triangle.fill" size={18} color="#D97706" />
+                  <TriangleAlert size={18} color="#D97706" />
                   <Text style={[styles.complianceActionTitle, isDarkMode && { color: '#FDE68A' }]}>
                     Document Correction Required
                   </Text>
@@ -267,11 +271,11 @@ export default function GrantComplianceScreen() {
                   key={doc.grant_document_id}
                   style={[
                     styles.card,
-                    isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' },
+                    isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' }),
                   ]}
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <Text style={[styles.docTypeTitle, isDarkMode && { color: '#F8FAFC' }]}>
+                    <Text style={[styles.docTypeTitle, isDarkMode && { color: palette.text }]}>
                       {docLabel}
                     </Text>
                     <Badge label={doc.review_status} variant="warning" />

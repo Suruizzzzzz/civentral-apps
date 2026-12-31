@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { BookOpen, Check, ChevronRight, CircleX, FileText, QrCode, X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native';
 import { formatDateNullable as formatDate, safeGoBack } from '@/src/utils';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { PressableScale } from '@/src/components/ui/PressableScale';
 import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
@@ -22,6 +21,7 @@ import {
   GrantClaimVoucherSheet,
 } from '../grant/components/GrantClaimVoucherSheet';
 import { styles } from './styles/ScholarshipDashboard.styles';
+import { useEducationTheme } from '../styles/common.styles';
 import {
   ScholarshipProgressModal,
   RecordOfficialDocumentsModal,
@@ -99,6 +99,17 @@ export function ScholarshipDashboardScreen() {
   } = useScholarshipDashboardData();
 
   const { runWithLock } = usePressLock();
+  const {
+    isNeutralDark,
+    palette,
+    card,
+    elevated,
+    primaryBtn,
+    primaryBtnText,
+    outlineBtn,
+    outlineBtnText,
+    iconTile,
+  } = useEducationTheme();
   const [selectedStage, setSelectedStage] = useState<ProgressStage | null>(null);
   const [fullDetailsVisible, setFullDetailsVisible] = useState(false);
   const [activeVoucher, setActiveVoucher] = useState<GrantClaimVoucherData | null>(null);
@@ -149,7 +160,7 @@ export function ScholarshipDashboardScreen() {
   };
 
   return (
-    <SharedAxisZView style={{ backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC' }}>
+    <SharedAxisZView style={{ backgroundColor: palette.bg }}>
     <ScrollView
       contentContainerStyle={[
         styles.container,
@@ -163,14 +174,14 @@ export function ScholarshipDashboardScreen() {
       ]}
       showsVerticalScrollIndicator={false}
       style={{
-        backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
+        backgroundColor: palette.bg,
       }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-          colors={['#1E3A8A']}
+          tintColor={palette.accent}
+          colors={[palette.accentFill]}
         />
       }
     >
@@ -196,7 +207,7 @@ export function ScholarshipDashboardScreen() {
             borderRadius: 14,
             padding: 16,
             marginBottom: 16,
-            backgroundColor: isDarkMode ? '#1C2541' : '#FEF2F2',
+            backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : '#1C2541') : '#FEF2F2',
           }}
         >
           <Text
@@ -211,7 +222,7 @@ export function ScholarshipDashboardScreen() {
           </Text>
           <Text
             style={{
-              color: isDarkMode ? '#94A3B8' : '#64748B',
+              color: isDarkMode ? palette.textMuted : '#64748B',
               fontSize: 12,
               marginBottom: 10,
             }}
@@ -220,7 +231,7 @@ export function ScholarshipDashboardScreen() {
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: '#1E3A8A',
+              backgroundColor: palette.accentFill,
               paddingVertical: 8,
               paddingHorizontal: 14,
               borderRadius: 8,
@@ -231,7 +242,7 @@ export function ScholarshipDashboardScreen() {
               loadData();
             }}
           >
-            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>
+            <Text style={{ color: palette.accentText, fontWeight: '700', fontSize: 12 }}>
               Retry
             </Text>
           </TouchableOpacity>
@@ -247,24 +258,23 @@ export function ScholarshipDashboardScreen() {
           <View
             style={[
               styles.emptyIconBox,
-              isDarkMode && { backgroundColor: '#172554' },
+              isDarkMode && iconTile,
             ]}
           >
-            <IconSymbol
-              name="book.closed.fill"
+            <BookOpen
               size={26}
-              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+              color={palette.accent}
             />
           </View>
-          <Text style={[styles.emptyTitle, isDarkMode && { color: '#F8FAFC' }]}>
+          <Text style={[styles.emptyTitle, isDarkMode && { color: palette.text }]}>
             No Active Scholarship Found
           </Text>
-          <Text style={[styles.emptySubtitle, isDarkMode && { color: '#94A3B8' }]}>
+          <Text style={[styles.emptySubtitle, isDarkMode && { color: palette.textMuted }]}>
             Your scholarship progress, official documents, and grant disbursement
             records will appear here once an application is submitted or approved.
           </Text>
           <TouchableOpacity
-            style={styles.emptyButton}
+            style={[styles.emptyButton, isNeutralDark && primaryBtn]}
             onPress={() =>
               runWithLock(() =>
                 router.push('/education/new-applicant/browse-scholarships' as any)
@@ -272,10 +282,10 @@ export function ScholarshipDashboardScreen() {
             }
             activeOpacity={0.8}
           >
-            <Text style={styles.emptyButtonText}>
+            <Text style={[styles.emptyButtonText, isNeutralDark && primaryBtnText]}>
               Browse Available Scholarships
             </Text>
-            <IconSymbol name="chevron.right" size={13} color="#FFFFFF" />
+            <ChevronRight size={13} color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
           </TouchableOpacity>
         </View>
       ) : (
@@ -285,11 +295,11 @@ export function ScholarshipDashboardScreen() {
         <View>
           {/* HEADER */}
           <View style={styles.dashboardHeaderBlock}>
-            <Text style={[styles.dashboardHeaderTitle, isDarkMode && { color: '#F8FAFC' }]}>
+            <Text style={[styles.dashboardHeaderTitle, isDarkMode && { color: palette.text }]}>
               Scholarship Dashboard
             </Text>
             <Text
-              style={[styles.dashboardHeaderSubtitle, isDarkMode && { color: '#94A3B8' }]}
+              style={[styles.dashboardHeaderSubtitle, isDarkMode && { color: palette.textMuted }]}
               numberOfLines={1}
             >
               Active grant progress, records, and official certificates.
@@ -300,17 +310,30 @@ export function ScholarshipDashboardScreen() {
           <View
             style={[
               styles.scholarPassCard,
-              isDarkMode && {
+              isDarkMode && !isNeutralDark && {
                 backgroundColor: '#172554',
                 borderColor: '#1E3A8A',
+              },
+              isNeutralDark && {
+                backgroundColor: '#1C1E22',
+                borderColor: '#3F3F46',
+                shadowColor: '#000000',
               },
             ]}
           >
             {/* Top Row: Eyebrow + Crisp Civic Credential Tag */}
             <View style={styles.scholarPassTopRow}>
-              <Text style={styles.scholarPassEyebrow}>OFFICIAL SCHOLAR PASS</Text>
+              <Text style={[styles.scholarPassEyebrow, isNeutralDark && { color: palette.textMuted }]}>
+                OFFICIAL SCHOLAR PASS
+              </Text>
               <View style={styles.scholarPassTag}>
-                <Text style={styles.scholarPassTagText} numberOfLines={1}>
+                <Text
+                  style={[
+                    styles.scholarPassTagText,
+                    isNeutralDark && { color: palette.accentText },
+                  ]}
+                  numberOfLines={1}
+                >
                   {currentStatusInfo.label.toUpperCase()}
                 </Text>
               </View>
@@ -333,7 +356,10 @@ export function ScholarshipDashboardScreen() {
                 <Text style={styles.scholarPassTitle} numberOfLines={2}>
                   {scholarship?.program_name || 'Academic Scholarship Program'}
                 </Text>
-                <Text style={styles.scholarPassSub} numberOfLines={2}>
+                <Text
+                  style={[styles.scholarPassSub, isNeutralDark && { color: palette.textSecondary }]}
+                  numberOfLines={2}
+                >
                   {[currentPeriodString, scholarship?.category_name].filter(Boolean).join(' • ')}
                 </Text>
               </View>
@@ -362,12 +388,12 @@ export function ScholarshipDashboardScreen() {
                     elevation: 2,
                   }}
                 >
-                  <Ionicons name="qr-code-outline" size={30} color="#1E3A8A" />
+                  <QrCode size={30} color={isNeutralDark ? '#121316' : '#1E3A8A'} />
                   <Text
                     style={{
                       fontSize: 11,
                       fontWeight: '700',
-                      color: '#1E3A8A',
+                      color: isNeutralDark ? '#121316' : '#1E3A8A',
                       letterSpacing: 0.2,
                     }}
                     numberOfLines={1}
@@ -379,16 +405,40 @@ export function ScholarshipDashboardScreen() {
             </View>
 
             {/* Bottom 2-Column Translucent Strip */}
-            <View style={styles.scholarPassStrip}>
+            <View
+              style={[
+                styles.scholarPassStrip,
+                isNeutralDark && { borderTopColor: '#2E323B' },
+              ]}
+            >
               <View style={styles.scholarPassStatCol}>
-                <Text style={styles.scholarPassStatLabel}>Grant Allocation</Text>
+                <Text
+                  style={[
+                    styles.scholarPassStatLabel,
+                    isNeutralDark && { color: palette.textMuted },
+                  ]}
+                >
+                  Grant Allocation
+                </Text>
                 <Text style={styles.scholarPassStatValue} numberOfLines={1}>
                   {grantAllocationDisplay}
                 </Text>
               </View>
-              <View style={styles.scholarPassStatDivider} />
+              <View
+                style={[
+                  styles.scholarPassStatDivider,
+                  isNeutralDark && { backgroundColor: '#2E323B' },
+                ]}
+              />
               <View style={styles.scholarPassStatCol}>
-                <Text style={styles.scholarPassStatLabel}>Current Stage</Text>
+                <Text
+                  style={[
+                    styles.scholarPassStatLabel,
+                    isNeutralDark && { color: palette.textMuted },
+                  ]}
+                >
+                  Current Stage
+                </Text>
                 <Text style={styles.scholarPassStatValue} numberOfLines={2}>
                   {activeStageDisplayName}
                 </Text>
@@ -400,17 +450,14 @@ export function ScholarshipDashboardScreen() {
           <View
             style={[
               styles.milestoneCard,
-              isDarkMode && {
-                backgroundColor: '#1C2541',
-                borderColor: '#3A506B',
-              },
+              isDarkMode && card,
             ]}
           >
             <View style={styles.milestoneHeaderRow}>
               <Text
                 style={[
                   styles.milestoneTitle,
-                  isDarkMode && { color: '#F8FAFC' },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 Application & Payout Timeline
@@ -425,7 +472,7 @@ export function ScholarshipDashboardScreen() {
                 <Text
                   style={[
                     styles.milestoneDetailsLinkText,
-                    isDarkMode && { color: '#BFDBFE' },
+                    isDarkMode && { color: palette.accent },
                   ]}
                 >
                   View Full Details →
@@ -443,7 +490,7 @@ export function ScholarshipDashboardScreen() {
                   },
                 ]}
               >
-                <IconSymbol name="xmark.circle.fill" size={14} color="#DC2626" />
+                <CircleX size={14} color="#DC2626" />
                 <Text
                   style={[
                     styles.compactTerminatedText,
@@ -463,7 +510,7 @@ export function ScholarshipDashboardScreen() {
                   },
                 ]}
               >
-                <IconSymbol name="xmark.circle.fill" size={14} color="#DC2626" />
+                <CircleX size={14} color="#DC2626" />
                 <Text
                   style={[
                     styles.compactTerminatedText,
@@ -499,10 +546,10 @@ export function ScholarshipDashboardScreen() {
                           <View
                             style={[
                               styles.hStepperHalfLine,
-                              isDarkMode && { backgroundColor: '#334155' },
+                              isDarkMode && { backgroundColor: isNeutralDark ? '#2E323B' : '#334155' },
                               prevCompleted && [
                                 styles.hStepperHalfLineCompleted,
-                                isDarkMode && { backgroundColor: '#1E3A8A' },
+                                isDarkMode && { backgroundColor: isNeutralDark ? '#FFFFFF' : '#1E3A8A' },
                               ],
                               isFirst && styles.hStepperHalfLineHidden,
                             ]}
@@ -511,16 +558,22 @@ export function ScholarshipDashboardScreen() {
                             style={[
                               styles.hStepperNode,
                               isDarkMode && !isCompleted && !isCurrent && !isStopped && {
-                                backgroundColor: '#0F172A',
-                                borderColor: '#475569',
+                                backgroundColor: isNeutralDark ? '#121316' : '#0F172A',
+                                borderColor: isNeutralDark ? '#3F3F46' : '#475569',
                               },
                               isCompleted && [
                                 styles.hStepperNodeCompleted,
-                                isDarkMode && { backgroundColor: '#1E3A8A', borderColor: '#1E3A8A' },
+                                isDarkMode && {
+                                  backgroundColor: isNeutralDark ? '#FFFFFF' : '#1E3A8A',
+                                  borderColor: isNeutralDark ? '#FFFFFF' : '#1E3A8A',
+                                },
                               ],
                               isCurrent && [
                                 styles.hStepperNodeCurrent,
-                                isDarkMode && { backgroundColor: '#1C2541', borderColor: '#BFDBFE' },
+                                isDarkMode && {
+                                  backgroundColor: isNeutralDark ? '#24272D' : '#1C2541',
+                                  borderColor: palette.accent,
+                                },
                               ],
                               isStopped && [
                                 styles.hStepperNodeStopped,
@@ -529,25 +582,25 @@ export function ScholarshipDashboardScreen() {
                             ]}
                           >
                             {isCompleted ? (
-                              <Ionicons name="checkmark" size={13} color="#FFFFFF" />
+                              <Check size={13} color={isNeutralDark ? '#121316' : '#FFFFFF'} />
                             ) : isCurrent ? (
                               <View
                                 style={[
                                   styles.hStepperNodeCurrentDot,
-                                  isDarkMode && { backgroundColor: '#BFDBFE' },
+                                  isDarkMode && { backgroundColor: palette.accent },
                                 ]}
                               />
                             ) : isStopped ? (
-                              <Ionicons name="close" size={13} color="#DC2626" />
+                              <X size={13} color="#DC2626" />
                             ) : null}
                           </View>
                           <View
                             style={[
                               styles.hStepperHalfLine,
-                              isDarkMode && { backgroundColor: '#334155' },
+                              isDarkMode && { backgroundColor: isNeutralDark ? '#2E323B' : '#334155' },
                               isCompleted && [
                                 styles.hStepperHalfLineCompleted,
-                                isDarkMode && { backgroundColor: '#1E3A8A' },
+                                isDarkMode && { backgroundColor: isNeutralDark ? '#FFFFFF' : '#1E3A8A' },
                               ],
                               isLast && styles.hStepperHalfLineHidden,
                             ]}
@@ -559,15 +612,15 @@ export function ScholarshipDashboardScreen() {
                             styles.hStepperLabel,
                             isCompleted && [
                               styles.hStepperLabelCompleted,
-                              isDarkMode && { color: '#F8FAFC' },
+                              isDarkMode && { color: palette.text },
                             ],
                             isCurrent && [
                               styles.hStepperLabelCurrent,
-                              isDarkMode && { color: '#BFDBFE' },
+                              isDarkMode && { color: palette.accent },
                             ],
                             !isCompleted && !isCurrent && !isStopped && [
                               styles.hStepperLabelUpcoming,
-                              isDarkMode && { color: '#64748B' },
+                              isDarkMode && { color: palette.textMuted },
                             ],
                             isStopped && { color: isDarkMode ? '#F87171' : '#DC2626' },
                           ]}
@@ -585,16 +638,16 @@ export function ScholarshipDashboardScreen() {
                   <View
                     style={[
                       styles.activeSummaryCard,
-                      isDarkMode && {
+                      isDarkMode && (isNeutralDark ? elevated : {
                         backgroundColor: '#0F172A',
                         borderColor: '#334155',
-                      },
+                      }),
                     ]}
                   >
                     <Text
                       style={[
                         styles.activeSummaryTitle,
-                        isDarkMode && { color: '#F8FAFC' },
+                        isDarkMode && { color: palette.text },
                       ]}
                       numberOfLines={1}
                     >
@@ -605,7 +658,7 @@ export function ScholarshipDashboardScreen() {
                       <Text
                         style={[
                           styles.activeSummaryEvaluator,
-                          isDarkMode && { color: '#94A3B8' },
+                          isDarkMode && { color: palette.textMuted },
                         ]}
                         numberOfLines={1}
                         ellipsizeMode="tail"
@@ -655,8 +708,8 @@ export function ScholarshipDashboardScreen() {
                         padding: 12,
                         borderRadius: 12,
                         borderWidth: 1,
-                        backgroundColor: isDarkMode ? '#172554' : '#EFF6FF',
-                        borderColor: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+                        backgroundColor: isDarkMode ? palette.accentSurface : '#EFF6FF',
+                        borderColor: isDarkMode ? palette.accentBorder : '#BFDBFE',
                         gap: 8,
                       }}
                     >
@@ -664,7 +717,7 @@ export function ScholarshipDashboardScreen() {
                         style={{
                           fontSize: 12.5,
                           lineHeight: 18,
-                          color: isDarkMode ? '#E2E8F0' : '#1E293B',
+                          color: isDarkMode ? palette.textSecondary : '#1E293B',
                         }}
                       >
                         Next step: Please go to{' '}
@@ -689,7 +742,7 @@ export function ScholarshipDashboardScreen() {
                           style={{
                             fontSize: 12.5,
                             fontWeight: '700',
-                            color: isDarkMode ? '#93C5FD' : '#1E3A8A',
+                            color: isDarkMode ? palette.accent : '#1E3A8A',
                           }}
                         >
                           Go to Transactions →
@@ -706,17 +759,14 @@ export function ScholarshipDashboardScreen() {
           <View
             style={[
               styles.certificatesCard,
-              isDarkMode && {
-                backgroundColor: '#1C2541',
-                borderColor: '#3A506B',
-              },
+              isDarkMode && card,
             ]}
           >
             <View style={styles.certificatesHeaderRow}>
               <Text
                 style={[
                   styles.certificatesTitle,
-                  isDarkMode && { color: '#F8FAFC' },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 Official Certificates
@@ -738,7 +788,7 @@ export function ScholarshipDashboardScreen() {
                   <Text
                     style={[
                       styles.certificatesHistoryLink,
-                      isDarkMode && { color: '#BFDBFE' },
+                      isDarkMode && { color: palette.accent },
                     ]}
                   >
                     View All →
@@ -749,7 +799,7 @@ export function ScholarshipDashboardScreen() {
 
             {dashboardCertificates.length === 0 ? (
               <View style={styles.certEmptyRow}>
-                <Text style={[styles.certEmptyText, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[styles.certEmptyText, isDarkMode && { color: palette.textMuted }]}>
                   Official certificates will appear here once issued by the Scholarship Office.
                 </Text>
               </View>
@@ -762,10 +812,10 @@ export function ScholarshipDashboardScreen() {
                       key={cert.id}
                       style={[
                         styles.certGridCard,
-                        isDarkMode && {
+                        isDarkMode && (isNeutralDark ? elevated : {
                           backgroundColor: '#0F172A',
                           borderColor: '#334155',
-                        },
+                        }),
                       ]}
                       onPress={() => runWithLock(() => handleOpenCertificateOneTap(cert))}
                       activeOpacity={0.75}
@@ -777,35 +827,33 @@ export function ScholarshipDashboardScreen() {
                         <View
                           style={[
                             styles.certRowIconBox,
-                            isDarkMode && { backgroundColor: '#172554', borderColor: '#1E3A8A' },
+                            isDarkMode && iconTile,
                           ]}
                         >
-                          <IconSymbol
-                            name="doc.text.fill"
+                          <FileText
                             size={15}
-                            color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                            color={palette.accent}
                           />
                         </View>
 
                         {isRowLoading ? (
                           <ActivityIndicator
                             size="small"
-                            color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                            color={palette.accent}
                           />
                         ) : (
                           <View style={styles.certRowPdfIndicator}>
                             <Text
                               style={[
                                 styles.certRowPdfText,
-                                isDarkMode && { color: '#BFDBFE' },
+                                isDarkMode && { color: palette.accent },
                               ]}
                             >
                               PDF
                             </Text>
-                            <IconSymbol
-                              name="chevron.right"
+                            <ChevronRight
                               size={12}
-                              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                              color={palette.accent}
                             />
                           </View>
                         )}
@@ -815,7 +863,7 @@ export function ScholarshipDashboardScreen() {
                         <Text
                           style={[
                             styles.certGridTitle,
-                            isDarkMode && { color: '#F8FAFC' },
+                            isDarkMode && { color: palette.text },
                           ]}
                           numberOfLines={2}
                         >
@@ -824,7 +872,7 @@ export function ScholarshipDashboardScreen() {
                         <Text
                           style={[
                             styles.certGridMeta,
-                            isDarkMode && { color: '#94A3B8' },
+                            isDarkMode && { color: palette.textMuted },
                           ]}
                           numberOfLines={1}
                         >
@@ -840,10 +888,7 @@ export function ScholarshipDashboardScreen() {
             <TouchableOpacity
               style={[
                 styles.historyOutlineBtn,
-                isDarkMode && {
-                  backgroundColor: '#172554',
-                  borderColor: '#1E3A8A',
-                },
+                isDarkMode && outlineBtn,
               ]}
               onPress={() =>
                 runWithLock(() =>
@@ -860,7 +905,7 @@ export function ScholarshipDashboardScreen() {
               <Text
                 style={[
                   styles.historyOutlineBtnText,
-                  isDarkMode && { color: '#BFDBFE' },
+                  isDarkMode && outlineBtnText,
                 ]}
               >
                 View Scholarship History & Records →

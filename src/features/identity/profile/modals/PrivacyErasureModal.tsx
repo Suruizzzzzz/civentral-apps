@@ -8,8 +8,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { TriangleAlert, X } from "lucide-react-native";
 import { ProfileService } from "@/src/services/profile-service";
+import { useTheme } from "@/src/context/ThemeContext";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface PrivacyErasureModalProps {
@@ -27,6 +28,7 @@ export function PrivacyErasureModal({
   isDarkMode,
   isGuestMode = false,
 }: PrivacyErasureModalProps) {
+  const { isNeutralDark, palette } = useTheme();
   const [confirmed, setConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -76,14 +78,14 @@ export function PrivacyErasureModal({
         if (!isSubmitting) onClose();
       }}
     >
-      <View style={styles.modalOverlay}>
+      <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: "rgba(0, 0, 0, 0.72)" }]}>
         <View
           style={[
             styles.changePasswordModalContainer,
             { maxHeight: "90%" },
             isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
+              backgroundColor: isNeutralDark ? palette.surface : "#1C2541",
+              borderColor: isNeutralDark ? palette.border : "#3A506B",
               borderWidth: 1,
             },
           ]}
@@ -111,8 +113,7 @@ export function PrivacyErasureModal({
                     justifyContent: "center",
                   }}
                 >
-                  <IconSymbol
-                    name="exclamationmark.triangle.fill"
+                  <TriangleAlert
                     size={18}
                     color="#DC2626"
                   />
@@ -132,9 +133,7 @@ export function PrivacyErasureModal({
                 disabled={isSubmitting}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Text style={{ fontSize: 18, color: isDarkMode ? "#94A3B8" : "#64748B" }}>
-                  ✕
-                </Text>
+                <X size={18} color={isDarkMode ? "#94A3B8" : "#64748B"} />
               </TouchableOpacity>
             </View>
 
@@ -151,7 +150,7 @@ export function PrivacyErasureModal({
               style={[
                 styles.card,
                 {
-                  backgroundColor: isDarkMode ? "#0F172A" : "#FEF2F2",
+                  backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceElevated : "#0F172A") : "#FEF2F2",
                   borderColor: isDarkMode ? "#7F1D1D" : "#FECACA",
                   marginTop: 10,
                   padding: 14,
@@ -179,7 +178,7 @@ export function PrivacyErasureModal({
               style={[
                 styles.settingRow,
                 {
-                  backgroundColor: isDarkMode ? "#0F172A" : "#F8FAFC",
+                  backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceElevated : "#0F172A") : "#F8FAFC",
                   padding: 12,
                   borderRadius: 12,
                   marginVertical: 12,
@@ -244,12 +243,29 @@ export function PrivacyErasureModal({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.qrCloseActionBtn, { marginTop: 10 }]}
+              style={{
+                backgroundColor: isDarkMode ? (isNeutralDark ? palette.surfaceElevated : "#334155") : "#F1F5F9",
+                borderWidth: 1,
+                borderColor: isDarkMode ? (isNeutralDark ? palette.border : "#475569") : "#CBD5E1",
+                borderRadius: 14,
+                paddingVertical: 12,
+                width: "100%",
+                alignItems: "center",
+                marginTop: 10,
+              }}
               onPress={onClose}
               disabled={isSubmitting}
               activeOpacity={0.85}
             >
-              <Text style={styles.qrCloseActionText}>Cancel</Text>
+              <Text
+                style={{
+                  color: isDarkMode ? "#F8FAFC" : "#334155",
+                  fontSize: 14,
+                  fontWeight: "700",
+                }}
+              >
+                Cancel
+              </Text>
             </TouchableOpacity>
           </ScrollView>
         </View>

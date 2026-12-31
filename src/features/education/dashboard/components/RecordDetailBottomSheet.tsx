@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { CheckCircle2, Copy, X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   Animated,
@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { getStatusColors } from '@/src/utils';
+import { useEducationTheme } from '../../styles/common.styles';
 import type { HistoryRecord } from '../useScholarshipHistory';
 
 export interface RecordDetailBottomSheetProps {
@@ -27,9 +28,12 @@ export interface RecordDetailBottomSheetProps {
 export function RecordDetailBottomSheet({
   visible,
   record,
-  isDarkMode,
+  isDarkMode: propDark,
   onClose,
 }: RecordDetailBottomSheetProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, badge, badgeText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const insets = useSafeAreaInsets();
   const [copiedKey, setCopiedKey] = useState<'record' | 'grant' | null>(null);
   const [cachedRecord, setCachedRecord] = useState<HistoryRecord | null>(record);
@@ -92,7 +96,11 @@ export function RecordDetailBottomSheet({
     >
       <View style={sheetStyles.overlay} accessibilityViewIsModal={true}>
         <Animated.View
-          style={[sheetStyles.backdrop, { opacity: backdropOpacity }]}
+          style={[
+            sheetStyles.backdrop,
+            { opacity: backdropOpacity },
+            isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+          ]}
         >
           <Pressable style={{ flex: 1 }} onPress={() => animateClose()} />
         </Animated.View>
@@ -104,10 +112,7 @@ export function RecordDetailBottomSheet({
               paddingBottom: Math.max(insets.bottom + 14, 20),
               transform: [{ translateY }],
             },
-            isDarkMode && {
-              backgroundColor: '#1C2541',
-              borderColor: '#3A506B',
-            },
+            isDarkMode && card,
           ]}
         >
           {/* Draggable Handle + Header */}
@@ -116,7 +121,7 @@ export function RecordDetailBottomSheet({
               <View
                 style={[
                   sheetStyles.handleBar,
-                  isDarkMode && { backgroundColor: '#475569' },
+                  isDarkMode && { backgroundColor: isNeutralDark ? '#3F3F46' : '#475569' },
                 ]}
               />
             </View>
@@ -124,20 +129,20 @@ export function RecordDetailBottomSheet({
             <View
               style={[
                 sheetStyles.header,
-                isDarkMode && { borderBottomColor: '#293548' },
+                isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#293548' },
               ]}
             >
               <View style={sheetStyles.headerTopBar}>
                 <View
                   style={[
                     sheetStyles.typeBadge,
-                    isDarkMode && { backgroundColor: '#172554', borderColor: '#1E3A8A' },
+                    isDarkMode && badge,
                   ]}
                 >
                   <Text
                     style={[
                       sheetStyles.typeBadgeText,
-                      isDarkMode && { color: '#BFDBFE' },
+                      isDarkMode && badgeText,
                     ]}
                   >
                     {displayRecord.recordType.toUpperCase()}
@@ -149,13 +154,13 @@ export function RecordDetailBottomSheet({
                     <View
                       style={[
                         sheetStyles.statusDot,
-                        { backgroundColor: statusColors.dotColor || '#1E3A8A' },
+                        { backgroundColor: statusColors.dotColor || palette.accentFill },
                       ]}
                     />
                     <Text
                       style={[
                         sheetStyles.statusText,
-                        isDarkMode && { color: '#F8FAFC' },
+                        isDarkMode && { color: palette.text },
                       ]}
                     >
                       {displayRecord.status.toUpperCase()}
@@ -165,17 +170,16 @@ export function RecordDetailBottomSheet({
                   <TouchableOpacity
                     style={[
                       sheetStyles.closeBtn,
-                      isDarkMode && { backgroundColor: '#0F172A' },
+                      isDarkMode && (isNeutralDark ? elevated : { backgroundColor: '#0F172A' }),
                     ]}
                     onPress={() => animateClose()}
                     activeOpacity={0.75}
                     accessibilityRole="button"
                     accessibilityLabel="Close record details"
                   >
-                    <Ionicons
-                      name="close"
+                    <X
                       size={17}
-                      color={isDarkMode ? '#CBD5E1' : '#475569'}
+                      color={isDarkMode ? palette.textSecondary : '#475569'}
                     />
                   </TouchableOpacity>
                 </View>
@@ -184,7 +188,7 @@ export function RecordDetailBottomSheet({
               <Text
                 style={[
                   sheetStyles.title,
-                  isDarkMode && { color: '#F8FAFC' },
+                  isDarkMode && { color: palette.text },
                 ]}
                 numberOfLines={2}
               >
@@ -195,7 +199,7 @@ export function RecordDetailBottomSheet({
                 <Text
                   style={[
                     sheetStyles.subtitle,
-                    isDarkMode && { color: '#94A3B8' },
+                    isDarkMode && { color: palette.textMuted },
                   ]}
                   numberOfLines={1}
                 >
@@ -215,10 +219,10 @@ export function RecordDetailBottomSheet({
             <View
               style={[
                 sheetStyles.summaryBox,
-                isDarkMode && {
+                isDarkMode && (isNeutralDark ? elevated : {
                   backgroundColor: '#0F172A',
                   borderColor: '#293548',
-                },
+                }),
               ]}
             >
               <View style={sheetStyles.summaryGridRow}>
@@ -226,7 +230,7 @@ export function RecordDetailBottomSheet({
                   <Text
                     style={[
                       sheetStyles.summaryLabel,
-                      isDarkMode && { color: '#94A3B8' },
+                      isDarkMode && { color: palette.textMuted },
                     ]}
                   >
                     Academic Period
@@ -234,7 +238,7 @@ export function RecordDetailBottomSheet({
                   <Text
                     style={[
                       sheetStyles.summaryValue,
-                      isDarkMode && { color: '#F8FAFC' },
+                      isDarkMode && { color: palette.text },
                     ]}
                     numberOfLines={1}
                     adjustsFontSizeToFit
@@ -248,7 +252,7 @@ export function RecordDetailBottomSheet({
                   <Text
                     style={[
                       sheetStyles.summaryLabel,
-                      isDarkMode && { color: '#94A3B8' },
+                      isDarkMode && { color: palette.textMuted },
                     ]}
                   >
                     Date
@@ -256,7 +260,7 @@ export function RecordDetailBottomSheet({
                   <Text
                     style={[
                       sheetStyles.summaryValue,
-                      isDarkMode && { color: '#F8FAFC' },
+                      isDarkMode && { color: palette.text },
                     ]}
                     numberOfLines={1}
                   >
@@ -268,7 +272,7 @@ export function RecordDetailBottomSheet({
               <View
                 style={[
                   sheetStyles.summaryDivider,
-                  isDarkMode && { backgroundColor: '#1E293B' },
+                  isDarkMode && { backgroundColor: palette.divider },
                 ]}
               />
 
@@ -277,7 +281,7 @@ export function RecordDetailBottomSheet({
                   <Text
                     style={[
                       sheetStyles.summaryLabel,
-                      isDarkMode && { color: '#94A3B8' },
+                      isDarkMode && { color: palette.textMuted },
                     ]}
                   >
                     Reference No.
@@ -288,7 +292,7 @@ export function RecordDetailBottomSheet({
                         sheetStyles.summaryValue,
                         sheetStyles.monoText,
                         { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-                        isDarkMode && { color: '#F8FAFC' },
+                        isDarkMode && { color: palette.text },
                       ]}
                       numberOfLines={1}
                     >
@@ -300,11 +304,14 @@ export function RecordDetailBottomSheet({
                       accessibilityRole="button"
                       accessibilityLabel="Copy reference number"
                     >
-                      <Ionicons
-                        name={copiedKey === 'record' ? 'checkmark-circle' : 'copy-outline'}
-                        size={14}
-                        color={copiedKey === 'record' ? '#16A34A' : isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-                      />
+                      {copiedKey === 'record' ? (
+                        <CheckCircle2 size={14} color="#16A34A" />
+                      ) : (
+                        <Copy
+                          size={14}
+                          color={palette.accent}
+                        />
+                      )}
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -313,7 +320,7 @@ export function RecordDetailBottomSheet({
                   <Text
                     style={[
                       sheetStyles.summaryLabel,
-                      isDarkMode && { color: '#94A3B8' },
+                      isDarkMode && { color: palette.textMuted },
                     ]}
                   >
                     {amountOrStageLabel}
@@ -321,7 +328,7 @@ export function RecordDetailBottomSheet({
                   <Text
                     style={[
                       sheetStyles.summaryValue,
-                      isDarkMode && { color: '#F8FAFC' },
+                      isDarkMode && { color: palette.text },
                     ]}
                     numberOfLines={1}
                   >
@@ -338,7 +345,7 @@ export function RecordDetailBottomSheet({
                   <Text
                     style={[
                       sheetStyles.sectionTitle,
-                      isDarkMode && { color: '#F8FAFC' },
+                      isDarkMode && { color: palette.text },
                     ]}
                   >
                     Grant / Financial Release
@@ -346,7 +353,7 @@ export function RecordDetailBottomSheet({
                   <Text
                     style={[
                       sheetStyles.grantStatusText,
-                      { color: grantStatusColors?.textColor || '#1E3A8A' },
+                      { color: grantStatusColors?.textColor || palette.accent },
                     ]}
                   >
                     {attachedGrant.status.toUpperCase()}
@@ -356,10 +363,10 @@ export function RecordDetailBottomSheet({
                 <View
                   style={[
                     sheetStyles.summaryBox,
-                    isDarkMode && {
+                    isDarkMode && (isNeutralDark ? elevated : {
                       backgroundColor: '#0F172A',
                       borderColor: '#293548',
-                    },
+                    }),
                   ]}
                 >
                   <View style={sheetStyles.summaryGridRow}>
@@ -367,7 +374,7 @@ export function RecordDetailBottomSheet({
                       <Text
                         style={[
                           sheetStyles.summaryLabel,
-                          isDarkMode && { color: '#94A3B8' },
+                          isDarkMode && { color: palette.textMuted },
                         ]}
                       >
                         Release Ref.
@@ -378,7 +385,7 @@ export function RecordDetailBottomSheet({
                             sheetStyles.summaryValue,
                             sheetStyles.monoText,
                             { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-                            isDarkMode && { color: '#F8FAFC' },
+                            isDarkMode && { color: palette.text },
                           ]}
                           numberOfLines={1}
                         >
@@ -391,11 +398,14 @@ export function RecordDetailBottomSheet({
                             accessibilityRole="button"
                             accessibilityLabel="Copy grant release reference"
                           >
-                            <Ionicons
-                              name={copiedKey === 'grant' ? 'checkmark-circle' : 'copy-outline'}
-                              size={14}
-                              color={copiedKey === 'grant' ? '#16A34A' : isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-                            />
+                            {copiedKey === 'grant' ? (
+                              <CheckCircle2 size={14} color="#16A34A" />
+                            ) : (
+                              <Copy
+                                size={14}
+                                color={palette.accent}
+                              />
+                            )}
                           </TouchableOpacity>
                         ) : null}
                       </View>
@@ -405,7 +415,7 @@ export function RecordDetailBottomSheet({
                       <Text
                         style={[
                           sheetStyles.summaryLabel,
-                          isDarkMode && { color: '#94A3B8' },
+                          isDarkMode && { color: palette.textMuted },
                         ]}
                       >
                         Amount
@@ -413,7 +423,7 @@ export function RecordDetailBottomSheet({
                       <Text
                         style={[
                           sheetStyles.summaryValue,
-                          isDarkMode && { color: '#BFDBFE' },
+                          isDarkMode && { color: palette.accent },
                         ]}
                         numberOfLines={1}
                       >
@@ -427,7 +437,7 @@ export function RecordDetailBottomSheet({
                       <View
                         style={[
                           sheetStyles.summaryDivider,
-                          isDarkMode && { backgroundColor: '#1E293B' },
+                          isDarkMode && { backgroundColor: palette.divider },
                         ]}
                       />
                       <View style={sheetStyles.summaryGridRow}>
@@ -435,7 +445,7 @@ export function RecordDetailBottomSheet({
                           <Text
                             style={[
                               sheetStyles.summaryLabel,
-                              isDarkMode && { color: '#94A3B8' },
+                              isDarkMode && { color: palette.textMuted },
                             ]}
                           >
                             Release Date
@@ -443,7 +453,7 @@ export function RecordDetailBottomSheet({
                           <Text
                             style={[
                               sheetStyles.summaryValue,
-                              isDarkMode && { color: '#F8FAFC' },
+                              isDarkMode && { color: palette.text },
                             ]}
                           >
                             {attachedGrant.date}
@@ -461,17 +471,17 @@ export function RecordDetailBottomSheet({
                         key={`grant-comp-${comp.label}-${idx}`}
                         style={[
                           sheetStyles.componentRow,
-                          isDarkMode && {
+                          isDarkMode && (isNeutralDark ? elevated : {
                             backgroundColor: '#0F172A',
                             borderColor: '#293548',
-                          },
+                          }),
                         ]}
                       >
                         <View style={sheetStyles.componentLeft}>
                           <Text
                             style={[
                               sheetStyles.componentTitle,
-                              isDarkMode && { color: '#F8FAFC' },
+                              isDarkMode && { color: palette.text },
                             ]}
                           >
                             {comp.label}
@@ -479,7 +489,7 @@ export function RecordDetailBottomSheet({
                           <Text
                             style={[
                               sheetStyles.componentMeta,
-                              isDarkMode && { color: '#94A3B8' },
+                              isDarkMode && { color: palette.textMuted },
                             ]}
                           >
                             {[comp.method, comp.status, comp.date].filter(Boolean).join(' • ')}
@@ -489,7 +499,7 @@ export function RecordDetailBottomSheet({
                           <Text
                             style={[
                               sheetStyles.componentAmount,
-                              isDarkMode && { color: '#BFDBFE' },
+                              isDarkMode && { color: palette.accent },
                             ]}
                           >
                             {comp.amount}
@@ -507,7 +517,7 @@ export function RecordDetailBottomSheet({
               <Text
                 style={[
                   sheetStyles.sectionTitle,
-                  isDarkMode && { color: '#F8FAFC' },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 {displayRecord.components && displayRecord.components.length > 0
@@ -522,17 +532,17 @@ export function RecordDetailBottomSheet({
                       key={`${comp.label}-${idx}`}
                       style={[
                         sheetStyles.componentRow,
-                        isDarkMode && {
+                        isDarkMode && (isNeutralDark ? elevated : {
                           backgroundColor: '#0F172A',
                           borderColor: '#293548',
-                        },
+                        }),
                       ]}
                     >
                       <View style={sheetStyles.componentLeft}>
                         <Text
                           style={[
                             sheetStyles.componentTitle,
-                            isDarkMode && { color: '#F8FAFC' },
+                            isDarkMode && { color: palette.text },
                           ]}
                         >
                           {comp.label}
@@ -540,7 +550,7 @@ export function RecordDetailBottomSheet({
                         <Text
                           style={[
                             sheetStyles.componentMeta,
-                            isDarkMode && { color: '#94A3B8' },
+                            isDarkMode && { color: palette.textMuted },
                           ]}
                         >
                           {[comp.method, comp.status, comp.date].filter(Boolean).join(' • ')}
@@ -550,7 +560,7 @@ export function RecordDetailBottomSheet({
                         <Text
                           style={[
                             sheetStyles.componentAmount,
-                            isDarkMode && { color: '#BFDBFE' },
+                            isDarkMode && { color: palette.accent },
                           ]}
                         >
                           {comp.amount}
@@ -563,16 +573,16 @@ export function RecordDetailBottomSheet({
                 <View
                   style={[
                     sheetStyles.remarksCard,
-                    isDarkMode && {
+                    isDarkMode && (isNeutralDark ? elevated : {
                       backgroundColor: '#0F172A',
                       borderColor: '#293548',
-                    },
+                    }),
                   ]}
                 >
                   <Text
                     style={[
                       sheetStyles.remarksText,
-                      isDarkMode && { color: '#CBD5E1' },
+                      isDarkMode && { color: palette.textSecondary },
                     ]}
                   >
                     {displayRecord.remarks || defaultSummaryText}
@@ -586,16 +596,16 @@ export function RecordDetailBottomSheet({
           <View
             style={[
               sheetStyles.footer,
-              isDarkMode && { borderTopColor: '#293548' },
+              isDarkMode && { borderTopColor: isNeutralDark ? palette.divider : '#293548' },
             ]}
           >
             <TouchableOpacity
               style={[
                 sheetStyles.secondaryBtn,
-                isDarkMode && {
+                isDarkMode && (isNeutralDark ? elevated : {
                   backgroundColor: '#0F172A',
                   borderColor: '#334155',
-                },
+                }),
               ]}
               onPress={() => animateClose()}
               activeOpacity={0.75}
@@ -605,7 +615,7 @@ export function RecordDetailBottomSheet({
               <Text
                 style={[
                   sheetStyles.secondaryBtnText,
-                  isDarkMode && { color: '#CBD5E1' },
+                  isDarkMode && { color: palette.textSecondary },
                 ]}
               >
                 Close

@@ -13,8 +13,9 @@ import {
 import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import * as DocumentPicker from 'expo-document-picker';
 import { EdgeInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { X } from 'lucide-react-native';
 import { FileUploadField } from '@/src/components/ui/FileUploadField';
+import { useTheme } from '@/src/context/ThemeContext';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import {
   ApplicationComplianceItem,
@@ -52,6 +53,7 @@ export function ComplianceUploadSheet({
   onClose,
   onSubmitted,
 }: ComplianceUploadSheetProps) {
+  const { isNeutralDark, palette } = useTheme();
   const [cachedItem, setCachedItem] = useState<MergedTrackedItem | null>(selectedItem);
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -149,7 +151,7 @@ export function ComplianceUploadSheet({
         title: 'Unable to Open File Picker',
         message: 'Please wait for the current file selection to finish, then try again.',
         tone: 'danger',
-        icon: 'exclamationmark.triangle.fill',
+        icon: 'triangle-alert',
         centered: true,
       });
     } finally {
@@ -215,7 +217,7 @@ export function ComplianceUploadSheet({
       animationType="none"
       onRequestClose={() => animateClose()}
     >
-      <View style={trackerStyles.sheetOverlay} accessibilityViewIsModal={true}>
+      <View style={[trackerStyles.sheetOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.68)' }]} accessibilityViewIsModal={true}>
         <Animated.View style={[trackerStyles.sheetBackdrop, { opacity: backdropOpacity }]}>
           <Pressable style={{ flex: 1 }} onPress={() => animateClose()} />
         </Animated.View>
@@ -224,6 +226,7 @@ export function ComplianceUploadSheet({
           style={[
             trackerStyles.sheetCard,
             isDarkMode && trackerStyles.darkSheetCard,
+            isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
             { paddingBottom: Math.max(insets.bottom + 12, 20), transform: [{ translateY }] },
           ]}
         >
@@ -235,6 +238,7 @@ export function ComplianceUploadSheet({
                   trackerStyles.sheetHandle,
                   { marginBottom: 0 },
                   isDarkMode && trackerStyles.darkSheetHandle,
+                  isNeutralDark && { backgroundColor: palette.border },
                 ]}
               />
             </View>
@@ -261,6 +265,7 @@ export function ComplianceUploadSheet({
                   style={[
                     trackerStyles.sheetTitleText,
                     isDarkMode && trackerStyles.darkSheetTitleText,
+                    isNeutralDark && { color: palette.text },
                   ]}
                 >
                   {title}
@@ -269,6 +274,7 @@ export function ComplianceUploadSheet({
                   style={[
                     trackerStyles.sheetMetaText,
                     isDarkMode && trackerStyles.darkSheetMetaText,
+                    isNeutralDark && { color: palette.textSecondary },
                   ]}
                 >
                   Ref: {refCode}
@@ -279,15 +285,15 @@ export function ComplianceUploadSheet({
                 style={[
                   trackerStyles.sheetCloseBtn,
                   isDarkMode && trackerStyles.darkSheetCloseBtn,
+                  isNeutralDark && { backgroundColor: palette.bg },
                 ]}
                 onPress={() => animateClose()}
                 hitSlop={8}
                 accessibilityLabel="Close compliance upload"
               >
-                <IconSymbol
-                  name="xmark"
+                <X
                   size={16}
-                  color={isDarkMode ? '#CBD5E1' : '#475569'}
+                  color={isDarkMode ? palette.textSecondary : '#475569'}
                 />
               </TouchableOpacity>
             </View>
@@ -327,6 +333,7 @@ export function ComplianceUploadSheet({
               style={[
                 localStyles.checklistCard,
                 isDarkMode && localStyles.checklistCardDark,
+                isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
               ]}
             >
               <FileUploadField
@@ -363,6 +370,7 @@ export function ComplianceUploadSheet({
               style={[
                 trackerStyles.sheetSecondaryBtn,
                 isDarkMode && trackerStyles.darkSheetSecondaryBtn,
+                isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
               ]}
               onPress={() => animateClose()}
               activeOpacity={0.85}
@@ -371,6 +379,7 @@ export function ComplianceUploadSheet({
                 style={[
                   trackerStyles.sheetSecondaryBtnText,
                   isDarkMode && trackerStyles.darkSheetSecondaryBtnText,
+                  isNeutralDark && { color: palette.textSecondary },
                 ]}
               >
                 Close

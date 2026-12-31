@@ -10,10 +10,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { ChevronLeft } from "lucide-react-native";
 import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
 import { Skeleton } from "@/src/components/ui/Skeleton";
-import { useTheme } from "@/src/context/ThemeContext";
+import { useEducationTheme } from "../styles/common.styles";
 import { formatDate, safeGoBack, sanitizeErrorMessage } from "@/src/utils";
 import {
   formatGrantTimeWindow,
@@ -52,7 +52,8 @@ export function CitizenScholarshipDetailScreen() {
       ? params.recordType
       : "Application";
 
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette, card, primaryBtn, primaryBtnText, badge, badgeText } =
+    useEducationTheme();
   const insets = useSafeAreaInsets();
 
   const {
@@ -256,14 +257,14 @@ export function CitizenScholarshipDetailScreen() {
       ]}
       showsVerticalScrollIndicator={false}
       style={{
-        backgroundColor: isDarkMode ? "#0B132B" : "#F8FAFC",
+        backgroundColor: palette.bg,
       }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? "#A78BFA" : "#7C3AED"}
-          colors={["#7C3AED"]}
+          tintColor={isNeutralDark ? palette.accent : isDarkMode ? "#A78BFA" : "#7C3AED"}
+          colors={[isNeutralDark ? palette.accentFill : "#7C3AED"]}
         />
       }
     >
@@ -275,12 +276,11 @@ export function CitizenScholarshipDetailScreen() {
         accessibilityRole="button"
         accessibilityLabel="Back"
       >
-        <IconSymbol
-          name="chevron.left"
+        <ChevronLeft
           size={16}
-          color={isDarkMode ? "#A78BFA" : "#6D28D9"}
+          color={palette.accent}
         />
-        <Text style={[styles.backText, isDarkMode && { color: "#A78BFA" }]}>
+        <Text style={[styles.backText, isDarkMode && { color: palette.accent }]}>
           Back
         </Text>
       </TouchableOpacity>
@@ -293,7 +293,7 @@ export function CitizenScholarshipDetailScreen() {
             {
               borderColor: "#EF4444",
               padding: 16,
-              backgroundColor: isDarkMode ? "#18181B" : "#FEF2F2",
+              backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : "#18181B") : "#FEF2F2",
             },
           ]}
         >
@@ -309,7 +309,7 @@ export function CitizenScholarshipDetailScreen() {
           </Text>
           <Text
             style={{
-              color: isDarkMode ? "#A1A1AA" : "#475569",
+              color: isDarkMode ? palette.textMuted : "#475569",
               fontSize: 13,
               marginBottom: 12,
             }}
@@ -318,7 +318,7 @@ export function CitizenScholarshipDetailScreen() {
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: isDarkMode ? "#FAFAFA" : "#0F172A",
+              backgroundColor: palette.accentFill,
               paddingVertical: 8,
               paddingHorizontal: 14,
               borderRadius: 8,
@@ -329,7 +329,7 @@ export function CitizenScholarshipDetailScreen() {
               loadAllData();
             }}
           >
-            <Text style={{ color: isDarkMode ? "#09090B" : "#FFFFFF", fontWeight: "700", fontSize: 12 }}>
+            <Text style={{ color: palette.accentText, fontWeight: "700", fontSize: 12 }}>
               Retry
             </Text>
           </TouchableOpacity>
@@ -350,7 +350,7 @@ export function CitizenScholarshipDetailScreen() {
           <View
             style={[
               styles.specCard,
-              isDarkMode && { backgroundColor: "#18181B", borderColor: "#27272A" },
+              isDarkMode && (isNeutralDark ? card : { backgroundColor: "#18181B", borderColor: "#27272A" }),
               { padding: 16, gap: 12 },
             ]}
           >
@@ -371,7 +371,7 @@ export function CitizenScholarshipDetailScreen() {
                   alignItems: "center",
                   paddingVertical: 10,
                   borderTopWidth: 1,
-                  borderTopColor: isDarkMode ? "#27272A" : "#E2E8F0",
+                  borderTopColor: isDarkMode ? (isNeutralDark ? palette.divider : "#27272A") : "#E2E8F0",
                 }}
               >
                 <Skeleton width={row.label} height={13} borderRadius={4} />
@@ -385,19 +385,26 @@ export function CitizenScholarshipDetailScreen() {
           {/* TOP SUMMARY HEADER */}
           <View style={styles.headerBlock}>
             <View style={styles.headerEyebrowRow}>
-              <Text style={[styles.headerEyebrow, isDarkMode && { color: "#A78BFA" }]}>
+              <Text
+                style={[
+                  styles.headerEyebrow,
+                  isDarkMode && { color: isNeutralDark ? palette.accent : "#A78BFA" },
+                ]}
+              >
                 {eyebrowLabel}
               </Text>
               <View
                 style={[
                   styles.headerStatusBadge,
-                  isDarkMode && { backgroundColor: "#2E1065", borderColor: "#5B21B6" },
+                  isDarkMode &&
+                    (isNeutralDark ? badge : { backgroundColor: "#2E1065", borderColor: "#5B21B6" }),
                 ]}
               >
                 <Text
                   style={[
                     styles.headerStatusBadgeText,
-                    isDarkMode && { color: "#A78BFA" },
+                    isDarkMode &&
+                      (isNeutralDark ? badgeText : { color: "#A78BFA" }),
                   ]}
                 >
                   {recordBadgeConfig.label.toUpperCase()}
@@ -405,11 +412,11 @@ export function CitizenScholarshipDetailScreen() {
               </View>
             </View>
 
-            <Text style={[styles.headerTitle, isDarkMode && { color: "#F8FAFC" }]}>
+            <Text style={[styles.headerTitle, isDarkMode && { color: palette.text }]}>
               {scholarship?.program_name || "Academic Scholarship Program"}
             </Text>
             {summarySubtitle ? (
-              <Text style={[styles.headerSub, isDarkMode && { color: "#94A3B8" }]}>
+              <Text style={[styles.headerSub, isDarkMode && { color: palette.textMuted }]}>
                 {summarySubtitle}
               </Text>
             ) : null}
@@ -419,10 +426,7 @@ export function CitizenScholarshipDetailScreen() {
           <View
             style={[
               styles.specCard,
-              isDarkMode && {
-                backgroundColor: "#1C2541",
-                borderColor: "#3A506B",
-              },
+              isDarkMode && card,
             ]}
           >
             {specRows.map((row, index) => {
@@ -432,17 +436,17 @@ export function CitizenScholarshipDetailScreen() {
                   key={row.label}
                   style={[
                     styles.specRow,
-                    isDarkMode && { borderBottomColor: "#293548" },
+                    isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : "#293548" },
                     isLast && styles.specRowLast,
                   ]}
                 >
-                  <Text style={[styles.specLabel, isDarkMode && { color: "#94A3B8" }]}>
+                  <Text style={[styles.specLabel, isDarkMode && { color: palette.textMuted }]}>
                     {row.label}
                   </Text>
                   <Text
                     style={[
                       styles.specValue,
-                      isDarkMode && { color: "#F8FAFC" },
+                      isDarkMode && { color: palette.text },
                       row.isMono && [
                         styles.specValueMono,
                         { fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace", fontSize: 13 },
@@ -460,7 +464,7 @@ export function CitizenScholarshipDetailScreen() {
             <TouchableOpacity
               style={[
                 styles.specActionBtn,
-                isDarkMode && { backgroundColor: "#8B5CF6" },
+                isDarkMode && primaryBtn,
               ]}
               onPress={() => {
                 if (!f2fComponent?.f2f_schedule || !matchedRelease) return;
@@ -492,7 +496,7 @@ export function CitizenScholarshipDetailScreen() {
               accessibilityRole="button"
               accessibilityLabel="View Claim Voucher"
             >
-              <Text style={styles.specActionBtnText}>
+              <Text style={[styles.specActionBtnText, isNeutralDark && primaryBtnText]}>
                 View Claim Voucher
               </Text>
             </TouchableOpacity>

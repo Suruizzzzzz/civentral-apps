@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Modal, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Clock } from 'lucide-react-native';
 import { useTheme } from '@/src/context/ThemeContext';
 import { AuthService } from '@/src/services/auth-service';
 import { styles } from './SessionTimeoutContext.styles';
@@ -26,7 +26,7 @@ const SessionTimeoutContext = createContext<SessionTimeoutContextType>({
 
 export function SessionTimeoutProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
 
   const [timeoutMs, setTimeoutMs] = useState(TOTAL_INACTIVITY_MS);
   const [remainingSeconds, setRemainingSeconds] = useState(Math.floor(TOTAL_INACTIVITY_MS / 1000));
@@ -192,31 +192,48 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
           transparent
           animationType="fade"
           onRequestClose={handleKeepSignedIn}>
-          <View style={styles.modalOverlay}>
-            <View style={[styles.warningCard, isDarkMode && styles.darkWarningCard]}>
+          <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}>
+            <View
+              style={[
+                styles.warningCard,
+                isDarkMode && styles.darkWarningCard,
+                isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
+              ]}
+            >
               {/* Centered 52x52 Icon Tile */}
-              <View style={[styles.iconTile, isDarkMode && styles.darkIconTile]}>
-                <IconSymbol
-                  name="clock.fill"
+              <View
+                style={[
+                  styles.iconTile,
+                  isDarkMode && styles.darkIconTile,
+                  isNeutralDark && { backgroundColor: palette.accentSurface },
+                ]}
+              >
+                <Clock
                   size={24}
-                  color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                  color={isDarkMode ? palette.accent : '#1E3A8A'}
                 />
               </View>
 
               {/* Title & Description */}
-              <Text style={[styles.modalTitle, isDarkMode && styles.darkModalTitle]}>
+              <Text style={[styles.modalTitle, isDarkMode && styles.darkModalTitle, isNeutralDark && { color: palette.text }]}>
                 Session Expiring Soon
               </Text>
-              <Text style={[styles.modalSub, isDarkMode && styles.darkModalSub]}>
+              <Text style={[styles.modalSub, isDarkMode && styles.darkModalSub, isNeutralDark && { color: palette.textSecondary }]}>
                 You have been inactive for 15 minutes. For your security, you will be signed out automatically when the timer reaches zero.
               </Text>
 
               {/* Live Digital Countdown */}
-              <View style={[styles.timerBox, isDarkMode && styles.darkTimerBox]}>
-                <Text style={[styles.timerText, isDarkMode && styles.darkTimerText]}>
+              <View
+                style={[
+                  styles.timerBox,
+                  isDarkMode && styles.darkTimerBox,
+                  isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
+                ]}
+              >
+                <Text style={[styles.timerText, isDarkMode && styles.darkTimerText, isNeutralDark && { color: palette.accent }]}>
                   {formatTime(remainingSeconds)}
                 </Text>
-                <Text style={[styles.timerSubText, isDarkMode && styles.darkTimerSubText]}>
+                <Text style={[styles.timerSubText, isDarkMode && styles.darkTimerSubText, isNeutralDark && { color: palette.textMuted }]}>
                   Auto sign-out countdown
                 </Text>
               </View>
@@ -224,17 +241,21 @@ export function SessionTimeoutProvider({ children }: { children: React.ReactNode
               {/* Modal Actions */}
               <View style={styles.actionButtonsCol}>
                 <TouchableOpacity
-                  style={styles.keepBtn}
+                  style={[styles.keepBtn, isNeutralDark && { backgroundColor: palette.accentFill }]}
                   onPress={handleKeepSignedIn}
                   activeOpacity={0.85}>
-                  <Text style={styles.keepBtnText}>Stay Signed In</Text>
+                  <Text style={[styles.keepBtnText, isNeutralDark && { color: palette.accentText }]}>Stay Signed In</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.logoutBtn, isDarkMode && styles.darkLogoutBtn]}
+                  style={[
+                    styles.logoutBtn,
+                    isDarkMode && styles.darkLogoutBtn,
+                    isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
+                  ]}
                   onPress={handleSessionTimeout}
                   activeOpacity={0.75}>
-                  <Text style={[styles.logoutBtnText, isDarkMode && styles.darkLogoutBtnText]}>
+                  <Text style={[styles.logoutBtnText, isDarkMode && styles.darkLogoutBtnText, isNeutralDark && { color: palette.text }]}>
                     Sign Out
                   </Text>
                 </TouchableOpacity>

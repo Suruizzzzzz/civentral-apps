@@ -13,11 +13,25 @@ import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import {
+  Barcode,
+  Calendar,
+  CircleAlert,
+  Clock,
+  CreditCard,
+  Layers,
+  Lock,
+  MapPin,
+  QrCode,
+  RefreshCw,
+  ShieldCheck,
+  SquareCheck,
+  Sun,
+  Tag,
+} from 'lucide-react-native';
 import { Badge } from '@/src/components/ui/Badge';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { Skeleton } from '@/src/components/ui/Skeleton';
-import { useTheme } from '@/src/context/ThemeContext';
+import { useEducationTheme } from '../styles/common.styles';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { formatCurrency, formatDateDisplay } from '@/src/utils';
 import { elevatedCard, statusBadgePill } from '@/src/styles';
@@ -62,7 +76,8 @@ export default function GrantClaimVoucherScreen() {
     id?: string;
     component_id?: string;
   }>();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette, bg, card, elevated, primaryBtn, primaryBtnText, iconTile, badge, badgeText } =
+    useEducationTheme();
   const { showDialog, dialogProps } = useAppDialog();
   const insets = useSafeAreaInsets();
 
@@ -228,7 +243,7 @@ export default function GrantClaimVoucherScreen() {
 
   if (loading) {
     return (
-      <View style={[voucherStyles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
+      <View style={[voucherStyles.container, isDarkMode && bg]}>
         <ScrollView
           contentContainerStyle={[
             voucherStyles.scrollContent,
@@ -250,7 +265,7 @@ export default function GrantClaimVoucherScreen() {
   // Fallback if no releases exist
   if (!currentRelease || !currentComponent) {
     return (
-      <View style={[voucherStyles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
+      <View style={[voucherStyles.container, isDarkMode && bg]}>
         <ScrollView
           contentContainerStyle={[
             voucherStyles.scrollContent,
@@ -262,24 +277,24 @@ export default function GrantClaimVoucherScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {renderBackButton()}
-          <View style={[voucherStyles.emptyCard, isDarkMode && voucherStyles.emptyCardDark]}>
-            <View style={voucherStyles.emptyIconCircle}>
-              <Ionicons name="qr-code-outline" size={48} color="#94A3B8" />
+          <View style={[voucherStyles.emptyCard, isDarkMode && (isNeutralDark ? card : voucherStyles.emptyCardDark)]}>
+            <View style={[voucherStyles.emptyIconCircle, isNeutralDark && iconTile]}>
+              <QrCode size={48} color={palette.textMuted} />
             </View>
-            <Text style={[voucherStyles.emptyTitle, isDarkMode && { color: '#F8FAFC' }]}>
+            <Text style={[voucherStyles.emptyTitle, isDarkMode && { color: palette.text }]}>
               No Active Disbursement Voucher
             </Text>
-            <Text style={[voucherStyles.emptySub, isDarkMode && { color: '#94A3B8' }]}>
+            <Text style={[voucherStyles.emptySub, isDarkMode && { color: palette.textMuted }]}>
               There are currently no scheduled in-person grant disbursements assigned to your account.
               Once the Secretariat generates a release schedule, your digital claim voucher and QR code will appear here.
             </Text>
             <TouchableOpacity
-              style={voucherStyles.refreshBtn}
+              style={[voucherStyles.refreshBtn, isNeutralDark && primaryBtn]}
               onPress={onRefresh}
               activeOpacity={0.8}
             >
-              <Ionicons name="refresh" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
-              <Text style={voucherStyles.refreshBtnText}>Check for Updates</Text>
+              <RefreshCw size={16} color={isNeutralDark ? palette.accentText : '#FFFFFF'} style={{ marginRight: 6 }} />
+              <Text style={[voucherStyles.refreshBtnText, isNeutralDark && primaryBtnText]}>Check for Updates</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -299,7 +314,7 @@ export default function GrantClaimVoucherScreen() {
 
   return (
     <SharedAxisZView animateOnBack>
-    <View style={[voucherStyles.container, isDarkMode && { backgroundColor: '#0B132B' }]}>
+    <View style={[voucherStyles.container, isDarkMode && bg]}>
       <ScrollView
         contentContainerStyle={[
           voucherStyles.scrollContent,
@@ -312,14 +327,14 @@ export default function GrantClaimVoucherScreen() {
 
         {/* TOP HEADER TITLE */}
         <View style={voucherStyles.pageHeader}>
-          <View style={voucherStyles.pageHeaderIconWrapper}>
-            <Ionicons name="card" size={20} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+          <View style={[voucherStyles.pageHeaderIconWrapper, isNeutralDark && iconTile]}>
+            <CreditCard size={20} color={palette.accent} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[voucherStyles.pageTitle, isDarkMode && { color: '#F8FAFC' }]}>
+            <Text style={[voucherStyles.pageTitle, isDarkMode && { color: palette.text }]}>
               Disbursement Claim Voucher
             </Text>
-            <Text style={[voucherStyles.pageSubtitle, isDarkMode && { color: '#94A3B8' }]}>
+            <Text style={[voucherStyles.pageSubtitle, isDarkMode && { color: palette.textMuted }]}>
               Official digital intake pass for in-person grant payouts
             </Text>
           </View>
@@ -344,8 +359,8 @@ export default function GrantClaimVoucherScreen() {
                   style={[
                     voucherStyles.switcherPill,
                     isSelected && voucherStyles.switcherPillActive,
-                    isDarkMode && voucherStyles.switcherPillDark,
-                    isSelected && isDarkMode && voucherStyles.switcherPillActiveDark,
+                    isDarkMode && (isNeutralDark ? elevated : voucherStyles.switcherPillDark),
+                    isSelected && isDarkMode && (isNeutralDark ? primaryBtn : voucherStyles.switcherPillActiveDark),
                   ]}
                   onPress={() => {
                     setSelectedReleaseCode(item.release.release_code);
@@ -358,7 +373,11 @@ export default function GrantClaimVoucherScreen() {
                     style={[
                       voucherStyles.switcherPillText,
                       isSelected && voucherStyles.switcherPillTextActive,
-                      isDarkMode && { color: isSelected ? '#FFFFFF' : '#CBD5E1' },
+                      isDarkMode && {
+                        color: isSelected
+                          ? palette.accentText
+                          : palette.textSecondary,
+                      },
                     ]}
                   >
                     Voucher #{idx + 1}: {item.component.component_type} ({item.release.academic_term})
@@ -373,16 +392,16 @@ export default function GrantClaimVoucherScreen() {
         <View
           style={[
             voucherStyles.voucherTicket,
-            isDarkMode && voucherStyles.voucherTicketDark,
+            isDarkMode && (isNeutralDark ? card : voucherStyles.voucherTicketDark),
             isReleased && voucherStyles.voucherTicketReleased,
           ]}
         >
           {/* VOUCHER TOP HEADER */}
-          <View style={voucherStyles.ticketHeader}>
+          <View style={[voucherStyles.ticketHeader, isNeutralDark && { borderBottomColor: palette.divider }]}>
             <View style={{ flex: 1 }}>
               <View style={voucherStyles.programBadgeRow}>
-                <View style={voucherStyles.programTag}>
-                  <Text style={voucherStyles.programTagText}>CITY SCHOLARSHIP FUND</Text>
+                <View style={[voucherStyles.programTag, isNeutralDark && badge]}>
+                  <Text style={[voucherStyles.programTagText, isNeutralDark && badgeText]}>CITY SCHOLARSHIP FUND</Text>
                 </View>
                 <Badge
                   label={
@@ -395,16 +414,16 @@ export default function GrantClaimVoucherScreen() {
                   variant={isReleased ? 'neutral' : claimStatus === 'Ready for Claim' ? 'success' : 'warning'}
                 />
               </View>
-              <Text style={[voucherStyles.programName, isDarkMode && { color: '#F8FAFC' }]}>
+              <Text style={[voucherStyles.programName, isDarkMode && { color: palette.text }]}>
                 {currentRelease.program_name}
               </Text>
               <View style={voucherStyles.termRow}>
-                <Text style={[voucherStyles.termText, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[voucherStyles.termText, isDarkMode && { color: palette.textMuted }]}>
                   {currentRelease.academic_year} • {currentRelease.academic_term}
                 </Text>
                 {currentRelease.release_code ? (
-                  <View style={[statusBadgePill, voucherStyles.relCodeBadge, isDarkMode && voucherStyles.relCodeBadgeDark]}>
-                    <Text style={[voucherStyles.relCodeBadgeText, isDarkMode && voucherStyles.relCodeBadgeTextDark]}>
+                  <View style={[statusBadgePill, voucherStyles.relCodeBadge, isDarkMode && (isNeutralDark ? badge : voucherStyles.relCodeBadgeDark)]}>
+                    <Text style={[voucherStyles.relCodeBadgeText, isDarkMode && (isNeutralDark ? badgeText : voucherStyles.relCodeBadgeTextDark)]}>
                       {currentRelease.release_code}
                     </Text>
                   </View>
@@ -420,6 +439,7 @@ export default function GrantClaimVoucherScreen() {
                 elevatedCard,
                 voucherStyles.qrCardWrapper,
                 isDarkMode && voucherStyles.qrCardWrapperDark,
+                isNeutralDark && { borderColor: palette.accentBorder },
                 isReleased && { opacity: 0.65 },
               ]}
             >
@@ -434,20 +454,25 @@ export default function GrantClaimVoucherScreen() {
                   />
                   {/* Subtle Civentral Center Shield Stamp */}
                   <View style={voucherStyles.qrLogoCenter}>
-                    <Ionicons name="shield-checkmark" size={18} color="#1E3A8A" />
+                    <ShieldCheck size={18} color={isNeutralDark ? '#121316' : '#1E3A8A'} />
                   </View>
                 </View>
               ) : (
                 <View style={voucherStyles.qrMissingWrapper}>
-                  <Ionicons name="alert-circle-outline" size={40} color="#F59E0B" />
+                  <CircleAlert size={40} color="#F59E0B" />
                   <Text style={voucherStyles.qrMissingText}>Claim payload pending schedule initialization</Text>
                 </View>
               )}
 
               {/* OVERLAY STAMP IF ALREADY DISBURSED */}
               {isReleased && (
-                <View style={voucherStyles.disbursedStamp}>
-                  <Text style={voucherStyles.disbursedStampText}>PAID & DISBURSED</Text>
+                <View
+                  style={[
+                    voucherStyles.disbursedStamp,
+                    isNeutralDark && { backgroundColor: 'rgba(18, 19, 22, 0.94)', borderColor: '#FFFFFF' },
+                  ]}
+                >
+                  <Text style={[voucherStyles.disbursedStampText, isNeutralDark && { color: '#FFFFFF' }]}>PAID & DISBURSED</Text>
                   {f2fSchedule?.claimed_at && (
                     <Text style={voucherStyles.disbursedStampSub}>
                       {formatDateDisplay(f2fSchedule.claimed_at)}
@@ -460,8 +485,8 @@ export default function GrantClaimVoucherScreen() {
             {/* SCREEN BRIGHTNESS HELPER TIP */}
             {!isReleased && (
               <View style={voucherStyles.brightnessHint}>
-                <Ionicons name="sunny-outline" size={13} color={isDarkMode ? '#94A3B8' : '#64748B'} />
-                <Text style={[voucherStyles.brightnessHintText, isDarkMode && { color: '#94A3B8' }]}>
+                <Sun size={13} color={isDarkMode ? palette.textMuted : '#64748B'} />
+                <Text style={[voucherStyles.brightnessHintText, isDarkMode && { color: palette.textMuted }]}>
                   Set screen brightness to high for faster counter scanning
                 </Text>
               </View>
@@ -472,25 +497,25 @@ export default function GrantClaimVoucherScreen() {
               <View
                 style={[
                   voucherStyles.claimRefChip,
-                  isDarkMode && voucherStyles.claimRefChipDark,
+                  isDarkMode && (isNeutralDark ? elevated : voucherStyles.claimRefChipDark),
                 ]}
               >
-                <View style={voucherStyles.claimRefIconBadge}>
-                  <Ionicons name="barcode-outline" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+                <View style={[voucherStyles.claimRefIconBadge, isNeutralDark && iconTile]}>
+                  <Barcode size={16} color={palette.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[voucherStyles.claimRefLabel, isDarkMode && { color: '#94A3B8' }]}>
+                  <Text style={[voucherStyles.claimRefLabel, isDarkMode && { color: palette.textMuted }]}>
                     CLAIM REFERENCE CODE
                   </Text>
                   <Text
-                    style={[voucherStyles.claimRefCode, isDarkMode && { color: '#BFDBFE' }]}
+                    style={[voucherStyles.claimRefCode, isDarkMode && { color: palette.accent }]}
                     selectable={true}
                   >
                     {claimReference}
                   </Text>
                 </View>
-                <View style={voucherStyles.copyHintPill}>
-                  <Text style={voucherStyles.copyHintText}>PRESENT CODE</Text>
+                <View style={[voucherStyles.copyHintPill, isNeutralDark && primaryBtn]}>
+                  <Text style={[voucherStyles.copyHintText, isNeutralDark && primaryBtnText]}>PRESENT CODE</Text>
                 </View>
               </View>
             )}
@@ -498,20 +523,20 @@ export default function GrantClaimVoucherScreen() {
 
           {/* PERFORATED / DASHED TICKET DIVIDER */}
           <View style={voucherStyles.perforationRow}>
-            <View style={[voucherStyles.notchLeft, isDarkMode && voucherStyles.notchDark]} />
-            <View style={[voucherStyles.dashedLine, isDarkMode && voucherStyles.dashedLineDark]} />
-            <View style={[voucherStyles.notchRight, isDarkMode && voucherStyles.notchDark]} />
+            <View style={[voucherStyles.notchLeft, isDarkMode && (isNeutralDark ? bg : voucherStyles.notchDark)]} />
+            <View style={[voucherStyles.dashedLine, isDarkMode && (isNeutralDark ? { borderColor: palette.border } : voucherStyles.dashedLineDark)]} />
+            <View style={[voucherStyles.notchRight, isDarkMode && (isNeutralDark ? bg : voucherStyles.notchDark)]} />
           </View>
 
           {/* FINANCIAL ENTITLEMENT AMOUNT */}
-          <View style={voucherStyles.amountSection}>
-            <Text style={[voucherStyles.amountLabel, isDarkMode && { color: '#94A3B8' }]}>
+          <View style={[voucherStyles.amountSection, isNeutralDark && { backgroundColor: palette.surfaceElevated }]}>
+            <Text style={[voucherStyles.amountLabel, isDarkMode && { color: palette.textMuted }]}>
               AUTHORIZED DISBURSEMENT PAYOUT
             </Text>
             <Text style={voucherStyles.amountValue}>
               {formatCurrency(currentComponent.amount)}
             </Text>
-            <Text style={[voucherStyles.amountSub, isDarkMode && { color: '#CBD5E1' }]}>
+            <Text style={[voucherStyles.amountSub, isDarkMode && { color: palette.textSecondary }]}>
               {currentComponent.component_type} Entitlement • Full Cash Release
             </Text>
           </View>
@@ -520,50 +545,53 @@ export default function GrantClaimVoucherScreen() {
           <View
             style={[
               voucherStyles.detailsSection,
-              isDarkMode && voucherStyles.detailsSectionDark,
+              isDarkMode &&
+                (isNeutralDark
+                  ? { backgroundColor: palette.surfaceElevated, borderTopColor: palette.divider }
+                  : voucherStyles.detailsSectionDark),
             ]}
           >
-            <View style={voucherStyles.detailRow}>
-              <View style={voucherStyles.detailIconBox}>
-                <Ionicons name="calendar-outline" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+            <View style={[voucherStyles.detailRow, isNeutralDark && { borderBottomColor: palette.divider }]}>
+              <View style={[voucherStyles.detailIconBox, isNeutralDark && iconTile]}>
+                <Calendar size={18} color={palette.accent} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[voucherStyles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[voucherStyles.detailLabel, isDarkMode && { color: palette.textMuted }]}>
                   RELEASE DATE
                 </Text>
-                <Text style={[voucherStyles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
+                <Text style={[voucherStyles.detailValue, isDarkMode && { color: palette.text }]}>
                   {formatDateDisplay(f2fSchedule?.release_date)}
                 </Text>
               </View>
             </View>
 
-            <View style={voucherStyles.detailRow}>
-              <View style={voucherStyles.detailIconBox}>
-                <Ionicons name="time-outline" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+            <View style={[voucherStyles.detailRow, isNeutralDark && { borderBottomColor: palette.divider }]}>
+              <View style={[voucherStyles.detailIconBox, isNeutralDark && iconTile]}>
+                <Clock size={18} color={palette.accent} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[voucherStyles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[voucherStyles.detailLabel, isDarkMode && { color: palette.textMuted }]}>
                   DESIGNATED TIME WINDOW
                 </Text>
-                <Text style={[voucherStyles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
+                <Text style={[voucherStyles.detailValue, isDarkMode && { color: palette.text }]}>
                   {formatTimeWindow(f2fSchedule?.start_time, f2fSchedule?.end_time)}
                 </Text>
               </View>
             </View>
 
-            <View style={voucherStyles.detailRow}>
-              <View style={voucherStyles.detailIconBox}>
-                <Ionicons name="location-outline" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+            <View style={[voucherStyles.detailRow, isNeutralDark && { borderBottomColor: palette.divider }]}>
+              <View style={[voucherStyles.detailIconBox, isNeutralDark && iconTile]}>
+                <MapPin size={18} color={palette.accent} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[voucherStyles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[voucherStyles.detailLabel, isDarkMode && { color: palette.textMuted }]}>
                   DISBURSEMENT VENUE
                 </Text>
-                <Text style={[voucherStyles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
+                <Text style={[voucherStyles.detailValue, isDarkMode && { color: palette.text }]}>
                   {f2fSchedule?.venue_name || 'City Hall Main Auditorium / Secretariat'}
                 </Text>
                 {f2fSchedule?.complete_address && (
-                  <Text style={[voucherStyles.detailSubAddress, isDarkMode && { color: '#94A3B8' }]}>
+                  <Text style={[voucherStyles.detailSubAddress, isDarkMode && { color: palette.textMuted }]}>
                     {f2fSchedule.complete_address}
                   </Text>
                 )}
@@ -571,15 +599,15 @@ export default function GrantClaimVoucherScreen() {
             </View>
 
             {f2fSchedule?.schedule_code && (
-              <View style={[voucherStyles.detailRow, !currentRelease?.release_code && { borderBottomWidth: 0 }]}>
-                <View style={voucherStyles.detailIconBox}>
-                  <Ionicons name="layers-outline" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+              <View style={[voucherStyles.detailRow, isNeutralDark && { borderBottomColor: palette.divider }, !currentRelease?.release_code && { borderBottomWidth: 0 }]}>
+                <View style={[voucherStyles.detailIconBox, isNeutralDark && iconTile]}>
+                  <Layers size={18} color={palette.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[voucherStyles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>
+                  <Text style={[voucherStyles.detailLabel, isDarkMode && { color: palette.textMuted }]}>
                     DISBURSEMENT BATCH
                   </Text>
-                  <Text style={[voucherStyles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
+                  <Text style={[voucherStyles.detailValue, isDarkMode && { color: palette.text }]}>
                     {f2fSchedule.schedule_code}
                   </Text>
                 </View>
@@ -588,14 +616,14 @@ export default function GrantClaimVoucherScreen() {
 
             {currentRelease?.release_code ? (
               <View style={[voucherStyles.detailRow, { borderBottomWidth: 0 }]}>
-                <View style={voucherStyles.detailIconBox}>
-                  <Ionicons name="pricetag-outline" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+                <View style={[voucherStyles.detailIconBox, isNeutralDark && iconTile]}>
+                  <Tag size={18} color={palette.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[voucherStyles.detailLabel, isDarkMode && { color: '#94A3B8' }]}>
+                  <Text style={[voucherStyles.detailLabel, isDarkMode && { color: palette.textMuted }]}>
                     RELEASE IDENTIFIER
                   </Text>
-                  <Text style={[voucherStyles.detailValue, isDarkMode && { color: '#F8FAFC' }]}>
+                  <Text style={[voucherStyles.detailValue, isDarkMode && { color: palette.text }]}>
                     {currentRelease.release_code}
                     {currentRelease.grant_release_id ? ` (ID: #${currentRelease.grant_release_id})` : ''}
                   </Text>
@@ -609,12 +637,12 @@ export default function GrantClaimVoucherScreen() {
         <View
           style={[
             voucherStyles.checklistCard,
-            isDarkMode && voucherStyles.checklistCardDark,
+            isDarkMode && (isNeutralDark ? card : voucherStyles.checklistCardDark),
           ]}
         >
-          <View style={voucherStyles.checklistHeader}>
-            <Ionicons name="checkbox-outline" size={18} color="#10B981" />
-            <Text style={[voucherStyles.checklistTitle, isDarkMode && { color: '#F8FAFC' }]}>
+          <View style={[voucherStyles.checklistHeader, isNeutralDark && { borderBottomColor: palette.divider }]}>
+            <SquareCheck size={18} color="#10B981" />
+            <Text style={[voucherStyles.checklistTitle, isDarkMode && { color: palette.text }]}>
               Counter Claiming Checklist & Requirements
             </Text>
           </View>
@@ -624,10 +652,10 @@ export default function GrantClaimVoucherScreen() {
               <Text style={voucherStyles.checkNumberText}>1</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[voucherStyles.checkItemTitle, isDarkMode && { color: '#F8FAFC' }]}>
+              <Text style={[voucherStyles.checkItemTitle, isDarkMode && { color: palette.text }]}>
                 Present Official Photo Identification
               </Text>
-              <Text style={[voucherStyles.checkItemDesc, isDarkMode && { color: '#94A3B8' }]}>
+              <Text style={[voucherStyles.checkItemDesc, isDarkMode && { color: palette.textMuted }]}>
                 Bring your original, validated Student ID or a valid Government-issued ID (e.g. National ID, Passport, Driver&apos;s License) for visual verification.
               </Text>
             </View>
@@ -638,10 +666,10 @@ export default function GrantClaimVoucherScreen() {
               <Text style={voucherStyles.checkNumberText}>2</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[voucherStyles.checkItemTitle, isDarkMode && { color: '#F8FAFC' }]}>
+              <Text style={[voucherStyles.checkItemTitle, isDarkMode && { color: palette.text }]}>
                 Counter QR Camera Scan
               </Text>
-              <Text style={[voucherStyles.checkItemDesc, isDarkMode && { color: '#94A3B8' }]}>
+              <Text style={[voucherStyles.checkItemDesc, isDarkMode && { color: palette.textMuted }]}>
                 Show this QR voucher screen to the teller. The teller camera will verify your digital token and load your scholar dossier.
               </Text>
             </View>
@@ -652,10 +680,10 @@ export default function GrantClaimVoucherScreen() {
               <Text style={voucherStyles.checkNumberText}>3</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[voucherStyles.checkItemTitle, isDarkMode && { color: '#F8FAFC' }]}>
+              <Text style={[voucherStyles.checkItemTitle, isDarkMode && { color: palette.text }]}>
                 Sign Payroll & Verify Cash Payout
               </Text>
-              <Text style={[voucherStyles.checkItemDesc, isDarkMode && { color: '#94A3B8' }]}>
+              <Text style={[voucherStyles.checkItemDesc, isDarkMode && { color: palette.textMuted }]}>
                 Count your cash assistance immediately at the disbursement window and sign the printed payroll release sheet.
               </Text>
             </View>
@@ -664,7 +692,7 @@ export default function GrantClaimVoucherScreen() {
 
         {/* SECURITY & TOKEN VERIFICATION FOOTER */}
         <View style={voucherStyles.securityFooter}>
-          <Ionicons name="lock-closed" size={14} color="#94A3B8" />
+          <Lock size={14} color="#94A3B8" />
           <Text style={voucherStyles.securityFooterText}>
             Secured by Civentral Cryptographic Engine • HMAC-SHA256 Signed
           </Text>

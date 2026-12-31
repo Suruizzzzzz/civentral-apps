@@ -365,13 +365,13 @@ export const grantModalsStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#EA580C',
+    backgroundColor: '#1E3A8A',
     width: '100%',
     height: 40,
     borderRadius: 10,
   },
   hubActionBtnAmber: {
-    backgroundColor: '#D97706',
+    backgroundColor: '#1E3A8A',
   },
   hubActionBtnDisabled: {
     backgroundColor: '#F1F5F9',

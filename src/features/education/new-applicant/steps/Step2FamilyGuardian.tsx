@@ -5,9 +5,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ArrowRight, ChevronLeft } from 'lucide-react-native';
 import { styles } from '../styles/NewApplicantApplication.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface Step2FamilyGuardianProps {
   guardianName?: string;
@@ -52,36 +52,45 @@ export function Step2FamilyGuardian({
   onBack,
   onNext,
 }: Step2FamilyGuardianProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText, badge, badgeText } =
+    useEducationTheme();
+  const resolvedDark = isDarkMode ?? themeDark;
+  const inputDark = resolvedDark
+    ? isNeutralDark
+      ? { backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }
+      : { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' }
+    : undefined;
+
   return (
-    <View style={[styles.sectionCard, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+    <View style={[styles.sectionCard, resolvedDark && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' })]}>
       <View style={styles.stepHeaderRow}>
-        <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }, { marginBottom: 0 }]}>
+        <Text style={[styles.sectionTitle, resolvedDark && { color: palette.text }, { marginBottom: 0 }]}>
           Family & Guardian Information
         </Text>
-        <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#1E3A8A' }]}>
-          <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BFDBFE' }]}>
+        <View style={[styles.stepProgressBadge, resolvedDark && (isNeutralDark ? badge : { backgroundColor: '#1E3A8A' })]}>
+          <Text style={[styles.stepProgressBadgeText, resolvedDark && (isNeutralDark ? badgeText : { color: '#BFDBFE' })]}>
             Family Roster
           </Text>
         </View>
       </View>
-      <Text style={[styles.sectionSubtitle, isDarkMode && { color: '#94A3B8' }]}>
+      <Text style={[styles.sectionSubtitle, resolvedDark && { color: palette.textMuted }]}>
         Provide your primary parent or guardian information and emergency contact.
       </Text>
 
       {/* 1. GUARDIAN FULL NAME */}
       <View style={styles.inputGroup}>
-        <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+        <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
           Parent / Guardian Full Name
         </Text>
         <TextInput
           style={[
             styles.textInput,
-            isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+            inputDark,
           ]}
           value={guardianName}
           onChangeText={setGuardianName}
           placeholder="e.g. Maria Santos Dela Cruz"
-          placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+          placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
           autoCapitalize="words"
           editable={!isSubmitting}
         />
@@ -91,35 +100,35 @@ export function Step2FamilyGuardian({
       <View style={styles.inputGroup}>
         <View style={styles.rowFields}>
           <View style={{ flex: 1, marginRight: 8 }}>
-            <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+            <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
               Relationship
             </Text>
             <TextInput
               style={[
                 styles.textInput,
-                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+                inputDark,
               ]}
               value={guardianRelationship}
               onChangeText={setGuardianRelationship}
               placeholder="e.g. Mother / Father"
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
               autoCapitalize="words"
               editable={!isSubmitting}
             />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+            <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
               Contact Number
             </Text>
             <TextInput
               style={[
                 styles.textInput,
-                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+                inputDark,
               ]}
               value={guardianContact}
               onChangeText={setGuardianContact}
               placeholder="09XX XXX XXXX"
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
               keyboardType="phone-pad"
               maxLength={15}
               editable={!isSubmitting}
@@ -130,18 +139,18 @@ export function Step2FamilyGuardian({
 
       {/* 3. OCCUPATION */}
       <View style={styles.inputGroup}>
-        <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+        <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
           Occupation / Employment
         </Text>
         <TextInput
           style={[
             styles.textInput,
-            isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+            inputDark,
           ]}
           value={guardianOccupation}
           onChangeText={setGuardianOccupation}
           placeholder="e.g. Self-Employed / Employee / Homemaker"
-          placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+          placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
           autoCapitalize="words"
           editable={!isSubmitting}
         />
@@ -151,35 +160,35 @@ export function Step2FamilyGuardian({
       <View style={styles.inputGroup}>
         <View style={styles.rowFields}>
           <View style={{ flex: 1, marginRight: 8 }}>
-            <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+            <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
               Emergency Contact Person
             </Text>
             <TextInput
               style={[
                 styles.textInput,
-                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+                inputDark,
               ]}
               value={emergencyContactName}
               onChangeText={setEmergencyContactName}
               placeholder="Contact Name"
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
               autoCapitalize="words"
               editable={!isSubmitting}
             />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+            <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
               Emergency Phone
             </Text>
             <TextInput
               style={[
                 styles.textInput,
-                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+                inputDark,
               ]}
               value={emergencyContactPhone}
               onChangeText={setEmergencyContactPhone}
               placeholder="09XX XXX XXXX"
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
               keyboardType="phone-pad"
               maxLength={15}
               editable={!isSubmitting}
@@ -190,18 +199,18 @@ export function Step2FamilyGuardian({
 
       {/* 5. NUMBER OF SIBLINGS */}
       <View style={[styles.inputGroup, { marginBottom: 6 }]}>
-        <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+        <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
           Number of Dependent Siblings / Household Members
         </Text>
         <TextInput
           style={[
             styles.textInput,
-            isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+            inputDark,
           ]}
           value={numberOfSiblings}
           onChangeText={setNumberOfSiblings}
           placeholder="e.g. 2"
-          placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+          placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
           keyboardType="numeric"
           maxLength={3}
           editable={!isSubmitting}
@@ -213,23 +222,23 @@ export function Step2FamilyGuardian({
         <View style={[styles.wizardNavRow, { paddingBottom: Math.max(32, (insets?.bottom || 0) + 16) }]}>
           {onBack && (
             <TouchableOpacity
-              style={[styles.wizardBackBtn, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}
+              style={[styles.wizardBackBtn, resolvedDark && (isNeutralDark ? elevated : { backgroundColor: '#1E293B', borderColor: '#334155' })]}
               onPress={onBack}
               activeOpacity={0.8}
             >
-              <Ionicons name="chevron-back" size={14} color={isDarkMode ? '#F8FAFC' : '#475569'} />
-              <Text style={[styles.wizardBackBtnText, isDarkMode && { color: '#F8FAFC' }]}>Back</Text>
+              <ChevronLeft size={14} color={resolvedDark ? palette.text : '#475569'} />
+              <Text style={[styles.wizardBackBtnText, resolvedDark && { color: palette.text }]}>Back</Text>
             </TouchableOpacity>
           )}
 
           {onNext && (
             <TouchableOpacity
-              style={[styles.wizardNextBtn, { gap: 8 }]}
+              style={[styles.wizardNextBtn, isNeutralDark && primaryBtn, { gap: 8 }]}
               onPress={onNext}
               activeOpacity={0.8}
             >
-              <Text style={styles.wizardNextBtnText}>Continue</Text>
-              <IconSymbol name="arrow.right" size={18} color="#FFFFFF" />
+              <Text style={[styles.wizardNextBtnText, isNeutralDark && primaryBtnText]}>Continue</Text>
+              <ArrowRight size={18} color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
             </TouchableOpacity>
           )}
         </View>

@@ -5,13 +5,21 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import {
+  ArrowRight,
+  ChevronLeft,
+  CircleAlert,
+  CircleCheck,
+  Info,
+  Square,
+  SquareCheck,
+} from 'lucide-react-native';
 import { PartnerSchoolLookupItem } from '../api/ScholarshipProgramApi';
 import { CourseSuggestion } from '../constants/courseSuggestions';
 import { ProgramGwaRequirement } from './newApplicantWizardHelpers';
 import { SearchableAnchoredDropdown } from './SearchableAnchoredDropdown';
 import { styles } from '../styles/NewApplicantApplication.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface Step3AcademicBackgroundProps {
   isDarkMode: boolean;
@@ -125,6 +133,14 @@ export function Step3AcademicBackground({
     };
   });
 
+  const { isDarkMode: themeDark, isNeutralDark, palette, elevated, primaryBtn, primaryBtnText, badge, badgeText } =
+    useEducationTheme();
+  const resolvedDark = isDarkMode ?? themeDark;
+  const inputDark = resolvedDark
+    ? isNeutralDark
+      ? { backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }
+      : { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' }
+    : undefined;
   const yearOptions = availableYearLevels.map((lvl) => ({
     value: lvl,
     label: lvl,
@@ -132,11 +148,11 @@ export function Step3AcademicBackground({
   return (
     <View style={{ paddingTop: 4 }}>
       <View style={[styles.stepHeaderRow, { marginBottom: 14 }]}>
-        <Text style={[styles.sectionTitle, isDarkMode && { color: '#F8FAFC' }, { marginBottom: 0 }]}>
+        <Text style={[styles.sectionTitle, resolvedDark && { color: palette.text }, { marginBottom: 0 }]}>
           Academic & School Information
         </Text>
-        <View style={[styles.stepProgressBadge, isDarkMode && { backgroundColor: '#1E3A8A' }]}>
-          <Text style={[styles.stepProgressBadgeText, isDarkMode && { color: '#BFDBFE' }]}>
+        <View style={[styles.stepProgressBadge, resolvedDark && (isNeutralDark ? badge : { backgroundColor: '#1E3A8A' })]}>
+          <Text style={[styles.stepProgressBadgeText, resolvedDark && (isNeutralDark ? badgeText : { color: '#BFDBFE' })]}>
             Step {stepNumber} of {totalSteps}
           </Text>
         </View>
@@ -145,16 +161,16 @@ export function Step3AcademicBackground({
       {/* STUDENT ID / LRN */}
       {setStudentIdLrn ? (
         <View style={styles.inputGroup}>
-          <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+          <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
             Student ID / LRN
           </Text>
           <TextInput
             style={[
               styles.textInput,
-              isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+              inputDark,
               showStudentIdError && {
-                borderColor: isDarkMode ? '#F87171' : '#DC2626',
-                backgroundColor: isDarkMode ? '#2A1215' : '#FEF2F2',
+                borderColor: resolvedDark ? '#F87171' : '#DC2626',
+                backgroundColor: resolvedDark ? '#2A1215' : '#FEF2F2',
               },
             ]}
             value={studentIdLrn || ''}
@@ -168,17 +184,16 @@ export function Step3AcademicBackground({
             }}
             onBlur={() => setStudentIdTouched(true)}
             placeholder="e.g. 123456 (ID) or 109283746512 (LRN)"
-            placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+            placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
             keyboardType="number-pad"
             maxLength={12}
             editable={!isSubmitting}
           />
           {showStudentIdError ? (
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginTop: 6 }}>
-              <IconSymbol
-                name="exclamationmark.circle.fill"
+              <CircleAlert
                 size={13}
-                color={isDarkMode ? '#FCA5A5' : '#DC2626'}
+                color={resolvedDark ? '#FCA5A5' : '#DC2626'}
                 style={{ marginTop: 2 }}
               />
               <Text
@@ -187,7 +202,7 @@ export function Step3AcademicBackground({
                   flexShrink: 1,
                   fontSize: 12,
                   fontWeight: '600',
-                  color: isDarkMode ? '#FCA5A5' : '#DC2626',
+                  color: resolvedDark ? '#FCA5A5' : '#DC2626',
                   lineHeight: 16,
                 }}
               >
@@ -201,7 +216,7 @@ export function Step3AcademicBackground({
       {/* SCHOOL / INSTITUTION */}
       <View style={styles.inputGroup}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <Text style={[styles.inputLabel, { marginBottom: 0 }, isDarkMode && { color: '#F8FAFC' }]}>
+          <Text style={[styles.inputLabel, { marginBottom: 0 }, resolvedDark && { color: palette.text }]}>
             School / Institution
           </Text>
           {isManualSchool ? (
@@ -211,7 +226,7 @@ export function Step3AcademicBackground({
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#93C5FD' : '#1E3A8A' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: resolvedDark ? (isNeutralDark ? palette.accent : '#93C5FD') : '#1E3A8A' }}>
                 Select Partner School
               </Text>
             </TouchableOpacity>
@@ -223,7 +238,7 @@ export function Step3AcademicBackground({
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#93C5FD' : '#1E3A8A' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: resolvedDark ? (isNeutralDark ? palette.accent : '#93C5FD') : '#1E3A8A' }}>
                 Enter manually
               </Text>
             </TouchableOpacity>
@@ -233,17 +248,17 @@ export function Step3AcademicBackground({
         {isManualSchool ? (
           <>
             <TextInput
-              style={[styles.textInput, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' }]}
+              style={[styles.textInput, inputDark]}
               value={institutionName}
               onChangeText={setInstitutionName}
               placeholder="Enter full school / institution name..."
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
               autoCapitalize="words"
               editable={!isSubmitting}
             />
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 5 }}>
-              <Ionicons name="information-circle-outline" size={14} color={isDarkMode ? '#94A3B8' : '#64748B'} />
-              <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+              <Info size={14} color={resolvedDark ? palette.textMuted : '#64748B'} />
+              <Text style={{ fontSize: 12, color: resolvedDark ? palette.textMuted : '#64748B' }}>
                 Standard / Non-partner School
               </Text>
             </View>
@@ -257,7 +272,7 @@ export function Step3AcademicBackground({
               searchPlaceholder="Search partner school..."
               emptyText="No partner schools found"
               disabled={isSubmitting}
-              isDarkMode={isDarkMode}
+              isDarkMode={resolvedDark}
               onSelect={(opt) => {
                 const matched = partnerSchools.find((s) => s.institution_name === opt.value);
                 setInstitutionName(opt.value);
@@ -268,13 +283,13 @@ export function Step3AcademicBackground({
 
             {selectedPartnerSchool ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 5 }}>
-                <IconSymbol name="checkmark.circle.fill" size={14} color="#16A34A" />
+                <CircleCheck size={14} color="#16A34A" />
                 <Text style={{ fontSize: 12, fontWeight: '600', color: '#16A34A' }}>
                   {selectedPartnerSchool.institution_code} · Registered Partner School
                 </Text>
               </View>
             ) : (
-              <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 4 }}>
+              <Text style={{ fontSize: 12, color: resolvedDark ? palette.textMuted : '#64748B', marginTop: 4 }}>
                 Choose your school from registered partner institutions.
               </Text>
             )}
@@ -285,7 +300,7 @@ export function Step3AcademicBackground({
       {/* COURSE / PROGRAM */}
       <View style={styles.inputGroup}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <Text style={[styles.inputLabel, { marginBottom: 0 }, isDarkMode && { color: '#F8FAFC' }]}>
+          <Text style={[styles.inputLabel, { marginBottom: 0 }, resolvedDark && { color: palette.text }]}>
             {isSeniorHighProgram ? 'Strand / Track' : 'Course / Program'}
           </Text>
           {isManualCourse ? (
@@ -295,7 +310,7 @@ export function Step3AcademicBackground({
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#93C5FD' : '#1E3A8A' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: resolvedDark ? (isNeutralDark ? palette.accent : '#93C5FD') : '#1E3A8A' }}>
                 Select from list
               </Text>
             </TouchableOpacity>
@@ -306,7 +321,7 @@ export function Step3AcademicBackground({
               }}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: isDarkMode ? '#93C5FD' : '#1E3A8A' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: resolvedDark ? (isNeutralDark ? palette.accent : '#93C5FD') : '#1E3A8A' }}>
                 Enter custom course
               </Text>
             </TouchableOpacity>
@@ -318,7 +333,7 @@ export function Step3AcademicBackground({
             <TextInput
               style={[
                 styles.textInput,
-                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+                inputDark,
               ]}
               value={courseProgram}
               onChangeText={(text) => {
@@ -331,13 +346,13 @@ export function Step3AcademicBackground({
                   ? 'Enter Senior High strand / track...'
                   : 'Enter course or academic program...'
               }
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
               autoCapitalize="words"
               editable={!isSubmitting}
             />
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 5 }}>
-              <Ionicons name="information-circle-outline" size={14} color={isDarkMode ? '#94A3B8' : '#64748B'} />
-              <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+              <Info size={14} color={resolvedDark ? palette.textMuted : '#64748B'} />
+              <Text style={{ fontSize: 12, color: resolvedDark ? palette.textMuted : '#64748B' }}>
                 Custom Course / Non-standard Track
               </Text>
             </View>
@@ -351,7 +366,7 @@ export function Step3AcademicBackground({
               searchPlaceholder={isSeniorHighProgram ? 'Search strand / track...' : 'Search course / program...'}
               emptyText="No matching courses found"
               disabled={isSubmitting}
-              isDarkMode={isDarkMode}
+              isDarkMode={resolvedDark}
               onSelect={(opt) => {
                 const matched = availableProgramCourses.find(
                   (c) => (c.code ? `${c.name} (${c.code})` : c.name) === opt.value
@@ -369,13 +384,13 @@ export function Step3AcademicBackground({
 
             {isCourseSuggestionSelected ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 5 }}>
-                <IconSymbol name="checkmark.circle.fill" size={14} color="#16A34A" />
+                <CircleCheck size={14} color="#16A34A" />
                 <Text style={{ fontSize: 12, fontWeight: '600', color: '#16A34A' }}>
                   {isSeniorHighProgram ? 'Accredited SHS Strand' : 'Recognized Academic Program'}
                 </Text>
               </View>
             ) : isSeniorHighProgram ? (
-              <Text style={{ fontSize: 12, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 4 }}>
+              <Text style={{ fontSize: 12, color: resolvedDark ? palette.textMuted : '#64748B', marginTop: 4 }}>
                 Choose from available SHS strands or enter custom track.
               </Text>
             ) : null}
@@ -385,7 +400,7 @@ export function Step3AcademicBackground({
 
       {/* GRADE / YEAR LEVEL */}
       <View style={styles.inputGroup}>
-        <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+        <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
           Grade / Year Level
         </Text>
         {availableYearLevels.length > 0 ? (
@@ -395,7 +410,7 @@ export function Step3AcademicBackground({
             placeholder="Select year level"
             searchPlaceholder="Search year level..."
             disabled={isSubmitting}
-            isDarkMode={isDarkMode}
+            isDarkMode={resolvedDark}
             onSelect={(opt) => {
               setYearLevel(opt.value);
             }}
@@ -404,12 +419,12 @@ export function Step3AcademicBackground({
           <TextInput
             style={[
               styles.textInput,
-              isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+              inputDark,
             ]}
             value={yearLevel}
             onChangeText={setYearLevel}
             placeholder="e.g. 1st Year / Grade 11"
-            placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+            placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
             editable={!isSubmitting}
           />
         )}
@@ -437,7 +452,7 @@ export function Step3AcademicBackground({
                   style={[
                     styles.inputLabel,
                     enforcedScale && { marginBottom: 0 },
-                    isDarkMode && { color: '#F8FAFC' },
+                    resolvedDark && { color: palette.text },
                   ]}
                 >
                   GWA / Latest Grade
@@ -447,7 +462,7 @@ export function Step3AcademicBackground({
                     style={{
                       fontSize: 12,
                       fontWeight: '600',
-                      color: isDarkMode ? '#94A3B8' : '#64748B',
+                      color: resolvedDark ? palette.textMuted : '#64748B',
                     }}
                   >
                     {enforcedScaleHint}
@@ -457,16 +472,16 @@ export function Step3AcademicBackground({
               <TextInput
                 style={[
                   styles.textInput,
-                  isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+                  inputDark,
                   Boolean(gwaError) && {
-                    borderColor: isDarkMode ? '#F87171' : '#DC2626',
-                    backgroundColor: isDarkMode ? '#2A1215' : '#FEF2F2',
+                    borderColor: resolvedDark ? '#F87171' : '#DC2626',
+                    backgroundColor: resolvedDark ? '#2A1215' : '#FEF2F2',
                   },
                 ]}
                 value={gwa || ''}
                 onChangeText={setGwa}
                 placeholder={activeScale === 'point' ? 'e.g. 1.50' : 'e.g. 92.5'}
-                placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
                 keyboardType="decimal-pad"
                 editable={!isSubmitting}
               />
@@ -474,7 +489,7 @@ export function Step3AcademicBackground({
 
             {!enforcedScale && setGradingScale ? (
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+                <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
                   Scale
                 </Text>
                 <SearchableAnchoredDropdown
@@ -485,7 +500,7 @@ export function Step3AcademicBackground({
                   selectedValue={activeScale}
                   placeholder="Select scale"
                   disabled={isSubmitting}
-                  isDarkMode={isDarkMode}
+                  isDarkMode={resolvedDark}
                   onSelect={(opt) => setGradingScale(opt.value as 'point' | 'percentage')}
                 />
               </View>
@@ -502,10 +517,9 @@ export function Step3AcademicBackground({
                 width: '100%',
               }}
             >
-              <IconSymbol
-                name="exclamationmark.circle.fill"
+              <CircleAlert
                 size={13}
-                color={isDarkMode ? '#FCA5A5' : '#DC2626'}
+                color={resolvedDark ? '#FCA5A5' : '#DC2626'}
                 style={{ marginTop: 2, flexShrink: 0 }}
               />
               <Text
@@ -514,7 +528,7 @@ export function Step3AcademicBackground({
                   flexShrink: 1,
                   fontSize: 12,
                   fontWeight: '600',
-                  color: isDarkMode ? '#FCA5A5' : '#DC2626',
+                  color: resolvedDark ? '#FCA5A5' : '#DC2626',
                   lineHeight: 16,
                 }}
               >
@@ -526,7 +540,7 @@ export function Step3AcademicBackground({
               style={{
                 marginTop: 6,
                 fontSize: 11.5,
-                color: isDarkMode ? '#94A3B8' : '#64748B',
+                color: resolvedDark ? palette.textMuted : '#64748B',
                 lineHeight: 16,
               }}
             >
@@ -541,7 +555,7 @@ export function Step3AcademicBackground({
         <View style={[styles.inputGroup, { flexDirection: 'row', gap: 12 }]}>
           {setEnrollmentType ? (
             <View style={{ flex: 1 }}>
-              <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+              <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
                 Enrollment Status
               </Text>
               <SearchableAnchoredDropdown
@@ -552,7 +566,7 @@ export function Step3AcademicBackground({
                 selectedValue={enrollmentType}
                 placeholder="Select status"
                 disabled={isSubmitting}
-                isDarkMode={isDarkMode}
+                isDarkMode={resolvedDark}
                 onSelect={(opt) => setEnrollmentType(opt.value)}
               />
             </View>
@@ -560,18 +574,18 @@ export function Step3AcademicBackground({
 
           {setUnitsEnrolled ? (
             <View style={{ flex: 1 }}>
-              <Text style={[styles.inputLabel, isDarkMode && { color: '#F8FAFC' }]}>
+              <Text style={[styles.inputLabel, resolvedDark && { color: palette.text }]}>
                 Units Enrolled
               </Text>
               <TextInput
                 style={[
                   styles.textInput,
-                  isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC' },
+                  inputDark,
                 ]}
                 value={unitsEnrolled || ''}
                 onChangeText={(t) => setUnitsEnrolled(t.replace(/\D/g, '').slice(0, 2))}
                 placeholder="e.g. 21"
-                placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+                placeholderTextColor={resolvedDark ? palette.textMuted : '#94A3B8'}
                 keyboardType="number-pad"
                 maxLength={2}
                 editable={!isSubmitting}
@@ -599,20 +613,18 @@ export function Step3AcademicBackground({
           accessibilityRole="checkbox"
           accessibilityState={{ checked: noFailingGradesDeclared }}
         >
-          <Ionicons
-            name={noFailingGradesDeclared ? 'checkbox' : 'square-outline'}
-            size={20}
-            color={
-              noFailingGradesDeclared
-                ? isDarkMode
-                  ? '#BFDBFE'
-                  : '#1E3A8A'
-                : isDarkMode
-                  ? '#64748B'
-                  : '#94A3B8'
-            }
-          />
-          <Text style={{ fontSize: 13.5, fontWeight: '600', color: isDarkMode ? '#CBD5E1' : '#334155', flex: 1 }}>
+          {noFailingGradesDeclared ? (
+            <SquareCheck
+              size={20}
+              color={palette.accent}
+            />
+          ) : (
+            <Square
+              size={20}
+              color={resolvedDark ? palette.textMuted : '#94A3B8'}
+            />
+          )}
+          <Text style={{ fontSize: 13.5, fontWeight: '600', color: resolvedDark ? palette.textSecondary : '#334155', flex: 1 }}>
             No failing, INC, or dropped grades
           </Text>
         </TouchableOpacity>
@@ -621,17 +633,18 @@ export function Step3AcademicBackground({
       {/* STEP NAVIGATION BUTTONS */}
       <View style={[styles.wizardNavRow, { paddingBottom: 16 }]}>
         <TouchableOpacity
-          style={[styles.wizardBackBtn, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}
+          style={[styles.wizardBackBtn, resolvedDark && (isNeutralDark ? elevated : { backgroundColor: '#1E293B', borderColor: '#334155' })]}
           onPress={onBack}
           activeOpacity={0.8}
         >
-          <IconSymbol name="chevron.left" size={14} color={isDarkMode ? '#F8FAFC' : '#475569'} />
-          <Text style={[styles.wizardBackBtnText, isDarkMode && { color: '#F8FAFC' }]}>Back</Text>
+          <ChevronLeft size={14} color={resolvedDark ? palette.text : '#475569'} />
+          <Text style={[styles.wizardBackBtnText, resolvedDark && { color: palette.text }]}>Back</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[
             styles.wizardNextBtn,
+            isNeutralDark && isStep2Valid && !isSubmitting && primaryBtn,
             { gap: 8 },
             (!isStep2Valid || isSubmitting) && styles.wizardNextBtnDisabled,
           ]}
@@ -639,8 +652,8 @@ export function Step3AcademicBackground({
           disabled={!isStep2Valid || isSubmitting}
           activeOpacity={0.8}
         >
-          <Text style={styles.wizardNextBtnText}>Continue</Text>
-          <IconSymbol name="arrow.right" size={18} color="#FFFFFF" />
+          <Text style={[styles.wizardNextBtnText, isNeutralDark && isStep2Valid && !isSubmitting && primaryBtnText]}>Continue</Text>
+          <ArrowRight size={18} color={isNeutralDark && isStep2Valid && !isSubmitting ? palette.accentText : '#FFFFFF'} />
         </TouchableOpacity>
       </View>
     </View>

@@ -9,9 +9,10 @@ import {
   View,
 } from "react-native";
 import { InAppDocumentViewerModal } from "@/src/components/document-viewer/InAppDocumentViewerModal";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { X } from "lucide-react-native";
 import { sanitizeErrorMessage } from "@/src/utils/errorUtils";
 import { formatDate } from "@/utils/dateUtils";
+import { useEducationTheme } from "../../styles/common.styles";
 import {
   CitizenOfficialDocumentItem,
   downloadOrViewCitizenContract,
@@ -56,7 +57,7 @@ const modalStyles = StyleSheet.create({
     lineHeight: 18,
   },
   modalCloseButton: {
-    backgroundColor: "#7E22CE",
+    backgroundColor: "#1E3A8A",
     paddingVertical: 10,
     borderRadius: 10,
     alignItems: "center",
@@ -70,6 +71,7 @@ const modalStyles = StyleSheet.create({
 });
 
 export function useScholarshipDocumentViewer() {
+  const { isNeutralDark, palette, card, primaryBtn, primaryBtnText } = useEducationTheme();
   const [actionLoadingDocKey, setActionLoadingDocKey] = useState<string | null>(null);
 
   // Modal viewer state for document fallback info
@@ -227,17 +229,17 @@ export function useScholarshipDocumentViewer() {
           <View
             style={[
               modalStyles.modalContent,
-              isDarkMode && {
+              isDarkMode && (isNeutralDark ? card : {
                 backgroundColor: "#1E293B",
                 borderColor: "#334155",
-              },
+              }),
             ]}
           >
             <View style={modalStyles.modalHeader}>
               <Text
                 style={[
                   modalStyles.modalTitle,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 {modalTitle}
@@ -246,10 +248,9 @@ export function useScholarshipDocumentViewer() {
                 onPress={() => setModalVisible(false)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <IconSymbol
-                  name="xmark"
+                <X
                   size={18}
-                  color={isDarkMode ? "#94A3B8" : "#64748B"}
+                  color={isDarkMode ? palette.textMuted : "#64748B"}
                 />
               </TouchableOpacity>
             </View>
@@ -257,17 +258,17 @@ export function useScholarshipDocumentViewer() {
               <Text
                 style={[
                   modalStyles.modalBody,
-                  isDarkMode && { color: "#CBD5E1" },
+                  isDarkMode && { color: palette.textSecondary },
                 ]}
               >
                 {modalBody}
               </Text>
             </ScrollView>
             <TouchableOpacity
-              style={modalStyles.modalCloseButton}
+              style={[modalStyles.modalCloseButton, isNeutralDark && primaryBtn]}
               onPress={() => setModalVisible(false)}
             >
-              <Text style={modalStyles.modalCloseButtonText}>Close</Text>
+              <Text style={[modalStyles.modalCloseButtonText, isNeutralDark && primaryBtnText]}>Close</Text>
             </TouchableOpacity>
           </View>
         </View>

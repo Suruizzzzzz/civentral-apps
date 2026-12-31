@@ -5,11 +5,12 @@ import {
   View,
 } from "react-native";
 import { Badge } from "@/src/components/ui/Badge";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { AlertCircle, Check, ChevronRight } from "lucide-react-native";
 import { formatDate } from "@/utils/dateUtils";
 import { getEducationStatusMeta } from "@/src/utils/statusTheme";
 import { CitizenRenewalOverviewData } from "../../renewal/api/renewalApi";
 import { styles } from "../styles/CitizenScholarshipDetail.styles";
+import { useEducationTheme } from "../../styles/common.styles";
 
 interface StatusTimelineStep {
   title: string;
@@ -284,10 +285,13 @@ export function RenewalHistoryTab({
   renewalPeriodStr = "—",
   recordReference = "—",
   scholarshipProgramName = "Academic Scholarship",
-  isDarkMode,
+  isDarkMode: propDark,
   onOpenRenewal,
   viewMode = "full",
 }: RenewalHistoryTabProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const renewalItem = renewalOverview?.renewal;
   const hasRenewal = Boolean(renewalItem);
 
@@ -307,10 +311,7 @@ export function RenewalHistoryTab({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <View
@@ -407,16 +408,16 @@ export function RenewalHistoryTab({
 
           {onOpenRenewal && (
             <TouchableOpacity
-              style={styles.primaryActionBtn}
+              style={[styles.primaryActionBtn, isNeutralDark && primaryBtn]}
               onPress={onOpenRenewal}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel="View Full Renewal Application"
             >
-              <Text style={styles.primaryActionBtnText}>
+              <Text style={[styles.primaryActionBtnText, isNeutralDark && primaryBtnText]}>
                 VIEW FULL RENEWAL APPLICATION
               </Text>
-              <IconSymbol name="chevron.right" size={16} color="#FFFFFF" />
+              <ChevronRight size={16} color={isNeutralDark ? palette.accentText : "#FFFFFF"} />
             </TouchableOpacity>
           )}
         </View>
@@ -427,10 +428,7 @@ export function RenewalHistoryTab({
         <View
           style={[
             styles.sectionCard,
-            isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
-            },
+            isDarkMode && card,
           ]}
         >
           <View
@@ -482,11 +480,13 @@ export function RenewalHistoryTab({
                     marginTop: 8,
                     padding: 12,
                     borderRadius: 10,
-                    backgroundColor: isDarkMode
-                      ? "rgba(14, 165, 233, 0.12)"
-                      : "#F0F9FF",
+                    backgroundColor: isNeutralDark
+                      ? palette.accentSurface
+                      : isDarkMode
+                        ? "rgba(14, 165, 233, 0.12)"
+                        : "#F0F9FF",
                     borderLeftWidth: 3,
-                    borderLeftColor: "#0284C7",
+                    borderLeftColor: isNeutralDark ? palette.accent : "#0284C7",
                     gap: 4,
                   }}
                 >
@@ -494,7 +494,7 @@ export function RenewalHistoryTab({
                     style={{
                       fontSize: 13,
                       fontWeight: "700",
-                      color: isDarkMode ? "#38BDF8" : "#0369A1",
+                      color: isNeutralDark ? palette.accent : isDarkMode ? "#38BDF8" : "#0369A1",
                     }}
                   >
                     Grant Disbursement In Progress
@@ -527,12 +527,16 @@ export function RenewalHistoryTab({
                             borderColor: "#16A34A",
                           },
                           step.isCurrent && {
-                            backgroundColor: isDarkMode
-                              ? "#2E1065"
-                              : "#FAF5FF",
-                            borderColor: isDarkMode
-                              ? "#C084FC"
-                              : "#7E22CE",
+                            backgroundColor: isNeutralDark
+                              ? palette.accentSurface
+                              : isDarkMode
+                                ? "#2E1065"
+                                : "#FAF5FF",
+                            borderColor: isNeutralDark
+                              ? palette.accent
+                              : isDarkMode
+                                ? "#C084FC"
+                                : "#7E22CE",
                             borderWidth: 2,
                           },
                           step.isWarning && {
@@ -543,14 +547,12 @@ export function RenewalHistoryTab({
                         ]}
                       >
                         {step.isCompleted ? (
-                          <IconSymbol
-                            name="checkmark"
+                          <Check
                             size={12}
                             color="#FFFFFF"
                           />
                         ) : step.isWarning ? (
-                          <IconSymbol
-                            name="exclamationmark"
+                          <AlertCircle
                             size={12}
                             color="#DC2626"
                           />
@@ -560,7 +562,7 @@ export function RenewalHistoryTab({
                               width: 8,
                               height: 8,
                               borderRadius: 4,
-                              backgroundColor: "#7E22CE",
+                              backgroundColor: isNeutralDark ? palette.accent : "#7E22CE",
                             }}
                           />
                         ) : (
@@ -591,12 +593,16 @@ export function RenewalHistoryTab({
                       style={[
                         styles.timelineContentCard,
                         step.isCurrent && {
-                          backgroundColor: isDarkMode
-                            ? "#1E1B4B"
-                            : "#F5F3FF",
-                          borderColor: isDarkMode
-                            ? "#4338CA"
-                            : "#DDD6FE",
+                          backgroundColor: isNeutralDark
+                            ? elevated.backgroundColor
+                            : isDarkMode
+                              ? "#1E1B4B"
+                              : "#F5F3FF",
+                          borderColor: isNeutralDark
+                            ? palette.accentBorder
+                            : isDarkMode
+                              ? "#4338CA"
+                              : "#DDD6FE",
                           borderWidth: 1,
                         },
                       ]}

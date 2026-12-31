@@ -46,6 +46,7 @@ export function getHeroStatusBadgeConfig(params: {
   isReturned: boolean;
   isRejected: boolean;
   isDarkMode: boolean;
+  isNeutralDark?: boolean;
 }) {
   const {
     isVerified,
@@ -54,6 +55,7 @@ export function getHeroStatusBadgeConfig(params: {
     isReturned,
     isRejected,
     isDarkMode,
+    isNeutralDark = false,
   } = params;
 
   if (isVerified) {
@@ -68,9 +70,9 @@ export function getHeroStatusBadgeConfig(params: {
   if (isGuestMode) {
     return {
       label: "GUEST SESSION",
-      bg: isDarkMode ? "#1C2541" : "#F1F5F9",
-      border: isDarkMode ? "#3A506B" : "#CBD5E1",
-      text: isDarkMode ? "#94A3B8" : "#475569",
+      bg: isDarkMode ? (isNeutralDark ? "#1C1E22" : "#1C2541") : "#F1F5F9",
+      border: isDarkMode ? (isNeutralDark ? "#2E323B" : "#3A506B") : "#CBD5E1",
+      text: isDarkMode ? (isNeutralDark ? "#9CA3AF" : "#94A3B8") : "#475569",
       icon: "person-outline" as const,
     };
   }
@@ -103,9 +105,9 @@ export function getHeroStatusBadgeConfig(params: {
   }
   return {
     label: "UNVERIFIED",
-    bg: isDarkMode ? "#1C2541" : "#F1F5F9",
-    border: isDarkMode ? "#3A506B" : "#CBD5E1",
-    text: isDarkMode ? "#CBD5E1" : "#475569",
+    bg: isDarkMode ? (isNeutralDark ? "#1C1E22" : "#1C2541") : "#F1F5F9",
+    border: isDarkMode ? (isNeutralDark ? "#2E323B" : "#3A506B") : "#CBD5E1",
+    text: isDarkMode ? (isNeutralDark ? "#D4D4D8" : "#CBD5E1") : "#475569",
     icon: "shield-outline" as const,
   };
 }

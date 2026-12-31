@@ -9,8 +9,18 @@ import {
   View,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import {
+  BadgeCheck,
+  CircleCheck,
+  FileText,
+  IdCard,
+  QrCode,
+  ScanQrCode,
+  Signature,
+  X,
+} from 'lucide-react-native';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
+import { useTheme } from '@/src/context/ThemeContext';
 import {
   AnimatedChevron,
   AnimatedDropdownMenu,
@@ -61,6 +71,7 @@ export function VerificationDocStep({
   onNext,
   isDarkMode,
 }: VerificationDocStepProps) {
+  const { isNeutralDark, palette } = useTheme();
   const [isQrModalVisible, setIsQrModalVisible] = useState(false);
   const [qrInputText, setQrInputText] = useState('');
   const [philsysVerified, setPhilsysVerified] = useState(false);
@@ -105,7 +116,7 @@ export function VerificationDocStep({
               isDarkMode && { backgroundColor: '#0284C7' },
             ]}
           >
-            <IconSymbol name="qrcode" size={20} color="#FFFFFF" />
+            <QrCode size={20} color="#FFFFFF" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[localStyles.philsysTitle, isDarkMode && { color: '#38BDF8' }]}>
@@ -130,7 +141,7 @@ export function VerificationDocStep({
 
       {philsysVerified ? (
         <View style={localStyles.verifiedTag}>
-          <IconSymbol name="checkmark.seal.fill" size={15} color="#16A34A" />
+          <BadgeCheck size={15} color="#16A34A" />
           <Text style={localStyles.verifiedTagText}>
             PhilSys QR Code Successfully Verified & Loaded
           </Text>
@@ -146,7 +157,7 @@ export function VerificationDocStep({
           style={[
             styles.dropdownTrigger,
             isIdTypeDropdownOpen && styles.dropdownTriggerActive,
-            { backgroundColor: dmInputBg, borderColor: isIdTypeDropdownOpen ? '#0284C7' : dmBorder },
+            { backgroundColor: dmInputBg, borderColor: isIdTypeDropdownOpen ? '#1E3A8A' : dmBorder },
           ]}
           onPress={() => {
             triggerSelectionHaptic();
@@ -180,7 +191,7 @@ export function VerificationDocStep({
                   styles.dropdownOptionItem,
                   isSelected && styles.dropdownOptionItemActive,
                   isDarkMode && { borderBottomColor: '#152238' },
-                  isDarkMode && isSelected && { backgroundColor: '#0369A1' },
+                  isDarkMode && isSelected && { backgroundColor: '#1E3A8A' },
                 ]}
                 onPress={() => {
                   triggerSelectionHaptic();
@@ -199,10 +210,9 @@ export function VerificationDocStep({
                     {idType}
                   </Text>
                   {isSelected && (
-                    <IconSymbol
-                      name="checkmark.circle.fill"
+                    <CircleCheck
                       size={18}
-                      color={isDarkMode ? '#FFFFFF' : '#0284C7'}
+                      color={isDarkMode ? '#FFFFFF' : '#1E3A8A'}
                     />
                   )}
                 </TouchableOpacity>
@@ -240,7 +250,7 @@ export function VerificationDocStep({
             <Image source={{ uri: idImageUri }} style={styles.photoPreviewImage} resizeMode="cover" />
             <View style={[styles.photoPreviewFooter, isDarkMode && { backgroundColor: '#152238', borderTopColor: '#1C2541' }]}>
               <View style={styles.photoStatusBadge}>
-                <IconSymbol name="checkmark.circle.fill" size={16} color="#10B981" />
+                <CircleCheck size={16} color="#10B981" />
                 <Text style={styles.photoStatusText}>Front ID Photo Attached</Text>
               </View>
               <View style={styles.photoActionsRow}>
@@ -249,7 +259,7 @@ export function VerificationDocStep({
                   onPress={() => onOpenPhotoPicker('id')}
                   activeOpacity={0.75}
                 >
-                  <Text style={styles.photoActionBtnText}>Change</Text>
+                  <Text style={[styles.photoActionBtnText, isDarkMode && { color: '#BFDBFE' }]}>Change</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.photoActionBtn, styles.photoRemoveBtn, isDarkMode && { backgroundColor: '#3F1515', borderColor: '#7F1D1D' }]}
@@ -270,10 +280,9 @@ export function VerificationDocStep({
             onPress={() => onOpenPhotoPicker('id')}
             activeOpacity={0.8}
           >
-            <IconSymbol
-              name="person.text.rectangle.fill"
+            <IdCard
               size={34}
-              color={isDarkMode ? '#38BDF8' : '#0284C7'}
+              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
             />
             <Text style={[styles.uploadTitle, { color: dmText }]}>
               Tap to Upload or Capture ID Front
@@ -297,7 +306,7 @@ export function VerificationDocStep({
               <Image source={{ uri: idBackImageUri }} style={styles.photoPreviewImage} resizeMode="cover" />
               <View style={[styles.photoPreviewFooter, isDarkMode && { backgroundColor: '#152238', borderTopColor: '#1C2541' }]}>
                 <View style={styles.photoStatusBadge}>
-                  <IconSymbol name="checkmark.circle.fill" size={16} color="#10B981" />
+                  <CircleCheck size={16} color="#10B981" />
                   <Text style={styles.photoStatusText}>Back ID Photo Attached</Text>
                 </View>
                 <View style={styles.photoActionsRow}>
@@ -306,7 +315,7 @@ export function VerificationDocStep({
                     onPress={() => onOpenPhotoPicker('idBack')}
                     activeOpacity={0.75}
                   >
-                    <Text style={styles.photoActionBtnText}>Change</Text>
+                    <Text style={[styles.photoActionBtnText, isDarkMode && { color: '#BFDBFE' }]}>Change</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.photoActionBtn, styles.photoRemoveBtn, isDarkMode && { backgroundColor: '#3F1515', borderColor: '#7F1D1D' }]}
@@ -327,10 +336,9 @@ export function VerificationDocStep({
               onPress={() => onOpenPhotoPicker('idBack')}
               activeOpacity={0.8}
             >
-              <IconSymbol
-                name="doc.text.fill"
+              <FileText
                 size={34}
-                color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
               />
               <Text style={[styles.uploadTitle, { color: dmText }]}>
                 Capture Back of ID (Barcode / Address)
@@ -370,7 +378,7 @@ export function VerificationDocStep({
             </View>
             <View style={[styles.photoPreviewFooter, isDarkMode && { backgroundColor: '#152238', borderTopColor: '#1C2541' }]}>
               <View style={styles.photoStatusBadge}>
-                <IconSymbol name="checkmark.circle.fill" size={16} color="#10B981" />
+                <CircleCheck size={16} color="#10B981" />
                 <Text style={styles.photoStatusText}>Signature Attached</Text>
               </View>
               <View style={styles.photoActionsRow}>
@@ -379,7 +387,7 @@ export function VerificationDocStep({
                   onPress={onOpenSignaturePad}
                   activeOpacity={0.75}
                 >
-                  <Text style={styles.photoActionBtnText}>Re-sign</Text>
+                  <Text style={[styles.photoActionBtnText, isDarkMode && { color: '#BFDBFE' }]}>Re-sign</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.photoActionBtn, styles.photoRemoveBtn, isDarkMode && { backgroundColor: '#3F1515', borderColor: '#7F1D1D' }]}
@@ -401,10 +409,9 @@ export function VerificationDocStep({
               onPress={onOpenSignaturePad}
               activeOpacity={0.8}
             >
-              <IconSymbol
-                name="signature"
+              <Signature
                 size={34}
-                color={isDarkMode ? '#38BDF8' : '#0284C7'}
+                color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
               />
               <Text style={[styles.uploadTitle, { color: dmText }]}>
                 Sign on Screen (Touch Canvas)
@@ -422,7 +429,7 @@ export function VerificationDocStep({
               onPress={() => onOpenPhotoPicker('signature')}
               activeOpacity={0.7}
             >
-              <Text style={{ fontSize: 12, fontWeight: '600', color: isDarkMode ? '#38BDF8' : '#0284C7' }}>
+              <Text style={{ fontSize: 12, fontWeight: '600', color: isDarkMode ? '#BFDBFE' : '#1E3A8A' }}>
                 Or upload photo of signature on white paper
               </Text>
             </TouchableOpacity>
@@ -456,24 +463,40 @@ export function VerificationDocStep({
         animationType="slide"
         onRequestClose={() => setIsQrModalVisible(false)}
       >
-        <View style={localStyles.qrModalOverlay}>
-          <View style={[localStyles.qrModalCard, isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' }]}>
+        <View style={[localStyles.qrModalOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}>
+          <View
+            style={[
+              localStyles.qrModalCard,
+              isDarkMode && {
+                backgroundColor: isNeutralDark ? palette.surface : '#1C2541',
+                borderColor: isNeutralDark ? palette.border : '#3A506B',
+              },
+            ]}
+          >
             <View style={localStyles.qrModalHeader}>
               <View>
-                <Text style={[localStyles.qrModalTitle, isDarkMode && { color: '#F8FAFC' }]}>
+                <Text style={[localStyles.qrModalTitle, isDarkMode && { color: palette.text }]}>
                   PhilSys QR Code Scanner
                 </Text>
-                <Text style={[localStyles.qrModalSubtitle, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[localStyles.qrModalSubtitle, isDarkMode && { color: palette.textMuted }]}>
                   Scan or paste raw PhilSys QR string
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setIsQrModalVisible(false)}>
-                <IconSymbol name="xmark" size={20} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+                <X size={20} color={isDarkMode ? palette.textMuted : '#64748B'} />
               </TouchableOpacity>
             </View>
 
-            <View style={[localStyles.simulatedScanner, isDarkMode && { backgroundColor: '#0F172A', borderColor: '#0284C7' }]}>
-              <IconSymbol name="qrcode.viewfinder" size={64} color="#0284C7" />
+            <View
+              style={[
+                localStyles.simulatedScanner,
+                isDarkMode && {
+                  backgroundColor: isNeutralDark ? palette.bg : '#0F172A',
+                  borderColor: isNeutralDark ? palette.accentBorder : '#1E3A8A',
+                },
+              ]}
+            >
+              <ScanQrCode size={64} color={isNeutralDark ? palette.accent : '#1E3A8A'} />
               <Text style={[localStyles.scannerHint, isDarkMode && { color: '#CBD5E1' }]}>
                 Position PhilID QR barcode in front of camera
               </Text>
@@ -542,14 +565,14 @@ const localStyles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     alignItems: 'center',
     justifyContent: 'center',
   },
   philsysTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#1E40AF',
+    color: '#1E3A8A',
   },
   philsysSubtitle: {
     fontSize: 11,
@@ -557,7 +580,7 @@ const localStyles = StyleSheet.create({
     marginTop: 1,
   },
   philsysScanBtn: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 8,
@@ -619,10 +642,10 @@ const localStyles = StyleSheet.create({
   simulatedScanner: {
     height: 140,
     borderRadius: 14,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: '#EFF6FF',
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: '#0284C7',
+    borderColor: '#1E3A8A',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
@@ -630,7 +653,7 @@ const localStyles = StyleSheet.create({
   scannerHint: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#0369A1',
+    color: '#1E3A8A',
   },
   btnSecondary: {
     paddingVertical: 9,
@@ -644,6 +667,6 @@ const localStyles = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 16,
     borderRadius: 8,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
   },
 });

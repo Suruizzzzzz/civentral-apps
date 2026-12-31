@@ -12,7 +12,17 @@ import {
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconSymbol, IconSymbolName } from '@/src/components/ui/icon-symbol';
+import { AppIcon, type AppIconName } from '@/src/components/ui/AppIcon';
+import {
+  ArrowRight,
+  ChevronRight,
+  CircleCheck,
+  FileText,
+  Funnel,
+  Search,
+  TriangleAlert,
+  X,
+} from 'lucide-react-native';
 import { OfflineNotice } from '@/src/components/common/OfflineNotice';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -63,30 +73,30 @@ import { GrantActionSheet } from './GrantActionSheet';
 
 type SortOrder = 'newest' | 'oldest';
 
-function getDomainIconName(domain?: string, type?: string): IconSymbolName {
+function getDomainIconName(domain?: string, type?: string): AppIconName {
   const typeLower = (type || '').toLowerCase();
   if (domain === 'identity' || typeLower.includes('verification')) {
-    return 'checkmark.shield.fill';
+    return 'shield-check';
   }
   if (
     typeLower.includes('scholarship') ||
     typeLower.includes('renewal') ||
     domain === 'education'
   ) {
-    return 'book.closed.fill';
+    return 'book-open';
   }
   if (typeLower.includes('grant') || typeLower.includes('payment') || typeLower.includes('release')) {
-    return 'banknote.fill';
+    return 'banknote';
   }
   switch (domain) {
     case 'treasury':
-      return 'creditcard.fill';
+      return 'credit-card';
     case 'business':
     case 'housing':
     case 'facilities':
-      return 'building.2.fill';
+      return 'building-2';
     default:
-      return 'doc.text.fill';
+      return 'file-text';
   }
 }
 
@@ -94,7 +104,7 @@ export function TrackerScreen() {
   const router = useRouter();
   const { tab: routeTab } = useLocalSearchParams<{ tab?: string }>();
   const insets = useSafeAreaInsets();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
 
   const session = AuthService.getCurrentUser();
   const activeEmail = session.email || '';
@@ -880,7 +890,7 @@ export function TrackerScreen() {
       case 'warning':
         return isDarkMode ? '#FBBF24' : '#D97706';
       default:
-        return isDarkMode ? '#BFDBFE' : '#1E3A8A';
+        return palette.accent;
     }
   };
 
@@ -889,18 +899,22 @@ export function TrackerScreen() {
       case 'done':
         return isDarkMode ? '#22C55E' : '#16A34A';
       case 'active':
-        return isDarkMode ? '#60A5FA' : '#1E3A8A';
+        return isDarkMode ? (isNeutralDark ? palette.accent : '#60A5FA') : '#1E3A8A';
       case 'danger':
       case 'warning':
         return isDarkMode ? '#F87171' : '#DC2626';
       default:
-        return isDarkMode ? '#1E293B' : '#E2E8F0';
+        return isDarkMode
+          ? isNeutralDark
+            ? palette.surfaceElevated
+            : '#1E293B'
+          : '#E2E8F0';
     }
   };
 
   const renderTransactionCard = (item: MergedTrackedItem, bucket: TransactionBucket) => {
     const workflow = resolveWorkflowProgress(item);
-    const pill = getSemanticPillPresentation(item, bucket, isDarkMode);
+    const pill = getSemanticPillPresentation(item, bucket, isDarkMode, isNeutralDark);
     const isPressed = pressedCardId === item.id;
     const appDomain = item.domain || item.domainId || 'education';
     const deptLabel = getDepartmentLabel(appDomain);
@@ -921,42 +935,68 @@ export function TrackerScreen() {
         style={[
           styles.txCard,
           isDarkMode && styles.darkTxCard,
-          isPressed && (isDarkMode ? styles.darkTxCardPressed : styles.txCardPressed),
+          isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
+          isPressed &&
+            (isNeutralDark
+              ? { backgroundColor: palette.accentSurface, borderColor: palette.accentBorder }
+              : isDarkMode
+              ? styles.darkTxCardPressed
+              : styles.txCardPressed),
         ]}
         onPress={() => handleCardPress(item, bucket)}
         onPressIn={() => setPressedCardId(item.id)}
         onPressOut={() => setPressedCardId(null)}
         activeOpacity={0.9}
       >
-        {/* Top Row: Left monochrome #1E3A8A icon + Title & Dept/REF + Right Chevron */}
+        {/* Top Row: Left monochrome icon + Title & Dept/REF + Right Chevron */}
         <View style={styles.txCardTopRow}>
           <View style={styles.txCardIconWrap}>
-            <IconSymbol
+            <AppIcon
               name={getDomainIconName(appDomain, item.type)}
               size={20}
-              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+              color={palette.accent}
             />
           </View>
 
           <View style={styles.txCardTitleCol}>
-            <Text numberOfLines={1} style={[styles.txCardTitle, isDarkMode && styles.darkTxCardTitle]}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.txCardTitle,
+                isDarkMode && styles.darkTxCardTitle,
+                isNeutralDark && { color: palette.text },
+              ]}
+            >
               {item.serviceTitle}
             </Text>
-            <Text numberOfLines={1} style={[styles.txCardMeta, isDarkMode && styles.darkTxCardMeta]}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.txCardMeta,
+                isDarkMode && styles.darkTxCardMeta,
+                isNeutralDark && { color: palette.textMuted },
+              ]}
+            >
               {deptLabel} · {displayCode}
             </Text>
           </View>
 
-          <IconSymbol
-            name="chevron.right"
+          <ChevronRight
             size={16}
-            color={isDarkMode ? '#94A3B8' : '#64748B'}
+            color={isDarkMode ? palette.textMuted : '#64748B'}
           />
         </View>
 
         {/* Step X of Y + Segmented Progress Bar */}
         <View style={styles.txProgressSection}>
-          <Text numberOfLines={1} style={[styles.txProgressLabel, isDarkMode && styles.darkTxProgressLabel]}>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.txProgressLabel,
+              isDarkMode && styles.darkTxProgressLabel,
+              isNeutralDark && { color: palette.textSecondary },
+            ]}
+          >
             Step {workflow.currentStageNumber} of {workflow.totalStages}: {currentStageName}
           </Text>
           <View style={styles.segmentedBarRow}>
@@ -983,10 +1023,21 @@ export function TrackerScreen() {
         ) : null}
 
         {/* Footer Row: Updated Date + Semantic Pill */}
-        <View style={[styles.txCardFooterRow, isDarkMode && styles.darkTxCardFooterRow]}>
+        <View
+          style={[
+            styles.txCardFooterRow,
+            isDarkMode && styles.darkTxCardFooterRow,
+            isNeutralDark && { borderTopColor: palette.divider },
+          ]}
+        >
           <Text
             numberOfLines={1}
-            style={[styles.updatedDateText, { flex: 1 }, isDarkMode && styles.darkUpdatedDateText]}
+            style={[
+              styles.updatedDateText,
+              { flex: 1 },
+              isDarkMode && styles.darkUpdatedDateText,
+              isNeutralDark && { color: palette.textMuted },
+            ]}
           >
             Updated {formatDate(item.updatedAt || item.createdAt, 'Recently')}
             {item.attachedGrant?.details?.total_amount
@@ -1043,14 +1094,20 @@ export function TrackerScreen() {
       <View style={styles.sectionBlock}>
         <View style={styles.sectionHeaderRow}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.sectionTitle, isDarkMode && styles.darkSectionTitle]}>{title}</Text>
-            <Text style={[styles.sectionSubtitle, isDarkMode && styles.darkSectionSubtitle]}>
+            <Text style={[styles.sectionTitle, isDarkMode && styles.darkSectionTitle, isNeutralDark && { color: palette.text }]}>{title}</Text>
+            <Text style={[styles.sectionSubtitle, isDarkMode && styles.darkSectionSubtitle, isNeutralDark && { color: palette.textMuted }]}>
               {subtitle}
             </Text>
           </View>
           {showViewAll ? (
             <TouchableOpacity onPress={() => setSelectedTab('History')} hitSlop={8}>
-              <Text style={[styles.sectionViewAllText, isDarkMode && styles.darkSectionViewAllText]}>
+              <Text
+                style={[
+                  styles.sectionViewAllText,
+                  isDarkMode && styles.darkSectionViewAllText,
+                  isNeutralDark && { color: palette.accent },
+                ]}
+              >
                 View All
               </Text>
             </TouchableOpacity>
@@ -1079,27 +1136,39 @@ export function TrackerScreen() {
       : groupedBuckets.history.length;
 
   return (
-    <View style={[styles.container, isDarkMode && styles.darkContainer]}>
+    <View style={[styles.container, isDarkMode && styles.darkContainer, isNeutralDark && { backgroundColor: palette.bg }]}>
       {/* Pinned Sub-Header below the global Civentral HeaderBar */}
-      <View style={[styles.pinnedSubHeader, isDarkMode && styles.darkPinnedSubHeader]}>
-        <Text style={[styles.subHeaderTitle, isDarkMode && styles.darkSubHeaderTitle]}>
+      <View
+        style={[
+          styles.pinnedSubHeader,
+          isDarkMode && styles.darkPinnedSubHeader,
+          isNeutralDark && { backgroundColor: palette.bg, borderBottomColor: palette.divider },
+        ]}
+      >
+        <Text style={[styles.subHeaderTitle, isDarkMode && styles.darkSubHeaderTitle, isNeutralDark && { color: palette.text }]}>
           Transactions
         </Text>
 
         {/* Search Bar + Filter/Sort Icon Button */}
         <View style={styles.searchFilterRow}>
-          <View style={[styles.searchBoxCompact, isDarkMode && styles.darkSearchBoxCompact]}>
-            <IconSymbol name="magnifyingglass" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+          <View
+            style={[
+              styles.searchBoxCompact,
+              isDarkMode && styles.darkSearchBoxCompact,
+              isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <Search size={16} color={isDarkMode ? palette.textMuted : '#64748B'} />
             <TextInput
-              style={[styles.searchInput, isDarkMode && styles.darkSearchInput]}
+              style={[styles.searchInput, isDarkMode && styles.darkSearchInput, isNeutralDark && { color: palette.text }]}
               placeholder="Search reference, program, or dept..."
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={isDarkMode ? (isNeutralDark ? palette.textMuted : '#64748B') : '#94A3B8'}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
             {searchQuery.length > 0 ? (
               <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn} hitSlop={8}>
-                <IconSymbol name="xmark" size={14} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+                <X size={14} color={isDarkMode ? palette.textMuted : '#64748B'} />
               </TouchableOpacity>
             ) : null}
           </View>
@@ -1108,24 +1177,26 @@ export function TrackerScreen() {
             style={[
               styles.filterSortBtn,
               isDarkMode && styles.darkFilterSortBtn,
+              isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
               (showFilterBar || selectedDepartment !== 'All' || sortOrder === 'oldest') &&
-                (isDarkMode ? styles.darkFilterSortBtnActive : styles.filterSortBtnActive),
+                (isNeutralDark
+                  ? { backgroundColor: palette.accentSurface, borderColor: palette.accentBorder }
+                  : isDarkMode
+                  ? styles.darkFilterSortBtnActive
+                  : styles.filterSortBtnActive),
             ]}
             onPress={() => setShowFilterBar((prev) => !prev)}
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel="Filter or sort transactions"
           >
-            <IconSymbol
-              name="funnel.fill"
+            <Funnel
               size={16}
               color={
                 showFilterBar || selectedDepartment !== 'All' || sortOrder === 'oldest'
-                  ? isDarkMode
-                    ? '#BFDBFE'
-                    : '#1E3A8A'
+                  ? palette.accent
                   : isDarkMode
-                  ? '#CBD5E1'
+                  ? palette.textSecondary
                   : '#475569'
               }
             />
@@ -1143,7 +1214,13 @@ export function TrackerScreen() {
               style={[
                 styles.filterPill,
                 isDarkMode && styles.darkFilterPill,
-                sortOrder === 'oldest' && (isDarkMode ? styles.darkFilterPillActive : styles.filterPillActive),
+                isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
+                sortOrder === 'oldest' &&
+                  (isNeutralDark
+                    ? { backgroundColor: palette.accentFill, borderColor: palette.accentFill }
+                    : isDarkMode
+                    ? styles.darkFilterPillActive
+                    : styles.filterPillActive),
               ]}
               onPress={() => setSortOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
               activeOpacity={0.8}
@@ -1152,8 +1229,13 @@ export function TrackerScreen() {
                 style={[
                   styles.filterPillText,
                   isDarkMode && styles.darkFilterPillText,
+                  isNeutralDark && { color: palette.textSecondary },
                   sortOrder === 'oldest' &&
-                    (isDarkMode ? styles.darkFilterPillTextActive : styles.filterPillTextActive),
+                    (isNeutralDark
+                      ? { color: palette.accentText, fontWeight: '700' }
+                      : isDarkMode
+                      ? styles.darkFilterPillTextActive
+                      : styles.filterPillTextActive),
                 ]}
               >
                 Sort: {sortOrder === 'newest' ? 'Newest' : 'Oldest'}
@@ -1169,7 +1251,13 @@ export function TrackerScreen() {
                       style={[
                         styles.filterPill,
                         isDarkMode && styles.darkFilterPill,
-                        isSelected && (isDarkMode ? styles.darkFilterPillActive : styles.filterPillActive),
+                        isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
+                        isSelected &&
+                          (isNeutralDark
+                            ? { backgroundColor: palette.accentFill, borderColor: palette.accentFill }
+                            : isDarkMode
+                            ? styles.darkFilterPillActive
+                            : styles.filterPillActive),
                       ]}
                       onPress={() => setSelectedDepartment(dept)}
                       activeOpacity={0.8}
@@ -1179,8 +1267,13 @@ export function TrackerScreen() {
                         style={[
                           styles.filterPillText,
                           isDarkMode && styles.darkFilterPillText,
+                          isNeutralDark && { color: palette.textSecondary },
                           isSelected &&
-                            (isDarkMode ? styles.darkFilterPillTextActive : styles.filterPillTextActive),
+                            (isNeutralDark
+                              ? { color: palette.accentText, fontWeight: '700' }
+                              : isDarkMode
+                              ? styles.darkFilterPillTextActive
+                              : styles.filterPillTextActive),
                         ]}
                       >
                         {getDepartmentLabel(dept)}
@@ -1209,7 +1302,11 @@ export function TrackerScreen() {
                 style={[
                   styles.underlineTabBtn,
                   isActive &&
-                    (isDarkMode ? styles.darkUnderlineTabBtnActive : styles.underlineTabBtnActive),
+                    (isNeutralDark
+                      ? { borderBottomColor: palette.accent }
+                      : isDarkMode
+                      ? styles.darkUnderlineTabBtnActive
+                      : styles.underlineTabBtnActive),
                 ]}
               >
                 <Text
@@ -1217,8 +1314,13 @@ export function TrackerScreen() {
                   style={[
                     styles.underlineTabText,
                     isDarkMode && styles.darkUnderlineTabText,
+                    isNeutralDark && { color: palette.textMuted },
                     isActive &&
-                      (isDarkMode ? styles.darkUnderlineTabTextActive : styles.underlineTabTextActive),
+                      (isNeutralDark
+                        ? { color: palette.accent, fontWeight: '700' }
+                        : isDarkMode
+                        ? styles.darkUnderlineTabTextActive
+                        : styles.underlineTabTextActive),
                   ]}
                 >
                   {tab.label}
@@ -1233,14 +1335,14 @@ export function TrackerScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: 14, paddingBottom: Math.max(insets.bottom + 96, 120) },
+          { paddingTop: 14, paddingBottom: Math.max(insets.bottom, 12) + 108 },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+            tintColor={palette.accent}
           />
         }
       >
@@ -1263,7 +1365,14 @@ export function TrackerScreen() {
 
               <View style={styles.appsStack}>
                 {[0, 1].map((idx) => (
-                  <View key={idx} style={[styles.txCard, isDarkMode && styles.darkTxCard]}>
+                  <View
+                    key={idx}
+                    style={[
+                      styles.txCard,
+                      isDarkMode && styles.darkTxCard,
+                      isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
+                    ]}
+                  >
                     <View style={styles.txCardTopRow}>
                       <Skeleton width={28} height={28} borderRadius={8} />
                       <View style={styles.txCardTitleCol}>
@@ -1297,44 +1406,78 @@ export function TrackerScreen() {
             </View>
           </View>
         ) : isError ? (
-          <View style={[styles.emptyContainer, isDarkMode && styles.darkEmptyContainer]}>
-            <View style={[styles.emptyIconBox, isDarkMode && styles.darkEmptyIconBox]}>
-              <IconSymbol name="exclamationmark.triangle.fill" size={24} color="#F59E0B" />
+          <View
+            style={[
+              styles.emptyContainer,
+              isDarkMode && styles.darkEmptyContainer,
+              isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <View
+              style={[
+                styles.emptyIconBox,
+                isDarkMode && styles.darkEmptyIconBox,
+                isNeutralDark && { backgroundColor: palette.accentSurface },
+              ]}
+            >
+              <TriangleAlert size={24} color="#F59E0B" />
             </View>
-            <Text style={[styles.emptyTitle, isDarkMode && styles.darkEmptyTitle]}>
+            <Text style={[styles.emptyTitle, isDarkMode && styles.darkEmptyTitle, isNeutralDark && { color: palette.text }]}>
               Unable to Load Transactions
             </Text>
-            <Text style={[styles.emptySub, isDarkMode && styles.darkEmptySub]}>
+            <Text style={[styles.emptySub, isDarkMode && styles.darkEmptySub, isNeutralDark && { color: palette.textMuted }]}>
               We couldn’t reach the server. Pull down to refresh or try again.
             </Text>
             <TouchableOpacity
-              style={[styles.applyCtaBtn, isDarkMode && styles.darkApplyCtaBtn]}
+              style={[
+                styles.applyCtaBtn,
+                isDarkMode && styles.darkApplyCtaBtn,
+                isNeutralDark && { backgroundColor: palette.accentFill },
+              ]}
               onPress={handleRefresh}
               activeOpacity={0.85}
             >
-              <Text style={styles.applyCtaText}>Retry</Text>
+              <Text style={[styles.applyCtaText, isNeutralDark && { color: palette.accentText }]}>Retry</Text>
             </TouchableOpacity>
           </View>
         ) : visibleCount === 0 ? (
-          <View style={[styles.emptyContainer, isDarkMode && styles.darkEmptyContainer]}>
-            <View style={[styles.emptyIconBox, isDarkMode && styles.darkEmptyIconBox]}>
-              <IconSymbol name="doc.text.fill" size={24} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+          <View
+            style={[
+              styles.emptyContainer,
+              isDarkMode && styles.darkEmptyContainer,
+              isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <View
+              style={[
+                styles.emptyIconBox,
+                isDarkMode && styles.darkEmptyIconBox,
+                isNeutralDark && { backgroundColor: palette.accentSurface },
+              ]}
+            >
+              <FileText size={24} color={palette.accent} />
             </View>
-            <Text style={[styles.emptyTitle, isDarkMode && styles.darkEmptyTitle]}>
+            <Text style={[styles.emptyTitle, isDarkMode && styles.darkEmptyTitle, isNeutralDark && { color: palette.text }]}>
               No transactions found
             </Text>
-            <Text style={[styles.emptySub, isDarkMode && styles.darkEmptySub]}>
+            <Text style={[styles.emptySub, isDarkMode && styles.darkEmptySub, isNeutralDark && { color: palette.textMuted }]}>
               {searchQuery || selectedTab !== 'All' || selectedDepartment !== 'All'
                 ? 'Try clearing your search or switching tabs.'
                 : 'You currently have no active civic applications or requests.'}
             </Text>
             <TouchableOpacity
-              style={[styles.applyCtaBtn, isDarkMode && styles.darkApplyCtaBtn]}
+              style={[
+                styles.applyCtaBtn,
+                isDarkMode && styles.darkApplyCtaBtn,
+                isNeutralDark && { backgroundColor: palette.accentFill },
+              ]}
               onPress={() => router.push('/(tabs)/services')}
               activeOpacity={0.85}
             >
-              <Text style={styles.applyCtaText}>Browse Civic Services</Text>
-              <IconSymbol name="arrow.right" size={14} color="#FFFFFF" />
+              <Text style={[styles.applyCtaText, isNeutralDark && { color: palette.accentText }]}>
+                Browse Civic Services
+              </Text>
+              <ArrowRight size={14} color={palette.accentText} />
             </TouchableOpacity>
           </View>
         ) : (
@@ -1392,10 +1535,14 @@ export function TrackerScreen() {
         <Animated.View
           entering={FadeInDown.duration(180)}
           exiting={FadeOutDown.duration(150)}
-          style={[styles.copiedToast, isDarkMode && styles.darkCopiedToast]}
+          style={[
+            styles.copiedToast,
+            isDarkMode && styles.darkCopiedToast,
+            isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
           pointerEvents="none"
         >
-          <IconSymbol name="checkmark.circle.fill" size={15} color="#4ADE80" />
+          <CircleCheck size={15} color="#4ADE80" />
           <Text style={styles.copiedToastText}>Reference code copied</Text>
         </Animated.View>
       ) : null}

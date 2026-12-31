@@ -1,4 +1,4 @@
-import type { IconSymbolName } from '@/src/components/ui/icon-symbol';
+import type { AppIconName } from '@/src/components/ui/AppIcon';
 import { sanitizeErrorMessage } from './errorUtils';
 
 export type ErrorCatalogKey =
@@ -16,7 +16,7 @@ export interface ErrorCatalogEntry {
   code: ErrorCatalogKey;
   title: string;
   message: string;
-  icon: IconSymbolName;
+  icon: AppIconName;
   actionLabel: string;
   retryable: boolean;
 }
@@ -26,7 +26,7 @@ export const HTTP_ERROR_CATALOG: Record<ErrorCatalogKey, ErrorCatalogEntry> = {
     code: 401,
     title: 'Session Expired',
     message: 'Your session has expired or requires sign-in. Please sign in again to continue.',
-    icon: 'lock.fill',
+    icon: 'lock',
     actionLabel: 'Sign In',
     retryable: false,
   },
@@ -34,7 +34,7 @@ export const HTTP_ERROR_CATALOG: Record<ErrorCatalogKey, ErrorCatalogEntry> = {
     code: 403,
     title: 'Access Restricted',
     message: 'You do not have permission to access this resource.',
-    icon: 'shield.fill',
+    icon: 'shield',
     actionLabel: 'Go Back',
     retryable: false,
   },
@@ -42,7 +42,7 @@ export const HTTP_ERROR_CATALOG: Record<ErrorCatalogKey, ErrorCatalogEntry> = {
     code: 404,
     title: 'Not Found',
     message: 'The requested record or service could not be found.',
-    icon: 'magnifyingglass',
+    icon: 'search',
     actionLabel: 'Refresh',
     retryable: true,
   },
@@ -50,7 +50,7 @@ export const HTTP_ERROR_CATALOG: Record<ErrorCatalogKey, ErrorCatalogEntry> = {
     code: 422,
     title: 'Invalid Submission',
     message: 'The submitted information is invalid or incomplete.',
-    icon: 'exclamationmark.circle.fill',
+    icon: 'circle-alert',
     actionLabel: 'Review Details',
     retryable: false,
   },
@@ -58,7 +58,7 @@ export const HTTP_ERROR_CATALOG: Record<ErrorCatalogKey, ErrorCatalogEntry> = {
     code: 429,
     title: 'Too Many Requests',
     message: 'Too many requests. Please wait a moment and try again.',
-    icon: 'clock.fill',
+    icon: 'clock',
     actionLabel: 'Try Again',
     retryable: true,
   },
@@ -66,7 +66,7 @@ export const HTTP_ERROR_CATALOG: Record<ErrorCatalogKey, ErrorCatalogEntry> = {
     code: 500,
     title: 'Server Error',
     message: 'An unexpected server error occurred. Please try again later.',
-    icon: 'exclamationmark.triangle.fill',
+    icon: 'triangle-alert',
     actionLabel: 'Try Again',
     retryable: true,
   },
@@ -74,7 +74,7 @@ export const HTTP_ERROR_CATALOG: Record<ErrorCatalogKey, ErrorCatalogEntry> = {
     code: 503,
     title: 'Service Unavailable',
     message: 'This service is temporarily unavailable. Please try again shortly.',
-    icon: 'exclamationmark.triangle.fill',
+    icon: 'triangle-alert',
     actionLabel: 'Retry',
     retryable: true,
   },
@@ -82,7 +82,7 @@ export const HTTP_ERROR_CATALOG: Record<ErrorCatalogKey, ErrorCatalogEntry> = {
     code: 'OFFLINE',
     title: 'No Internet Connection',
     message: 'You appear to be offline. Check your connection and try again.',
-    icon: 'exclamationmark.triangle.fill',
+    icon: 'triangle-alert',
     actionLabel: 'Retry',
     retryable: true,
   },
@@ -90,7 +90,7 @@ export const HTTP_ERROR_CATALOG: Record<ErrorCatalogKey, ErrorCatalogEntry> = {
     code: 'TIMEOUT',
     title: 'Request Timed Out',
     message: 'The server took too long to respond. Please check your connection and try again.',
-    icon: 'clock.fill',
+    icon: 'clock',
     actionLabel: 'Retry',
     retryable: true,
   },

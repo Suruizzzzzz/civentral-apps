@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { ChevronLeft } from "lucide-react-native";
 import { useTheme } from "@/src/context/ThemeContext";
 import { AuthService } from "@/src/services/auth-service";
 import {
@@ -38,7 +38,7 @@ import {
 export function SettingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isDarkMode, setIsDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, themeMode, setThemeMode, palette } = useTheme();
 
   const { isGuestMode, userProfile, setUserProfile } = useProfileData({});
 
@@ -144,52 +144,58 @@ export function SettingsScreen() {
     router.replace("/(auth)");
   };
 
-  const accentColor = isDarkMode ? "#BFDBFE" : "#1E3A8A";
+  const accentColor = palette.accent;
+  const headerBorderColor = isNeutralDark ? "#262930" : palette.divider;
+  const headerSubColor = isNeutralDark ? "#A1A1AA" : palette.textMuted;
 
   return (
     <SharedAxisZView animateOnBack>
     <View
       style={[
         localStyles.container,
-        isDarkMode && { backgroundColor: "#0B132B" },
+        { backgroundColor: palette.bg },
       ]}
     >
-      {/* Top Navigation & Typographic Header */}
+      {/* Top Navigation & Typographic Header (single clean back/header stack, no floating gear overlay) */}
       <View
         style={[
           localStyles.topHeader,
-          { paddingTop: Math.max(insets.top + 10, 18) },
-          isDarkMode && {
-            backgroundColor: "#0B132B",
-            borderBottomColor: "#1E293B",
+          { paddingTop: Math.max(insets.top + 8, 16) },
+          {
+            backgroundColor: palette.bg,
+            borderBottomColor: headerBorderColor,
           },
         ]}
       >
-        <TouchableOpacity
-          style={localStyles.backBtn}
-          onPress={() => router.back()}
-          activeOpacity={0.7}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 12 }}
-        >
-          <Ionicons name="chevron-back" size={18} color={accentColor} />
-          <Text style={[localStyles.backText, { color: accentColor }]}>
-            Back
-          </Text>
-        </TouchableOpacity>
+        <View style={localStyles.topNavRow}>
+          <TouchableOpacity
+            style={localStyles.backBtn}
+            onPress={() => router.back()}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+          >
+            <ChevronLeft size={18} color={accentColor} />
+            <Text style={[localStyles.backText, { color: accentColor }]}>
+              Back
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         <View
           style={{
             height: 1,
-            backgroundColor: isDarkMode ? "#1E293B" : "#E2E8F0",
+            backgroundColor: headerBorderColor,
             marginTop: 4,
-            marginBottom: 10,
+            marginBottom: 12,
           }}
         />
 
         <Text
           style={[
             localStyles.headerTitle,
-            isDarkMode && { color: "#F8FAFC" },
+            { color: palette.text },
           ]}
         >
           Settings
@@ -197,9 +203,8 @@ export function SettingsScreen() {
         <Text
           style={[
             localStyles.headerSubtitle,
-            isDarkMode && { color: "#94A3B8" },
+            { color: headerSubColor },
           ]}
-          numberOfLines={1}
         >
           Manage appearance, account security, and preferences.
         </Text>
@@ -215,7 +220,9 @@ export function SettingsScreen() {
       >
         <ProfileSettingsTab
           isDarkMode={isDarkMode}
-          setIsDarkMode={setIsDarkMode}
+          themeMode={themeMode}
+          setThemeMode={setThemeMode}
+          palette={palette}
           biometricsEnabled={biometricsEnabled}
           setBiometricsEnabled={setBiometricsEnabled}
           pushNotificationsEnabled={pushNotificationsEnabled}
@@ -336,12 +343,17 @@ const localStyles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#E2E8F0",
   },
+  topNavRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   backBtn: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
     paddingVertical: 4,
-    marginBottom: 8,
+    marginBottom: 6,
     gap: 2,
   },
   backText: {
@@ -358,5 +370,7 @@ const localStyles = StyleSheet.create({
     fontSize: 13.5,
     color: "#64748B",
     marginTop: 4,
+    lineHeight: 19,
+    paddingRight: 12,
   },
 });

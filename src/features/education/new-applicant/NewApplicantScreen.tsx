@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Search, Sparkles } from "lucide-react-native";
 import { SharedAxisZView } from "@/src/components/motion/SharedAxisZView";
 import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
 import { useRouter } from "expo-router";
@@ -14,22 +14,40 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { safeGoBack } from "@/src/utils";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
 import { Skeleton } from "@/src/components/ui/Skeleton";
-import { useTheme } from "@/src/context/ThemeContext";
 
+import { useEducationTheme } from "../styles/common.styles";
 import { styles } from "./styles/NewApplicant.styles";
 
 const videoLight = require("@/assets/images/video-light-robot.mp4");
 const videoDark = require("@/assets/images/video-dark-robot.mp4");
+const videoSoftDark = require("@/assets/images/video-dark-robot-softdark.mp4");
 
 export function NewApplicantScreen() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const {
+    themeMode,
+    isDarkMode,
+    isNeutralDark,
+    palette,
+    bg,
+    card,
+    primaryBtn,
+    primaryBtnText,
+    outlineBtn,
+    outlineBtnText,
+    iconTile,
+    badge,
+    badgeText,
+  } = useEducationTheme();
   const insets = useSafeAreaInsets();
 
   const robotPlayer = useVideoPlayer(
-    isDarkMode ? videoDark : videoLight,
+    themeMode === "neutral-dark"
+      ? videoSoftDark
+      : themeMode === "blue-dark" || isDarkMode
+        ? videoDark
+        : videoLight,
     (player) => {
       player.loop = true;
       player.muted = true;
@@ -53,15 +71,13 @@ export function NewApplicantScreen() {
         { paddingBottom: Math.max(insets.bottom + 124, 136) },
       ]}
       showsVerticalScrollIndicator={false}
-      style={{
-        backgroundColor: isDarkMode ? "#0B132B" : "#F8FAFC",
-      }}
+      style={bg}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
-          colors={["#1E3A8A"]}
+          tintColor={palette.accent}
+          colors={[palette.accent]}
         />
       }
     >
@@ -78,10 +94,13 @@ export function NewApplicantScreen() {
           <View
             style={[
               styles.headerCard,
-              isDarkMode && {
-                backgroundColor: "#01091D",
-                borderColor: "#0D213F",
-              },
+              isDarkMode &&
+                (isNeutralDark
+                  ? card
+                  : {
+                      backgroundColor: "#01091D",
+                      borderColor: "#0D213F",
+                    }),
             ]}
           >
             <View style={{ flex: 1, paddingRight: 12 }}>
@@ -100,10 +119,13 @@ export function NewApplicantScreen() {
           <View
             style={[
               styles.card,
-              isDarkMode && {
-                backgroundColor: "#031731",
-                borderColor: "#0E2D56",
-              },
+              isDarkMode &&
+                (isNeutralDark
+                  ? card
+                  : {
+                      backgroundColor: "#031731",
+                      borderColor: "#0E2D56",
+                    }),
             ]}
           >
             <View style={styles.cardMainRow}>
@@ -137,10 +159,13 @@ export function NewApplicantScreen() {
           <View
             style={[
               styles.card,
-              isDarkMode && {
-                backgroundColor: "#03132A",
-                borderColor: "#0B264A",
-              },
+              isDarkMode &&
+                (isNeutralDark
+                  ? card
+                  : {
+                      backgroundColor: "#03132A",
+                      borderColor: "#0B264A",
+                    }),
             ]}
           >
             <View style={styles.cardMainRow}>
@@ -169,10 +194,13 @@ export function NewApplicantScreen() {
           <View
             style={[
               styles.card,
-              isDarkMode && {
-                backgroundColor: "#071D37",
-                borderColor: "#0F3866",
-              },
+              isDarkMode &&
+                (isNeutralDark
+                  ? card
+                  : {
+                      backgroundColor: "#071D37",
+                      borderColor: "#0F3866",
+                    }),
             ]}
           >
             <View style={styles.cardMainRow}>
@@ -202,20 +230,23 @@ export function NewApplicantScreen() {
           <View
             style={[
               styles.headerCard,
-              isDarkMode && {
-                backgroundColor: "#01091D",
-                borderColor: "#0D213F",
-              },
+              isDarkMode &&
+                (isNeutralDark
+                  ? card
+                  : {
+                      backgroundColor: "#01091D",
+                      borderColor: "#0D213F",
+                    }),
             ]}
           >
             <View style={styles.headerContent}>
               <Text
-                style={[styles.headerTitle, isDarkMode && { color: "#F8FAFC" }]}
+                style={[styles.headerTitle, isDarkMode && { color: palette.text }]}
               >
                 New Scholarship Application
               </Text>
               <Text
-                style={[styles.headerSub, isDarkMode && { color: "#CBD5E1" }]}
+                style={[styles.headerSub, isDarkMode && { color: palette.textSecondary }]}
               >
                 How would you like to find a scholarship?
               </Text>
@@ -233,53 +264,62 @@ export function NewApplicantScreen() {
           <View
             style={[
               styles.optionCard,
-              isDarkMode && {
-                backgroundColor: "#031731",
-                borderColor: "#0E2D56",
-              },
+              isDarkMode &&
+                (isNeutralDark
+                  ? card
+                  : {
+                      backgroundColor: "#031731",
+                      borderColor: "#0E2D56",
+                    }),
             ]}
           >
             <View style={styles.optionCardTopRow}>
               <View
                 style={[
                   styles.optionIconBadgeBlue,
-                  isDarkMode && { backgroundColor: "#1E3A8A", borderColor: "#1E3A8A" },
+                  isDarkMode &&
+                    (isNeutralDark
+                      ? iconTile
+                      : { backgroundColor: "#1E3A8A", borderColor: "#1E3A8A" }),
                 ]}
               >
-                <Ionicons
-                  name="sparkles-outline"
+                <Sparkles
                   size={20}
-                  color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
+                  color={palette.accent}
                 />
               </View>
 
               <View
                 style={[
                   styles.optionRecTag,
-                  isDarkMode && { backgroundColor: "#1E3A8A" },
+                  isDarkMode && (isNeutralDark ? badge : { backgroundColor: "#1E3A8A" }),
                 ]}
               >
-                <Text style={styles.optionRecTagText}>RECOMMENDED</Text>
+                <Text style={[styles.optionRecTagText, isNeutralDark && badgeText]}>
+                  RECOMMENDED
+                </Text>
               </View>
             </View>
 
-            <Text style={[styles.optionCardTitle, isDarkMode && { color: "#F8FAFC" }]}>
+            <Text style={[styles.optionCardTitle, isDarkMode && { color: palette.text }]}>
               Scholarship Matching
             </Text>
 
-            <Text style={[styles.optionCardDesc, isDarkMode && { color: "#CBD5E1" }]}>
+            <Text style={[styles.optionCardDesc, isDarkMode && { color: palette.textSecondary }]}>
               Answer a few questions to match with eligible programs.
             </Text>
 
             <TouchableOpacity
               style={[
                 styles.optionPrimaryBtn,
-                isDarkMode && { backgroundColor: "#1E3A8A" },
+                isDarkMode && primaryBtn,
               ]}
               onPress={() => router.push('/education/new-applicant/matching' as any)}
               activeOpacity={0.8}
             >
-              <Text style={styles.optionPrimaryBtnText}>Start Matching →</Text>
+              <Text style={[styles.optionPrimaryBtnText, isNeutralDark && primaryBtnText]}>
+                Start Matching →
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -287,42 +327,44 @@ export function NewApplicantScreen() {
           <View
             style={[
               styles.optionCard,
-              isDarkMode && {
-                backgroundColor: "#03132A",
-                borderColor: "#0B264A",
-              },
+              isDarkMode &&
+                (isNeutralDark
+                  ? card
+                  : {
+                      backgroundColor: "#03132A",
+                      borderColor: "#0B264A",
+                    }),
             ]}
           >
             <View style={styles.optionCardTopRow}>
               <View
                 style={[
                   styles.optionIconBadgeTeal,
-                  isDarkMode && { backgroundColor: "#0C4A6E", borderColor: "#1E3A8A" },
+                  isDarkMode &&
+                    (isNeutralDark
+                      ? iconTile
+                      : { backgroundColor: "#0C4A6E", borderColor: "#1E3A8A" }),
                 ]}
               >
-                <Ionicons
-                  name="search-outline"
+                <Search
                   size={20}
-                  color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
+                  color={palette.accent}
                 />
               </View>
             </View>
 
-            <Text style={[styles.optionCardTitle, isDarkMode && { color: "#F8FAFC" }]}>
+            <Text style={[styles.optionCardTitle, isDarkMode && { color: palette.text }]}>
               Browse Scholarships
             </Text>
 
-            <Text style={[styles.optionCardDesc, isDarkMode && { color: "#CBD5E1" }]}>
+            <Text style={[styles.optionCardDesc, isDarkMode && { color: palette.textSecondary }]}>
               Explore all open city scholarship programs directly.
             </Text>
 
             <TouchableOpacity
               style={[
                 styles.optionSecondaryBtn,
-                isDarkMode && {
-                  backgroundColor: "#0F172A",
-                  borderColor: "#BFDBFE",
-                },
+                isDarkMode && outlineBtn,
               ]}
               onPress={() => router.push('/education/new-applicant/browse-scholarships' as any)}
               activeOpacity={0.8}
@@ -330,7 +372,7 @@ export function NewApplicantScreen() {
               <Text
                 style={[
                   styles.optionSecondaryBtnText,
-                  isDarkMode && { color: "#BFDBFE" },
+                  isDarkMode && outlineBtnText,
                 ]}
               >
                 Explore Programs →

@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { DialogCard } from "@/src/components/ui/DialogCard";
+import { useTheme } from "@/src/context/ThemeContext";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface EditProfileModalProps {
@@ -31,6 +32,7 @@ export function EditProfileModal({
   isSaving,
   isDarkMode,
 }: EditProfileModalProps) {
+  const { isNeutralDark, palette } = useTheme();
   const [editPhone, setEditPhone] = useState(initialPhone);
   const [editEmail, setEditEmail] = useState(initialEmail);
   const [editAddress, setEditAddress] = useState(initialAddress);
@@ -61,13 +63,13 @@ export function EditProfileModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.modalOverlay}>
+      <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: "rgba(0, 0, 0, 0.72)" }]}>
         <DialogCard
           style={[
             styles.editModalContainer,
             isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
               borderWidth: 1,
             },
           ]}
@@ -75,7 +77,7 @@ export function EditProfileModal({
           <Text
             style={[
               styles.modalHeaderTitle,
-              isDarkMode && { color: "#F8FAFC" },
+              isDarkMode && { color: palette.text },
             ]}
           >
             Update Contact Details
@@ -83,14 +85,14 @@ export function EditProfileModal({
           <Text
             style={[
               styles.modalHeaderSub,
-              isDarkMode && { color: "#CBD5E1" },
+              isDarkMode && { color: palette.textSecondary },
             ]}
           >
             Ensure your email, mobile number, and address are up to date.
           </Text>
 
           <Text
-            style={[styles.inputLabel, isDarkMode && { color: "#CBD5E1" }]}
+            style={[styles.inputLabel, isDarkMode && { color: palette.textSecondary }]}
           >
             Mobile Number
           </Text>
@@ -98,13 +100,13 @@ export function EditProfileModal({
             style={[
               styles.modalInput,
               isDarkMode && {
-                backgroundColor: "#0F172A",
-                borderColor: "#3A506B",
-                color: "#F8FAFC",
+                backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                borderColor: palette.border,
+                color: palette.text,
               },
             ]}
             placeholder="e.g. +63 917 123 4567"
-            placeholderTextColor={isDarkMode ? "#64748B" : "#94A3B8"}
+            placeholderTextColor={isDarkMode ? (isNeutralDark ? palette.textMuted : "#64748B") : "#94A3B8"}
             value={editPhone}
             onChangeText={setEditPhone}
             keyboardType="phone-pad"
@@ -114,7 +116,7 @@ export function EditProfileModal({
             style={[
               styles.inputLabel,
               { marginTop: 12 },
-              isDarkMode && { color: "#CBD5E1" },
+              isDarkMode && { color: palette.textSecondary },
             ]}
           >
             Email Address
@@ -123,13 +125,13 @@ export function EditProfileModal({
             style={[
               styles.modalInput,
               isDarkMode && {
-                backgroundColor: "#0F172A",
-                borderColor: "#3A506B",
-                color: "#F8FAFC",
+                backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                borderColor: palette.border,
+                color: palette.text,
               },
             ]}
             placeholder="Enter email"
-            placeholderTextColor={isDarkMode ? "#64748B" : "#94A3B8"}
+            placeholderTextColor={isDarkMode ? (isNeutralDark ? palette.textMuted : "#64748B") : "#94A3B8"}
             value={editEmail}
             onChangeText={setEditEmail}
             keyboardType="email-address"
@@ -140,7 +142,7 @@ export function EditProfileModal({
             style={[
               styles.inputLabel,
               { marginTop: 12 },
-              isDarkMode && { color: "#CBD5E1" },
+              isDarkMode && { color: palette.textSecondary },
             ]}
           >
             Registered Address
@@ -150,13 +152,13 @@ export function EditProfileModal({
               styles.modalInput,
               { height: 60 },
               isDarkMode && {
-                backgroundColor: "#0F172A",
-                borderColor: "#3A506B",
-                color: "#F8FAFC",
+                backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                borderColor: palette.border,
+                color: palette.text,
               },
             ]}
             placeholder="Enter complete residential address"
-            placeholderTextColor={isDarkMode ? "#64748B" : "#94A3B8"}
+            placeholderTextColor={isDarkMode ? (isNeutralDark ? palette.textMuted : "#64748B") : "#94A3B8"}
             value={editAddress}
             onChangeText={setEditAddress}
             multiline
@@ -166,7 +168,7 @@ export function EditProfileModal({
             <TouchableOpacity
               style={[
                 styles.modalCancelBtn,
-                isDarkMode && { backgroundColor: "#334155" },
+                isDarkMode && { backgroundColor: isNeutralDark ? palette.surfaceElevated : "#334155", borderColor: palette.border },
               ]}
               onPress={onClose}
               activeOpacity={0.7}
@@ -174,7 +176,7 @@ export function EditProfileModal({
               <Text
                 style={[
                   styles.modalCancelText,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 Cancel

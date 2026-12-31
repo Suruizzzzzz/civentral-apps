@@ -1,7 +1,8 @@
 import React from "react";
 import { ActivityIndicator, Modal, Text, View } from "react-native";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { BadgeCheck } from "lucide-react-native";
 import { DialogCard } from "@/src/components/ui/DialogCard";
+import { useTheme } from "@/src/context/ThemeContext";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export function SuccessToastModal({
@@ -15,6 +16,7 @@ export function SuccessToastModal({
   message: string;
   onClose: () => void;
 }) {
+  const { isNeutralDark } = useTheme();
   return (
     <Modal
       visible={visible}
@@ -22,11 +24,10 @@ export function SuccessToastModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.successToastOverlay}>
+      <View style={[styles.successToastOverlay, isNeutralDark && { backgroundColor: "rgba(0, 0, 0, 0.72)" }]}>
         <DialogCard style={styles.successToastCard}>
           <View style={styles.successToastCheckCircle}>
-            <IconSymbol
-              name="checkmark.seal.fill"
+            <BadgeCheck
               size={38}
               color="#FFFFFF"
             />
@@ -46,24 +47,25 @@ export function LogoutLoadingModal({
   visible: boolean;
   isDarkMode: boolean;
 }) {
+  const { isNeutralDark, palette } = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade">
-      <View style={styles.logoutLoadingOverlay}>
+      <View style={[styles.logoutLoadingOverlay, isNeutralDark && { backgroundColor: "rgba(0, 0, 0, 0.72)" }]}>
         <DialogCard
           style={[
             styles.logoutLoadingCard,
             isDarkMode && {
-              backgroundColor: "#1C2541",
-              borderColor: "#3A506B",
+              backgroundColor: isNeutralDark ? palette.surface : "#1C2541",
+              borderColor: isNeutralDark ? palette.border : "#3A506B",
               borderWidth: 1,
             },
           ]}
         >
-          <ActivityIndicator size="large" color="#176B87" />
+          <ActivityIndicator size="large" color={isNeutralDark ? palette.accent : "#176B87"} />
           <Text
             style={[
               styles.logoutLoadingText,
-              isDarkMode && { color: "#F8FAFC" },
+              isDarkMode && { color: palette.text },
             ]}
           >
             Signing out safely...
@@ -71,7 +73,7 @@ export function LogoutLoadingModal({
           <Text
             style={[
               styles.logoutLoadingSub,
-              isDarkMode && { color: "#CBD5E1" },
+              isDarkMode && { color: palette.textSecondary },
             ]}
           >
             Clearing your active session

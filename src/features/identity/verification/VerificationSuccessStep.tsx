@@ -4,7 +4,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { BadgeCheck } from 'lucide-react-native';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 
 export interface VerificationSuccessStepProps {
@@ -49,7 +49,7 @@ export function VerificationSuccessStep({
       ]}
     >
       <View style={styles.successIconBadge}>
-        <IconSymbol name="checkmark.seal.fill" size={44} color="#10B981" />
+        <BadgeCheck size={44} color="#10B981" />
       </View>
 
       <Text style={[styles.successTitle, { color: dmText }]}>

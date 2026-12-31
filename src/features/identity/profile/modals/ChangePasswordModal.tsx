@@ -10,9 +10,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { BadgeCheck, ChevronRight, Eye, EyeOff } from "lucide-react-native";
 import { DialogCard } from "@/src/components/ui/DialogCard";
 import { AuthService } from "@/src/services/auth-service";
+import { useTheme } from "@/src/context/ThemeContext";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface ChangePasswordModalProps {
@@ -34,6 +35,7 @@ export function ChangePasswordModal({
   userProfile,
   isDarkMode,
 }: ChangePasswordModalProps) {
+  const { isNeutralDark, palette } = useTheme();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -136,13 +138,13 @@ export function ChangePasswordModal({
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardAvoidOverlay}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: "rgba(0, 0, 0, 0.72)" }]}>
           <DialogCard
             style={[
               styles.changePasswordModalContainer,
               isDarkMode && {
-                backgroundColor: "#1C2541",
-                borderColor: "#3A506B",
+                backgroundColor: isNeutralDark ? palette.surface : "#1C2541",
+                borderColor: isNeutralDark ? palette.border : "#3A506B",
                 borderWidth: 1,
               },
             ]}
@@ -155,7 +157,7 @@ export function ChangePasswordModal({
               <Text
                 style={[
                   styles.modalHeaderTitle,
-                  isDarkMode && { color: "#F8FAFC" },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 Change Account Password
@@ -163,7 +165,7 @@ export function ChangePasswordModal({
               <Text
                 style={[
                   styles.modalHeaderSub,
-                  isDarkMode && { color: "#CBD5E1" },
+                  isDarkMode && { color: palette.textSecondary },
                 ]}
               >
                 Protect your citizen account by setting a new strong password.
@@ -173,7 +175,7 @@ export function ChangePasswordModal({
               <Text
                 style={[
                   styles.inputLabel,
-                  isDarkMode && { color: "#CBD5E1" },
+                  isDarkMode && { color: palette.textSecondary },
                 ]}
               >
                 Current Password
@@ -182,15 +184,15 @@ export function ChangePasswordModal({
                 style={[
                   styles.passwordWrapper,
                   isDarkMode && {
-                    backgroundColor: "#0F172A",
-                    borderColor: "#3A506B",
+                    backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                    borderColor: isNeutralDark ? palette.border : "#3A506B",
                   },
                 ]}
               >
                 <TextInput
                   style={[
                     styles.passwordInput,
-                    isDarkMode && { color: "#F8FAFC" },
+                    isDarkMode && { color: palette.text },
                   ]}
                   placeholder="Enter current password"
                   placeholderTextColor={isDarkMode ? "#64748B" : "#94A3B8"}
@@ -208,13 +210,17 @@ export function ChangePasswordModal({
                   onPress={() => setIsCurrentPasswordVisible((prev) => !prev)}
                   activeOpacity={0.7}
                 >
-                  <IconSymbol
-                    name={
-                      isCurrentPasswordVisible ? "eye.slash.fill" : "eye.fill"
-                    }
-                    size={18}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
-                  />
+                  {isCurrentPasswordVisible ? (
+                    <EyeOff
+                      size={18}
+                      color={isDarkMode ? "#94A3B8" : "#64748B"}
+                    />
+                  ) : (
+                    <Eye
+                      size={18}
+                      color={isDarkMode ? "#94A3B8" : "#64748B"}
+                    />
+                  )}
                 </TouchableOpacity>
               </View>
 
@@ -223,7 +229,7 @@ export function ChangePasswordModal({
                 style={[
                   styles.inputLabel,
                   { marginTop: 12 },
-                  isDarkMode && { color: "#CBD5E1" },
+                  isDarkMode && { color: palette.textSecondary },
                 ]}
               >
                 New Password
@@ -232,15 +238,15 @@ export function ChangePasswordModal({
                 style={[
                   styles.passwordWrapper,
                   isDarkMode && {
-                    backgroundColor: "#0F172A",
-                    borderColor: "#3A506B",
+                    backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                    borderColor: isNeutralDark ? palette.border : "#3A506B",
                   },
                 ]}
               >
                 <TextInput
                   style={[
                     styles.passwordInput,
-                    isDarkMode && { color: "#F8FAFC" },
+                    isDarkMode && { color: palette.text },
                   ]}
                   placeholder="Enter new password"
                   placeholderTextColor={isDarkMode ? "#64748B" : "#94A3B8"}
@@ -258,13 +264,17 @@ export function ChangePasswordModal({
                   onPress={() => setIsNewPasswordVisible((prev) => !prev)}
                   activeOpacity={0.7}
                 >
-                  <IconSymbol
-                    name={
-                      isNewPasswordVisible ? "eye.slash.fill" : "eye.fill"
-                    }
-                    size={18}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
-                  />
+                  {isNewPasswordVisible ? (
+                    <EyeOff
+                      size={18}
+                      color={isDarkMode ? "#94A3B8" : "#64748B"}
+                    />
+                  ) : (
+                    <Eye
+                      size={18}
+                      color={isDarkMode ? "#94A3B8" : "#64748B"}
+                    />
+                  )}
                 </TouchableOpacity>
               </View>
 
@@ -274,8 +284,8 @@ export function ChangePasswordModal({
                   style={[
                     styles.strengthMeterContainer,
                     isDarkMode && {
-                      backgroundColor: "#0F172A",
-                      borderColor: "#3A506B",
+                      backgroundColor: isNeutralDark ? palette.surfaceElevated : "#0F172A",
+                      borderColor: isNeutralDark ? palette.border : "#3A506B",
                     },
                   ]}
                 >
@@ -329,15 +339,11 @@ export function ChangePasswordModal({
                   {/* Password Criteria Checklist */}
                   <View style={styles.checklistContainer}>
                     <View style={styles.checkItem}>
-                      <IconSymbol
-                        name={
-                          newHasMinLength
-                            ? "checkmark.seal.fill"
-                            : "chevron.right"
-                        }
-                        size={14}
-                        color={newHasMinLength ? "#10B981" : "#94A3B8"}
-                      />
+                      {newHasMinLength ? (
+                        <BadgeCheck size={14} color="#10B981" />
+                      ) : (
+                        <ChevronRight size={14} color="#94A3B8" />
+                      )}
                       <Text
                         style={[
                           styles.checkText,
@@ -350,17 +356,11 @@ export function ChangePasswordModal({
                     </View>
 
                     <View style={styles.checkItem}>
-                      <IconSymbol
-                        name={
-                          newHasUpper && newHasLower
-                            ? "checkmark.seal.fill"
-                            : "chevron.right"
-                        }
-                        size={14}
-                        color={
-                          newHasUpper && newHasLower ? "#10B981" : "#94A3B8"
-                        }
-                      />
+                      {newHasUpper && newHasLower ? (
+                        <BadgeCheck size={14} color="#10B981" />
+                      ) : (
+                        <ChevronRight size={14} color="#94A3B8" />
+                      )}
                       <Text
                         style={[
                           styles.checkText,
@@ -375,15 +375,11 @@ export function ChangePasswordModal({
                     </View>
 
                     <View style={styles.checkItem}>
-                      <IconSymbol
-                        name={
-                          newHasNumber
-                            ? "checkmark.seal.fill"
-                            : "chevron.right"
-                        }
-                        size={14}
-                        color={newHasNumber ? "#10B981" : "#94A3B8"}
-                      />
+                      {newHasNumber ? (
+                        <BadgeCheck size={14} color="#10B981" />
+                      ) : (
+                        <ChevronRight size={14} color="#94A3B8" />
+                      )}
                       <Text
                         style={[
                           styles.checkText,
@@ -396,15 +392,11 @@ export function ChangePasswordModal({
                     </View>
 
                     <View style={styles.checkItem}>
-                      <IconSymbol
-                        name={
-                          newHasSymbol
-                            ? "checkmark.seal.fill"
-                            : "chevron.right"
-                        }
-                        size={14}
-                        color={newHasSymbol ? "#10B981" : "#94A3B8"}
-                      />
+                      {newHasSymbol ? (
+                        <BadgeCheck size={14} color="#10B981" />
+                      ) : (
+                        <ChevronRight size={14} color="#94A3B8" />
+                      )}
                       <Text
                         style={[
                           styles.checkText,
@@ -424,7 +416,7 @@ export function ChangePasswordModal({
                 style={[
                   styles.inputLabel,
                   { marginTop: 12 },
-                  isDarkMode && { color: "#CBD5E1" },
+                  isDarkMode && { color: palette.textSecondary },
                 ]}
               >
                 Confirm New Password
@@ -433,15 +425,15 @@ export function ChangePasswordModal({
                 style={[
                   styles.passwordWrapper,
                   isDarkMode && {
-                    backgroundColor: "#0F172A",
-                    borderColor: "#3A506B",
+                    backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                    borderColor: isNeutralDark ? palette.border : "#3A506B",
                   },
                 ]}
               >
                 <TextInput
                   style={[
                     styles.passwordInput,
-                    isDarkMode && { color: "#F8FAFC" },
+                    isDarkMode && { color: palette.text },
                   ]}
                   placeholder="Confirm new password"
                   placeholderTextColor={isDarkMode ? "#64748B" : "#94A3B8"}
@@ -461,15 +453,17 @@ export function ChangePasswordModal({
                   }
                   activeOpacity={0.7}
                 >
-                  <IconSymbol
-                    name={
-                      isConfirmNewPasswordVisible
-                        ? "eye.slash.fill"
-                        : "eye.fill"
-                    }
-                    size={18}
-                    color={isDarkMode ? "#94A3B8" : "#64748B"}
-                  />
+                  {isConfirmNewPasswordVisible ? (
+                    <EyeOff
+                      size={18}
+                      color={isDarkMode ? "#94A3B8" : "#64748B"}
+                    />
+                  ) : (
+                    <Eye
+                      size={18}
+                      color={isDarkMode ? "#94A3B8" : "#64748B"}
+                    />
+                  )}
                 </TouchableOpacity>
               </View>
 
@@ -485,7 +479,7 @@ export function ChangePasswordModal({
                 <TouchableOpacity
                   style={[
                     styles.modalCancelBtn,
-                    isDarkMode && { backgroundColor: "#334155" },
+                    isDarkMode && { backgroundColor: isNeutralDark ? palette.surfaceElevated : "#334155" },
                   ]}
                   onPress={handleClose}
                   activeOpacity={0.7}
@@ -493,7 +487,7 @@ export function ChangePasswordModal({
                   <Text
                     style={[
                       styles.modalCancelText,
-                      isDarkMode && { color: "#F8FAFC" },
+                      isDarkMode && { color: palette.text },
                     ]}
                   >
                     Cancel
@@ -503,6 +497,7 @@ export function ChangePasswordModal({
                 <TouchableOpacity
                   style={[
                     styles.modalSaveBtn,
+                    isNeutralDark && { backgroundColor: palette.accentFill },
                     (isChangingPassword ||
                       newStrengthLevel !== "strong" ||
                       newPassword !== confirmNewPassword) &&
@@ -517,9 +512,11 @@ export function ChangePasswordModal({
                   activeOpacity={0.85}
                 >
                   {isChangingPassword ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
+                    <ActivityIndicator color={isNeutralDark ? palette.accentText : "#FFFFFF"} size="small" />
                   ) : (
-                    <Text style={styles.modalSaveText}>Update Password</Text>
+                    <Text style={[styles.modalSaveText, isNeutralDark && { color: palette.accentText }]}>
+                      Update Password
+                    </Text>
                   )}
                 </TouchableOpacity>
               </View>

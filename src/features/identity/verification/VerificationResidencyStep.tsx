@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ChevronRight } from 'lucide-react-native';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 import { CaloocanDistrict, CALOOCAN_DISTRICTS } from './types';
 
@@ -65,8 +65,8 @@ export function VerificationResidencyStep({
                   styles.districtCard,
                   isSelected && styles.districtCardActive,
                   isDarkMode && {
-                    backgroundColor: isSelected ? '#0369A1' : '#152238',
-                    borderColor: isSelected ? '#38BDF8' : dmBorder,
+                    backgroundColor: isSelected ? '#1E3A8A' : '#152238',
+                    borderColor: isSelected ? '#BFDBFE' : dmBorder,
                   },
                 ]}
                 onPress={() => handleSelectDistrict(district)}
@@ -130,7 +130,7 @@ export function VerificationResidencyStep({
           <Text style={[styles.dropdownValueText, { color: dmText }]}>
             {barangay}
           </Text>
-          <IconSymbol name="chevron.right" size={18} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+          <ChevronRight size={18} color={isDarkMode ? '#94A3B8' : '#64748B'} />
         </TouchableOpacity>
         <Text style={[styles.dropdownHintText, isDarkMode && { color: '#94A3B8' }]}>
           Tap to search and select from {activeDistrict.barangayCount} barangays in {activeDistrict.shortName}

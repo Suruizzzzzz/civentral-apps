@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   Animated,
@@ -13,11 +13,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge } from '@/src/components/ui/Badge';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { AppIcon, type AppIconName } from '@/src/components/ui/AppIcon';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { getStatusBadgeVariant } from '@/src/utils/statusTheme';
 import { formatDate } from '@/utils/dateUtils';
 import type { CitizenRenewalOverview } from '../api/renewalApi';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface RenewalStatusBottomSheetProps {
   visible: boolean;
@@ -27,7 +28,7 @@ export interface RenewalStatusBottomSheetProps {
 }
 
 interface StatusBannerConfig {
-  icon: string;
+  icon: AppIconName;
   color: string;
   bgLight: string;
   bgDark: string;
@@ -37,11 +38,14 @@ interface StatusBannerConfig {
   description: string;
 }
 
-function getRenewalStatusBanner(status?: string | null): StatusBannerConfig {
+function getRenewalStatusBanner(
+  status?: string | null,
+  isNeutralDark = false
+): StatusBannerConfig {
   switch (status) {
     case 'Completed':
       return {
-        icon: 'checkmark.circle.fill',
+        icon: 'circle-check',
         color: '#16A34A',
         bgLight: '#F0FDF4',
         bgDark: '#052E16',
@@ -54,7 +58,7 @@ function getRenewalStatusBanner(status?: string | null): StatusBannerConfig {
     case 'For Certificate':
     case 'Recommended for Continuation':
       return {
-        icon: 'doc.badge.arrow.up.fill',
+        icon: 'file-up',
         color: '#16A34A',
         bgLight: '#F0FDF4',
         bgDark: '#052E16',
@@ -66,12 +70,12 @@ function getRenewalStatusBanner(status?: string | null): StatusBannerConfig {
     case 'Under Review':
     case 'For Evaluation':
       return {
-        icon: 'clock.fill',
-        color: '#1E3A8A',
+        icon: 'clock',
+        color: isNeutralDark ? '#FFFFFF' : '#1E3A8A',
         bgLight: '#EFF6FF',
-        bgDark: '#172554',
+        bgDark: isNeutralDark ? '#272A30' : '#172554',
         borderLight: '#BFDBFE',
-        borderDark: '#1E3A8A',
+        borderDark: isNeutralDark ? '#3F3F46' : '#1E3A8A',
         title: 'Under Review',
         description: 'Your application is being evaluated by the scholarship committee.',
       };
@@ -79,12 +83,12 @@ function getRenewalStatusBanner(status?: string | null): StatusBannerConfig {
     case 'Submitted':
     default:
       return {
-        icon: 'checkmark.seal.fill',
-        color: '#1E3A8A',
+        icon: 'badge-check',
+        color: isNeutralDark ? '#FFFFFF' : '#1E3A8A',
         bgLight: '#EFF6FF',
-        bgDark: '#172554',
+        bgDark: isNeutralDark ? '#272A30' : '#172554',
         borderLight: '#BFDBFE',
-        borderDark: '#1E3A8A',
+        borderDark: isNeutralDark ? '#3F3F46' : '#1E3A8A',
         title: 'Application Submitted',
         description: 'Queued for coordinator verification.',
       };
@@ -98,6 +102,7 @@ export function RenewalStatusBottomSheet({
   onClose,
 }: RenewalStatusBottomSheetProps) {
   const insets = useSafeAreaInsets();
+  const { isNeutralDark, palette, card, primaryBtn, primaryBtnText } = useEducationTheme();
   const [cachedOverview, setCachedOverview] = useState<CitizenRenewalOverview | null>(overview);
 
   const {
@@ -125,7 +130,7 @@ export function RenewalStatusBottomSheet({
   const categoryLabel = displayOverview.program?.category_name?.toUpperCase() || null;
   const rawStatus = renewal.renewal_status || 'Submitted';
   const statusLabel = rawStatus.toUpperCase();
-  const banner = getRenewalStatusBanner(rawStatus);
+  const banner = getRenewalStatusBanner(rawStatus, isNeutralDark);
 
   const renewalWindowText =
     displayOverview.renewal_period?.opening_date && displayOverview.renewal_period?.closing_date
@@ -150,7 +155,13 @@ export function RenewalStatusBottomSheet({
       onRequestClose={() => animateClose()}
     >
       <View style={sheetStyles.overlay} accessibilityViewIsModal={true}>
-        <Animated.View style={[sheetStyles.backdrop, { opacity: backdropOpacity }]}>
+        <Animated.View
+          style={[
+            sheetStyles.backdrop,
+            { opacity: backdropOpacity },
+            isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+          ]}
+        >
           <Pressable style={sheetStyles.backdropTap} onPress={() => animateClose()} />
         </Animated.View>
 
@@ -161,10 +172,7 @@ export function RenewalStatusBottomSheet({
               paddingBottom: Math.max(insets.bottom + 20, 28),
               transform: [{ translateY }],
             },
-            isDarkMode && {
-              backgroundColor: '#1C2541',
-              borderColor: '#3A506B',
-            },
+            isDarkMode && card,
           ]}
         >
           {/* Drag Handle + Header */}
@@ -173,7 +181,7 @@ export function RenewalStatusBottomSheet({
               <View
                 style={[
                   sheetStyles.handleBar,
-                  isDarkMode && { backgroundColor: '#475569' },
+                  isDarkMode && { backgroundColor: isNeutralDark ? palette.border : '#475569' },
                 ]}
               />
             </View>
@@ -181,13 +189,13 @@ export function RenewalStatusBottomSheet({
             <View
               style={[
                 sheetStyles.header,
-                isDarkMode && { borderBottomColor: '#293548' },
+                isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#293548' },
               ]}
             >
               <View style={sheetStyles.headerMainRow}>
                 <View style={sheetStyles.headerTextCol}>
                   <Text
-                    style={[sheetStyles.title, isDarkMode && { color: '#F8FAFC' }]}
+                    style={[sheetStyles.title, isDarkMode && { color: palette.text }]}
                     numberOfLines={2}
                   >
                     {programName}
@@ -206,17 +214,16 @@ export function RenewalStatusBottomSheet({
                 <TouchableOpacity
                   style={[
                     sheetStyles.closeIconBtn,
-                    isDarkMode && { backgroundColor: '#0F172A' },
+                    isDarkMode && { backgroundColor: palette.bg },
                   ]}
                   onPress={() => animateClose()}
                   activeOpacity={0.75}
                   accessibilityRole="button"
                   accessibilityLabel="Dismiss renewal status"
                 >
-                  <Ionicons
-                    name="close"
+                  <X
                     size={17}
-                    color={isDarkMode ? '#CBD5E1' : '#475569'}
+                    color={isDarkMode ? palette.textSecondary : '#475569'}
                   />
                 </TouchableOpacity>
               </View>
@@ -239,9 +246,9 @@ export function RenewalStatusBottomSheet({
                 },
               ]}
             >
-              <IconSymbol name={banner.icon as any} size={18} color={banner.color} />
-              <Text style={[sheetStyles.bannerText, isDarkMode && { color: '#E2E8F0' }]}>
-                <Text style={[sheetStyles.bannerTitle, isDarkMode && { color: '#F8FAFC' }]}>
+              <AppIcon name={banner.icon} size={18} color={banner.color} />
+              <Text style={[sheetStyles.bannerText, isDarkMode && { color: palette.textSecondary }]}>
+                <Text style={[sheetStyles.bannerTitle, isDarkMode && { color: palette.text }]}>
                   {banner.title}
                 </Text>
                 {' — '}
@@ -253,7 +260,10 @@ export function RenewalStatusBottomSheet({
             <View
               style={[
                 sheetStyles.summaryCard,
-                isDarkMode && { backgroundColor: '#0F172A', borderColor: '#334155' },
+                isDarkMode && {
+                  backgroundColor: isNeutralDark ? palette.bg : '#0F172A',
+                  borderColor: isNeutralDark ? palette.border : '#334155',
+                },
               ]}
             >
               {summaryRows.map((row, index) => (
@@ -262,13 +272,13 @@ export function RenewalStatusBottomSheet({
                   style={[
                     sheetStyles.summaryRow,
                     index > 0 && sheetStyles.summaryRowBorder,
-                    index > 0 && isDarkMode && { borderTopColor: '#1E293B' },
+                    index > 0 && isDarkMode && { borderTopColor: palette.divider },
                   ]}
                 >
                   <Text
                     style={[
                       sheetStyles.summaryLabel,
-                      isDarkMode && { color: '#94A3B8' },
+                      isDarkMode && { color: palette.textMuted },
                     ]}
                   >
                     {row.label}
@@ -277,7 +287,13 @@ export function RenewalStatusBottomSheet({
                     style={[
                       sheetStyles.summaryValue,
                       row.isCode && sheetStyles.summaryCodeValue,
-                      isDarkMode && { color: row.isCode ? '#93C5FD' : '#F8FAFC' },
+                      isDarkMode && {
+                        color: row.isCode
+                          ? isNeutralDark
+                            ? palette.accent
+                            : '#93C5FD'
+                          : palette.text,
+                      },
                     ]}
                     numberOfLines={1}
                   >
@@ -291,13 +307,13 @@ export function RenewalStatusBottomSheet({
           {/* Footer Close Button */}
           <View style={sheetStyles.footer}>
             <TouchableOpacity
-              style={sheetStyles.closeButton}
+              style={[sheetStyles.closeButton, primaryBtn]}
               onPress={() => animateClose()}
               activeOpacity={0.85}
               accessibilityRole="button"
               accessibilityLabel="Close renewal status sheet"
             >
-              <Text style={sheetStyles.closeButtonText}>Close</Text>
+              <Text style={[sheetStyles.closeButtonText, primaryBtnText]}>Close</Text>
             </TouchableOpacity>
           </View>
         </Animated.View>

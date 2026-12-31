@@ -1,8 +1,10 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export default function BusinessIndexRoute() {
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) + 108 }]}>
       <View style={styles.content}>
         <Text style={styles.title}>Business Permits & Licensing</Text>
         <Text style={styles.sub}>Coming Soon — Business Permits Department Team</Text>

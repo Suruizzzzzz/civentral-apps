@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { EdgeInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Check, Circle, Clipboard, Clock, TriangleAlert, X } from 'lucide-react-native';
+import { useTheme } from '@/src/context/ThemeContext';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { TrackedItem } from '@/src/services/api-client';
 import { formatCurrency, formatDate } from '@/src/utils';
@@ -44,6 +45,7 @@ export function TrackerDetailSheet({
   handleCopyReference,
   selectedWorkflow,
 }: TrackerDetailSheetProps) {
+  const { isNeutralDark, palette } = useTheme();
   const [cachedApp, setCachedApp] = useState<MergedTrackedItem | null>(selectedApp);
 
   useEffect(() => {
@@ -87,7 +89,8 @@ export function TrackerDetailSheet({
     isPreApprovalGrant
       ? 'For Review'
       : displayApp.displayStatus || displayApp.status,
-    isDarkMode
+    isDarkMode,
+    isNeutralDark
   );
 
   const appRefCode = displayApp.details?.reference_number || displayApp.code || displayApp.id;
@@ -143,7 +146,7 @@ export function TrackerDetailSheet({
       animationType="none"
       onRequestClose={() => animateClose()}
     >
-      <View style={styles.sheetOverlay} accessibilityViewIsModal={true}>
+      <View style={[styles.sheetOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.68)' }]} accessibilityViewIsModal={true}>
         <Animated.View style={[styles.sheetBackdrop, { opacity: backdropOpacity }]}>
           <Pressable style={{ flex: 1 }} onPress={() => animateClose()} />
         </Animated.View>
@@ -152,13 +155,21 @@ export function TrackerDetailSheet({
           style={[
             styles.sheetCard,
             isDarkMode && styles.darkSheetCard,
+            isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
             { paddingBottom: Math.max(insets.bottom + 12, 20), transform: [{ translateY }] },
           ]}
         >
           {/* Draggable Handle + Header */}
           <View {...panHandlers}>
             <View style={{ paddingTop: 10, paddingBottom: 6 }}>
-              <View style={[styles.sheetHandle, { marginBottom: 0 }, isDarkMode && styles.darkSheetHandle]} />
+              <View
+                style={[
+                  styles.sheetHandle,
+                  { marginBottom: 0 },
+                  isDarkMode && styles.darkSheetHandle,
+                  isNeutralDark && { backgroundColor: palette.border },
+                ]}
+              />
             </View>
 
             <View style={[styles.sheetHeaderRow, { marginBottom: 10 }]}>
@@ -174,22 +185,39 @@ export function TrackerDetailSheet({
                       {statusInfo.label}
                     </Text>
                   </View>
-                  <Text style={[styles.sheetMetaText, { marginTop: 0 }, isDarkMode && styles.darkSheetMetaText]}>
+                  <Text
+                    style={[
+                      styles.sheetMetaText,
+                      { marginTop: 0 },
+                      isDarkMode && styles.darkSheetMetaText,
+                      isNeutralDark && { color: palette.textSecondary },
+                    ]}
+                  >
                     {getDepartmentLabel(selectedDomain)} • {displayApp.type}
                   </Text>
                 </View>
 
-                <Text style={[styles.sheetTitleText, isDarkMode && styles.darkSheetTitleText]}>
+                <Text
+                  style={[
+                    styles.sheetTitleText,
+                    isDarkMode && styles.darkSheetTitleText,
+                    isNeutralDark && { color: palette.text },
+                  ]}
+                >
                   {displayApp.serviceTitle}
                 </Text>
               </View>
 
               <TouchableOpacity
                 onPress={() => animateClose()}
-                style={[styles.sheetCloseBtn, isDarkMode && styles.darkSheetCloseBtn]}
+                style={[
+                  styles.sheetCloseBtn,
+                  isDarkMode && styles.darkSheetCloseBtn,
+                  isNeutralDark && { backgroundColor: palette.bg },
+                ]}
                 hitSlop={8}
               >
-                <IconSymbol name="xmark" size={16} color={isDarkMode ? '#CBD5E1' : '#475569'} />
+                <X size={16} color={isDarkMode ? palette.textSecondary : '#475569'} />
               </TouchableOpacity>
             </View>
           </View>
@@ -201,10 +229,10 @@ export function TrackerDetailSheet({
             {/* Unified Compact Summary Card */}
             <View
               style={{
-                backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
+                backgroundColor: isDarkMode ? (isNeutralDark ? palette.bg : '#0F172A') : '#F8FAFC',
                 borderRadius: 12,
                 borderWidth: 1,
-                borderColor: isDarkMode ? '#293548' : '#E2E8F0',
+                borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#293548') : '#E2E8F0',
                 paddingHorizontal: 12,
                 paddingVertical: 4,
                 marginBottom: 14,
@@ -212,7 +240,13 @@ export function TrackerDetailSheet({
             >
               {/* Application Ref. */}
               <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
-                <Text style={[styles.sheetDetailLabel, isDarkMode && styles.darkSheetDetailLabel]}>
+                <Text
+                  style={[
+                    styles.sheetDetailLabel,
+                    isDarkMode && styles.darkSheetDetailLabel,
+                    isNeutralDark && { color: palette.textMuted },
+                  ]}
+                >
                   Application Ref.
                 </Text>
                 <TouchableOpacity
@@ -224,6 +258,7 @@ export function TrackerDetailSheet({
                     style={[
                       styles.refCodeText,
                       isDarkMode && styles.darkRefCodeText,
+                      isNeutralDark && { color: palette.textSecondary },
                       copiedId === `sheet-${displayApp.id}` && {
                         color: isDarkMode ? '#4ADE80' : '#16A34A',
                       },
@@ -231,24 +266,32 @@ export function TrackerDetailSheet({
                   >
                     {displayApp.code || displayApp.id}
                   </Text>
-                  <IconSymbol
-                    name={copiedId === `sheet-${displayApp.id}` ? 'checkmark' : 'clipboard'}
-                    size={13}
-                    color={
-                      copiedId === `sheet-${displayApp.id}`
-                        ? isDarkMode ? '#4ADE80' : '#16A34A'
-                        : isDarkMode ? '#BFDBFE' : '#1E3A8A'
-                    }
-                  />
+                  {copiedId === `sheet-${displayApp.id}` ? (
+                    <Check
+                      size={13}
+                      color={isDarkMode ? '#4ADE80' : '#16A34A'}
+                    />
+                  ) : (
+                    <Clipboard
+                      size={13}
+                      color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                    />
+                  )}
                 </TouchableOpacity>
               </View>
 
               {/* Grant Release Ref. (if attached) */}
               {attachedGrant && grantWorkflow ? (
                 <>
-                  <View style={{ height: 1, backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' }} />
+                  <View style={{ height: 1, backgroundColor: isDarkMode ? (isNeutralDark ? palette.divider : '#1E293B') : '#E2E8F0' }} />
                   <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
-                    <Text style={[styles.sheetDetailLabel, isDarkMode && styles.darkSheetDetailLabel]}>
+                    <Text
+                      style={[
+                        styles.sheetDetailLabel,
+                        isDarkMode && styles.darkSheetDetailLabel,
+                        isNeutralDark && { color: palette.textMuted },
+                      ]}
+                    >
                       Grant Release Ref.
                     </Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -256,7 +299,7 @@ export function TrackerDetailSheet({
                         style={{
                           fontSize: 11,
                           fontWeight: '600',
-                          color: isDarkMode ? '#94A3B8' : '#64748B',
+                          color: isDarkMode ? palette.textMuted : '#64748B',
                         }}
                       >
                         {grantWorkflow.currentStageNumber}/{grantWorkflow.totalStages} stages
@@ -270,6 +313,7 @@ export function TrackerDetailSheet({
                           style={[
                             styles.refCodeText,
                             isDarkMode && styles.darkRefCodeText,
+                            isNeutralDark && { color: palette.textSecondary },
                             copiedId === `sheet-grant-${attachedGrant.id}` && {
                               color: isDarkMode ? '#4ADE80' : '#16A34A',
                             },
@@ -277,15 +321,17 @@ export function TrackerDetailSheet({
                         >
                           {attachedGrant.code || attachedGrant.id}
                         </Text>
-                        <IconSymbol
-                          name={copiedId === `sheet-grant-${attachedGrant.id}` ? 'checkmark' : 'clipboard'}
-                          size={13}
-                          color={
-                            copiedId === `sheet-grant-${attachedGrant.id}`
-                              ? isDarkMode ? '#4ADE80' : '#16A34A'
-                              : isDarkMode ? '#BFDBFE' : '#1E3A8A'
-                          }
-                        />
+                        {copiedId === `sheet-grant-${attachedGrant.id}` ? (
+                          <Check
+                            size={13}
+                            color={isDarkMode ? '#4ADE80' : '#16A34A'}
+                          />
+                        ) : (
+                          <Clipboard
+                            size={13}
+                            color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                          />
+                        )}
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -295,15 +341,21 @@ export function TrackerDetailSheet({
               {/* Grant Allocation / Breakdown */}
               {isPreApprovalGrant ? (
                 <>
-                  <View style={{ height: 1, backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' }} />
+                  <View style={{ height: 1, backgroundColor: isDarkMode ? (isNeutralDark ? palette.divider : '#1E293B') : '#E2E8F0' }} />
                   <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
-                    <Text style={[styles.sheetDetailLabel, isDarkMode && styles.darkSheetDetailLabel]}>
+                    <Text
+                      style={[
+                        styles.sheetDetailLabel,
+                        isDarkMode && styles.darkSheetDetailLabel,
+                        isNeutralDark && { color: palette.textMuted },
+                      ]}
+                    >
                       Grant Allocation
                     </Text>
                     <Text
                       style={[
                         styles.sheetDetailValue,
-                        { fontWeight: '700', color: isDarkMode ? '#94A3B8' : '#64748B' },
+                        { fontWeight: '700', color: isDarkMode ? palette.textMuted : '#64748B' },
                       ]}
                     >
                       Pending
@@ -314,12 +366,24 @@ export function TrackerDetailSheet({
                 <>
                   {tuitionAmount !== null ? (
                     <>
-                      <View style={{ height: 1, backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' }} />
+                      <View style={{ height: 1, backgroundColor: isDarkMode ? (isNeutralDark ? palette.divider : '#1E293B') : '#E2E8F0' }} />
                       <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
-                        <Text style={[styles.sheetDetailLabel, isDarkMode && styles.darkSheetDetailLabel]}>
+                        <Text
+                          style={[
+                            styles.sheetDetailLabel,
+                            isDarkMode && styles.darkSheetDetailLabel,
+                            isNeutralDark && { color: palette.textMuted },
+                          ]}
+                        >
                           Tuition Grant
                         </Text>
-                        <Text style={[styles.sheetDetailValue, isDarkMode && styles.darkSheetDetailValue]}>
+                        <Text
+                          style={[
+                            styles.sheetDetailValue,
+                            isDarkMode && styles.darkSheetDetailValue,
+                            isNeutralDark && { color: palette.text },
+                          ]}
+                        >
                           {formatCurrency(tuitionAmount)}
                         </Text>
                       </View>
@@ -328,25 +392,38 @@ export function TrackerDetailSheet({
 
                   {stipendAmount !== null ? (
                     <>
-                      <View style={{ height: 1, backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' }} />
+                      <View style={{ height: 1, backgroundColor: isDarkMode ? (isNeutralDark ? palette.divider : '#1E293B') : '#E2E8F0' }} />
                       <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
-                        <Text style={[styles.sheetDetailLabel, isDarkMode && styles.darkSheetDetailLabel]}>
+                        <Text
+                          style={[
+                            styles.sheetDetailLabel,
+                            isDarkMode && styles.darkSheetDetailLabel,
+                            isNeutralDark && { color: palette.textMuted },
+                          ]}
+                        >
                           Stipend
                         </Text>
-                        <Text style={[styles.sheetDetailValue, isDarkMode && styles.darkSheetDetailValue]}>
+                        <Text
+                          style={[
+                            styles.sheetDetailValue,
+                            isDarkMode && styles.darkSheetDetailValue,
+                            isNeutralDark && { color: palette.text },
+                          ]}
+                        >
                           {formatCurrency(stipendAmount)}
                         </Text>
                       </View>
                     </>
                   ) : null}
 
-                  <View style={{ height: 1, backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' }} />
+                  <View style={{ height: 1, backgroundColor: isDarkMode ? (isNeutralDark ? palette.divider : '#1E293B') : '#E2E8F0' }} />
                   <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
                     <Text
                       style={[
                         styles.sheetDetailLabel,
                         isDarkMode && styles.darkSheetDetailLabel,
-                        hasBreakdown && { fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' },
+                        isNeutralDark && { color: palette.textMuted },
+                        hasBreakdown && { fontWeight: '700', color: isDarkMode ? palette.text : '#0F172A' },
                       ]}
                     >
                       {totalLabel}
@@ -358,21 +435,40 @@ export function TrackerDetailSheet({
                 </>
               ) : null}
 
-              <View style={{ height: 1, backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0' }} />
+              <View style={{ height: 1, backgroundColor: isDarkMode ? (isNeutralDark ? palette.divider : '#1E293B') : '#E2E8F0' }} />
 
               {/* Last Updated (shown once) */}
               <View style={[styles.sheetDetailRow, { paddingVertical: 8 }]}>
-                <Text style={[styles.sheetDetailLabel, isDarkMode && styles.darkSheetDetailLabel]}>
+                <Text
+                  style={[
+                    styles.sheetDetailLabel,
+                    isDarkMode && styles.darkSheetDetailLabel,
+                    isNeutralDark && { color: palette.textMuted },
+                  ]}
+                >
                   Last Updated
                 </Text>
-                <Text style={[styles.sheetDetailValue, { fontWeight: '700' }, isDarkMode && styles.darkSheetDetailValue]}>
+                <Text
+                  style={[
+                    styles.sheetDetailValue,
+                    { fontWeight: '700' },
+                    isDarkMode && styles.darkSheetDetailValue,
+                    isNeutralDark && { color: palette.text },
+                  ]}
+                >
                   {appUpdatedDate}
                 </Text>
               </View>
             </View>
 
             {/* Workflow Milestones */}
-            <Text style={[styles.sheetSectionTitle, isDarkMode && styles.darkSheetSectionTitle]}>
+            <Text
+              style={[
+                styles.sheetSectionTitle,
+                isDarkMode && styles.darkSheetSectionTitle,
+                isNeutralDark && { color: palette.textMuted },
+              ]}
+            >
               WORKFLOW PROGRESS · {displayWorkflow.currentStageNumber} OF {displayWorkflow.totalStages}
             </Text>
 
@@ -397,28 +493,27 @@ export function TrackerDetailSheet({
                           ? styles.milestoneIconWarning
                           : isActive
                           ? (isDarkMode ? styles.darkMilestoneIconActive : styles.milestoneIconActive)
-                          : [styles.milestoneIconPending, isDarkMode && styles.darkMilestoneIconPending],
+                          : [
+                              styles.milestoneIconPending,
+                              isDarkMode && styles.darkMilestoneIconPending,
+                              isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
+                            ],
                       ]}
                     >
-                      <IconSymbol
-                        name={
-                          isDone
-                            ? 'checkmark'
-                            : isDanger
-                            ? 'xmark'
-                            : isWarning
-                            ? 'exclamationmark.triangle.fill'
-                            : isActive
-                            ? 'clock.fill'
-                            : 'circle'
-                        }
-                        size={13}
-                        color={
-                          isDone || isActive || isWarning || isDanger
-                            ? '#FFFFFF'
-                            : isDarkMode ? '#64748B' : '#94A3B8'
-                        }
-                      />
+                      {isDone ? (
+                        <Check size={13} color="#FFFFFF" />
+                      ) : isDanger ? (
+                        <X size={13} color="#FFFFFF" />
+                      ) : isWarning ? (
+                        <TriangleAlert size={13} color="#FFFFFF" />
+                      ) : isActive ? (
+                        <Clock size={13} color="#FFFFFF" />
+                      ) : (
+                        <Circle
+                          size={13}
+                          color={isDarkMode ? (isNeutralDark ? palette.textMuted : '#64748B') : '#94A3B8'}
+                        />
+                      )}
                     </View>
                     {!isLast ? (
                       <View
@@ -429,6 +524,7 @@ export function TrackerDetailSheet({
                             : [
                                 styles.milestoneConnectorPending,
                                 isDarkMode && styles.darkMilestoneConnectorPending,
+                                isNeutralDark && { backgroundColor: palette.border },
                               ],
                         ]}
                       />
@@ -436,10 +532,22 @@ export function TrackerDetailSheet({
                   </View>
 
                   <View style={[styles.milestoneContent, isLast && styles.milestoneContentLast]}>
-                    <Text style={[styles.milestoneTitle, isDarkMode && styles.darkMilestoneTitle]}>
+                    <Text
+                      style={[
+                        styles.milestoneTitle,
+                        isDarkMode && styles.darkMilestoneTitle,
+                        isNeutralDark && { color: palette.text },
+                      ]}
+                    >
                       {milestone.step}. {milestone.title}
                     </Text>
-                    <Text style={[styles.milestoneSub, isDarkMode && styles.darkMilestoneSub]}>
+                    <Text
+                      style={[
+                        styles.milestoneSub,
+                        isDarkMode && styles.darkMilestoneSub,
+                        isNeutralDark && { color: palette.textMuted },
+                      ]}
+                    >
                       {milestone.description}
                     </Text>
                   </View>
@@ -449,16 +557,23 @@ export function TrackerDetailSheet({
           </ScrollView>
 
           {/* Footer Secondary Close Button */}
-          <View style={[styles.sheetActionsRow, isDarkMode && { borderTopColor: '#293548' }]}>
+          <View style={[styles.sheetActionsRow, isDarkMode && { borderTopColor: isNeutralDark ? palette.divider : '#293548' }]}>
             <TouchableOpacity
               style={[
                 styles.sheetSecondaryBtn,
                 isDarkMode && styles.darkSheetSecondaryBtn,
+                isNeutralDark && { backgroundColor: palette.surfaceElevated, borderColor: palette.border },
               ]}
               onPress={() => animateClose()}
               activeOpacity={0.8}
             >
-              <Text style={[styles.sheetSecondaryBtnText, isDarkMode && styles.darkSheetSecondaryBtnText]}>
+              <Text
+                style={[
+                  styles.sheetSecondaryBtnText,
+                  isDarkMode && styles.darkSheetSecondaryBtnText,
+                  isNeutralDark && { color: palette.textSecondary },
+                ]}
+              >
                 Close
               </Text>
             </TouchableOpacity>

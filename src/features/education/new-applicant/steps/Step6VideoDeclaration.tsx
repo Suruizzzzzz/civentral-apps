@@ -6,8 +6,16 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import {
+  ChevronLeft,
+  CircleAlert,
+  CircleCheck,
+  File as FileIcon,
+  Square,
+  SquareCheck,
+  TriangleAlert,
+  User,
+} from 'lucide-react-native';
 import { isIdPhotoRequirement } from '@/src/utils/idPhotoPicker';
 import {
   PartnerSchoolLookupItem,
@@ -15,6 +23,7 @@ import {
 } from '../api/ScholarshipProgramApi';
 import { SelectedFileState } from './Step5DocumentUploads';
 import { styles } from '../styles/NewApplicantApplication.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface Step6VideoDeclarationProps {
   programName?: string;
@@ -227,6 +236,9 @@ export function Step6VideoDeclaration({
   onBack,
   onSubmitPress,
 }: Step6VideoDeclarationProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText, iconTile } =
+    useEducationTheme();
+  const resolvedDark = isDarkMode ?? themeDark;
   const applicantName =
     [firstName.trim(), middleName.trim(), lastName.trim(), suffix.trim()]
       .filter(Boolean)
@@ -256,15 +268,15 @@ export function Step6VideoDeclaration({
       : '';
   const showIdPortrait = portraitUri.length > 0;
 
-  const surfaceColor = isDarkMode ? '#111827' : '#FFFFFF';
-  const cardBorderColor = isDarkMode ? '#334155' : '#CBD5E1';
-  const sectionHeaderBg = isDarkMode ? '#1E293B' : '#F8FAFC';
-  const hairlineColor = isDarkMode ? '#1E293B' : '#F1F5F9';
-  const labelColor = isDarkMode ? '#94A3B8' : '#64748B';
-  const valueColor = isDarkMode ? '#F8FAFC' : '#0F172A';
-  const sectionTitleColor = isDarkMode ? '#E2E8F0' : '#1E293B';
-  const accentColor = isDarkMode ? '#93C5FD' : '#1E3A8A';
-  const iconBadgeBg = isDarkMode ? '#172554' : '#EFF6FF';
+  const surfaceColor = resolvedDark ? (isNeutralDark ? card.backgroundColor : '#111827') : '#FFFFFF';
+  const cardBorderColor = resolvedDark ? (isNeutralDark ? palette.border : '#334155') : '#CBD5E1';
+  const sectionHeaderBg = resolvedDark ? (isNeutralDark ? elevated.backgroundColor : '#1E293B') : '#F8FAFC';
+  const hairlineColor = resolvedDark ? (isNeutralDark ? palette.divider : '#1E293B') : '#F1F5F9';
+  const labelColor = resolvedDark ? palette.textMuted : '#64748B';
+  const valueColor = resolvedDark ? palette.text : '#0F172A';
+  const sectionTitleColor = resolvedDark ? palette.textSecondary : '#1E293B';
+  const accentColor = resolvedDark ? (isNeutralDark ? palette.accent : '#93C5FD') : '#1E3A8A';
+  const iconBadgeBg = resolvedDark ? (isNeutralDark ? iconTile.backgroundColor : '#172554') : '#EFF6FF';
 
   const dossierContainerStyle = {
     backgroundColor: surfaceColor,
@@ -359,7 +371,7 @@ export function Step6VideoDeclaration({
         </Text>
         <View
           style={{
-            backgroundColor: isDarkMode ? '#334155' : '#E2E8F0',
+            backgroundColor: resolvedDark ? (isNeutralDark ? elevated.backgroundColor : '#334155') : '#E2E8F0',
             borderRadius: 12,
             paddingHorizontal: 8,
             paddingVertical: 2,
@@ -369,7 +381,7 @@ export function Step6VideoDeclaration({
             style={{
               fontSize: 11,
               fontWeight: '600',
-              color: isDarkMode ? '#F1F5F9' : '#334155',
+              color: resolvedDark ? palette.text : '#334155',
               fontVariant: ['tabular-nums'],
             }}
           >
@@ -426,12 +438,10 @@ export function Step6VideoDeclaration({
             <View
               style={{
                 backgroundColor: isVerifiedCitizen
-                  ? isDarkMode
+                  ? resolvedDark
                     ? '#052E16'
                     : '#E8F5E9'
-                  : isDarkMode
-                    ? '#1E293B'
-                    : '#F1F5F9',
+                  : sectionHeaderBg,
                 borderWidth: 1,
                 borderColor: isVerifiedCitizen
                   ? isDarkMode
@@ -483,7 +493,7 @@ export function Step6VideoDeclaration({
               borderRadius: 10,
               borderWidth: 1,
               borderColor: cardBorderColor,
-              backgroundColor: isDarkMode ? '#1E293B' : '#F8FAFC',
+              backgroundColor: sectionHeaderBg,
               flexShrink: 0,
             }}
             resizeMode="cover"
@@ -503,7 +513,7 @@ export function Step6VideoDeclaration({
               flexShrink: 0,
             }}
           >
-            <IconSymbol name="person.fill" size={26} color={accentColor} />
+            <User size={26} color={accentColor} />
           </View>
         )}
       </View>
@@ -833,8 +843,7 @@ export function Step6VideoDeclaration({
                 Academic Standing
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <IconSymbol
-                  name="checkmark.circle.fill"
+                <CircleCheck
                   size={15}
                   color={isDarkMode ? '#4ADE80' : '#2E7D32'}
                 />
@@ -904,17 +913,17 @@ export function Step6VideoDeclaration({
                     width: 28,
                     height: 28,
                     borderRadius: 6,
-                    backgroundColor: isDarkMode ? '#1E293B' : '#F1F5F9',
+                    backgroundColor: resolvedDark ? (isNeutralDark ? elevated.backgroundColor : '#1E293B') : '#F1F5F9',
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
                   }}
                 >
-                  <IconSymbol
-                    name={isIdSlot ? 'person.fill' : 'doc.fill'}
-                    size={13}
-                    color={labelColor}
-                  />
+                  {isIdSlot ? (
+                    <User size={13} color={labelColor} />
+                  ) : (
+                    <FileIcon size={13} color={labelColor} />
+                  )}
                 </View>
 
                 <View style={{ flex: 1, minWidth: 0 }}>
@@ -959,19 +968,17 @@ export function Step6VideoDeclaration({
                     flexShrink: 0,
                   }}
                 >
-                  <IconSymbol
-                    name={file ? 'checkmark.circle.fill' : 'exclamationmark.circle.fill'}
-                    size={11}
-                    color={
-                      file
-                        ? isDarkMode
-                          ? '#4ADE80'
-                          : '#2E7D32'
-                        : isDarkMode
-                          ? '#FBBF24'
-                          : '#E65100'
-                    }
-                  />
+                  {file ? (
+                    <CircleCheck
+                      size={11}
+                      color={isDarkMode ? '#4ADE80' : '#2E7D32'}
+                    />
+                  ) : (
+                    <CircleAlert
+                      size={11}
+                      color={isDarkMode ? '#FBBF24' : '#E65100'}
+                    />
+                  )}
                   <Text
                     style={{
                       fontSize: 10,
@@ -1002,13 +1009,15 @@ export function Step6VideoDeclaration({
           borderRadius: 14,
           borderWidth: 1,
           borderColor: isDeclarationChecked
-            ? '#1E3A8A'
-            : isDarkMode
-              ? '#1E293B'
+            ? isNeutralDark
+              ? palette.accentBorder
+              : '#1E3A8A'
+            : resolvedDark
+              ? (isNeutralDark ? palette.border : '#1E293B')
               : '#E2E8F0',
           backgroundColor: isDeclarationChecked
-            ? isDarkMode
-              ? '#172554'
+            ? resolvedDark
+              ? palette.accentSurface
               : '#EFF6FF'
             : surfaceColor,
         }}
@@ -1017,20 +1026,18 @@ export function Step6VideoDeclaration({
         activeOpacity={0.8}
       >
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-          <Ionicons
-            name={isDeclarationChecked ? 'checkbox' : 'square-outline'}
-            size={21}
-            color={
-              isDeclarationChecked
-                ? isDarkMode
-                  ? '#93C5FD'
-                  : '#1E3A8A'
-                : isDarkMode
-                  ? '#64748B'
-                  : '#94A3B8'
-            }
-          />
-          <Text style={{ fontSize: 13, color: isDarkMode ? '#CBD5E1' : '#334155', flex: 1, lineHeight: 19 }}>
+          {isDeclarationChecked ? (
+            <SquareCheck
+              size={21}
+              color={accentColor}
+            />
+          ) : (
+            <Square
+              size={21}
+              color={resolvedDark ? palette.textMuted : '#94A3B8'}
+            />
+          )}
+          <Text style={{ fontSize: 13, color: resolvedDark ? palette.textSecondary : '#334155', flex: 1, lineHeight: 19 }}>
             I confirm that all information and uploaded documents are accurate and authentic, and I am not currently receiving another government or institutional scholarship.
           </Text>
         </View>
@@ -1041,16 +1048,16 @@ export function Step6VideoDeclaration({
           style={{
             padding: 12,
             borderRadius: 12,
-            backgroundColor: isDarkMode ? '#450A0A' : '#FEF2F2',
+            backgroundColor: resolvedDark ? '#450A0A' : '#FEF2F2',
             borderWidth: 1,
-            borderColor: isDarkMode ? '#991B1B' : '#FECACA',
+            borderColor: resolvedDark ? '#991B1B' : '#FECACA',
             flexDirection: 'row',
             alignItems: 'flex-start',
             gap: 8,
           }}
         >
-          <IconSymbol name="exclamationmark.triangle.fill" size={16} color={isDarkMode ? '#FCA5A5' : '#DC2626'} />
-          <Text style={{ flex: 1, fontSize: 12.5, color: isDarkMode ? '#FECACA' : '#991B1B', lineHeight: 18 }}>
+          <TriangleAlert size={16} color={resolvedDark ? '#FCA5A5' : '#DC2626'} />
+          <Text style={{ flex: 1, fontSize: 12.5, color: resolvedDark ? '#FECACA' : '#991B1B', lineHeight: 18 }}>
             {submitError}
           </Text>
         </View>
@@ -1061,7 +1068,7 @@ export function Step6VideoDeclaration({
           {typeof uploadProgress === 'number' && uploadProgress > 0 ? (
             <View style={{ gap: 5 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: isDarkMode ? '#93C5FD' : '#1E3A8A' }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: accentColor }}>
                   {uploadProgress >= 100
                     ? 'Finalizing submission...'
                     : `Uploading documents... ${uploadProgress}%`}
@@ -1070,7 +1077,7 @@ export function Step6VideoDeclaration({
                   style={{
                     fontSize: 11.5,
                     fontWeight: '700',
-                    color: isDarkMode ? '#93C5FD' : '#1E3A8A',
+                    color: accentColor,
                     fontVariant: ['tabular-nums'],
                   }}
                 >
@@ -1081,7 +1088,7 @@ export function Step6VideoDeclaration({
                 style={{
                   height: 4,
                   borderRadius: 999,
-                  backgroundColor: isDarkMode ? '#1E293B' : '#E2E8F0',
+                  backgroundColor: resolvedDark ? (isNeutralDark ? elevated.backgroundColor : '#1E293B') : '#E2E8F0',
                   overflow: 'hidden',
                 }}
               >
@@ -1089,7 +1096,7 @@ export function Step6VideoDeclaration({
                   style={{
                     height: '100%',
                     width: `${Math.min(100, Math.max(0, uploadProgress))}%`,
-                    backgroundColor: isDarkMode ? '#60A5FA' : '#1E3A8A',
+                    backgroundColor: resolvedDark ? (isNeutralDark ? palette.accentFill : '#60A5FA') : '#1E3A8A',
                     borderRadius: 999,
                   }}
                 />
@@ -1098,7 +1105,7 @@ export function Step6VideoDeclaration({
           ) : null}
 
           {isSlowConnection ? (
-            <Text style={{ fontSize: 12, color: isDarkMode ? '#FBBF24' : '#B45309', textAlign: 'center', lineHeight: 17 }}>
+            <Text style={{ fontSize: 12, color: resolvedDark ? '#FBBF24' : '#B45309', textAlign: 'center', lineHeight: 17 }}>
               {typeof uploadProgress === 'number' && uploadProgress >= 100
                 ? 'Waiting for server confirmation — please keep this screen open.'
                 : 'Slow connection detected — still uploading your documents, please keep this screen open.'}
@@ -1112,20 +1119,21 @@ export function Step6VideoDeclaration({
         <TouchableOpacity
           style={[
             styles.wizardBackBtn,
-            isDarkMode && { backgroundColor: '#111827', borderColor: '#334155' },
+            resolvedDark && (isNeutralDark ? elevated : { backgroundColor: '#111827', borderColor: '#334155' }),
             isSubmitting && { opacity: 0.5 },
           ]}
           onPress={onBack}
           disabled={isSubmitting}
           activeOpacity={0.8}
         >
-          <IconSymbol name="chevron.left" size={14} color={isDarkMode ? '#F8FAFC' : '#475569'} />
-          <Text style={[styles.wizardBackBtnText, isDarkMode && { color: '#F8FAFC' }]}>Back</Text>
+          <ChevronLeft size={14} color={resolvedDark ? palette.text : '#475569'} />
+          <Text style={[styles.wizardBackBtnText, resolvedDark && { color: palette.text }]}>Back</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[
             styles.wizardNextBtn,
+            isNeutralDark && isFormValid && !isSubmitting && primaryBtn,
             (!isFormValid || isSubmitting) && styles.wizardNextBtnDisabled,
           ]}
           onPress={onSubmitPress}
@@ -1134,15 +1142,15 @@ export function Step6VideoDeclaration({
         >
           {isSubmitting ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <ActivityIndicator color="#FFFFFF" size="small" />
-              <Text style={styles.wizardNextBtnText}>
+              <ActivityIndicator color={isNeutralDark ? palette.accentText : '#FFFFFF'} size="small" />
+              <Text style={[styles.wizardNextBtnText, isNeutralDark && primaryBtnText]}>
                 {typeof uploadProgress === 'number' && uploadProgress > 0 && uploadProgress < 100
                   ? `Uploading... ${uploadProgress}%`
                   : 'Submitting application...'}
               </Text>
             </View>
           ) : (
-            <Text style={styles.wizardNextBtnText}>Submit Application</Text>
+            <Text style={[styles.wizardNextBtnText, isNeutralDark && isFormValid && primaryBtnText]}>Submit Application</Text>
           )}
         </TouchableOpacity>
       </View>

@@ -8,11 +8,21 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import {
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  CircleX,
+  GraduationCap,
+  Pencil,
+  Search,
+  X,
+} from 'lucide-react-native';
 import { PartnerSchoolLookupItem } from '../api/ScholarshipProgramApi';
 import { CourseSuggestion } from '../constants/courseSuggestions';
 import { styles } from '../styles/NewApplicantApplication.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface FullVideoGuideModalProps {
   visible: boolean;
@@ -24,9 +34,12 @@ export interface FullVideoGuideModalProps {
 export function FullVideoGuideModal({
   visible,
   onClose,
-  isDarkMode,
+  isDarkMode: propDark,
   videoDeclarationGuideImg,
 }: FullVideoGuideModalProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated } = useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
+
   return (
     <Modal
       visible={visible}
@@ -34,19 +47,19 @@ export function FullVideoGuideModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.fullImageModalOverlay}>
-        <View style={[styles.fullImageModalCard, isDarkMode && { backgroundColor: '#1E293B' }]}>
+      <View style={[styles.fullImageModalOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.85)' }]}>
+        <View style={[styles.fullImageModalCard, isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B' })]}>
           <View style={styles.fullImageModalHeader}>
-            <Text style={[styles.fullImageModalTitle, isDarkMode && { color: '#F8FAFC' }]}>
+            <Text style={[styles.fullImageModalTitle, isDarkMode && { color: palette.text }]}>
               Video Declaration Guide
             </Text>
             <TouchableOpacity
-              style={[styles.fullImageModalCloseBtn, isDarkMode && { backgroundColor: '#334155' }]}
+              style={[styles.fullImageModalCloseBtn, isDarkMode && (isNeutralDark ? elevated : { backgroundColor: '#334155' })]}
               onPress={onClose}
               activeOpacity={0.7}
             >
-              <IconSymbol name="xmark.circle.fill" size={14} color={isDarkMode ? '#F8FAFC' : '#475569'} />
-              <Text style={[styles.fullImageModalCloseText, isDarkMode && { color: '#F8FAFC' }]}>Close</Text>
+              <CircleX size={14} color={isDarkMode ? palette.text : '#475569'} />
+              <Text style={[styles.fullImageModalCloseText, isDarkMode && { color: palette.text }]}>Close</Text>
             </TouchableOpacity>
           </View>
 
@@ -78,7 +91,7 @@ export interface SchoolModalProps {
 export function SchoolModal({
   visible,
   onClose,
-  isDarkMode,
+  isDarkMode: propDark,
   schoolSearchQuery,
   setSchoolSearchQuery,
   onSelectManual,
@@ -86,6 +99,10 @@ export function SchoolModal({
   selectedPartnerSchoolId,
   onSelectSchool,
 }: SchoolModalProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, iconTile } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
+
   return (
     <Modal
       visible={visible}
@@ -94,22 +111,22 @@ export function SchoolModal({
       onRequestClose={onClose}
     >
       <TouchableOpacity
-        style={styles.modalBackdrop}
+        style={[styles.modalBackdrop, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}
         activeOpacity={1}
         onPress={onClose}
       >
         <TouchableOpacity
           activeOpacity={1}
-          style={[styles.schoolModalContainer, isDarkMode && { backgroundColor: '#0F172A' }]}
+          style={[styles.schoolModalContainer, isDarkMode && { backgroundColor: isNeutralDark ? palette.bg : '#0F172A' }]}
           onPress={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <View style={styles.schoolModalHeader}>
             <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={[styles.schoolModalTitle, isDarkMode && { color: '#F8FAFC' }]}>
+              <Text style={[styles.schoolModalTitle, isDarkMode && { color: palette.text }]}>
                 Select Partner School
               </Text>
-              <Text style={[styles.schoolModalSubtitle, isDarkMode && { color: '#94A3B8' }]}>
+              <Text style={[styles.schoolModalSubtitle, isDarkMode && { color: palette.textMuted }]}>
                 Choose from accredited partner institutions
               </Text>
             </View>
@@ -118,49 +135,54 @@ export function SchoolModal({
               onPress={onClose}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Ionicons name="close" size={22} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+              <X size={22} color={isDarkMode ? palette.textMuted : '#64748B'} />
             </TouchableOpacity>
           </View>
 
           {/* Search Input */}
-          <View style={[styles.schoolSearchContainer, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-            <Ionicons name="search" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+          <View style={[styles.schoolSearchContainer, isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' })]}>
+            <Search size={16} color={isDarkMode ? palette.textMuted : '#64748B'} />
             <TextInput
-              style={[styles.schoolSearchInput, isDarkMode && { color: '#F8FAFC' }]}
+              style={[styles.schoolSearchInput, isDarkMode && { color: palette.text }]}
               value={schoolSearchQuery}
               onChangeText={setSchoolSearchQuery}
               placeholder="Search school name or code..."
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={isDarkMode ? palette.textMuted : '#94A3B8'}
               autoCapitalize="none"
               clearButtonMode="while-editing"
             />
             {schoolSearchQuery.length > 0 ? (
               <TouchableOpacity onPress={() => setSchoolSearchQuery('')}>
-                <Ionicons name="close-circle" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+                <CircleX size={16} color={isDarkMode ? palette.textMuted : '#64748B'} />
               </TouchableOpacity>
             ) : null}
           </View>
 
           {/* "School not listed? Enter manually" banner */}
           <TouchableOpacity
-            style={[styles.manualSchoolBanner, isDarkMode && { backgroundColor: '#082F49', borderColor: '#1E3A8A' }]}
+            style={[
+              styles.manualSchoolBanner,
+              isDarkMode && (isNeutralDark
+                ? { backgroundColor: palette.accentSurface, borderColor: palette.accentBorder }
+                : { backgroundColor: '#082F49', borderColor: '#1E3A8A' }),
+            ]}
             onPress={onSelectManual}
             activeOpacity={0.7}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-              <View style={styles.manualSchoolIconCircle}>
-                <Ionicons name="pencil" size={14} color="#FFFFFF" />
+              <View style={[styles.manualSchoolIconCircle, isNeutralDark && iconTile]}>
+                <Pencil size={14} color={isNeutralDark ? palette.accent : '#FFFFFF'} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.manualSchoolTitle, isDarkMode && { color: '#BFDBFE' }]}>
+                <Text style={[styles.manualSchoolTitle, isDarkMode && { color: palette.accent }]}>
                   School not listed? Enter manually
                 </Text>
-                <Text style={[styles.manualSchoolSubtitle, isDarkMode && { color: '#BFDBFE' }]}>
+                <Text style={[styles.manualSchoolSubtitle, isDarkMode && { color: isNeutralDark ? palette.textSecondary : '#BFDBFE' }]}>
                   Apply with any standard or non-partner school
                 </Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+            <ChevronRight size={18} color={palette.accent} />
           </TouchableOpacity>
 
           {/* Partner Schools List */}
@@ -171,11 +193,11 @@ export function SchoolModal({
           >
             {modalFilteredPartnerSchools.length === 0 ? (
               <View style={{ paddingVertical: 32, alignItems: 'center' }}>
-                <Ionicons name="school-outline" size={40} color={isDarkMode ? '#475569' : '#CBD5E1'} />
-                <Text style={{ fontSize: 14, fontWeight: '600', color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 8 }}>
+                <GraduationCap size={40} color={isDarkMode ? palette.textMuted : '#CBD5E1'} />
+                <Text style={{ fontSize: 14, fontWeight: '600', color: isDarkMode ? palette.textMuted : '#64748B', marginTop: 8 }}>
                   No partner schools found
                 </Text>
-                <Text style={{ fontSize: 12, color: isDarkMode ? '#64748B' : '#94A3B8', marginTop: 2, textAlign: 'center' }}>
+                <Text style={{ fontSize: 12, color: isDarkMode ? palette.textMuted : '#94A3B8', marginTop: 2, textAlign: 'center' }}>
                   Tap the option above to enter your school manually.
                 </Text>
               </View>
@@ -187,8 +209,8 @@ export function SchoolModal({
                     key={school.institution_id}
                     style={[
                       styles.schoolListItem,
-                      isSelected && [styles.schoolListItemActive, isDarkMode && { backgroundColor: '#1E293B' }],
-                      isDarkMode && { borderBottomColor: '#1E293B' },
+                      isSelected && [styles.schoolListItemActive, isDarkMode && { backgroundColor: isNeutralDark ? elevated.backgroundColor : '#1E293B' }],
+                      isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#1E293B' },
                     ]}
                     onPress={() => onSelectSchool(school)}
                     activeOpacity={0.7}
@@ -198,24 +220,24 @@ export function SchoolModal({
                         style={[
                           styles.schoolItemName,
                           isSelected && { color: '#1E3A8A' },
-                          isDarkMode && { color: isSelected ? '#BFDBFE' : '#F8FAFC' },
+                          isDarkMode && { color: isSelected ? palette.accent : palette.text },
                         ]}
                         numberOfLines={2}
                       >
                         {school.institution_name}
                       </Text>
-                      <Text style={{ fontSize: 11, color: isDarkMode ? '#64748B' : '#94A3B8', marginTop: 2 }}>
+                      <Text style={{ fontSize: 11, color: isDarkMode ? palette.textMuted : '#94A3B8', marginTop: 2 }}>
                         Registered Partner School
                       </Text>
                     </View>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <View style={[styles.schoolCodeBadge, isDarkMode && { backgroundColor: '#1E293B' }]}>
-                        <Text style={[styles.schoolCodeText, isDarkMode && { color: '#BFDBFE' }]}>
+                      <View style={[styles.schoolCodeBadge, isDarkMode && { backgroundColor: isNeutralDark ? elevated.backgroundColor : '#1E293B' }]}>
+                        <Text style={[styles.schoolCodeText, isDarkMode && { color: palette.accent }]}>
                           {school.institution_code}
                         </Text>
                       </View>
                       {isSelected ? (
-                        <Ionicons name="checkmark-circle" size={18} color="#1E3A8A" />
+                        <CheckCircle2 size={18} color={palette.accent} />
                       ) : null}
                     </View>
                   </TouchableOpacity>
@@ -245,7 +267,7 @@ export interface CourseModalProps {
 export function CourseModal({
   visible,
   onClose,
-  isDarkMode,
+  isDarkMode: propDark,
   isSeniorHighProgram,
   courseSearchQuery,
   setCourseSearchQuery,
@@ -254,6 +276,10 @@ export function CourseModal({
   courseProgram,
   onSelectCourse,
 }: CourseModalProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, iconTile } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
+
   return (
     <Modal
       visible={visible}
@@ -262,22 +288,22 @@ export function CourseModal({
       onRequestClose={onClose}
     >
       <TouchableOpacity
-        style={styles.modalBackdrop}
+        style={[styles.modalBackdrop, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}
         activeOpacity={1}
         onPress={onClose}
       >
         <TouchableOpacity
           activeOpacity={1}
-          style={[styles.schoolModalContainer, isDarkMode && { backgroundColor: '#0F172A' }]}
+          style={[styles.schoolModalContainer, isDarkMode && { backgroundColor: isNeutralDark ? palette.bg : '#0F172A' }]}
           onPress={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <View style={styles.schoolModalHeader}>
             <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={[styles.schoolModalTitle, isDarkMode && { color: '#F8FAFC' }]}>
+              <Text style={[styles.schoolModalTitle, isDarkMode && { color: palette.text }]}>
                 {isSeniorHighProgram ? 'Select Senior High Strand' : 'Select Academic Program'}
               </Text>
-              <Text style={[styles.schoolModalSubtitle, isDarkMode && { color: '#94A3B8' }]}>
+              <Text style={[styles.schoolModalSubtitle, isDarkMode && { color: palette.textMuted }]}>
                 {isSeniorHighProgram
                   ? 'Accredited DepEd Senior High School Strands'
                   : 'Recognized College Degree Programs'}
@@ -288,49 +314,54 @@ export function CourseModal({
               onPress={onClose}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Ionicons name="close" size={22} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+              <X size={22} color={isDarkMode ? palette.textMuted : '#64748B'} />
             </TouchableOpacity>
           </View>
 
           {/* Search Input */}
-          <View style={[styles.schoolSearchContainer, isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
-            <Ionicons name="search" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+          <View style={[styles.schoolSearchContainer, isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B', borderColor: '#334155' })]}>
+            <Search size={16} color={isDarkMode ? palette.textMuted : '#64748B'} />
             <TextInput
-              style={[styles.schoolSearchInput, isDarkMode && { color: '#F8FAFC' }]}
+              style={[styles.schoolSearchInput, isDarkMode && { color: palette.text }]}
               value={courseSearchQuery}
               onChangeText={setCourseSearchQuery}
               placeholder={isSeniorHighProgram ? 'Search strand name or code (e.g. STEM, ICT)...' : 'Search course name or code...'}
-              placeholderTextColor={isDarkMode ? '#64748B' : '#94A3B8'}
+              placeholderTextColor={isDarkMode ? palette.textMuted : '#94A3B8'}
               autoCapitalize="none"
               clearButtonMode="while-editing"
             />
             {courseSearchQuery.length > 0 ? (
               <TouchableOpacity onPress={() => setCourseSearchQuery('')}>
-                <Ionicons name="close-circle" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+                <CircleX size={16} color={isDarkMode ? palette.textMuted : '#64748B'} />
               </TouchableOpacity>
             ) : null}
           </View>
 
           {/* "Other / Enter custom course" banner */}
           <TouchableOpacity
-            style={[styles.manualSchoolBanner, isDarkMode && { backgroundColor: '#082F49', borderColor: '#1E3A8A' }]}
+            style={[
+              styles.manualSchoolBanner,
+              isDarkMode && (isNeutralDark
+                ? { backgroundColor: palette.accentSurface, borderColor: palette.accentBorder }
+                : { backgroundColor: '#082F49', borderColor: '#1E3A8A' }),
+            ]}
             onPress={onSelectManual}
             activeOpacity={0.7}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-              <View style={styles.manualSchoolIconCircle}>
-                <Ionicons name="pencil" size={14} color="#FFFFFF" />
+              <View style={[styles.manualSchoolIconCircle, isNeutralDark && iconTile]}>
+                <Pencil size={14} color={isNeutralDark ? palette.accent : '#FFFFFF'} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.manualSchoolTitle, isDarkMode && { color: '#BFDBFE' }]}>
+                <Text style={[styles.manualSchoolTitle, isDarkMode && { color: palette.accent }]}>
                   Other / Enter custom course
                 </Text>
-                <Text style={[styles.manualSchoolSubtitle, isDarkMode && { color: '#BFDBFE' }]}>
+                <Text style={[styles.manualSchoolSubtitle, isDarkMode && { color: isNeutralDark ? palette.textSecondary : '#BFDBFE' }]}>
                   {"Can't find your specific strand or program? Enter manually"}
                 </Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+            <ChevronRight size={18} color={palette.accent} />
           </TouchableOpacity>
 
           {/* Course List */}
@@ -341,11 +372,11 @@ export function CourseModal({
           >
             {modalFilteredCourses.length === 0 ? (
               <View style={{ paddingVertical: 32, alignItems: 'center' }}>
-                <Ionicons name="book-outline" size={40} color={isDarkMode ? '#475569' : '#CBD5E1'} />
-                <Text style={{ fontSize: 14, fontWeight: '600', color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 8 }}>
+                <BookOpen size={40} color={isDarkMode ? palette.textMuted : '#CBD5E1'} />
+                <Text style={{ fontSize: 14, fontWeight: '600', color: isDarkMode ? palette.textMuted : '#64748B', marginTop: 8 }}>
                   No matching courses found
                 </Text>
-                <Text style={{ fontSize: 12, color: isDarkMode ? '#64748B' : '#94A3B8', marginTop: 2, textAlign: 'center' }}>
+                <Text style={{ fontSize: 12, color: isDarkMode ? palette.textMuted : '#94A3B8', marginTop: 2, textAlign: 'center' }}>
                   Tap the option above to enter your course manually.
                 </Text>
               </View>
@@ -358,8 +389,8 @@ export function CourseModal({
                     key={`${course.name}_${course.code || idx}`}
                     style={[
                       styles.schoolListItem,
-                      isSelected && [styles.schoolListItemActive, isDarkMode && { backgroundColor: '#1E293B' }],
-                      isDarkMode && { borderBottomColor: '#1E293B' },
+                      isSelected && [styles.schoolListItemActive, isDarkMode && { backgroundColor: isNeutralDark ? elevated.backgroundColor : '#1E293B' }],
+                      isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#1E293B' },
                     ]}
                     onPress={() => onSelectCourse(course)}
                     activeOpacity={0.7}
@@ -369,26 +400,26 @@ export function CourseModal({
                         style={[
                           styles.schoolItemName,
                           isSelected && { color: '#1E3A8A' },
-                          isDarkMode && { color: isSelected ? '#BFDBFE' : '#F8FAFC' },
+                          isDarkMode && { color: isSelected ? palette.accent : palette.text },
                         ]}
                         numberOfLines={2}
                       >
                         {course.name}
                       </Text>
-                      <Text style={{ fontSize: 11, color: isDarkMode ? '#64748B' : '#94A3B8', marginTop: 2 }}>
+                      <Text style={{ fontSize: 11, color: isDarkMode ? palette.textMuted : '#94A3B8', marginTop: 2 }}>
                         {course.category || (isSeniorHighProgram ? 'Senior High School' : 'Degree Program')}
                       </Text>
                     </View>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       {course.code ? (
-                        <View style={[styles.schoolCodeBadge, isDarkMode && { backgroundColor: '#1E293B' }]}>
-                          <Text style={[styles.schoolCodeText, isDarkMode && { color: '#BFDBFE' }]}>
+                        <View style={[styles.schoolCodeBadge, isDarkMode && { backgroundColor: isNeutralDark ? elevated.backgroundColor : '#1E293B' }]}>
+                          <Text style={[styles.schoolCodeText, isDarkMode && { color: palette.accent }]}>
                             {course.code}
                           </Text>
                         </View>
                       ) : null}
                       {isSelected ? (
-                        <Ionicons name="checkmark-circle" size={18} color="#1E3A8A" />
+                        <CheckCircle2 size={18} color={palette.accent} />
                       ) : null}
                     </View>
                   </TouchableOpacity>
@@ -414,11 +445,14 @@ export interface SuffixModalProps {
 export function SuffixModal({
   visible,
   onClose,
-  isDarkMode,
+  isDarkMode: propDark,
   suffix,
   suffixOptions,
   onSelectSuffix,
 }: SuffixModalProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card } = useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
+
   return (
     <Modal
       visible={visible}
@@ -427,15 +461,15 @@ export function SuffixModal({
       onRequestClose={onClose}
     >
       <TouchableOpacity
-        style={styles.suffixModalOverlay}
+        style={[styles.suffixModalOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}
         activeOpacity={1}
         onPress={onClose}
       >
         <View
-          style={[styles.suffixModalCard, isDarkMode && { backgroundColor: '#1E293B' }]}
+          style={[styles.suffixModalCard, isDarkMode && (isNeutralDark ? card : { backgroundColor: '#1E293B' })]}
           onStartShouldSetResponder={() => true}
         >
-          <Text style={[styles.suffixModalTitle, isDarkMode && { color: '#F8FAFC' }]}>
+          <Text style={[styles.suffixModalTitle, isDarkMode && { color: palette.text }]}>
             Select Name Suffix
           </Text>
           {suffixOptions.map((opt) => {
@@ -443,21 +477,21 @@ export function SuffixModal({
             return (
               <TouchableOpacity
                 key={opt}
-                style={[styles.suffixModalItem, isDarkMode && { borderBottomColor: '#334155' }]}
+                style={[styles.suffixModalItem, isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#334155' }]}
                 onPress={() => onSelectSuffix(opt)}
               >
                 <Text
                   style={[
                     styles.suffixModalItemText,
-                    isDarkMode && { color: '#CBD5E1' },
+                    isDarkMode && { color: palette.textSecondary },
                     isSelected && styles.suffixModalItemTextActive,
-                    isSelected && isDarkMode && { color: '#BFDBFE' },
+                    isSelected && isDarkMode && { color: palette.accent },
                   ]}
                 >
                   {opt}
                 </Text>
                 {isSelected ? (
-                  <IconSymbol name="checkmark" size={16} color={isDarkMode ? '#BFDBFE' : '#1E3A8A'} />
+                  <Check size={16} color={palette.accent} />
                 ) : null}
               </TouchableOpacity>
             );

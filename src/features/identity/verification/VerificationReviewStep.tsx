@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Square, SquareCheck } from 'lucide-react-native';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 import { resolveCitizenCategory } from './types';
 
@@ -247,15 +247,21 @@ export function VerificationReviewStep({
 
       {/* TERMS & DATA PRIVACY CONSENT ACKNOWLEDGMENT */}
       <TouchableOpacity
-        style={[localStyles.privacyBox, isDarkMode && { backgroundColor: '#0C2D48', borderColor: '#0369A1' }]}
+        style={[localStyles.privacyBox, isDarkMode && { backgroundColor: '#172554', borderColor: '#1E3A8A' }]}
         onPress={() => setHasAgreedToPrivacy((prev) => !prev)}
         activeOpacity={0.8}
       >
-        <IconSymbol
-          name={hasAgreedToPrivacy ? 'checkmark.square.fill' : 'square'}
-          size={22}
-          color={hasAgreedToPrivacy ? '#0284C7' : '#94A3B8'}
-        />
+        {hasAgreedToPrivacy ? (
+          <SquareCheck
+            size={22}
+            color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+          />
+        ) : (
+          <Square
+            size={22}
+            color="#94A3B8"
+          />
+        )}
         <Text style={[localStyles.privacyText, isDarkMode && { color: '#CBD5E1' }]}>
           I hereby certify under penalty of perjury that all information, documents, and biometrics provided are true, complete, and correct. I consent to the processing of my identity credentials under the Philippine Data Privacy Act of 2012 for official Civentral civil verification.
         </Text>
@@ -340,7 +346,7 @@ const localStyles = StyleSheet.create({
   editLink: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0284C7',
+    color: '#1E3A8A',
   },
   fieldRow: {
     flexDirection: 'row',

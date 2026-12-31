@@ -7,9 +7,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ArrowDownCircle, Eye } from 'lucide-react-native';
 import { DialogCard } from '@/src/components/ui/DialogCard';
 import { styles } from '../styles/ScholarshipDashboard.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 import { CitizenOfficialDocumentItem } from '../api/citizenDocumentApi';
 
 export interface ModalDocItem {
@@ -42,13 +43,16 @@ export function RecordOfficialDocumentsModal({
   visible,
   onClose,
   officialDocs = [],
-  isDarkMode,
+  isDarkMode: propDark,
   selectedRecord,
   actionLoadingKey,
   onDocAction,
   onDownloadDocument,
   onViewDocument,
 }: RecordOfficialDocumentsModalProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, primaryBtn, primaryBtnText } =
+    useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const handleAction = (doc: ModalDocItem, mode: 'view' | 'download') => {
     if (onDocAction) {
       onDocAction(doc, mode);
@@ -66,27 +70,24 @@ export function RecordOfficialDocumentsModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.modalOverlay}>
+      <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' }]}>
         <DialogCard
           style={[
             styles.modalContainer,
-            isDarkMode && {
-              backgroundColor: '#1C2541',
-              borderColor: '#3A506B',
-            },
+            isDarkMode && card,
           ]}
         >
           {/* Modal Header identifying selected record */}
           <View
             style={[
               styles.modalHeader,
-              isDarkMode && { borderBottomColor: '#293548' },
+              isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#293548' },
             ]}
           >
             <Text
               style={[
                 styles.modalTitle,
-                isDarkMode && { color: '#C084FC' },
+                isDarkMode && { color: isNeutralDark ? palette.accent : '#C084FC' },
               ]}
             >
               Official Documents
@@ -96,7 +97,7 @@ export function RecordOfficialDocumentsModal({
                 <Text
                   style={[
                     styles.modalSubtitle,
-                    isDarkMode && { color: '#CBD5E1' },
+                    isDarkMode && { color: palette.textSecondary },
                   ]}
                 >
                   {selectedRecord.academicPeriod}
@@ -104,7 +105,7 @@ export function RecordOfficialDocumentsModal({
                 <Text
                   style={[
                     styles.modalRecordType,
-                    isDarkMode && { color: '#94A3B8' },
+                    isDarkMode && { color: palette.textMuted },
                   ]}
                 >
                   {selectedRecord.recordType}
@@ -126,13 +127,13 @@ export function RecordOfficialDocumentsModal({
                   style={[
                     styles.modalDocItem,
                     isLast && styles.modalDocItemLast,
-                    isDarkMode && { borderBottomColor: '#293548' },
+                    isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#293548' },
                   ]}
                 >
                   <Text
                     style={[
                       styles.modalDocTitle,
-                      isDarkMode && { color: '#F8FAFC' },
+                      isDarkMode && { color: palette.text },
                     ]}
                   >
                     {doc.title}
@@ -140,7 +141,7 @@ export function RecordOfficialDocumentsModal({
                   <Text
                     style={[
                       styles.modalDocMeta,
-                      isDarkMode && { color: '#94A3B8' },
+                      isDarkMode && { color: palette.textMuted },
                     ]}
                   >
                     {doc.status} • {doc.date}
@@ -150,22 +151,21 @@ export function RecordOfficialDocumentsModal({
                     <TouchableOpacity
                       style={[
                         styles.modalBtnPrimary,
-                        isDarkMode && { backgroundColor: '#7E22CE' },
+                        isDarkMode && primaryBtn,
                       ]}
                       onPress={() => handleAction(doc, 'view')}
                       disabled={Boolean(actionLoadingKey)}
                       activeOpacity={0.8}
                     >
                       {isViewLoading ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
                       ) : (
-                        <IconSymbol
-                          name="eye.fill"
+                        <Eye
                           size={12}
-                          color="#FFFFFF"
+                          color={isNeutralDark ? palette.accentText : '#FFFFFF'}
                         />
                       )}
-                      <Text style={styles.modalBtnPrimaryText}>
+                      <Text style={[styles.modalBtnPrimaryText, isNeutralDark && primaryBtnText]}>
                         {isViewLoading ? 'Opening...' : 'View'}
                       </Text>
                     </TouchableOpacity>
@@ -173,7 +173,7 @@ export function RecordOfficialDocumentsModal({
                     <TouchableOpacity
                       style={[
                         styles.modalBtnOutline,
-                        isDarkMode && { borderColor: '#475569' },
+                        isDarkMode && { borderColor: isNeutralDark ? palette.border : '#475569' },
                       ]}
                       onPress={() => handleAction(doc, 'download')}
                       disabled={Boolean(actionLoadingKey)}
@@ -182,19 +182,18 @@ export function RecordOfficialDocumentsModal({
                       {isDlLoading ? (
                         <ActivityIndicator
                           size="small"
-                          color={isDarkMode ? '#F8FAFC' : '#0F172A'}
+                          color={isDarkMode ? palette.text : '#0F172A'}
                         />
                       ) : (
-                        <IconSymbol
-                          name="arrow.down.circle"
+                        <ArrowDownCircle
                           size={12}
-                          color={isDarkMode ? '#F8FAFC' : '#0F172A'}
+                          color={isDarkMode ? palette.text : '#0F172A'}
                         />
                       )}
                       <Text
                         style={[
                           styles.modalBtnOutlineText,
-                          isDarkMode && { color: '#F8FAFC' },
+                          isDarkMode && { color: palette.text },
                         ]}
                       >
                         {isDlLoading ? 'Saving...' : 'Download'}
@@ -210,20 +209,20 @@ export function RecordOfficialDocumentsModal({
           <View
             style={[
               styles.modalFooter,
-              isDarkMode && { borderTopColor: '#293548' },
+              isDarkMode && { borderTopColor: isNeutralDark ? palette.divider : '#293548' },
             ]}
           >
             <TouchableOpacity
               style={[
                 styles.modalCloseBtn,
-                isDarkMode && { backgroundColor: '#111827' },
+                isDarkMode && (isNeutralDark ? elevated : { backgroundColor: '#111827' }),
               ]}
               onPress={onClose}
             >
               <Text
                 style={[
                   styles.modalCloseBtnText,
-                  isDarkMode && { color: '#CBD5E1' },
+                  isDarkMode && { color: palette.textSecondary },
                 ]}
               >
                 Close

@@ -21,7 +21,7 @@ export const profileCardsStyles = StyleSheet.create({
   },
   modalSaveBtn: {
     flex: 1.5,
-    backgroundColor: "#176B87",
+    backgroundColor: "#1E3A8A",
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: "center",

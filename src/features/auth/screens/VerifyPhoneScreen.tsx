@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ChevronLeft } from 'lucide-react-native';
 import { AuthService } from '@/src/services/auth-service';
 import { styles } from '../styles/VerifyPhoneScreen.styles';
 
@@ -101,7 +101,7 @@ export function VerifyPhoneScreen() {
             style={styles.backButton}
             onPress={() => router.back()}
             activeOpacity={0.7}>
-            <IconSymbol name="chevron.right" size={24} color="#0F172A" style={styles.backIcon} />
+            <ChevronLeft size={24} color="#0F172A" />
           </TouchableOpacity>
         </View>
 

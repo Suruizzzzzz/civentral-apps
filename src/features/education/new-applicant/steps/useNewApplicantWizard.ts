@@ -372,9 +372,29 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
 
   const isFormValid = isStep1Valid && isStep2Valid && isStep3Valid && isDeclarationChecked;
 
-  // Hardware Back Button (Android)
+  // Hardware Back Button (Android): close open modals/drawers first, then step back cleanly
   useEffect(() => {
     const onBackPress = () => {
+      if (showSuffixModal) {
+        setShowSuffixModal(false);
+        return true;
+      }
+      if (showSchoolModal) {
+        setShowSchoolModal(false);
+        return true;
+      }
+      if (showCourseModal) {
+        setShowCourseModal(false);
+        return true;
+      }
+      if (showFullGuideModal) {
+        setShowFullGuideModal(false);
+        return true;
+      }
+      if (isYearDropdownOpen) {
+        setIsYearDropdownOpen(false);
+        return true;
+      }
       if (currentStep > 1) {
         setCurrentStep((prev) => ((prev - 1) as 1 | 2 | 3));
         scrollViewRef.current?.scrollTo({ y: 0, animated: true });
@@ -385,7 +405,7 @@ export function useNewApplicantWizard(params: any, router: ReturnType<typeof use
 
     const backSubscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => backSubscription.remove();
-  }, [currentStep]);
+  }, [currentStep, showSuffixModal, showSchoolModal, showCourseModal, showFullGuideModal, isYearDropdownOpen]);
 
   const handleTopBackPress = () => {
     if (currentStep > 1) {

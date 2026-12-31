@@ -1,4 +1,80 @@
 import { StyleSheet } from 'react-native';
+import { useTheme } from '@/src/context/ThemeContext';
+
+/**
+ * Shared theme hook for Education screens/components.
+ * Preserves existing `light` and `blue-dark` visuals while driving pure
+ * soft-black/monochrome surfaces and white CTAs in `neutral-dark`.
+ */
+export function useEducationTheme() {
+  const { themeMode, isDarkMode, isNeutralDark, palette } = useTheme();
+
+  const bg = { backgroundColor: palette.bg };
+  const card = isNeutralDark
+    ? { backgroundColor: palette.surface, borderColor: palette.border }
+    : isDarkMode
+      ? { backgroundColor: '#1C2541', borderColor: '#3A506B' }
+      : { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' };
+  const elevated = isNeutralDark
+    ? { backgroundColor: palette.surfaceElevated, borderColor: palette.border }
+    : isDarkMode
+      ? { backgroundColor: '#0F2942', borderColor: '#3A506B' }
+      : { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' };
+  const divider = {
+    backgroundColor: palette.divider,
+    borderColor: palette.divider,
+  };
+  const primaryBtn = { backgroundColor: palette.accentFill };
+  const primaryBtnText = { color: palette.accentText };
+  const outlineBtn = isNeutralDark
+    ? { backgroundColor: palette.surfaceAlt, borderColor: palette.accentBorder }
+    : isDarkMode
+      ? { backgroundColor: '#0F172A', borderColor: '#BFDBFE' }
+      : { backgroundColor: '#FFFFFF', borderColor: '#1E3A8A' };
+  const outlineBtnText = { color: palette.accent };
+  const iconTile = {
+    backgroundColor: palette.accentSurface,
+    borderColor: isNeutralDark
+      ? palette.accentBorder
+      : isDarkMode
+        ? '#1E3A8A'
+        : '#BFDBFE',
+  };
+  const badge = {
+    backgroundColor: palette.accentSurface,
+    borderWidth: 1,
+    borderColor: isNeutralDark
+      ? palette.accentBorder
+      : isDarkMode
+        ? '#1E3A8A'
+        : '#BFDBFE',
+  };
+  const badgeText = { color: palette.accent };
+  const statusChip = {
+    backgroundColor: palette.accentSurface,
+    borderWidth: 1,
+    borderColor: palette.accentBorder,
+  };
+
+  return {
+    themeMode,
+    isDarkMode,
+    isNeutralDark,
+    palette,
+    bg,
+    card,
+    elevated,
+    divider,
+    primaryBtn,
+    primaryBtnText,
+    outlineBtn,
+    outlineBtnText,
+    iconTile,
+    badge,
+    badgeText,
+    statusChip,
+  };
+}
 
 /**
  * Standardized Shared Layout Tokens for Civentral Education Domain

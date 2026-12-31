@@ -13,7 +13,17 @@ import {
 import Animated, { FadeInDown, FadeOutUp, ZoomIn } from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import {
+  BadgeCheck,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Eye,
+  EyeOff,
+  Info,
+  Mail,
+  TriangleAlert,
+} from 'lucide-react-native';
 import { useForgotPasswordForm } from '../hooks/useForgotPasswordForm';
 import { styles } from '../styles/ForgotPasswordScreen.styles';
 
@@ -76,7 +86,7 @@ export function ForgotPasswordScreen() {
               style={styles.backCircleBtn}
               onPress={handleBack}
               activeOpacity={0.75}>
-              <IconSymbol name="chevron.left" size={20} color="#0F172A" />
+              <ChevronLeft size={20} color="#0F172A" />
             </TouchableOpacity>
           ) : (
             <View style={{ width: 42 }} />
@@ -108,7 +118,7 @@ export function ForgotPasswordScreen() {
           {/* Info / Notice Message Box */}
           {infoMessage ? (
             <View style={[styles.errorBox, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}>
-              <IconSymbol name="info.circle.fill" size={18} color="#2563EB" />
+              <Info size={18} color="#2563EB" />
               <Text style={[styles.errorBoxText, { color: '#1E40AF' }]}>{infoMessage}</Text>
             </View>
           ) : null}
@@ -116,7 +126,7 @@ export function ForgotPasswordScreen() {
           {/* Error Message Box */}
           {errorMessage ? (
             <View style={styles.errorBox}>
-              <IconSymbol name="exclamationmark.triangle.fill" size={18} color="#DC2626" />
+              <TriangleAlert size={18} color="#DC2626" />
               <Text style={styles.errorBoxText}>{errorMessage}</Text>
             </View>
           ) : null}
@@ -143,7 +153,7 @@ export function ForgotPasswordScreen() {
 
               <Text style={styles.inputLabel}>Email Address / Mobile Number</Text>
               <View style={styles.inputWrapper}>
-                <IconSymbol name="envelope.fill" size={18} color="#64748B" style={styles.inputIcon} />
+                <Mail size={18} color="#64748B" style={styles.inputIcon} />
                 <TextInput
                   style={styles.textInput}
                   placeholder="e.g. name@example.com or 09171234567"
@@ -197,7 +207,7 @@ export function ForgotPasswordScreen() {
 
               {/* 10-Minute Timer Badge */}
               <View style={[styles.timerBadge, timerSeconds === 0 && styles.timerBadgeExpired]}>
-                <IconSymbol name="clock.fill" size={15} color={timerSeconds === 0 ? '#DC2626' : '#165B7E'} />
+                <Clock size={15} color={timerSeconds === 0 ? '#DC2626' : '#165B7E'} />
                 <Text style={[styles.timerText, timerSeconds === 0 && styles.timerTextExpired]}>
                   {timerSeconds > 0 ? `Code expires in ${formatTime(timerSeconds)}` : 'OTP Code Expired'}
                 </Text>
@@ -261,7 +271,7 @@ export function ForgotPasswordScreen() {
 
                 {/* OTP Verified Status Badge */}
                 <View style={styles.verifiedBadge}>
-                  <IconSymbol name="checkmark.seal.fill" size={16} color="#059669" />
+                  <BadgeCheck size={16} color="#059669" />
                   <Text style={styles.verifiedBadgeText}>OTP Verified</Text>
                 </View>
 
@@ -291,11 +301,11 @@ export function ForgotPasswordScreen() {
                   style={styles.eyeIconBtn}
                   onPress={() => setIsNewPasswordVisible((prev) => !prev)}
                   activeOpacity={0.7}>
-                  <IconSymbol
-                    name={isNewPasswordVisible ? 'eye.slash.fill' : 'eye.fill'}
-                    size={20}
-                    color="#64748B"
-                  />
+                  {isNewPasswordVisible ? (
+                    <EyeOff size={20} color="#64748B" />
+                  ) : (
+                    <Eye size={20} color="#64748B" />
+                  )}
                 </TouchableOpacity>
               </View>
 
@@ -342,44 +352,44 @@ export function ForgotPasswordScreen() {
                   {/* Criteria Checklist */}
                   <View style={styles.checklistContainer}>
                     <View style={styles.checkItem}>
-                      <IconSymbol
-                        name={hasMinLength ? 'checkmark.seal.fill' : 'chevron.right'}
-                        size={14}
-                        color={hasMinLength ? '#10B981' : '#94A3B8'}
-                      />
+                      {hasMinLength ? (
+                        <BadgeCheck size={14} color="#10B981" />
+                      ) : (
+                        <ChevronRight size={14} color="#94A3B8" />
+                      )}
                       <Text style={[styles.checkText, hasMinLength && styles.checkTextActive]}>
                         At least 8 characters
                       </Text>
                     </View>
 
                     <View style={styles.checkItem}>
-                      <IconSymbol
-                        name={hasUpper && hasLower ? 'checkmark.seal.fill' : 'chevron.right'}
-                        size={14}
-                        color={hasUpper && hasLower ? '#10B981' : '#94A3B8'}
-                      />
+                      {hasUpper && hasLower ? (
+                        <BadgeCheck size={14} color="#10B981" />
+                      ) : (
+                        <ChevronRight size={14} color="#94A3B8" />
+                      )}
                       <Text style={[styles.checkText, hasUpper && hasLower && styles.checkTextActive]}>
                         Uppercase & lowercase letters
                       </Text>
                     </View>
 
                     <View style={styles.checkItem}>
-                      <IconSymbol
-                        name={hasNumber ? 'checkmark.seal.fill' : 'chevron.right'}
-                        size={14}
-                        color={hasNumber ? '#10B981' : '#94A3B8'}
-                      />
+                      {hasNumber ? (
+                        <BadgeCheck size={14} color="#10B981" />
+                      ) : (
+                        <ChevronRight size={14} color="#94A3B8" />
+                      )}
                       <Text style={[styles.checkText, hasNumber && styles.checkTextActive]}>
                         At least 1 number (0-9)
                       </Text>
                     </View>
 
                     <View style={styles.checkItem}>
-                      <IconSymbol
-                        name={hasSymbol ? 'checkmark.seal.fill' : 'chevron.right'}
-                        size={14}
-                        color={hasSymbol ? '#10B981' : '#94A3B8'}
-                      />
+                      {hasSymbol ? (
+                        <BadgeCheck size={14} color="#10B981" />
+                      ) : (
+                        <ChevronRight size={14} color="#94A3B8" />
+                      )}
                       <Text style={[styles.checkText, hasSymbol && styles.checkTextActive]}>
                         At least 1 special character (!@#$...)
                       </Text>
@@ -408,11 +418,11 @@ export function ForgotPasswordScreen() {
                   style={styles.eyeIconBtn}
                   onPress={() => setIsConfirmPasswordVisible((prev) => !prev)}
                   activeOpacity={0.7}>
-                  <IconSymbol
-                    name={isConfirmPasswordVisible ? 'eye.slash.fill' : 'eye.fill'}
-                    size={20}
-                    color="#64748B"
-                  />
+                  {isConfirmPasswordVisible ? (
+                    <EyeOff size={20} color="#64748B" />
+                  ) : (
+                    <Eye size={20} color="#64748B" />
+                  )}
                 </TouchableOpacity>
               </View>
 

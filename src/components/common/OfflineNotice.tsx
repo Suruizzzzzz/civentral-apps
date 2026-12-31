@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { WifiOff } from 'lucide-react-native';
 import { useTheme } from '@/src/context/ThemeContext';
 
 export interface OfflineNoticeProps {
@@ -43,8 +43,7 @@ export function OfflineNotice({
             isDarkMode ? { backgroundColor: '#334155' } : { backgroundColor: '#E2E8F0' },
           ]}
         >
-          <IconSymbol
-            name="wifi.slash"
+          <WifiOff
             size={14}
             color={isDarkMode ? '#F59E0B' : '#D97706'}
           />
@@ -69,7 +68,7 @@ export function OfflineNotice({
           <Text
             style={[
               styles.retryText,
-              isDarkMode ? { color: '#38BDF8' } : { color: '#0284C7' },
+              isDarkMode ? { color: '#BFDBFE' } : { color: '#1E3A8A' },
             ]}
           >
             {isRetrying ? 'Retrying...' : 'Retry'}

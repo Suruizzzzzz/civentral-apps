@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { BadgeCheck, CircleCheck } from 'lucide-react-native';
 import { DirectionalStepView } from '@/src/components/ui/DirectionalStepView';
 import { useTheme } from '@/src/context/ThemeContext';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
@@ -36,13 +36,13 @@ export * from '../verification';
 export function VerifyCitizenScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const topPadding = Math.max(insets.top, Platform.OS === 'android' ? 24 : 20) + 12;
 
   const w = useCitizenVerificationWizard();
   const [showReviewStep, setShowReviewStep] = useState(false);
 
-  const dmBg = isDarkMode ? '#0B132B' : '#F8FAFC';
+  const dmBg = isDarkMode ? (isNeutralDark ? palette.bg : '#0B132B') : '#F8FAFC';
   const dmText = isDarkMode ? '#FFFFFF' : '#0F172A';
 
   const isVerifiedCardView = Boolean(
@@ -101,15 +101,16 @@ export function VerifyCitizenScreen() {
                 <View
                   style={[
                     styles.bannerCard,
-                    { backgroundColor: isDarkMode ? '#0284C7' : '#176B87' },
+                    { backgroundColor: isNeutralDark ? palette.accentSurface : isDarkMode ? '#0284C7' : '#176B87' },
+                    isNeutralDark && { borderWidth: 1, borderColor: palette.accentBorder },
                   ]}
                 >
-                  <View style={styles.bannerIconWrapper}>
-                    <IconSymbol name="checkmark.seal.fill" size={26} color="#FFFFFF" />
+                  <View style={[styles.bannerIconWrapper, isNeutralDark && { backgroundColor: palette.accentFill }]}>
+                    <BadgeCheck size={26} color={isNeutralDark ? palette.accentText : '#FFFFFF'} />
                   </View>
                   <View style={styles.bannerTextWrapper}>
-                    <Text style={styles.bannerTitle}>Official Citizen Verification</Text>
-                    <Text style={styles.bannerSubtitle}>
+                    <Text style={[styles.bannerTitle, isNeutralDark && { color: palette.text }]}>Official Citizen Verification</Text>
+                    <Text style={[styles.bannerSubtitle, isNeutralDark && { color: palette.textSecondary }]}>
                       Verify your Civentral City citizen account to access civic services and clearances.
                     </Text>
                   </View>
@@ -128,7 +129,7 @@ export function VerifyCitizenScreen() {
                       ]}
                     >
                       {w.currentStep > 1 ? (
-                        <IconSymbol name="checkmark.circle.fill" size={16} color="#FFFFFF" />
+                        <CircleCheck size={16} color="#FFFFFF" />
                       ) : (
                         <Text style={[styles.stepNumber, w.currentStep === 1 && styles.stepNumberActive]}>
                           1
@@ -156,7 +157,7 @@ export function VerifyCitizenScreen() {
                       ]}
                     >
                       {w.currentStep > 2 ? (
-                        <IconSymbol name="checkmark.circle.fill" size={16} color="#FFFFFF" />
+                        <CircleCheck size={16} color="#FFFFFF" />
                       ) : (
                         <Text style={[styles.stepNumber, w.currentStep === 2 && styles.stepNumberActive]}>
                           2
@@ -184,7 +185,7 @@ export function VerifyCitizenScreen() {
                       ]}
                     >
                       {w.currentStep > 3 ? (
-                        <IconSymbol name="checkmark.circle.fill" size={16} color="#FFFFFF" />
+                        <CircleCheck size={16} color="#FFFFFF" />
                       ) : (
                         <Text style={[styles.stepNumber, w.currentStep === 3 && styles.stepNumberActive]}>
                           3

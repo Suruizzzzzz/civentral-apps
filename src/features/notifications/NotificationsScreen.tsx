@@ -89,7 +89,7 @@ export function NotificationsScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 96, 120) },
+          { paddingBottom: Math.max(insets.bottom, 12) + 108 },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={

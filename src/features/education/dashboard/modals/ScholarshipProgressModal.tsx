@@ -3,9 +3,9 @@ import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Check, CircleUser, X } from 'lucide-react-native';
 import { styles } from '../styles/ScholarshipDashboard.styles';
+import { useEducationTheme } from '../../styles/common.styles';
 import { ProgressStage } from '../details/detailHelpers';
 
 import { TerminalProgressTimeline } from './TerminalProgressTimeline';
@@ -31,7 +31,7 @@ export interface ScholarshipProgressModalProps {
 export function ScholarshipProgressModal({
   visible,
   onClose,
-  isDarkMode,
+  isDarkMode: propDark,
   stages = [],
   timelineItems,
   scholarship,
@@ -46,6 +46,8 @@ export function ScholarshipProgressModal({
   disapprovalDate,
   onBrowseScholarships,
 }: ScholarshipProgressModalProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated } = useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -71,7 +73,13 @@ export function ScholarshipProgressModal({
       animationType="none"
       onRequestClose={onClose}
     >
-      <View style={styles.progressModalOverlay} accessibilityViewIsModal={true}>
+      <View
+        style={[
+          styles.progressModalOverlay,
+          isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+        ]}
+        accessibilityViewIsModal={true}
+      >
         <Animated.View
           entering={reducedMotion ? undefined : FadeIn.duration(180)}
           style={StyleSheet.absoluteFill}
@@ -89,24 +97,21 @@ export function ScholarshipProgressModal({
           style={[
             styles.progressModalSheet,
             { paddingBottom: Math.max(insets.bottom, 24) },
-            isDarkMode && {
-              backgroundColor: '#1C2541',
-              borderColor: '#3A506B',
-            },
+            isDarkMode && card,
           ]}
         >
           {/* Header */}
           <View
             style={[
               styles.progressModalHeader,
-              isDarkMode && { borderBottomColor: '#293548' },
+              isDarkMode && { borderBottomColor: isNeutralDark ? palette.divider : '#293548' },
             ]}
           >
             <View style={styles.progressModalHeaderTextCol}>
               <Text
                 style={[
                   styles.progressModalTitle,
-                  isDarkMode && { color: '#C084FC' },
+                  isDarkMode && { color: isNeutralDark ? palette.accent : '#C084FC' },
                 ]}
               >
                 Scholarship Progress
@@ -114,7 +119,7 @@ export function ScholarshipProgressModal({
               <Text
                 style={[
                   styles.progressModalSubtitle,
-                  isDarkMode && { color: '#94A3B8' },
+                  isDarkMode && { color: palette.textMuted },
                 ]}
                 numberOfLines={1}
               >
@@ -127,7 +132,7 @@ export function ScholarshipProgressModal({
                 style={[
                   styles.progressModalSubtitle,
                   { fontSize: 11, marginTop: 1 },
-                  isDarkMode && { color: '#64748B' },
+                  isDarkMode && { color: palette.textMuted },
                 ]}
                 numberOfLines={1}
               >
@@ -138,7 +143,7 @@ export function ScholarshipProgressModal({
             <TouchableOpacity
               style={[
                 styles.progressModalCloseBtn,
-                isDarkMode && { backgroundColor: '#334155' },
+                isDarkMode && { backgroundColor: isNeutralDark ? palette.surfaceElevated : '#334155' },
               ]}
               onPress={onClose}
               activeOpacity={0.7}
@@ -146,8 +151,7 @@ export function ScholarshipProgressModal({
               accessibilityLabel="Close"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <IconSymbol
-                name="xmark"
+              <X
                 size={20}
                 color={isDarkMode ? '#F8FAFC' : '#0F172A'}
               />
@@ -195,22 +199,21 @@ export function ScholarshipProgressModal({
                             isCurrent && [
                               styles.verticalTimelineDotCurrent,
                               isDarkMode && {
-                                backgroundColor: '#2E1065',
-                                borderColor: '#C084FC',
+                                backgroundColor: isNeutralDark ? palette.accentSurface : '#2E1065',
+                                borderColor: isNeutralDark ? palette.accent : '#C084FC',
                               },
                             ],
                             isUpcoming && [
                               styles.verticalTimelineDotUpcoming,
                               isDarkMode && {
-                                backgroundColor: '#1E293B',
-                                borderColor: '#475569',
+                                backgroundColor: isNeutralDark ? elevated.backgroundColor : '#1E293B',
+                                borderColor: isNeutralDark ? palette.border : '#475569',
                               },
                             ],
                           ]}
                         >
                           {isCompleted ? (
-                            <IconSymbol
-                              name="checkmark"
+                            <Check
                               size={13}
                               color="#FFFFFF"
                             />
@@ -220,9 +223,11 @@ export function ScholarshipProgressModal({
                                 width: 10,
                                 height: 10,
                                 borderRadius: 5,
-                                backgroundColor: isDarkMode
-                                  ? '#C084FC'
-                                  : '#7E22CE',
+                                backgroundColor: isNeutralDark
+                                  ? palette.accent
+                                  : isDarkMode
+                                    ? '#C084FC'
+                                    : '#7E22CE',
                               }}
                             />
                           ) : null}
@@ -236,7 +241,7 @@ export function ScholarshipProgressModal({
                                 styles.verticalTimelineConnectorCompleted,
                               isDarkMode &&
                                 !isCompleted && {
-                                  backgroundColor: '#334155',
+                                  backgroundColor: isNeutralDark ? palette.divider : '#334155',
                                 },
                             ]}
                           />
@@ -249,8 +254,14 @@ export function ScholarshipProgressModal({
                           styles.verticalTimelineContentCard,
                           isCurrent && styles.verticalTimelineContentCardActive,
                           isDarkMode && {
-                            backgroundColor: '#1E293B',
-                            borderColor: isCurrent ? '#7E22CE' : '#334155',
+                            backgroundColor: isNeutralDark ? elevated.backgroundColor : '#1E293B',
+                            borderColor: isCurrent
+                              ? isNeutralDark
+                                ? palette.accent
+                                : '#7E22CE'
+                              : isNeutralDark
+                                ? palette.border
+                                : '#334155',
                           },
                         ]}
                       >
@@ -258,7 +269,7 @@ export function ScholarshipProgressModal({
                           <Text
                             style={[
                               styles.verticalTimelineTitle,
-                              isDarkMode && { color: '#F8FAFC' },
+                              isDarkMode && { color: palette.text },
                             ]}
                           >
                             {stg.title}
@@ -275,13 +286,17 @@ export function ScholarshipProgressModal({
                                   }
                                 : isCurrent
                                 ? {
-                                    backgroundColor: isDarkMode
-                                      ? '#172554'
-                                      : '#EFF6FF',
+                                    backgroundColor: isNeutralDark
+                                      ? palette.accentSurface
+                                      : isDarkMode
+                                        ? '#172554'
+                                        : '#EFF6FF',
                                   }
                                 : {
                                     backgroundColor: isDarkMode
-                                      ? '#0F172A'
+                                      ? isNeutralDark
+                                        ? palette.bg
+                                        : '#0F172A'
                                       : '#F1F5F9',
                                   },
                             ]}
@@ -295,10 +310,14 @@ export function ScholarshipProgressModal({
                                     }
                                   : isCurrent
                                   ? {
-                                      color: isDarkMode ? '#C084FC' : '#7E22CE',
+                                      color: isNeutralDark
+                                        ? palette.accent
+                                        : isDarkMode
+                                          ? '#C084FC'
+                                          : '#7E22CE',
                                     }
                                   : {
-                                      color: isDarkMode ? '#64748B' : '#94A3B8',
+                                      color: isDarkMode ? palette.textMuted : '#94A3B8',
                                     },
                               ]}
                             >
@@ -331,16 +350,15 @@ export function ScholarshipProgressModal({
                               marginTop: 4,
                             }}
                           >
-                            <Ionicons
-                              name="person-circle-outline"
+                            <CircleUser
                               size={13}
-                              color={isDarkMode ? '#C084FC' : '#7E22CE'}
+                              color={isNeutralDark ? palette.accent : isDarkMode ? '#C084FC' : '#7E22CE'}
                             />
                             <Text
                               style={{
                                 fontSize: 12,
                                 fontWeight: '600',
-                                color: isDarkMode ? '#C084FC' : '#7E22CE',
+                                color: isNeutralDark ? palette.accent : isDarkMode ? '#C084FC' : '#7E22CE',
                               }}
                             >
                               Evaluated by: {stg.evaluatorName}

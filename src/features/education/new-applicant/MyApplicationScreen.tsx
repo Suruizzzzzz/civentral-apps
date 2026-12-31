@@ -6,16 +6,21 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge } from '@/src/components/ui/Badge';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { ChevronRight, Circle, CircleCheck, Clock, FileText } from 'lucide-react-native';
 import { SeamlessBackHeader } from '@/src/components/common/SeamlessBackHeader';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { styles } from './styles/MyApplication.styles';
+import { useEducationTheme } from '../styles/common.styles';
 import { formatDate } from '@/src/utils';
 import { WithdrawApplicationModal } from './components/WithdrawApplicationModal';
 import { getBadgeConfig, useMyApplication } from './useMyApplication';
 
 export function MyApplicationScreen() {
+  const insets = useSafeAreaInsets();
+  const { isNeutralDark, palette, card, elevated, primaryBtn, outlineBtn, outlineBtnText, iconTile, badge, badgeText } =
+    useEducationTheme();
   const {
     router,
     isDarkMode,
@@ -40,17 +45,20 @@ export function MyApplicationScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom + 108, 160) },
+      ]}
       showsVerticalScrollIndicator={false}
       style={{
-        backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
+        backgroundColor: palette.bg,
       }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
-          colors={['#1E3A8A']}
+          tintColor={palette.accent}
+          colors={[palette.accentFill]}
         />
       }
     >
@@ -66,18 +74,18 @@ export function MyApplicationScreen() {
           style={[
             styles.sectionCard,
             { borderColor: '#EF4444', borderWidth: 1, padding: 16 },
-            isDarkMode && { backgroundColor: '#1C2541' },
+            isDarkMode && card,
           ]}
         >
           <Text style={{ color: '#EF4444', fontSize: 16, fontWeight: '700', marginBottom: 8 }}>
             Unable to load application.
           </Text>
-          <Text style={{ color: isDarkMode ? '#94A3B8' : '#64748B', fontSize: 13, marginBottom: 14 }}>
+          <Text style={{ color: isDarkMode ? palette.textMuted : '#64748B', fontSize: 13, marginBottom: 14 }}>
             {error}
           </Text>
           <TouchableOpacity
             style={{
-              backgroundColor: '#1E3A8A',
+              backgroundColor: palette.accentFill,
               paddingVertical: 10,
               paddingHorizontal: 16,
               borderRadius: 8,
@@ -88,7 +96,7 @@ export function MyApplicationScreen() {
               loadData();
             }}
           >
-            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>Retry</Text>
+            <Text style={{ color: palette.accentText, fontWeight: '700', fontSize: 13 }}>Retry</Text>
           </TouchableOpacity>
         </View>
       ) : isLoading ? (
@@ -102,29 +110,31 @@ export function MyApplicationScreen() {
         <View
           style={[
             styles.emptyCard,
-            isDarkMode && {
-              backgroundColor: '#01091D',
-              borderColor: '#0D213F',
-            },
+            isDarkMode &&
+              (isNeutralDark
+                ? card
+                : {
+                    backgroundColor: '#01091D',
+                    borderColor: '#0D213F',
+                  }),
           ]}
         >
           <View
             style={[
               styles.emptyIconCircle,
-              isDarkMode && { backgroundColor: '#072040' },
+              isDarkMode && (isNeutralDark ? iconTile : { backgroundColor: '#072040' }),
             ]}
           >
-            <IconSymbol
-              name="doc.text.fill"
+            <FileText
               size={30}
-              color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+              color={palette.accent}
             />
           </View>
 
           <Text
             style={[
               styles.emptyTitle,
-              isDarkMode && { color: '#F8FAFC' },
+              isDarkMode && { color: palette.text },
             ]}
           >
             No Active Application
@@ -133,7 +143,7 @@ export function MyApplicationScreen() {
           <Text
             style={[
               styles.emptySub,
-              isDarkMode && { color: '#CBD5E1' },
+              isDarkMode && { color: palette.textSecondary },
             ]}
           >
             You currently do not have an active scholarship application. Explore our scholarship matching tool to find programs that fit your profile or browse all available opportunities.
@@ -143,7 +153,7 @@ export function MyApplicationScreen() {
             <TouchableOpacity
               style={[
                 styles.primaryActionBtn,
-                isDarkMode && { backgroundColor: '#BFDBFE' },
+                isDarkMode && { backgroundColor: isNeutralDark ? primaryBtn.backgroundColor : '#BFDBFE' },
               ]}
               onPress={() => router.push('/education/new-applicant/matching' as any)}
               activeOpacity={0.8}
@@ -151,22 +161,21 @@ export function MyApplicationScreen() {
               <Text
                 style={[
                   styles.primaryActionBtnText,
-                  isDarkMode && { color: '#0B132B' },
+                  isDarkMode && { color: isNeutralDark ? palette.accentText : '#0B132B' },
                 ]}
               >
                 Use Scholarship Matching
               </Text>
-              <IconSymbol
-                name="chevron.right"
+              <ChevronRight
                 size={14}
-                color={isDarkMode ? '#0B132B' : '#FFFFFF'}
+                color={isDarkMode ? (isNeutralDark ? palette.accentText : '#0B132B') : '#FFFFFF'}
               />
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[
                 styles.secondaryActionBtn,
-                isDarkMode && { borderColor: '#BFDBFE' },
+                isDarkMode && (isNeutralDark ? outlineBtn : { borderColor: '#BFDBFE' }),
               ]}
               onPress={() => router.push('/education/new-applicant/browse-scholarships' as any)}
               activeOpacity={0.8}
@@ -174,15 +183,14 @@ export function MyApplicationScreen() {
               <Text
                 style={[
                   styles.secondaryActionBtnText,
-                  isDarkMode && { color: '#BFDBFE' },
+                  isDarkMode && (isNeutralDark ? outlineBtnText : { color: '#BFDBFE' }),
                 ]}
               >
                 Browse All Scholarships
               </Text>
-              <IconSymbol
-                name="chevron.right"
+              <ChevronRight
                 size={14}
-                color={isDarkMode ? '#BFDBFE' : '#1E3A8A'}
+                color={palette.accent}
               />
             </TouchableOpacity>
           </View>
@@ -193,17 +201,14 @@ export function MyApplicationScreen() {
           <View
             style={[
               styles.headerCard,
-              isDarkMode && {
-                backgroundColor: '#1C2541',
-                borderColor: '#3A506B',
-              },
+              isDarkMode && card,
             ]}
           >
             <View style={styles.headerTopRow}>
               <Text
                 style={[
                   styles.headerPreTitle,
-                  isDarkMode && { color: '#BFDBFE' },
+                  isDarkMode && { color: palette.accent },
                 ]}
               >
                 {scholarship?.category_name?.toUpperCase() || 'SCHOLARSHIP APPLICATION'}
@@ -217,7 +222,7 @@ export function MyApplicationScreen() {
             <Text
               style={[
                 styles.headerTitle,
-                isDarkMode && { color: '#F8FAFC' },
+                isDarkMode && { color: palette.text },
               ]}
             >
               {scholarship?.program_name || 'City Government Scholarship Program'}
@@ -226,7 +231,7 @@ export function MyApplicationScreen() {
             <Text
               style={[
                 styles.headerSub,
-                isDarkMode && { color: '#CBD5E1' },
+                isDarkMode && { color: palette.textSecondary },
               ]}
             >
               {scholarship?.category_name || 'City Government Educational Assistance'}
@@ -235,7 +240,7 @@ export function MyApplicationScreen() {
             <View
               style={[
                 styles.headerMetaRow,
-                isDarkMode && { backgroundColor: '#111827' },
+                isDarkMode && (isNeutralDark ? elevated : { backgroundColor: '#111827' }),
               ]}
             >
               <View style={styles.headerMetaCol}>
@@ -243,7 +248,7 @@ export function MyApplicationScreen() {
                 <Text
                   style={[
                     styles.headerMetaCode,
-                    isDarkMode && { color: '#BFDBFE' },
+                    isDarkMode && { color: palette.accent },
                   ]}
                 >
                   {application.application_code || '—'}
@@ -255,7 +260,7 @@ export function MyApplicationScreen() {
                 <Text
                   style={[
                     styles.headerMetaVal,
-                    isDarkMode && { color: '#F8FAFC' },
+                    isDarkMode && { color: palette.text },
                   ]}
                 >
                   {academicPeriod?.academic_year || 'AY 2026-2027'} • {academicPeriod?.term || 'Whole Year'}
@@ -328,8 +333,8 @@ export function MyApplicationScreen() {
               style={[
                 styles.sectionCard,
                 {
-                  backgroundColor: isDarkMode ? '#1E293B' : '#F0F9FF',
-                  borderColor: isDarkMode ? '#1E3A8A' : '#BFDBFE',
+                  backgroundColor: isDarkMode ? (isNeutralDark ? elevated.backgroundColor : '#1E293B') : '#F0F9FF',
+                  borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#1E3A8A') : '#BFDBFE',
                   borderWidth: 1,
                 },
               ]}
@@ -338,7 +343,7 @@ export function MyApplicationScreen() {
                 <Text
                   style={[
                     styles.sectionTitle,
-                    { color: isDarkMode ? '#BFDBFE' : '#1E3A8A', marginBottom: 0 },
+                    { color: palette.accent, marginBottom: 0 },
                   ]}
                 >
                   Scheduled Live Interview Notice
@@ -352,7 +357,7 @@ export function MyApplicationScreen() {
               <Text
                 style={{
                   fontSize: 12,
-                  color: isDarkMode ? '#94A3B8' : '#475569',
+                  color: isDarkMode ? palette.textMuted : '#475569',
                   marginBottom: 12,
                   lineHeight: 18,
                 }}
@@ -362,29 +367,29 @@ export function MyApplicationScreen() {
 
               <View style={styles.infoGrid}>
                 <View style={styles.infoRow}>
-                  <Text style={[styles.infoLabel, isDarkMode && { color: '#94A3B8' }]}>Date</Text>
-                  <Text style={[styles.infoValue, { fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+                  <Text style={[styles.infoLabel, isDarkMode && { color: palette.textMuted }]}>Date</Text>
+                  <Text style={[styles.infoValue, { fontWeight: '700', color: palette.text }]}>
                     {application.interview.scheduled_date || 'TBA'}
                   </Text>
                 </View>
 
                 <View style={styles.infoRow}>
-                  <Text style={[styles.infoLabel, isDarkMode && { color: '#94A3B8' }]}>Time</Text>
-                  <Text style={[styles.infoValue, { fontWeight: '700', color: isDarkMode ? '#F8FAFC' : '#0F172A' }]}>
+                  <Text style={[styles.infoLabel, isDarkMode && { color: palette.textMuted }]}>Time</Text>
+                  <Text style={[styles.infoValue, { fontWeight: '700', color: palette.text }]}>
                     {application.interview.scheduled_time || 'TBA'}
                   </Text>
                 </View>
 
                 <View style={styles.infoRow}>
-                  <Text style={[styles.infoLabel, isDarkMode && { color: '#94A3B8' }]}>Method</Text>
-                  <Text style={[styles.infoValue, isDarkMode && { color: '#F8FAFC' }]}>
+                  <Text style={[styles.infoLabel, isDarkMode && { color: palette.textMuted }]}>Method</Text>
+                  <Text style={[styles.infoValue, isDarkMode && { color: palette.text }]}>
                     {application.interview.method || 'To be determined'}
                   </Text>
                 </View>
 
                 <View style={styles.infoRow}>
-                  <Text style={[styles.infoLabel, isDarkMode && { color: '#94A3B8' }]}>Venue / Link</Text>
-                  <Text style={[styles.infoValue, { color: isDarkMode ? '#BFDBFE' : '#1E3A8A', fontWeight: '600' }]}>
+                  <Text style={[styles.infoLabel, isDarkMode && { color: palette.textMuted }]}>Venue / Link</Text>
+                  <Text style={[styles.infoValue, { color: palette.accent, fontWeight: '600' }]}>
                     {application.interview.venue_or_link || 'To be announced'}
                   </Text>
                 </View>
@@ -396,14 +401,14 @@ export function MyApplicationScreen() {
           <View
             style={[
               styles.sectionCard,
-              isDarkMode && { backgroundColor: '#1C2541', borderColor: '#3A506B' },
+              isDarkMode && card,
             ]}
           >
             <View style={styles.sectionHeaderRow}>
               <Text
                 style={[
                   styles.sectionTitle,
-                  isDarkMode && { color: '#F8FAFC' },
+                  isDarkMode && { color: palette.text },
                 ]}
               >
                 Application Lifecycle
@@ -416,7 +421,7 @@ export function MyApplicationScreen() {
                         backgroundColor: isDarkMode ? '#3B1D28' : '#FEF2F2',
                         borderColor: isDarkMode ? '#991B1B' : '#FCA5A5',
                       }
-                    : isDarkMode && { backgroundColor: '#1E293B', borderColor: '#334155' },
+                    : isDarkMode && (isNeutralDark ? badge : { backgroundColor: '#1E293B', borderColor: '#334155' }),
                 ]}
               >
                 <Text
@@ -424,7 +429,7 @@ export function MyApplicationScreen() {
                     styles.trackerBadgeText,
                     isDisapproved
                       ? { color: isDarkMode ? '#F87171' : '#DC2626' }
-                      : isDarkMode && { color: '#BFDBFE' },
+                      : isDarkMode && (isNeutralDark ? badgeText : { color: '#BFDBFE' }),
                   ]}
                 >
                   {isDisapproved ? 'PROCESS TERMINATED' : 'APPLICATION PROGRESS'}
@@ -457,16 +462,22 @@ export function MyApplicationScreen() {
                                   backgroundColor: isCompleted
                                     ? '#DCFCE7'
                                     : isCurrent
-                                    ? '#EFF6FF'
+                                    ? isNeutralDark
+                                      ? palette.accentSurface
+                                      : '#EFF6FF'
                                     : isDarkMode
-                                    ? '#1E293B'
+                                    ? isNeutralDark
+                                      ? elevated.backgroundColor
+                                      : '#1E293B'
                                     : '#F1F5F9',
                                   borderColor: isCompleted
                                     ? '#16A34A'
                                     : isCurrent
-                                    ? '#1E3A8A'
+                                    ? palette.accent
                                     : isDarkMode
-                                    ? '#475569'
+                                    ? isNeutralDark
+                                      ? palette.border
+                                      : '#475569'
                                     : '#CBD5E1',
                                 },
                           ]}
@@ -480,25 +491,20 @@ export function MyApplicationScreen() {
                                 backgroundColor: '#DC2626',
                               }}
                             />
-                          ) : (
-                            <IconSymbol
-                              name={
-                                isCompleted
-                                  ? 'checkmark.circle.fill'
-                                  : isCurrent
-                                  ? 'clock.fill'
-                                  : 'circle'
-                              }
+                          ) : isCompleted ? (
+                            <CircleCheck
                               size={14}
-                              color={
-                                isCompleted
-                                  ? '#16A34A'
-                                  : isCurrent
-                                  ? '#1E3A8A'
-                                  : isDarkMode
-                                  ? '#64748B'
-                                  : '#94A3B8'
-                              }
+                              color="#16A34A"
+                            />
+                          ) : isCurrent ? (
+                            <Clock
+                              size={14}
+                              color={palette.accent}
+                            />
+                          ) : (
+                            <Circle
+                              size={14}
+                              color={isDarkMode ? palette.textMuted : '#94A3B8'}
                             />
                           )}
                         </View>
@@ -513,7 +519,9 @@ export function MyApplicationScreen() {
                                     : isCompleted
                                     ? '#86EFAC'
                                     : isDarkMode
-                                    ? '#334155'
+                                    ? isNeutralDark
+                                      ? palette.divider
+                                      : '#334155'
                                     : '#E2E8F0',
                               },
                             ]}
@@ -524,24 +532,27 @@ export function MyApplicationScreen() {
                       <View
                         style={[
                           styles.timelineContentCard,
-                          isDarkMode && {
+                          isDarkMode && (isNeutralDark ? elevated : {
                             backgroundColor: '#1E293B',
                             borderColor: '#334155',
-                          },
+                          }),
                           isTerminal && {
                             borderColor: isDarkMode ? '#991B1B' : '#FCA5A5',
                             backgroundColor: isDarkMode ? '#1F1418' : '#FFF5F5',
                             borderWidth: 1.5,
                           },
                           // Highlight actively in-progress (non-completed) stages cleanly
-                          isCurrent && !isCompleted && !isTerminal && { borderColor: '#BFDBFE', borderWidth: 1.5 },
+                          isCurrent && !isCompleted && !isTerminal && {
+                            borderColor: isNeutralDark ? palette.accentBorder : '#BFDBFE',
+                            borderWidth: 1.5,
+                          },
                         ]}
                       >
                         <View style={styles.timelineContentHeader}>
                           <Text
                             style={[
                               styles.timelineTitle,
-                              isDarkMode && { color: '#F8FAFC' },
+                              isDarkMode && { color: palette.text },
                               isTerminal && { color: isDarkMode ? '#F87171' : '#B91C1C', fontWeight: '700' },
                             ]}
                           >
@@ -559,16 +570,24 @@ export function MyApplicationScreen() {
                                     backgroundColor: isCompleted
                                       ? '#DCFCE7'
                                       : isCurrent
-                                      ? '#EFF6FF'
+                                      ? isNeutralDark
+                                        ? palette.accentSurface
+                                        : '#EFF6FF'
                                       : isDarkMode
-                                      ? '#0F172A'
+                                      ? isNeutralDark
+                                        ? palette.bg
+                                        : '#0F172A'
                                       : '#F1F5F9',
                                     borderColor: isCompleted
                                       ? '#BBF7D0'
                                       : isCurrent
-                                      ? '#BFDBFE'
+                                      ? isNeutralDark
+                                        ? palette.accentBorder
+                                        : '#BFDBFE'
                                       : isDarkMode
-                                      ? '#334155'
+                                      ? isNeutralDark
+                                        ? palette.border
+                                        : '#334155'
                                       : '#E2E8F0',
                                   },
                             ]}
@@ -585,9 +604,9 @@ export function MyApplicationScreen() {
                                       color: isCompleted
                                         ? '#15803D'
                                         : isCurrent
-                                        ? '#1E3A8A'
+                                        ? palette.accent
                                         : isDarkMode
-                                        ? '#94A3B8'
+                                        ? palette.textMuted
                                         : '#64748B',
                                     },
                               ]}
@@ -607,7 +626,7 @@ export function MyApplicationScreen() {
                           <Text
                             style={{
                               fontSize: 12,
-                              color: isDarkMode ? '#CBD5E1' : '#64748B',
+                              color: isDarkMode ? palette.textSecondary : '#64748B',
                               marginTop: 2,
                               marginBottom: 4,
                             }}
@@ -628,9 +647,9 @@ export function MyApplicationScreen() {
                                   color: isCompleted
                                     ? '#16A34A'
                                     : isCurrent
-                                    ? '#1E3A8A'
+                                    ? palette.accent
                                     : isDarkMode
-                                    ? '#94A3B8'
+                                    ? palette.textMuted
                                     : '#64748B',
                                 },
                           ]}
@@ -667,7 +686,7 @@ export function MyApplicationScreen() {
               style={[
                 styles.withdrawCard,
                 isDarkMode && {
-                  backgroundColor: '#1E293B',
+                  backgroundColor: isNeutralDark ? card.backgroundColor : '#1E293B',
                   borderColor: '#F43F5E',
                 },
               ]}
@@ -686,7 +705,7 @@ export function MyApplicationScreen() {
               <Text
                 style={[
                   styles.withdrawSub,
-                  isDarkMode && { color: '#CBD5E1' },
+                  isDarkMode && { color: palette.textSecondary },
                 ]}
               >
                 Need to apply for a different scholarship program? You may voluntarily withdraw this active application before formal committee evaluation.
@@ -705,10 +724,10 @@ export function MyApplicationScreen() {
             <View
               style={[
                 styles.withdrawnCard,
-                isDarkMode && {
+                isDarkMode && (isNeutralDark ? card : {
                   backgroundColor: '#1E293B',
                   borderColor: '#475569',
-                },
+                }),
               ]}
             >
               <View

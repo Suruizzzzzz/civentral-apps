@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/src/context/ThemeContext";
+import type { AppIconName } from "@/src/components/ui/AppIcon";
 import { AuthService } from "@/src/services/auth-service";
 import { checkAndNotifyStatusTransitions } from "@/src/services/status-notification-service";
 import {
@@ -77,24 +78,24 @@ export function getGreeting(): string {
   return "Good evening";
 }
 
-export function getActivityIcon(domainId: string): string {
+export function getActivityIcon(domainId: string): AppIconName {
   switch (domainId) {
     case "business":
-      return "briefcase.fill";
+      return "briefcase";
     case "treasury":
-      return "creditcard.fill";
+      return "credit-card";
     case "education":
-      return "book.closed.fill";
+      return "book-open";
     case "health":
-      return "cross.case.fill";
+      return "stethoscope";
     default:
-      return "person.text.rectangle.fill";
+      return "id-card";
   }
 }
 
 export function useHomeScreenData() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { themeMode, isDarkMode, isNeutralDark, palette } = useTheme();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
     isGuest?: string;
@@ -417,19 +418,22 @@ export function useHomeScreenData() {
 
   const dm = isDarkMode;
   const C = {
-    bg: dm ? "#0B132B" : "#F6F8FA",
-    surface: dm ? "#1C2541" : "#FFFFFF",
-    border: dm ? "#3A506B" : "#E5E7EB",
-    textPrimary: dm ? "#F8FAFC" : "#111827",
-    textSecondary: dm ? "#94A3B8" : "#667085",
-    blue: dm ? "#BFDBFE" : "#1E3A8A",
-    blueLight: dm ? "#172554" : "#EFF6FF",
+    bg: dm ? palette.bg : "#F6F8FA",
+    surface: palette.surface,
+    border: dm ? palette.border : "#E5E7EB",
+    textPrimary: dm ? palette.text : "#111827",
+    textSecondary: dm ? palette.textMuted : "#667085",
+    blue: palette.accent,
+    blueLight: palette.accentSurface,
   };
 
 
   return {
     router,
+    themeMode,
     isDarkMode,
+    isNeutralDark,
+    palette,
     insets,
     session,
     isGuestMode,

@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Card } from '@/src/components/ui/Card';
 import { Badge } from '@/src/components/ui/Badge';
 
+export { EmergencyHotlinesScreen } from './EmergencyHotlinesScreen';
+
 export function EmergencyDomainCard() {
   return (
     <Card variant="outlined">

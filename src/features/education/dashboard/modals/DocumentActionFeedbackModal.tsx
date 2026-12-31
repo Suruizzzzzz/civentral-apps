@@ -5,8 +5,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { FileText } from 'lucide-react-native';
 import { DialogCard } from '@/src/components/ui/DialogCard';
+import { useEducationTheme } from '../../styles/common.styles';
 
 export interface DocumentActionFeedbackModalProps {
   visible: boolean;
@@ -26,8 +27,10 @@ export function DocumentActionFeedbackModal({
   title,
   body,
   feedbackData,
-  isDarkMode,
+  isDarkMode: propDark,
 }: DocumentActionFeedbackModalProps) {
+  const { isDarkMode: themeDark, isNeutralDark, palette } = useEducationTheme();
+  const isDarkMode = propDark ?? themeDark;
   const displayTitle = feedbackData?.title || title || 'Document Notice';
   const displayBody = feedbackData?.body || body || '';
 
@@ -41,7 +44,7 @@ export function DocumentActionFeedbackModal({
       <View
         style={{
           flex: 1,
-          backgroundColor: 'rgba(15, 23, 42, 0.75)',
+          backgroundColor: isNeutralDark ? 'rgba(0, 0, 0, 0.72)' : 'rgba(15, 23, 42, 0.75)',
           justifyContent: 'center',
           alignItems: 'center',
           padding: 24,
@@ -49,13 +52,13 @@ export function DocumentActionFeedbackModal({
       >
         <DialogCard
           style={{
-            backgroundColor: isDarkMode ? '#1C2541' : '#FFFFFF',
+            backgroundColor: isDarkMode ? (isNeutralDark ? palette.surface : '#1C2541') : '#FFFFFF',
             borderRadius: 16,
             padding: 20,
             width: '100%',
             maxWidth: 380,
             borderWidth: 1,
-            borderColor: isDarkMode ? '#3A506B' : '#E2E8F0',
+            borderColor: isDarkMode ? (isNeutralDark ? palette.border : '#3A506B') : '#E2E8F0',
           }}
         >
           <View
@@ -66,16 +69,15 @@ export function DocumentActionFeedbackModal({
               marginBottom: 10,
             }}
           >
-            <IconSymbol
-              name="doc.text.fill"
+            <FileText
               size={20}
-              color={isDarkMode ? '#C084FC' : '#7E22CE'}
+              color={isNeutralDark ? palette.accent : isDarkMode ? '#C084FC' : '#7E22CE'}
             />
             <Text
               style={{
                 fontSize: 16,
                 fontWeight: '800',
-                color: isDarkMode ? '#F8FAFC' : '#0F172A',
+                color: isDarkMode ? palette.text : '#0F172A',
                 flex: 1,
               }}
             >
@@ -86,7 +88,7 @@ export function DocumentActionFeedbackModal({
           <Text
             style={{
               fontSize: 13,
-              color: isDarkMode ? '#CBD5E1' : '#64748B',
+              color: isDarkMode ? palette.textSecondary : '#64748B',
               lineHeight: 19,
               marginBottom: 18,
             }}
@@ -96,14 +98,14 @@ export function DocumentActionFeedbackModal({
 
           <TouchableOpacity
             style={{
-              backgroundColor: '#7E22CE',
+              backgroundColor: palette.accentFill,
               paddingVertical: 10,
               borderRadius: 8,
               alignItems: 'center',
             }}
             onPress={onClose}
           >
-            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>
+            <Text style={{ color: palette.accentText, fontWeight: '700', fontSize: 13 }}>
               Close
             </Text>
           </TouchableOpacity>

@@ -7,7 +7,7 @@ import { useTheme } from '@/src/context/ThemeContext';
 
 export default function TabLayout() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { palette } = useTheme();
   const reducedMotion = useReducedMotion();
 
   return (
@@ -16,7 +16,7 @@ export default function TabLayout() {
       screenOptions={{
         animation: reducedMotion ? 'none' : 'fade',
         sceneStyle: {
-          backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
+          backgroundColor: palette.bg,
         },
         header: () => (
           <HeaderBar

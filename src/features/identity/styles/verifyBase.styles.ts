@@ -182,8 +182,8 @@ export const verifyBaseStyles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   chipItemActive: {
-    backgroundColor: '#E0F2FE',
-    borderColor: '#0284C7',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#1E3A8A',
   },
   chipText: {
     fontSize: 13,
@@ -191,7 +191,7 @@ export const verifyBaseStyles = StyleSheet.create({
     fontWeight: '500',
   },
   chipTextActive: {
-    color: '#0284C7',
+    color: '#1E3A8A',
     fontWeight: '700',
   },
   // District Cards
@@ -207,8 +207,8 @@ export const verifyBaseStyles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   districtCardActive: {
-    borderColor: '#0284C7',
-    backgroundColor: '#E0F2FE',
+    borderColor: '#1E3A8A',
+    backgroundColor: '#EFF6FF',
   },
   districtCardHeader: {
     flexDirection: 'row',
@@ -221,7 +221,7 @@ export const verifyBaseStyles = StyleSheet.create({
     color: '#1E293B',
   },
   districtCardTitleActive: {
-    color: '#0369A1',
+    color: '#1E3A8A',
   },
   districtBadge: {
     backgroundColor: '#E2E8F0',
@@ -230,7 +230,7 @@ export const verifyBaseStyles = StyleSheet.create({
     borderRadius: 6,
   },
   districtBadgeActive: {
-    backgroundColor: '#0284C7',
+    backgroundColor: '#1E3A8A',
   },
   districtBadgeText: {
     fontSize: 11,
@@ -259,8 +259,8 @@ export const verifyBaseStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   dropdownTriggerActive: {
-    borderColor: '#0284C7',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#1E3A8A',
+    backgroundColor: '#EFF6FF',
   },
   dropdownValueText: {
     fontSize: 14,
@@ -295,7 +295,7 @@ export const verifyBaseStyles = StyleSheet.create({
     borderBottomColor: '#F1F5F9',
   },
   dropdownOptionItemActive: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#EFF6FF',
   },
   dropdownOptionText: {
     fontSize: 14,
@@ -303,7 +303,7 @@ export const verifyBaseStyles = StyleSheet.create({
     fontWeight: '500',
   },
   dropdownOptionTextActive: {
-    color: '#0284C7',
+    color: '#1E3A8A',
     fontWeight: '700',
   },
   // Calendar Dropdown Styles
@@ -364,8 +364,8 @@ export const verifyBaseStyles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   calendarDropdownBtnActive: {
-    backgroundColor: '#E0F2FE',
-    borderColor: '#0284C7',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#1E3A8A',
   },
   calendarDropdownBtnText: {
     fontSize: 13,

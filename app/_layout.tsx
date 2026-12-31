@@ -9,7 +9,6 @@ import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/src/hooks/use-color-scheme';
 import { useTheme, ThemeProvider as AppThemeProvider } from '@/src/context/ThemeContext';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SessionTimeoutProvider } from '@/src/context/SessionTimeoutContext';
@@ -34,7 +33,7 @@ export const unstable_settings = {
 
 function RootLayoutNav() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, palette } = useTheme();
   const reducedMotion = useReducedMotion();
   const lastNotificationResponse = Notifications.useLastNotificationResponse();
   const handledNotificationIdRef = useRef<string | null>(null);
@@ -98,32 +97,39 @@ function RootLayoutNav() {
   }, [handleNotificationResponse, lastNotificationResponse]);
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        animation: reducedMotion ? 'none' : 'fade',
-        animationDuration: reducedMotion ? 0 : 240,
-        gestureEnabled: true,
-        contentStyle: {
-          backgroundColor: isDarkMode ? '#0B132B' : '#F8FAFC',
-        },
-      }}
-    >
-      <Stack.Screen name="index" options={{ animation: 'none', gestureEnabled: false }} />
-      <Stack.Screen name="(auth)" options={{ animation: reducedMotion ? 'none' : 'fade', gestureEnabled: false }} />
-      <Stack.Screen name="(tabs)" options={{ animation: reducedMotion ? 'none' : 'fade', gestureEnabled: false }} />
-      <Stack.Screen name="education" />
-      <Stack.Screen name="health" />
-      <Stack.Screen name="business" />
-      <Stack.Screen name="housing" />
-      <Stack.Screen name="emergency" />
-      <Stack.Screen name="settings" />
-    </Stack>
+    <ThemeProvider value={isDarkMode ? DarkTheme : DefaultTheme}>
+      <View style={{ flex: 1, backgroundColor: palette.bg }}>
+        <ErrorBoundary title="Application Error">
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: reducedMotion ? 'none' : 'fade',
+              animationDuration: reducedMotion ? 0 : 240,
+              gestureEnabled: true,
+              contentStyle: {
+                backgroundColor: palette.bg,
+              },
+            }}
+          >
+            <Stack.Screen name="index" options={{ animation: 'none', gestureEnabled: false }} />
+            <Stack.Screen name="(auth)" options={{ animation: reducedMotion ? 'none' : 'fade', gestureEnabled: false }} />
+            <Stack.Screen name="(tabs)" options={{ animation: reducedMotion ? 'none' : 'fade', gestureEnabled: false }} />
+            <Stack.Screen name="education" />
+            <Stack.Screen name="health" />
+            <Stack.Screen name="business" />
+            <Stack.Screen name="housing" />
+            <Stack.Screen name="emergency" />
+            <Stack.Screen name="settings" />
+          </Stack>
+        </ErrorBoundary>
+        <AppDialogHost />
+        <StatusBar style={isDarkMode ? 'light' : 'dark'} />
+      </View>
+    </ThemeProvider>
   );
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const [appIsReady, setAppIsReady] = useState(false);
   const [splashAnimationDone, setSplashAnimationDone] = useState(false);
 
@@ -169,20 +175,14 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AppThemeProvider>
         <SessionTimeoutProvider>
-          <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-            <View style={{ flex: 1 }}>
-              <ErrorBoundary title="Application Error">
-                <RootLayoutNav />
-              </ErrorBoundary>
-              <AppDialogHost />
-              <StatusBar style="auto" />
-              {!splashAnimationDone && (
-                <AnimatedSplashScreen
-                  onAnimationComplete={() => setSplashAnimationDone(true)}
-                />
-              )}
-            </View>
-          </ThemeProvider>
+          <View style={{ flex: 1 }}>
+            <RootLayoutNav />
+            {!splashAnimationDone && (
+              <AnimatedSplashScreen
+                onAnimationComplete={() => setSplashAnimationDone(true)}
+              />
+            )}
+          </View>
         </SessionTimeoutProvider>
       </AppThemeProvider>
     </SafeAreaProvider>

@@ -6,8 +6,9 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconSymbol } from '@/src/components/ui/icon-symbol';
+import { Camera, ChevronRight, Image as ImageIcon, X } from 'lucide-react-native';
 import { modalBackdrop } from '@/src/styles';
+import { useTheme } from '@/src/context/ThemeContext';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 
 export type PhotoPickerTarget = 'id' | 'idBack' | 'selfie' | 'photo1x1' | 'signature';
@@ -30,6 +31,7 @@ export function PhotoSourcePickerModal({
   isDarkMode,
 }: PhotoSourcePickerModalProps) {
   const insets = useSafeAreaInsets();
+  const { isNeutralDark, palette } = useTheme();
   return (
     <Modal
       visible={visible}
@@ -37,12 +39,18 @@ export function PhotoSourcePickerModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={[modalBackdrop, styles.pickerModalOverlay]}>
+      <View
+        style={[
+          modalBackdrop,
+          styles.pickerModalOverlay,
+          isNeutralDark && { backgroundColor: 'rgba(0, 0, 0, 0.72)' },
+        ]}
+      >
         <View
           style={[
             styles.pickerModalContent,
             { paddingBottom: Math.max(insets.bottom, 16) + 12 },
-            isDarkMode && { backgroundColor: '#1C2541' },
+            isDarkMode && { backgroundColor: isNeutralDark ? palette.surface : '#1C2541' },
           ]}
         >
           <View style={styles.pickerModalHeader}>
@@ -61,7 +69,7 @@ export function PhotoSourcePickerModal({
               onPress={onClose}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <IconSymbol name="xmark" size={20} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+              <X size={20} color={isDarkMode ? '#94A3B8' : '#64748B'} />
             </TouchableOpacity>
           </View>
 
@@ -82,55 +90,80 @@ export function PhotoSourcePickerModal({
             <TouchableOpacity
               style={[
                 styles.pickerOptionBtn,
-                isDarkMode && { backgroundColor: '#152238', borderColor: '#3A506B' },
+                isDarkMode && {
+                  backgroundColor: isNeutralDark ? palette.surfaceElevated : '#152238',
+                  borderColor: isNeutralDark ? palette.border : '#3A506B',
+                },
               ]}
               onPress={onTakePhoto}
               activeOpacity={0.8}
             >
-              <View style={[styles.pickerOptionIconBox, isDarkMode && { backgroundColor: '#0369A1' }]}>
-                <IconSymbol name="camera.fill" size={22} color={isDarkMode ? '#FFFFFF' : '#0284C7'} />
+              <View
+                style={[
+                  styles.pickerOptionIconBox,
+                  isDarkMode && { backgroundColor: isNeutralDark ? palette.accentFill : '#1E3A8A' },
+                ]}
+              >
+                <Camera
+                  size={22}
+                  color={isDarkMode ? (isNeutralDark ? palette.accentText : '#FFFFFF') : '#1E3A8A'}
+                />
               </View>
               <View style={styles.pickerOptionTextCol}>
-                <Text style={[styles.pickerOptionLabel, isDarkMode && { color: '#FFFFFF' }]}>
+                <Text style={[styles.pickerOptionLabel, isDarkMode && { color: palette.text }]}>
                   Take Photo with Camera
                 </Text>
-                <Text style={[styles.pickerOptionDesc, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[styles.pickerOptionDesc, isDarkMode && { color: palette.textMuted }]}>
                   Use your device camera to take a new picture
                 </Text>
               </View>
-              <IconSymbol name="chevron.right" size={18} color={isDarkMode ? '#64748B' : '#94A3B8'} />
+              <ChevronRight size={18} color={isDarkMode ? palette.textMuted : '#94A3B8'} />
             </TouchableOpacity>
 
             {/* Option 2: Upload from Photo Gallery */}
             <TouchableOpacity
               style={[
                 styles.pickerOptionBtn,
-                isDarkMode && { backgroundColor: '#152238', borderColor: '#3A506B' },
+                isDarkMode && {
+                  backgroundColor: isNeutralDark ? palette.surfaceElevated : '#152238',
+                  borderColor: isNeutralDark ? palette.border : '#3A506B',
+                },
               ]}
               onPress={onPickFromGallery}
               activeOpacity={0.8}
             >
-              <View style={[styles.pickerOptionIconBox, isDarkMode && { backgroundColor: '#0369A1' }]}>
-                <IconSymbol name="photo.fill" size={22} color={isDarkMode ? '#FFFFFF' : '#0284C7'} />
+              <View
+                style={[
+                  styles.pickerOptionIconBox,
+                  isDarkMode && { backgroundColor: isNeutralDark ? palette.accentFill : '#1E3A8A' },
+                ]}
+              >
+                <ImageIcon
+                  size={22}
+                  color={isDarkMode ? (isNeutralDark ? palette.accentText : '#FFFFFF') : '#1E3A8A'}
+                />
               </View>
               <View style={styles.pickerOptionTextCol}>
-                <Text style={[styles.pickerOptionLabel, isDarkMode && { color: '#FFFFFF' }]}>
+                <Text style={[styles.pickerOptionLabel, isDarkMode && { color: palette.text }]}>
                   Choose from Photo Gallery
                 </Text>
-                <Text style={[styles.pickerOptionDesc, isDarkMode && { color: '#94A3B8' }]}>
+                <Text style={[styles.pickerOptionDesc, isDarkMode && { color: palette.textMuted }]}>
                   Select an existing photo from your albums
                 </Text>
               </View>
-              <IconSymbol name="chevron.right" size={18} color={isDarkMode ? '#64748B' : '#94A3B8'} />
+              <ChevronRight size={18} color={isDarkMode ? palette.textMuted : '#94A3B8'} />
             </TouchableOpacity>
           </View>
 
           <TouchableOpacity
-            style={[styles.pickerCancelBtn, isDarkMode && { backgroundColor: '#152238' }]}
+            style={[
+              styles.pickerCancelBtn,
+              isDarkMode && { backgroundColor: isNeutralDark ? palette.surfaceElevated : '#152238' },
+            ]}
             onPress={onClose}
             activeOpacity={0.85}
           >
-            <Text style={[styles.pickerCancelText, isDarkMode && { color: '#CBD5E1' }]}>Cancel</Text>
+            <Text style={[styles.pickerCancelText, isDarkMode && { color: palette.textSecondary }]}>Cancel</Text>
           </TouchableOpacity>
         </View>
       </View>

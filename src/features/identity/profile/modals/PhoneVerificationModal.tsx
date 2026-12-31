@@ -9,8 +9,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { Phone } from "lucide-react-native";
 import { DirectionalStepView } from "@/src/components/ui/DirectionalStepView";
+import { useTheme } from "@/src/context/ThemeContext";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 export interface PhoneVerificationModalProps {
@@ -28,6 +29,7 @@ export function PhoneVerificationModal({
   onVerified,
   isDarkMode,
 }: PhoneVerificationModalProps) {
+  const { isNeutralDark, palette } = useTheme();
   const [phoneNumber, setPhoneNumber] = useState(currentPhone);
   const [otpCode, setOtpCode] = useState("");
   const [step, setStep] = useState<"phone" | "otp">("phone");
@@ -102,13 +104,13 @@ export function PhoneVerificationModal({
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardAvoidOverlay}
       >
-        <View style={styles.modalOverlay}>
+        <View style={[styles.modalOverlay, isNeutralDark && { backgroundColor: "rgba(0, 0, 0, 0.72)" }]}>
           <View
             style={[
               styles.editModalContainer,
               isDarkMode && {
-                backgroundColor: "#1C2541",
-                borderColor: "#3A506B",
+                backgroundColor: isNeutralDark ? palette.surface : "#1C2541",
+                borderColor: isNeutralDark ? palette.border : "#3A506B",
                 borderWidth: 1,
               },
             ]}
@@ -119,12 +121,12 @@ export function PhoneVerificationModal({
                   width: 36,
                   height: 36,
                   borderRadius: 18,
-                  backgroundColor: isDarkMode ? "#0F243A" : "#E0F2FE",
+                  backgroundColor: isDarkMode ? (isNeutralDark ? palette.accentSurface : "#0F243A") : "#E0F2FE",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <IconSymbol name="phone.fill" size={18} color="#0284C7" />
+                <Phone size={18} color={isNeutralDark ? palette.accent : "#0284C7"} />
               </View>
               <Text
                 style={[
@@ -164,9 +166,9 @@ export function PhoneVerificationModal({
                   style={[
                     styles.modalInput,
                     isDarkMode && {
-                      backgroundColor: "#0F172A",
-                      borderColor: "#3A506B",
-                      color: "#F8FAFC",
+                      backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                      borderColor: isNeutralDark ? palette.border : "#3A506B",
+                      color: palette.text,
                     },
                   ]}
                   placeholder="+63 9XX XXX XXXX"
@@ -183,7 +185,7 @@ export function PhoneVerificationModal({
                   <TouchableOpacity
                     style={[
                       styles.modalCancelBtn,
-                      isDarkMode && { backgroundColor: "#334155" },
+                      isDarkMode && { backgroundColor: isNeutralDark ? palette.surfaceElevated : "#334155" },
                     ]}
                     onPress={onClose}
                     activeOpacity={0.7}
@@ -199,15 +201,15 @@ export function PhoneVerificationModal({
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={styles.modalSaveBtn}
+                    style={[styles.modalSaveBtn, isNeutralDark && { backgroundColor: palette.accentFill }]}
                     onPress={handleSendOtp}
                     disabled={isSending}
                     activeOpacity={0.85}
                   >
                     {isSending ? (
-                      <ActivityIndicator color="#FFFFFF" size="small" />
+                      <ActivityIndicator color={isNeutralDark ? palette.accentText : "#FFFFFF"} size="small" />
                     ) : (
-                      <Text style={styles.modalSaveText}>Send Code</Text>
+                      <Text style={[styles.modalSaveText, isNeutralDark && { color: palette.accentText }]}>Send Code</Text>
                     )}
                   </TouchableOpacity>
                 </View>
@@ -222,9 +224,9 @@ export function PhoneVerificationModal({
                     styles.modalInput,
                     { letterSpacing: 6, fontSize: 18, textAlign: "center", fontWeight: "700" },
                     isDarkMode && {
-                      backgroundColor: "#0F172A",
-                      borderColor: "#3A506B",
-                      color: "#F8FAFC",
+                      backgroundColor: isNeutralDark ? palette.bg : "#0F172A",
+                      borderColor: isNeutralDark ? palette.border : "#3A506B",
+                      color: palette.text,
                     },
                   ]}
                   placeholder="------"
@@ -243,13 +245,13 @@ export function PhoneVerificationModal({
                     onPress={() => setStep("phone")}
                     activeOpacity={0.7}
                   >
-                    <Text style={{ fontSize: 13, color: isDarkMode ? "#38BDF8" : "#0284C7", fontWeight: "600" }}>
+                    <Text style={{ fontSize: 13, color: isDarkMode ? palette.accent : "#1E3A8A", fontWeight: "600" }}>
                       Change Number
                     </Text>
                   </TouchableOpacity>
 
                   {countdown > 0 ? (
-                    <Text style={{ fontSize: 13, color: isDarkMode ? "#94A3B8" : "#64748B" }}>
+                    <Text style={{ fontSize: 13, color: isDarkMode ? palette.textMuted : "#64748B" }}>
                       Resend in {countdown}s
                     </Text>
                   ) : (
@@ -257,7 +259,7 @@ export function PhoneVerificationModal({
                       onPress={handleSendOtp}
                       activeOpacity={0.7}
                     >
-                      <Text style={{ fontSize: 13, color: isDarkMode ? "#38BDF8" : "#0284C7", fontWeight: "700" }}>
+                      <Text style={{ fontSize: 13, color: isDarkMode ? palette.accent : "#1E3A8A", fontWeight: "700" }}>
                         Resend Code
                       </Text>
                     </TouchableOpacity>
@@ -268,7 +270,7 @@ export function PhoneVerificationModal({
                   <TouchableOpacity
                     style={[
                       styles.modalCancelBtn,
-                      isDarkMode && { backgroundColor: "#334155" },
+                      isDarkMode && { backgroundColor: isNeutralDark ? palette.surfaceElevated : "#334155" },
                     ]}
                     onPress={onClose}
                     activeOpacity={0.7}
@@ -286,6 +288,7 @@ export function PhoneVerificationModal({
                   <TouchableOpacity
                     style={[
                       styles.modalSaveBtn,
+                      isNeutralDark && { backgroundColor: palette.accentFill },
                       otpCode.length < 6 && styles.modalSaveBtnDisabled,
                     ]}
                     onPress={handleVerifyOtp}
@@ -293,9 +296,9 @@ export function PhoneVerificationModal({
                     activeOpacity={0.85}
                   >
                     {isVerifying ? (
-                      <ActivityIndicator color="#FFFFFF" size="small" />
+                      <ActivityIndicator color={isNeutralDark ? palette.accentText : "#FFFFFF"} size="small" />
                     ) : (
-                      <Text style={styles.modalSaveText}>Verify Phone</Text>
+                      <Text style={[styles.modalSaveText, isNeutralDark && { color: palette.accentText }]}>Verify Phone</Text>
                     )}
                   </TouchableOpacity>
                 </View>

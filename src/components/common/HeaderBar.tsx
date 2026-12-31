@@ -1,5 +1,5 @@
 import { useTheme } from "@/src/context/ThemeContext";
-import { Ionicons } from "@expo/vector-icons";
+import { Settings } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -17,7 +17,7 @@ export function HeaderBar({
   const insets = useSafeAreaInsets();
   const topPadding = Math.max(insets.top, 16);
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
 
   return (
     <View
@@ -25,8 +25,8 @@ export function HeaderBar({
         styles.headerContainer,
         { paddingTop: topPadding },
         isDarkMode && {
-          backgroundColor: "#1C2541",
-          borderBottomColor: "#3A506B",
+          backgroundColor: palette.surface,
+          borderBottomColor: palette.border,
         },
       ]}
     >
@@ -38,11 +38,16 @@ export function HeaderBar({
           resizeMode="contain"
         />
         <View style={styles.textStack}>
-          <Text style={[styles.brandTitle, isDarkMode && { color: "#38BDF8" }]}>
+          <Text
+            style={[
+              styles.brandTitle,
+              isDarkMode && { color: isNeutralDark ? palette.accent : "#38BDF8" },
+            ]}
+          >
             Civentral
           </Text>
           <Text
-            style={[styles.brandSubtitle, isDarkMode && { color: "#CBD5E1" }]}
+            style={[styles.brandSubtitle, isDarkMode && { color: palette.textSecondary }]}
           >
             {subtitle}
           </Text>
@@ -53,17 +58,16 @@ export function HeaderBar({
       <TouchableOpacity
         style={[
           styles.settingsBtn,
-          isDarkMode && { backgroundColor: "#0B132B" },
+          isDarkMode && { backgroundColor: palette.bg },
         ]}
         onPress={() => router.push("/settings" as any)}
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityLabel="Open Settings"
       >
-        <Ionicons
-          name="settings-outline"
+        <Settings
           size={22}
-          color={isDarkMode ? "#BFDBFE" : "#1E3A8A"}
+          color={palette.accent}
         />
       </TouchableOpacity>
     </View>

@@ -10,9 +10,9 @@ import { useReducedMotion } from "react-native-reanimated";
 
 export default function EducationLayout() {
   const router = useRouter();
-  const { isDarkMode } = useTheme();
+  const { palette } = useTheme();
   const reducedMotion = useReducedMotion();
-  const screenBg = isDarkMode ? "#0B132B" : "#F8FAFC";
+  const screenBg = palette.bg;
 
   return (
     <View style={[styles.shell, { backgroundColor: screenBg }]}>

@@ -3,6 +3,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { Skeleton } from "@/src/components/ui/Skeleton";
+import { useTheme } from "@/src/context/ThemeContext";
 import { styles } from "../../styles/ProfileScreen.styles";
 
 const ACCOUNT_ROW_WIDTHS = [
@@ -20,10 +21,11 @@ const CIVIC_ROW_WIDTHS = [
 
 export function ProfileSkeletonLoading({ isDarkMode }: { isDarkMode: boolean }) {
   const insets = useSafeAreaInsets();
+  const { isNeutralDark, palette } = useTheme();
 
   return (
     <View
-      style={[styles.container, isDarkMode && { backgroundColor: "#0B132B" }]}
+      style={[styles.container, isDarkMode && { backgroundColor: palette.bg }]}
     >
       <ScrollView
         contentContainerStyle={[
@@ -59,6 +61,7 @@ export function ProfileSkeletonLoading({ isDarkMode }: { isDarkMode: boolean }) 
               style={[
                 styles.heroAvatarCircle,
                 isDarkMode && styles.heroAvatarCircleDark,
+                isNeutralDark && { borderColor: palette.bg },
               ]}
             >
               <Skeleton
@@ -137,6 +140,7 @@ export function ProfileSkeletonLoading({ isDarkMode }: { isDarkMode: boolean }) 
             style={[
               styles.dossierCard,
               isDarkMode && styles.dossierCardDark,
+              isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
             ]}
           >
             <View style={{ paddingTop: 10, paddingBottom: 4 }}>
@@ -152,6 +156,8 @@ export function ProfileSkeletonLoading({ isDarkMode }: { isDarkMode: boolean }) 
                   idx < ACCOUNT_ROW_WIDTHS.length - 1 &&
                     isDarkMode &&
                     styles.dossierRowDividerDark,
+                  idx < ACCOUNT_ROW_WIDTHS.length - 1 &&
+                    isNeutralDark && { borderBottomColor: palette.divider },
                 ]}
               >
                 <View
@@ -175,6 +181,7 @@ export function ProfileSkeletonLoading({ isDarkMode }: { isDarkMode: boolean }) 
             style={[
               styles.dossierCard,
               isDarkMode && styles.dossierCardDark,
+              isNeutralDark && { backgroundColor: palette.surface, borderColor: palette.border },
             ]}
           >
             <View style={{ paddingTop: 10, paddingBottom: 4 }}>
@@ -190,6 +197,8 @@ export function ProfileSkeletonLoading({ isDarkMode }: { isDarkMode: boolean }) 
                   idx < CIVIC_ROW_WIDTHS.length - 1 &&
                     isDarkMode &&
                     styles.dossierRowDividerDark,
+                  idx < CIVIC_ROW_WIDTHS.length - 1 &&
+                    isNeutralDark && { borderBottomColor: palette.divider },
                 ]}
               >
                 <View

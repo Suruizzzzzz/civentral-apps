@@ -101,7 +101,7 @@ export const styles = StyleSheet.create({
   forgotPasswordText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#165B7E',
+    color: '#1E3A8A',
   },
   bottomContainer: {
     paddingHorizontal: 24,
@@ -112,7 +112,7 @@ export const styles = StyleSheet.create({
     borderColor: '#F1F5F9',
   },
   signInButton: {
-    backgroundColor: '#165B7E',
+    backgroundColor: '#1E3A8A',
     borderRadius: 24,
     height: 50,
     alignItems: 'center',
@@ -147,7 +147,7 @@ export const styles = StyleSheet.create({
   simpleGovTitle: {
     fontSize: 26,
     fontWeight: '900',
-    color: '#165B7E',
+    color: '#1E3A8A',
     letterSpacing: 3,
     textAlign: 'center',
   },

@@ -81,7 +81,6 @@ export const styles = StyleSheet.create({
   hubCardActionText: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#1E3A8A',
   },
 
   /* Section Back Navigation & Blank Box */

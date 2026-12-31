@@ -1,6 +1,7 @@
-import { IconSymbol } from "@/src/components/ui/icon-symbol";
+import { AppIcon, type AppIconName } from "@/src/components/ui/AppIcon";
 import { useTheme } from "@/src/context/ThemeContext";
 import { BottomTabBarProps } from "expo-router/tabs";
+import { PhoneCall } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,9 +16,9 @@ export function CustomTabBar({
   emitter,
   navigateToTab,
 }: BottomTabBarProps) {
-  const { isDarkMode } = useTheme();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, 10);
+  const bottomOffset = Math.max(insets.bottom, 12) + 8;
 
   // Badge counter state
   const [trackerBadgeCount, setTrackerBadgeCount] = useState(0);
@@ -54,10 +55,9 @@ export function CustomTabBar({
       style={[
         styles.container,
         {
-          height: 60 + bottomInset,
-          paddingBottom: bottomInset,
+          bottom: bottomOffset,
         },
-        isDarkMode && { backgroundColor: "#1C2541", borderColor: "#3A506B" },
+        isDarkMode && { backgroundColor: palette.surface, borderColor: palette.border },
       ]}
     >
       {routesToDisplay.map((route) => {
@@ -84,46 +84,50 @@ export function CustomTabBar({
           });
         };
 
-        // Render Prominent Raised SOS Center Button
+        // Render Prominent Raised Emergency Hotline Center Button (icon-only)
         if (isSOS) {
           return (
             <TouchableOpacity
               key={route.key}
               accessibilityRole="button"
               accessibilityState={isFocused ? { selected: true } : {}}
-              accessibilityLabel={options.tabBarAccessibilityLabel}
+              accessibilityLabel="Emergency hotline"
               onPress={onPress}
               onLongPress={onLongPress}
               activeOpacity={0.85}
               style={styles.sosButtonContainer}
             >
-              <View style={[styles.sosCircle, isDarkMode && { borderColor: "#1C2541" }]}>
-                <IconSymbol name="shield.fill" size={30} color="#FFFFFF" />
+              <View style={[styles.sosCircle, isDarkMode && { borderColor: palette.surface }]}>
+                <PhoneCall size={24} color="#FFFFFF" />
               </View>
             </TouchableOpacity>
           );
         }
 
         // Determine Icon Name and Label for Standard Tabs
-        let iconName = "house.fill";
+        let iconName: AppIconName = "home";
         let label = "Home";
 
         if (route.name === "index") {
-          iconName = "house.fill";
+          iconName = "home";
           label = "Home";
         } else if (route.name === "services") {
-          iconName = "square.grid.2x2.fill";
+          iconName = "layout-grid";
           label = "Services";
         } else if (route.name === "tracker") {
-          iconName = "doc.text.fill";
+          iconName = "file-text";
           label = "Transaction";
         } else if (route.name === "profile") {
-          iconName = "person.crop.circle.fill";
+          iconName = "circle-user";
           label = "Profile";
         }
 
-        const activeColor = isDarkMode ? "#BFDBFE" : "#1E3A8A";
-        const inactiveColor = isDarkMode ? "#64748B" : "#94A3B8";
+        const activeColor = palette.accent;
+        const inactiveColor = isDarkMode
+          ? isNeutralDark
+            ? palette.textMuted
+            : "#64748B"
+          : "#94A3B8";
         const currentColor = isFocused ? activeColor : inactiveColor;
 
         return (
@@ -138,7 +142,7 @@ export function CustomTabBar({
             style={styles.tabItem}
           >
             <View style={styles.iconWrapper}>
-              <IconSymbol name={iconName as any} size={22} color={currentColor} />
+              <AppIcon name={iconName} size={22} color={currentColor} />
               {route.name === 'tracker' && trackerBadgeCount > 0 && (
                 <View style={[
                   styles.badge,
@@ -168,27 +172,25 @@ export function CustomTabBar({
 const styles = StyleSheet.create({
   container: {
     position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
+    bottom: 20,
+    left: 16,
+    right: 16,
     flexDirection: "row",
     justifyContent: "space-around",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    height: 70,
-    paddingHorizontal: 12,
+    borderRadius: 32,
+    height: 64,
+    paddingHorizontal: 10,
     borderWidth: 1,
-    borderBottomWidth: 0,
     borderColor: "#E2E8F0",
 
-    // Soft Top Elevation
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 10,
+    // Soft Floating Capsule Shadow / Elevation
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 8,
   },
   tabItem: {
     flex: 1,
@@ -204,29 +206,29 @@ const styles = StyleSheet.create({
   sosButtonContainer: {
     alignItems: "center",
     justifyContent: "center",
-    width: 64,
-    height: 60,
+    width: 60,
+    height: 64,
   },
   sosCircle: {
     position: "absolute",
-    top: -28,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    top: -18,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     backgroundColor: "#DC2626",
     alignItems: "center",
     justifyContent: "center",
 
-    // White Highlight Border
-    borderWidth: 3.5,
+    // Clean White Border Ring
+    borderWidth: 4,
     borderColor: "#FFFFFF",
 
-    // Elevated Drop Shadow
-    shadowColor: "#DC2626",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.45,
-    shadowRadius: 10,
-    elevation: 12,
+    // Subtle Neutral Shadow / Elevation
+    shadowColor: "#0F172A",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    elevation: 6,
   },
   // Badge counter styles
   iconWrapper: {
