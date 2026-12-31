@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -13,6 +12,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LegalDocumentTab, PrivacyPolicyModal } from '@/src/components/PrivacyPolicyModal';
+import { TopProgressLine } from '@/src/components/ui/TopProgressLine';
 import {
   BadgeCheck,
   Check,
@@ -74,6 +74,7 @@ export function RegisterScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <TopProgressLine visible={isLoading} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardContainer}>
@@ -416,11 +417,9 @@ export function RegisterScreen() {
               accessibilityRole="button"
               accessibilityLabel="Verify account"
               accessibilityState={{ disabled: isLoading, busy: isLoading }}>
-              {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.primaryButtonText}>Verify Account</Text>
-              )}
+              <Text style={styles.primaryButtonText}>
+                {isLoading ? 'Creating Account...' : 'Verify Account'}
+              </Text>
             </TouchableOpacity>
 
             {/* Divider (OR) */}

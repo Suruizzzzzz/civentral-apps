@@ -1,6 +1,7 @@
 import React from "react";
 import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { QrCode } from "lucide-react-native";
+import { X } from "lucide-react-native";
+import QRCode from "react-native-qrcode-svg";
 import { Badge } from "@/src/components/ui/Badge";
 import { useTheme } from "@/src/context/ThemeContext";
 import { CitizenProfileData } from "@/src/services/profile-service";
@@ -20,7 +21,12 @@ export interface HomeScreenModalsProps {
   dm: boolean;
   isGuestMode: boolean;
   userProfile: CitizenProfileData;
-  verificationData: { citizen_id_number?: string; status?: string };
+  verificationData: {
+    citizen_id_number?: string;
+    status?: string;
+    qr_code_token?: string;
+    qr_token?: string;
+  };
   isQrModalVisible: boolean;
   setIsQrModalVisible: (v: boolean) => void;
   selectedAnnouncement: AnnouncementItem | null;
@@ -40,6 +46,19 @@ export function HomeScreenModals({
 }: HomeScreenModalsProps) {
   const { isNeutralDark, palette } = useTheme();
   const accentSubtitleColor = isNeutralDark ? palette.accent : "#38BDF8";
+
+  // Match OfficialCitizenCard's exact QR payload so Resident Pass and Citizen Card scan identically
+  const rawCitizenId =
+    verificationData?.citizen_id_number || userProfile.citizenId || "";
+  const effectiveCitizenId = (rawCitizenId || "CIV-2026-000001").replace(
+    /^CAL-/i,
+    "CIV-",
+  );
+  const effectiveQrToken =
+    verificationData?.qr_code_token || verificationData?.qr_token || "";
+  const qrValue = `CIVENTRAL:ID:${effectiveCitizenId}|TOKEN:${effectiveQrToken}`;
+  const isApproved =
+    userProfile.isVerified || verificationData.status === "Approved";
 
   return (
     <>
@@ -67,47 +86,62 @@ export function HomeScreenModals({
               </Text>
               <TouchableOpacity
                 onPress={() => setIsQrModalVisible(false)}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Close Resident Pass modal"
                 style={[
                   styles.modalCloseBtn,
-                  dm && { backgroundColor: palette.bg },
+                  {
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: dm ? palette.bg : "#F1F5F9",
+                  },
                 ]}
               >
-                <Text
-                  style={[styles.modalCloseText, dm && { color: palette.text }]}
-                >
-                  x
-                </Text>
+                <X size={16} color={dm ? palette.text : "#475569"} />
               </TouchableOpacity>
             </View>
             <View
               style={[
                 styles.qrCodeBox,
-                dm && {
+                {
                   backgroundColor: "#FFFFFF",
-                  padding: 12,
+                  padding: 14,
                   borderRadius: 16,
+                  borderWidth: 1,
+                  borderColor: "#E2E8F0",
+                  alignItems: "center",
+                  justifyContent: "center",
                 },
               ]}
             >
-              <QrCode size={180} color="#0F172A" />
+              <QRCode
+                value={qrValue}
+                size={180}
+                color="#0F172A"
+                backgroundColor="#FFFFFF"
+              />
             </View>
             <Text style={[styles.qrCitizenName, dm && { color: palette.text }]}>
               {userProfile.fullName || "Citizen Resident"}
             </Text>
             <Text style={[styles.qrCitizenId, dm && { color: accentSubtitleColor }]}>
-              {userProfile.citizenId || "CITIZEN-PASS"}
+              {rawCitizenId || "CITIZEN-PASS"}
             </Text>
             <View style={styles.qrBadgeWrapper}>
               <Badge
                 label={
-                  userProfile.isVerified || verificationData.status === 'Approved'
+                  isApproved
                     ? "VERIFIED CITIZEN • CIVENTRAL CITY"
                     : isGuestMode
                     ? "GUEST PASS • CIVENTRAL CITY"
                     : "ACTIVE RESIDENT • CIVENTRAL CITY"
                 }
                 variant={
-                  userProfile.isVerified || verificationData.status === 'Approved'
+                  isApproved
                     ? "success"
                     : isGuestMode
                     ? "neutral"
@@ -116,7 +150,7 @@ export function HomeScreenModals({
                 style={[
                   { alignSelf: "center" },
                   isNeutralDark &&
-                    !(userProfile.isVerified || verificationData.status === 'Approved') &&
+                    !isApproved &&
                     !isGuestMode && {
                       backgroundColor: palette.accentSurface,
                       borderWidth: 1,
@@ -126,7 +160,7 @@ export function HomeScreenModals({
                 textStyle={[
                   { textAlign: "center" },
                   isNeutralDark &&
-                    !(userProfile.isVerified || verificationData.status === 'Approved') &&
+                    !isApproved &&
                     !isGuestMode && {
                       color: palette.accent,
                     },
@@ -142,7 +176,7 @@ export function HomeScreenModals({
             <TouchableOpacity
               style={[
                 styles.primaryModalBtn,
-                isNeutralDark && { backgroundColor: palette.accentFill },
+                dm && { backgroundColor: palette.accentFill },
               ]}
               onPress={() => setIsQrModalVisible(false)}
               activeOpacity={0.85}
@@ -150,7 +184,7 @@ export function HomeScreenModals({
               <Text
                 style={[
                   styles.primaryModalBtnText,
-                  isNeutralDark && { color: palette.accentText },
+                  dm && { color: palette.accentText },
                 ]}
               >
                 Close Digital Pass

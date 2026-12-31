@@ -133,11 +133,6 @@ export function HomeScreenSkeleton() {
                 <Skeleton width={44} height={12} borderRadius={3} />
               </View>
             </View>
-
-            <View style={styles.paginationRow}>
-              <Skeleton width={24} height={4} borderRadius={2} />
-              <Skeleton width={16} height={4} borderRadius={2} />
-            </View>
           </View>
 
           {/* SEARCH BAR SKELETON */}
@@ -253,13 +248,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     alignItems: "center",
     justifyContent: "center",
-  },
-  paginationRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 14,
-    gap: 5,
   },
   searchBar: {
     flexDirection: "row",

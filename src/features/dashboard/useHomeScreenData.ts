@@ -152,11 +152,15 @@ export function useHomeScreenData() {
   const [verificationData, setVerificationData] = useState<{
     status: 'Not_Submitted' | 'Pending' | 'Under_Review' | 'Returned_For_Correction' | 'Approved' | 'Rejected';
     citizen_id_number?: string;
+    qr_code_token?: string;
+    qr_token?: string;
     admin_action_notes?: string;
     rejection_reason?: string;
   }>({
     status: initialIsVerified ? 'Approved' : ((session.user?.verification_status as any) || 'Not_Submitted'),
     citizen_id_number: session.user?.citizen_id_number,
+    qr_code_token: (session.user as any)?.qr_code_token,
+    qr_token: (session.user as any)?.qr_token,
   });
 
   const [selectedAnnouncement, setSelectedAnnouncement] =
@@ -242,24 +246,30 @@ export function useHomeScreenData() {
         emailToUse
       );
       if (verifRes && verifRes.verification_status) {
-        setCachedData(CACHE_KEYS.VERIFICATION_DATA, verifRes);
+        const combinedVData: any = {
+          ...((verifRes as any)?.data || {}),
+          ...verifRes,
+        };
+        setCachedData(CACHE_KEYS.VERIFICATION_DATA, combinedVData);
         void checkAndNotifyStatusTransitions({ verificationResult: verifRes });
         setVerificationData({
-          status: verifRes.verification_status,
-          citizen_id_number: verifRes.citizen_id_number,
-          admin_action_notes: verifRes.admin_action_notes,
-          rejection_reason: verifRes.rejection_reason,
+          status: combinedVData.verification_status,
+          citizen_id_number: combinedVData.citizen_id_number,
+          qr_code_token: combinedVData.qr_code_token || combinedVData.qr_token,
+          qr_token: combinedVData.qr_token || combinedVData.qr_code_token,
+          admin_action_notes: combinedVData.admin_action_notes,
+          rejection_reason: combinedVData.rejection_reason,
         });
-        if (verifRes.citizen_id_number) {
+        if (combinedVData.citizen_id_number) {
           setUserProfile((prev) => ({
             ...prev,
-            citizenId: verifRes.citizen_id_number || prev.citizenId,
-            isVerified: verifRes.verification_status === 'Approved',
+            citizenId: combinedVData.citizen_id_number || prev.citizenId,
+            isVerified: combinedVData.verification_status === 'Approved',
           }));
         } else {
           setUserProfile((prev) => ({
             ...prev,
-            isVerified: verifRes.verification_status === 'Approved',
+            isVerified: combinedVData.verification_status === 'Approved',
           }));
         }
       }
@@ -381,7 +391,21 @@ export function useHomeScreenData() {
         if (cachedCounts?.data) setSummaryCounts(cachedCounts.data);
         if (cachedActivity?.data) setRecentActivity(cachedActivity.data);
         if (cachedProfile?.data) setUserProfile((prev) => ({ ...prev, ...cachedProfile.data }));
-        if (cachedVerif?.data) setVerificationData((prev) => ({ ...prev, ...cachedVerif.data }));
+        if (cachedVerif?.data) {
+          const normalizedCachedVerif = {
+            ...(cachedVerif.data?.data || {}),
+            ...cachedVerif.data,
+          };
+          setVerificationData((prev) => ({
+            ...prev,
+            status: normalizedCachedVerif.verification_status || prev.status,
+            citizen_id_number: normalizedCachedVerif.citizen_id_number || prev.citizen_id_number,
+            qr_code_token: normalizedCachedVerif.qr_code_token || normalizedCachedVerif.qr_token || prev.qr_code_token,
+            qr_token: normalizedCachedVerif.qr_token || normalizedCachedVerif.qr_code_token || prev.qr_token,
+            admin_action_notes: normalizedCachedVerif.admin_action_notes || prev.admin_action_notes,
+            rejection_reason: normalizedCachedVerif.rejection_reason || prev.rejection_reason,
+          }));
+        }
       } catch (err) { console.warn("[HandledFallback]", err); }
 
       setIsLoadingProfile(true);

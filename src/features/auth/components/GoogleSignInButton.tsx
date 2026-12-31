@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   StyleProp,
   StyleSheet,
   Text,
@@ -47,14 +46,21 @@ export function GoogleSignInButton({
   disabled = false,
   style,
 }: GoogleSignInButtonProps) {
-  const { isDarkMode } = useTheme();
+  const { themeMode } = useTheme();
   const isDisabled = disabled || loading;
+
+  const borderColor =
+    themeMode === 'neutral-dark'
+      ? '#2E323B'
+      : themeMode === 'blue-dark'
+        ? '#3A506B'
+        : '#CBD5E1';
 
   return (
     <TouchableOpacity
       style={[
         styles.button,
-        isDarkMode ? styles.buttonDark : styles.buttonLight,
+        { backgroundColor: '#FFFFFF', borderColor },
         isDisabled && styles.disabled,
         style,
       ]}
@@ -64,23 +70,12 @@ export function GoogleSignInButton({
       accessibilityRole="button"
       accessibilityLabel="Continue with Google"
       accessibilityState={{ disabled: isDisabled, busy: loading }}>
-      {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={isDarkMode ? '#F8FAFC' : '#0F172A'}
-        />
-      ) : (
-        <View style={styles.content}>
-          <GoogleLogoIcon />
-          <Text
-            style={[
-              styles.label,
-              isDarkMode ? styles.labelDark : styles.labelLight,
-            ]}>
-            Continue with Google
-          </Text>
-        </View>
-      )}
+      <View style={styles.content}>
+        <GoogleLogoIcon />
+        <Text style={styles.label}>
+          {loading ? 'Signing in...' : 'Continue with Google'}
+        </Text>
+      </View>
     </TouchableOpacity>
   );
 }
@@ -94,14 +89,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
-  buttonLight: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#CBD5E1',
-  },
-  buttonDark: {
-    backgroundColor: '#1E293B',
-    borderColor: '#334155',
-  },
   disabled: {
     opacity: 0.6,
   },
@@ -114,11 +101,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '700',
-  },
-  labelLight: {
-    color: '#0F172A',
-  },
-  labelDark: {
-    color: '#F8FAFC',
+    color: '#121316',
   },
 });

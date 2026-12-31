@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -24,6 +23,7 @@ import {
   Mail,
   TriangleAlert,
 } from 'lucide-react-native';
+import { TopProgressLine } from '@/src/components/ui/TopProgressLine';
 import { useForgotPasswordForm } from '../hooks/useForgotPasswordForm';
 import { styles } from '../styles/ForgotPasswordScreen.styles';
 
@@ -75,6 +75,7 @@ export function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <TopProgressLine visible={isLoading} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardContainer}>
@@ -175,11 +176,9 @@ export function ForgotPasswordScreen() {
                 onPress={handleSendOtp}
                 disabled={isLoading}
                 activeOpacity={0.85}>
-                {isLoading ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.primaryButtonText}>Send OTP</Text>
-                )}
+                <Text style={styles.primaryButtonText}>
+                  {isLoading ? 'Sending OTP...' : 'Send OTP'}
+                </Text>
               </TouchableOpacity>
             </Animated.View>
           )}
@@ -238,11 +237,9 @@ export function ForgotPasswordScreen() {
                 onPress={handleVerifyOtp}
                 disabled={isLoading || timerSeconds === 0}
                 activeOpacity={0.85}>
-                {isLoading ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.primaryButtonText}>Verify OTP</Text>
-                )}
+                <Text style={styles.primaryButtonText}>
+                  {isLoading ? 'Verifying...' : 'Verify OTP'}
+                </Text>
               </TouchableOpacity>
 
               <View style={styles.resendRow}>
@@ -435,11 +432,9 @@ export function ForgotPasswordScreen() {
                 onPress={handleResetPassword}
                 disabled={isLoading || !isPasswordValid || !doPasswordsMatch}
                 activeOpacity={0.85}>
-                {isLoading ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.primaryButtonText}>Reset Password</Text>
-                )}
+                <Text style={styles.primaryButtonText}>
+                  {isLoading ? 'Updating...' : 'Reset Password'}
+                </Text>
               </TouchableOpacity>
             </Animated.View>
           )}

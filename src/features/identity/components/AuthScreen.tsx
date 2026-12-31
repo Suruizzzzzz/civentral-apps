@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LegalDocumentTab, PrivacyPolicyModal } from '@/src/components/PrivacyPolicyModal';
+import { TopProgressLine } from '@/src/components/ui/TopProgressLine';
 import { AuthService } from '@/src/services/auth-service';
 
 export default function AuthScreen() {
@@ -21,8 +21,18 @@ export default function AuthScreen() {
   const [phoneValue, setPhoneValue] = useState('');
   const [emailValue, setEmailValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [legalModalTab, setLegalModalTab] = useState<LegalDocumentTab | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   // Input Validation & Continue Action
   const handleContinue = async () => {
@@ -83,7 +93,11 @@ export default function AuthScreen() {
 
   // Guest Mode Action
   const handleContinueAsGuest = () => {
-    router.replace('/(tabs)');
+    if (isLoading || isRedirecting) return;
+    setIsRedirecting(true);
+    redirectTimerRef.current = setTimeout(() => {
+      router.replace('/(tabs)');
+    }, 280);
   };
 
   const handleOpenTerms = () => {
@@ -96,6 +110,7 @@ export default function AuthScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <TopProgressLine visible={isLoading || isRedirecting} complete={isRedirecting} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardContainer}>
@@ -178,13 +193,11 @@ export default function AuthScreen() {
             <TouchableOpacity
               style={styles.primaryButton}
               onPress={handleContinue}
-              disabled={isLoading}
+              disabled={isLoading || isRedirecting}
               activeOpacity={0.85}>
-              {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.primaryButtonText}>Continue</Text>
-              )}
+              <Text style={styles.primaryButtonText}>
+                {isRedirecting ? 'Redirecting...' : isLoading ? 'Checking...' : 'Continue'}
+              </Text>
             </TouchableOpacity>
 
             {/* Divider (OR) */}

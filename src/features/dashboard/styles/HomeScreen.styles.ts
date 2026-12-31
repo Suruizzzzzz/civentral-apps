@@ -114,23 +114,6 @@ export const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 14,
   },
-  paginationRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 14,
-    gap: 5,
-  },
-  paginationPillActive: {
-    width: 24,
-    height: 4,
-    borderRadius: 2,
-  },
-  paginationPill: {
-    width: 16,
-    height: 4,
-    borderRadius: 2,
-  },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",

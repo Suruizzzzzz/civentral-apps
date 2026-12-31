@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -15,6 +14,8 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react-native';
+import { TopProgressLine } from '@/src/components/ui/TopProgressLine';
+import { useTheme } from '@/src/context/ThemeContext';
 import { AuthService } from '@/src/services/auth-service';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { useGoogleAuth } from '../hooks/useGoogleAuth';
@@ -22,6 +23,7 @@ import { styles } from '../styles/LoginScreen.styles';
 
 export function LoginScreen() {
   const router = useRouter();
+  const { isDarkMode, isNeutralDark, palette } = useTheme();
   const params = useLocalSearchParams<{ identifier?: string; email?: string; phone?: string; mode?: string }>();
 
   const [email, setEmail] = useState(params.identifier || params.email || params.phone || '');
@@ -31,6 +33,15 @@ export function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const {
     signInWithGoogle,
@@ -39,7 +50,7 @@ export function LoginScreen() {
   } = useGoogleAuth({
     onSuccess: (response) => {
       setIsRedirecting(true);
-      setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
         router.replace({
           pathname: '/(tabs)',
           params: {
@@ -48,7 +59,7 @@ export function LoginScreen() {
             isGuest: 'false',
           },
         } as any);
-      }, 1000);
+      }, 650);
     },
     onError: (msg) => setErrorMessage(msg),
   });
@@ -67,9 +78,9 @@ export function LoginScreen() {
 
     if (response.status === 'success') {
       setIsRedirecting(true);
-      
-      // Auto-redirect after smooth loading delay (1s)
-      setTimeout(() => {
+
+      // Auto-redirect after smooth linear progress completion
+      redirectTimerRef.current = setTimeout(() => {
         router.replace({
           pathname: '/(tabs)',
           params: {
@@ -78,7 +89,7 @@ export function LoginScreen() {
             isGuest: 'false',
           },
         } as any);
-      }, 1000);
+      }, 650);
     } else if (response.status === 'otp_required') {
       const isPhoneLogin = params.mode === 'phone' || (!email.trim().includes('@') && email.trim());
       const route = isPhoneLogin ? '/(auth)/verify-phone' : '/(auth)/verify';
@@ -110,6 +121,10 @@ export function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <TopProgressLine
+        visible={isLoading || isGoogleLoading || isRedirecting}
+        complete={isRedirecting}
+      />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardContainer}>
@@ -214,7 +229,9 @@ export function LoginScreen() {
             accessibilityLabel="Sign in"
             accessibilityState={{ disabled: isLoading || isRedirecting || isGoogleLoading, busy: isLoading || isRedirecting }}>
             {isLoading || isRedirecting ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <Text style={styles.signInButtonText}>
+                {isRedirecting ? 'Redirecting...' : 'Signing In...'}
+              </Text>
             ) : (
               <Text style={styles.signInButtonText}>Sign In</Text>
             )}
@@ -236,7 +253,13 @@ export function LoginScreen() {
           transparent={false}
           animationType="fade"
           hardwareAccelerated>
-          <View style={styles.simpleGovContainer}>
+          <View
+            style={[
+              styles.simpleGovContainer,
+              isDarkMode && { backgroundColor: palette.bg },
+            ]}
+          >
+            <TopProgressLine visible={isRedirecting} complete={isRedirecting} />
             <View style={styles.simpleGovCenterStack}>
               {/* Municipality Logo Icon */}
               <Image
@@ -246,12 +269,39 @@ export function LoginScreen() {
               />
 
               {/* Capitalized Title */}
-              <Text style={styles.simpleGovTitle}>Civentral</Text>
-              <Text style={styles.simpleGovSubtitle}>CITY OF CIVENTRAL</Text>
+              <Text
+                style={[
+                  styles.simpleGovTitle,
+                  isDarkMode && { color: isNeutralDark ? palette.text : palette.accent },
+                ]}
+              >
+                Civentral
+              </Text>
+              <Text
+                style={[
+                  styles.simpleGovSubtitle,
+                  isDarkMode && { color: palette.textMuted },
+                ]}
+              >
+                CITY OF CIVENTRAL
+              </Text>
 
-              {/* Loading Spinner at the Bottom */}
-              <View style={styles.simpleGovSpinnerBox}>
-                <ActivityIndicator size="large" color="#165B7E" />
+              {/* Smooth Linear Redirect Progress Bar */}
+              <View style={[styles.simpleGovSpinnerBox, { gap: 12 }]}>
+                <TopProgressLine
+                  visible={isRedirecting}
+                  complete={isRedirecting}
+                  variant="inline"
+                />
+                <Text
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: '600',
+                    color: isDarkMode ? palette.textMuted : '#64748B',
+                  }}
+                >
+                  Preparing your dashboard...
+                </Text>
               </View>
             </View>
           </View>

@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -13,6 +12,7 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LegalDocumentTab, PrivacyPolicyModal } from '@/src/components/PrivacyPolicyModal';
+import { TopProgressLine } from '@/src/components/ui/TopProgressLine';
 import { AuthService } from '@/src/services/auth-service';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { useGoogleAuth } from '../hooks/useGoogleAuth';
@@ -36,12 +36,37 @@ export function AuthEntryScreen() {
   };
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [legalModalTab, setLegalModalTab] = useState<LegalDocumentTab | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
+
   const {
     signInWithGoogle,
     isGoogleLoading,
     isGoogleReady,
   } = useGoogleAuth({
+    onSuccess: (response) => {
+      setIsRedirecting(true);
+      redirectTimerRef.current = setTimeout(() => {
+        router.replace({
+          pathname: '/(tabs)',
+          params: {
+            email: response.email || response.user?.email || '',
+            citizenUserId:
+              response.citizen_user_id || response.user?.citizen_user_id || '',
+            isGuest: 'false',
+          },
+        } as any);
+      }, 320);
+    },
     onError: (msg) => setErrorMessage(msg),
   });
 
@@ -90,11 +115,15 @@ export function AuthEntryScreen() {
 
   // Guest Mode Action
   const handleContinueAsGuest = () => {
+    if (isLoading || isGoogleLoading || isRedirecting) return;
     AuthService.setGuestMode(true);
-    router.replace({
-      pathname: '/(tabs)',
-      params: { isGuest: 'true' },
-    } as any);
+    setIsRedirecting(true);
+    redirectTimerRef.current = setTimeout(() => {
+      router.replace({
+        pathname: '/(tabs)',
+        params: { isGuest: 'true' },
+      } as any);
+    }, 280);
   };
 
   const handleOpenTerms = () => {
@@ -105,8 +134,11 @@ export function AuthEntryScreen() {
     setLegalModalTab('privacy');
   };
 
+  const isBusy = isLoading || isGoogleLoading || isRedirecting;
+
   return (
     <SafeAreaView style={styles.safeArea}>
+      <TopProgressLine visible={isBusy} complete={isRedirecting} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardContainer}>
@@ -182,15 +214,13 @@ export function AuthEntryScreen() {
 
             {/* Primary Action Button (Continue) */}
             <TouchableOpacity
-              style={[styles.primaryButton, (isLoading || isGoogleLoading) && styles.disabledButton]}
+              style={[styles.primaryButton, isBusy && styles.disabledButton]}
               onPress={handleContinue}
-              disabled={isLoading || isGoogleLoading}
+              disabled={isBusy}
               activeOpacity={0.85}>
-              {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.primaryButtonText}>Continue</Text>
-              )}
+              <Text style={styles.primaryButtonText}>
+                {isRedirecting ? 'Redirecting...' : isLoading ? 'Checking...' : 'Continue'}
+              </Text>
             </TouchableOpacity>
 
             {/* Divider (OR) */}
@@ -207,15 +237,15 @@ export function AuthEntryScreen() {
                 void signInWithGoogle();
               }}
               loading={isGoogleLoading}
-              disabled={isLoading || !isGoogleReady}
+              disabled={isLoading || isRedirecting || !isGoogleReady}
               style={{ marginBottom: 12 }}
             />
 
             {/* Secondary Action Button (Continue as Guest) */}
             <TouchableOpacity
-              style={[styles.secondaryButton, (isLoading || isGoogleLoading) && styles.disabledButton]}
+              style={[styles.secondaryButton, isBusy && styles.disabledButton]}
               onPress={handleContinueAsGuest}
-              disabled={isLoading || isGoogleLoading}
+              disabled={isBusy}
               activeOpacity={0.85}>
               <Text style={styles.secondaryButtonText}>Continue as Guest</Text>
             </TouchableOpacity>

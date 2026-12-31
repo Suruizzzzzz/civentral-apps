@@ -1,6 +1,5 @@
 import React, { ComponentRef, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -14,6 +13,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
+import { TopProgressLine } from '@/src/components/ui/TopProgressLine';
 import { AuthService } from '@/src/services/auth-service';
 import { styles } from '../styles/VerifyEmailScreen.styles';
 
@@ -96,6 +96,10 @@ export function VerifyEmailScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <TopProgressLine
+        visible={isLoading || isRedirecting}
+        complete={isRedirecting}
+      />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardContainer}>
@@ -179,11 +183,13 @@ export function VerifyEmailScreen() {
             onPress={handleVerifyAndComplete}
             disabled={isLoading || isRedirecting}
             activeOpacity={0.85}>
-            {isLoading || isRedirecting ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.verifyButtonText}>Verify and Complete Sign In</Text>
-            )}
+            <Text style={styles.verifyButtonText}>
+              {isRedirecting
+                ? 'Redirecting...'
+                : isLoading
+                  ? 'Verifying...'
+                  : 'Verify and Complete Sign In'}
+            </Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

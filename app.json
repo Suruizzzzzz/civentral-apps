@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "civentralapps",
+    "scheme": ["civentralapps", "tech.civentral.apps"],
     "userInterfaceStyle": "automatic",
     "updates": {
       "checkAutomatically": "ON_ERROR_RECOVERY",

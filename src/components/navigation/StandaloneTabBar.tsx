@@ -90,17 +90,63 @@ export function StandaloneTabBar() {
         const isSOS = 'isSOS' in item && item.isSOS;
 
         if (isSOS) {
+          const isSosActive =
+            matchesRoutePrefix(pathname, '/emergency') ||
+            matchesRoutePrefix(pathname, '/sos');
           return (
             <TouchableOpacity
               key={item.route}
               accessibilityRole="button"
+              accessibilityState={isSosActive ? { selected: true } : {}}
               accessibilityLabel="Emergency hotline"
               onPress={() => router.push(item.route as any)}
               activeOpacity={0.85}
               style={styles.sosButtonContainer}>
-              <View style={[styles.sosCircle, isDarkMode && { borderColor: palette.surface }]}>
-                <PhoneCall size={24} color="#FFFFFF" />
+              <View
+                style={[
+                  styles.sosAnchor,
+                  isSosActive && styles.sosAnchorActive,
+                ]}
+              >
+                {isSosActive && (
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      styles.sosActiveHalo,
+                      isDarkMode
+                        ? styles.sosActiveHaloDark
+                        : styles.sosActiveHaloLight,
+                    ]}
+                  />
+                )}
+                <View
+                  style={[
+                    styles.sosCircle,
+                    isDarkMode && { borderColor: palette.surface },
+                    isSosActive && styles.sosCircleActive,
+                    isSosActive &&
+                      isDarkMode && {
+                        borderColor: isNeutralDark ? '#121316' : palette.surface,
+                        borderWidth: 3.5,
+                      },
+                  ]}
+                >
+                  <PhoneCall
+                    size={24}
+                    color="#FFFFFF"
+                    fill={isSosActive ? 'rgba(255, 255, 255, 0.22)' : 'none'}
+                  />
+                </View>
               </View>
+              {isSosActive && (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.sosActiveDot,
+                    { backgroundColor: isDarkMode ? '#EF4444' : '#DC2626' },
+                  ]}
+                />
+              )}
             </TouchableOpacity>
           );
         }
@@ -190,9 +236,33 @@ const styles = StyleSheet.create({
     width: 60,
     height: 64,
   },
-  sosCircle: {
+  sosAnchor: {
     position: 'absolute',
-    top: -18,
+    top: -22,
+    width: 66,
+    height: 66,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sosAnchorActive: {
+    transform: [{ translateY: -2 }, { scale: 1.06 }],
+  },
+  sosActiveHalo: {
+    position: 'absolute',
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    borderWidth: 3,
+  },
+  sosActiveHaloLight: {
+    backgroundColor: 'rgba(220, 38, 38, 0.12)',
+    borderColor: 'rgba(220, 38, 38, 0.28)',
+  },
+  sosActiveHaloDark: {
+    backgroundColor: 'rgba(239, 68, 68, 0.16)',
+    borderColor: 'rgba(239, 68, 68, 0.45)',
+  },
+  sosCircle: {
     width: 58,
     height: 58,
     borderRadius: 29,
@@ -206,6 +276,21 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.16,
     shadowRadius: 8,
     elevation: 6,
+  },
+  sosCircleActive: {
+    backgroundColor: '#B91C1C',
+    shadowColor: '#DC2626',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.42,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  sosActiveDot: {
+    position: 'absolute',
+    bottom: 8,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
   },
   // Badge counter styles
   iconWrapper: {

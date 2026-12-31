@@ -413,17 +413,6 @@ export function HomeScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-
-            {/* BOTTOM PAGINATION INDICATOR BAR */}
-            <View style={styles.paginationRow}>
-              <View style={[styles.paginationPillActive, { backgroundColor: palette.accent }]} />
-              <View
-                style={[
-                  styles.paginationPill,
-                  { backgroundColor: dm ? (isNeutralDark ? palette.border : '#334155') : '#E2E8F0' },
-                ]}
-              />
-            </View>
           </View>
 
           {/* DYNAMIC CITIZEN VERIFICATION ONBOARDING BANNER */}
