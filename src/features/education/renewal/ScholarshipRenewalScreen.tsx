@@ -4,6 +4,7 @@ import { SeamlessBackHeader } from "@/src/components/common/SeamlessBackHeader";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
+  Alert,
   RefreshControl,
   ScrollView,
   Text,
@@ -18,7 +19,11 @@ import { usePressLock } from "@/src/hooks/usePressLock";
 import {
   CitizenRenewalOverview,
   fetchCitizenRenewalOverview,
+  RENEWAL_WITHDRAWAL_REASONS,
+  withdrawCitizenRenewal,
 } from "./api/renewalApi";
+import { WithdrawApplicationModal } from "../new-applicant/components/WithdrawApplicationModal";
+import { RenewalApplicationBottomSheet } from "./components/RenewalApplicationBottomSheet";
 import { RenewalStatusBottomSheet } from "./components/RenewalStatusBottomSheet";
 import { useEducationTheme } from "../styles/common.styles";
 import { styles } from "./styles/ScholarshipRenewal.styles";
@@ -44,7 +49,10 @@ export function ScholarshipRenewalScreen() {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<CitizenRenewalOverview | null>(null);
+  const [showApplySheet, setShowApplySheet] = useState<boolean>(false);
   const [showStatusSheet, setShowStatusSheet] = useState<boolean>(false);
+  const [isWithdrawModalVisible, setIsWithdrawModalVisible] = useState<boolean>(false);
+  const [isWithdrawing, setIsWithdrawing] = useState<boolean>(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -107,12 +115,46 @@ export function ScholarshipRenewalScreen() {
     Boolean(data?.renewal) &&
     !needsDocumentAction;
 
+  const isRenewalAvailable = data?.state === "RENEWAL_AVAILABLE";
+
   const handleViewRenewalPress = () => {
+    if (isRenewalAvailable) {
+      setShowApplySheet(true);
+      return;
+    }
     if (shouldOpenStatusSheet) {
       setShowStatusSheet(true);
       return;
     }
     runWithLock(() => router.push("/education/renewal/application" as any));
+  };
+
+  const handleOpenWithdrawFromSheet = () => {
+    setShowStatusSheet(false);
+    setIsWithdrawModalVisible(true);
+  };
+
+  const handleConfirmWithdrawal = async (renId: number | string, reason: string) => {
+    const idToWithdraw = Number(renId) || data?.renewal?.renewal_id;
+    if (!idToWithdraw) return;
+
+    try {
+      setIsWithdrawing(true);
+      await withdrawCitizenRenewal(idToWithdraw, reason);
+      setIsWithdrawModalVisible(false);
+      Alert.alert(
+        "Renewal Withdrawn",
+        "Your scholarship renewal has been withdrawn successfully.",
+        [{ text: "OK", onPress: () => void loadData() }]
+      );
+    } catch (err: any) {
+      Alert.alert(
+        "Unable to Withdraw Renewal",
+        err?.message || "Renewal has already progressed beyond the withdrawal boundary and can no longer be withdrawn."
+      );
+    } finally {
+      setIsWithdrawing(false);
+    }
   };
 
   return (
@@ -416,18 +458,46 @@ export function ScholarshipRenewalScreen() {
                 activeOpacity={0.8}
               >
                 <Text style={[styles.primaryActionBtnText, isNeutralDark && primaryBtnText]}>
-                  View Renewal Application →
+                  {isRenewalAvailable
+                    ? "Submit Requirements →"
+                    : "View Renewal Application →"}
                 </Text>
               </TouchableOpacity>
           </View>
         </>
       ) : null}
     </ScrollView>
+    <RenewalApplicationBottomSheet
+      visible={showApplySheet}
+      overview={data}
+      isDarkMode={isDarkMode}
+      onClose={() => setShowApplySheet(false)}
+      onSubmitted={() => {
+        void loadData();
+      }}
+    />
     <RenewalStatusBottomSheet
       visible={showStatusSheet}
       overview={data}
       isDarkMode={isDarkMode}
       onClose={() => setShowStatusSheet(false)}
+      onWithdrawPress={handleOpenWithdrawFromSheet}
+    />
+    <WithdrawApplicationModal
+      visible={isWithdrawModalVisible}
+      onClose={() => {
+        if (!isWithdrawing) setIsWithdrawModalVisible(false);
+      }}
+      onConfirmWithdraw={handleConfirmWithdrawal}
+      applicationTitle={data?.program?.program_name || data?.renewal?.renewal_code}
+      applicationId={data?.renewal?.renewal_id}
+      isSubmitting={isWithdrawing}
+      isDarkMode={isDarkMode}
+      title="Withdraw Renewal?"
+      description="Are you sure you want to withdraw this renewal application? This action cannot be undone. If the renewal window is still open, you may submit a new renewal application."
+      reasons={RENEWAL_WITHDRAWAL_REASONS}
+      keepLabel="Keep Renewal"
+      confirmLabel="Withdraw Renewal"
     />
     </SharedAxisZView>
   );

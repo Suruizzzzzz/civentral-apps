@@ -24,6 +24,24 @@ export class AuthService {
 
   private static isHandlingUnauthorized: boolean = false;
   private static unauthorizedListener: (() => void) | null = null;
+  private static sessionListeners = new Set<() => void>();
+
+  static subscribeSessionChange(listener: () => void): () => void {
+    this.sessionListeners.add(listener);
+    return () => {
+      this.sessionListeners.delete(listener);
+    };
+  }
+
+  private static notifySessionChange(): void {
+    this.sessionListeners.forEach((listener) => {
+      try {
+        listener();
+      } catch {
+        // Ignore session listener errors
+      }
+    });
+  }
 
   static setUnauthorizedListener(listener: (() => void) | null) {
     this.unauthorizedListener = listener;
@@ -54,6 +72,7 @@ export class AuthService {
       this.currentUserData = null;
       this.authToken = null;
       this.twoFactorEnabled = false;
+      this.notifySessionChange();
     }
   }
 
@@ -96,6 +115,7 @@ export class AuthService {
     } else if (typeof data.user?.two_factor_enabled === "boolean") {
       this.twoFactorEnabled = data.user.two_factor_enabled;
     }
+    this.notifySessionChange();
   }
 
   static getCurrentUser() {
@@ -127,6 +147,7 @@ export class AuthService {
     this.currentUserData = null;
     this.authToken = null;
     this.twoFactorEnabled = false;
+    this.notifySessionChange();
   }
 
   static isTwoFactorEnabled(): boolean {
@@ -140,6 +161,7 @@ export class AuthService {
     const val = await AuthSessionStorage.readTwoFactorPreference(targetId);
     if (val === "true") {
       this.twoFactorEnabled = true;
+      this.notifySessionChange();
       return true;
     }
     if (val === "false") {
@@ -293,6 +315,7 @@ export class AuthService {
         // Network offline or timeout: preserve authenticated offline session
       }
 
+      this.notifySessionChange();
       return true;
     } catch {
       return false;

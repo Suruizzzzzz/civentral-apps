@@ -60,6 +60,7 @@ export interface HistoryRecord {
   isCurrent: boolean;
   recordType: 'Application' | 'Renewal' | 'Grant';
   status: string;
+  rawStatus?: string | null;
   date: string | null;
   referenceCode: string | null;
   programTitle: string;
@@ -257,9 +258,13 @@ export function useScholarshipHistory() {
         else if (item.type === 'Scholarship Grant') recordType = 'Grant';
 
         const itemPeriod = item.details?.academic_period || curPeriod;
-        const rawStatus = item.displayStatus || item.status || 'Completed';
-        let recordStatus = rawStatus;
-        if (rawStatus.trim().toLowerCase() === 'rejected' || rawStatus.trim().toLowerCase() === 'disapproved') {
+        const itemRawStatus = item.status || null;
+        const displayStatusValue = item.displayStatus || item.status || 'Completed';
+        let recordStatus = displayStatusValue;
+        if (
+          displayStatusValue.trim().toLowerCase() === 'rejected' ||
+          displayStatusValue.trim().toLowerCase() === 'disapproved'
+        ) {
           recordStatus = 'Disapproved';
         }
 
@@ -318,6 +323,7 @@ export function useScholarshipHistory() {
           isCurrent: Boolean((item.details as any)?.is_current),
           recordType,
           status: recordStatus,
+          rawStatus: itemRawStatus,
           date: formatDate(item.updatedAt || item.createdAt),
           referenceCode: code || null,
           programTitle,
@@ -389,6 +395,7 @@ export function useScholarshipHistory() {
           isCurrent: true,
           recordType: 'Application',
           status: dashData.scholar.scholar_status || dashData?.application?.application_status || 'Approved',
+          rawStatus: dashData?.application?.application_status || dashData.scholar.scholar_status || null,
           date: dashData.scholar.admitted_at ? formatDate(dashData.scholar.admitted_at) : null,
           referenceCode: dashData.scholar.scholar_code || linkedAppCode || null,
           programTitle: dashData?.scholarship?.program_name || 'Academic Scholarship',

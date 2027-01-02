@@ -19,6 +19,8 @@ import { AppIcon } from '@/src/components/ui/AppIcon';
 import { BookOpen, ChevronRight, CircleCheck, Info, TriangleAlert } from 'lucide-react-native';
 import { FileUploadField } from '@/src/components/ui/FileUploadField';
 import { Skeleton } from '@/src/components/ui/Skeleton';
+import { WithdrawApplicationModal } from '../new-applicant/components/WithdrawApplicationModal';
+import { RENEWAL_WITHDRAWAL_REASONS } from './api/renewalApi';
 import { useEducationTheme } from '../styles/common.styles';
 import { styles } from './styles/RenewalApplication.styles';
 import {
@@ -101,6 +103,12 @@ export function RenewalApplicationScreen() {
     handleSubmitPress,
     handleConfirmSubmit,
     canApply,
+    isWithdrawModalVisible,
+    setIsWithdrawModalVisible,
+    isWithdrawing,
+    canWithdraw,
+    isWithdrawn,
+    handleConfirmWithdrawal,
     dialogProps,
     handleGoBack,
     getHeaderBadgeText,
@@ -403,6 +411,86 @@ export function RenewalApplicationScreen() {
                   )}
                 </View>
               )}
+
+              {/* VOLUNTARY WITHDRAWAL SECTION */}
+              {overview?.state === 'RENEWAL_EXISTS' && canWithdraw && (
+                <View
+                  style={[
+                    styles.withdrawCard,
+                    isDarkMode && {
+                      backgroundColor: isNeutralDark ? card.backgroundColor : '#1E293B',
+                      borderColor: '#F43F5E',
+                    },
+                  ]}
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: 8,
+                    }}
+                  >
+                    <Text style={styles.withdrawTitle}>Voluntary Withdrawal</Text>
+                    <Badge label="Active Renewal" variant="warning" />
+                  </View>
+                  <Text
+                    style={[
+                      styles.withdrawSub,
+                      isDarkMode && { color: palette.textSecondary },
+                    ]}
+                  >
+                    Submitted the wrong documents or need to pause your renewal? You may voluntarily withdraw this renewal before endorsement for certificate issuance.
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.withdrawBtn}
+                    onPress={() => setIsWithdrawModalVisible(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.withdrawBtnText}>Withdraw Renewal</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {isWithdrawn && (
+                <View
+                  style={[
+                    styles.withdrawnCard,
+                    isDarkMode && (isNeutralDark ? card : {
+                      backgroundColor: '#1E293B',
+                      borderColor: '#475569',
+                    }),
+                  ]}
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: 8,
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.sectionTitle,
+                        isDarkMode && { color: '#CBD5E1' },
+                      ]}
+                    >
+                      Renewal Withdrawn
+                    </Text>
+                    <Badge label="Withdrawn" variant="neutral" />
+                  </View>
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: isDarkMode ? '#94A3B8' : '#64748B',
+                      lineHeight: 18,
+                    }}
+                  >
+                    This scholarship renewal has been voluntarily withdrawn. If the renewal period is still open, you may submit a new renewal application.
+                  </Text>
+                </View>
+              )}
             </>
           ) : null}
 
@@ -606,6 +694,22 @@ export function RenewalApplicationScreen() {
         onDismiss={() => setShowConfirmModal(false)}
       />
       <AppDialog {...dialogProps} />
+      <WithdrawApplicationModal
+        visible={isWithdrawModalVisible}
+        onClose={() => {
+          if (!isWithdrawing) setIsWithdrawModalVisible(false);
+        }}
+        onConfirmWithdraw={handleConfirmWithdrawal}
+        applicationTitle={overview?.program?.program_name || overview?.renewal?.renewal_code}
+        applicationId={overview?.renewal?.renewal_id}
+        isSubmitting={isWithdrawing}
+        isDarkMode={isDarkMode}
+        title="Withdraw Renewal?"
+        description="Are you sure you want to withdraw this renewal application? This action cannot be undone. If the renewal window is still open, you may submit a new renewal application."
+        reasons={RENEWAL_WITHDRAWAL_REASONS}
+        keepLabel="Keep Renewal"
+        confirmLabel="Withdraw Renewal"
+      />
     </ScrollView>
     </SharedAxisZView>
   );

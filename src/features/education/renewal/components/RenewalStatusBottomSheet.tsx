@@ -17,7 +17,7 @@ import { AppIcon, type AppIconName } from '@/src/components/ui/AppIcon';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { getStatusBadgeVariant } from '@/src/utils/statusTheme';
 import { formatDate } from '@/utils/dateUtils';
-import type { CitizenRenewalOverview } from '../api/renewalApi';
+import { RENEWAL_WITHDRAWABLE_STATUSES, type CitizenRenewalOverview } from '../api/renewalApi';
 import { useEducationTheme } from '../../styles/common.styles';
 
 export interface RenewalStatusBottomSheetProps {
@@ -25,6 +25,7 @@ export interface RenewalStatusBottomSheetProps {
   overview: CitizenRenewalOverview | null;
   isDarkMode: boolean;
   onClose: () => void;
+  onWithdrawPress?: () => void;
 }
 
 interface StatusBannerConfig {
@@ -100,6 +101,7 @@ export function RenewalStatusBottomSheet({
   overview,
   isDarkMode,
   onClose,
+  onWithdrawPress,
 }: RenewalStatusBottomSheetProps) {
   const insets = useSafeAreaInsets();
   const { isNeutralDark, palette, card, primaryBtn, primaryBtnText } = useEducationTheme();
@@ -130,6 +132,9 @@ export function RenewalStatusBottomSheet({
   const categoryLabel = displayOverview.program?.category_name?.toUpperCase() || null;
   const rawStatus = renewal.renewal_status || 'Submitted';
   const statusLabel = rawStatus.toUpperCase();
+  const canWithdraw = Boolean(
+    onWithdrawPress && (RENEWAL_WITHDRAWABLE_STATUSES as readonly string[]).includes(rawStatus)
+  );
   const banner = getRenewalStatusBanner(rawStatus, isNeutralDark);
 
   const renewalWindowText =
@@ -304,10 +309,24 @@ export function RenewalStatusBottomSheet({
             </View>
           </ScrollView>
 
-          {/* Footer Close Button */}
-          <View style={sheetStyles.footer}>
+          {/* Footer Action Buttons */}
+          <View style={[sheetStyles.footer, canWithdraw && sheetStyles.footerRow]}>
+            {canWithdraw && (
+              <TouchableOpacity
+                style={[
+                  sheetStyles.withdrawButton,
+                  isDarkMode && { backgroundColor: '#3B1D28', borderColor: '#991B1B' },
+                ]}
+                onPress={onWithdrawPress}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Withdraw Renewal"
+              >
+                <Text style={sheetStyles.withdrawButtonText}>Withdraw Renewal</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
-              style={[sheetStyles.closeButton, primaryBtn]}
+              style={[sheetStyles.closeButton, primaryBtn, canWithdraw && { flex: 1 }]}
               onPress={() => animateClose()}
               activeOpacity={0.85}
               accessibilityRole="button"
@@ -461,6 +480,25 @@ const sheetStyles = StyleSheet.create({
   footer: {
     paddingHorizontal: 18,
     paddingTop: 12,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  withdrawButton: {
+    flex: 1,
+    backgroundColor: '#FFF1F2',
+    borderWidth: 1,
+    borderColor: '#F43F5E',
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  withdrawButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#E11D48',
   },
   closeButton: {
     backgroundColor: '#1E3A8A',

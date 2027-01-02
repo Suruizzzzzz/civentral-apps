@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -13,8 +13,9 @@ import {
 import { AppDialog, useAppDialog } from '@/src/components/ui/AppDialog';
 import * as DocumentPicker from 'expo-document-picker';
 import { EdgeInsets } from 'react-native-safe-area-context';
-import { X } from 'lucide-react-native';
+import { Check, TriangleAlert, X } from 'lucide-react-native';
 import { FileUploadField } from '@/src/components/ui/FileUploadField';
+import { OcrValidationBadge, OcrValidationState } from '@/src/components/common/OcrValidationBadge';
 import { useTheme } from '@/src/context/ThemeContext';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import {
@@ -22,11 +23,13 @@ import {
   createGrantApplication,
   submitGrantApplication,
   uploadGrantDocument,
+  validateCitizenGrantDocument,
 } from '@/src/features/education/grant/api/grantApi';
 import { validateFileSize } from '@/src/utils/fileValidation';
 import { compressImageIfNeeded } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
-import { formatDate } from '@/src/utils';
+import { useScholarshipStore } from '@/src/store';
+import { refreshActionNeededBadgeCount } from '@/src/utils/trackerBadge';
 import { styles as trackerStyles } from './styles/TrackerScreen.styles';
 
 interface PickedDoc {
@@ -58,19 +61,60 @@ export function GrantActionSheet({
   const { isNeutralDark, palette } = useTheme();
   const [corFile, setCorFile] = useState<PickedDoc | null>(null);
   const [soaFile, setSoaFile] = useState<PickedDoc | null>(null);
+  const [docValidations, setDocValidations] = useState<Record<'COR' | 'SOA', OcrValidationState>>({
+    COR: { status: 'idle' },
+    SOA: { status: 'idle' },
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitComplete, setIsSubmitComplete] = useState(false);
+  const [submitPhase, setSubmitPhase] = useState<string>('');
+  const [submitProgress, setSubmitProgress] = useState<number>(0);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isPicking, setIsPicking] = useState(false);
-  const [isSubmittedSuccess, setIsSubmittedSuccess] = useState(false);
   const isPickingRef = useRef(false);
+  const submitLockRef = useRef(false);
+  const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [progressAnim] = useState(() => new Animated.Value(0));
+  const validationSeqRef = useRef<{ COR: number; SOA: number }>({ COR: 0, SOA: 0 });
+  const draftAppIdRef = useRef<number | null>(null);
   const { showDialog, dialogProps } = useAppDialog();
 
-  useEffect(() => {
-    if (visible) {
-      setCorFile(null);
-      setSoaFile(null);
-      setIsSubmittedSuccess(false);
+  const handleResetAndClose = useCallback(() => {
+    if (completeTimerRef.current) {
+      clearTimeout(completeTimerRef.current);
+      completeTimerRef.current = null;
     }
-  }, [visible]);
+    submitLockRef.current = false;
+    validationSeqRef.current.COR += 1;
+    validationSeqRef.current.SOA += 1;
+    draftAppIdRef.current = null;
+    setCorFile(null);
+    setSoaFile(null);
+    setDocValidations({ COR: { status: 'idle' }, SOA: { status: 'idle' } });
+    setSubmitPhase('');
+    setSubmitProgress(0);
+    progressAnim.setValue(0);
+    setSubmitError(null);
+    setIsSubmitComplete(false);
+    onClose();
+  }, [onClose, progressAnim]);
+
+  useEffect(() => {
+    return () => {
+      if (completeTimerRef.current) {
+        clearTimeout(completeTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const target = isSubmitComplete ? 100 : isSubmitting ? Math.min(100, Math.max(0, submitProgress)) : 0;
+    Animated.timing(progressAnim, {
+      toValue: target,
+      duration: 180,
+      useNativeDriver: false,
+    }).start();
+  }, [isSubmitComplete, isSubmitting, progressAnim, submitProgress]);
 
   const {
     isMounted,
@@ -79,8 +123,8 @@ export function GrantActionSheet({
     panHandlers,
     animateClose,
   } = useBottomSheetDrag({
-    visible: visible && !isSubmittedSuccess,
-    onClose,
+    visible,
+    onClose: handleResetAndClose,
   });
 
   if ((!isMounted && !dialogProps.visible) || !grantOverview) {
@@ -122,7 +166,8 @@ export function GrantActionSheet({
     : 'Current Academic Period';
 
   const handlePickDoc = async (docType: 'COR' | 'SOA') => {
-    if (isPickingRef.current || isSubmitting) return;
+    if (isPickingRef.current || isSubmitting || isSubmitComplete) return;
+    setSubmitError(null);
     isPickingRef.current = true;
     setIsPicking(true);
     try {
@@ -154,7 +199,9 @@ export function GrantActionSheet({
         uri: asset.uri,
         name: asset.name || `${docType.toLowerCase()}_${Date.now()}.pdf`,
         size: asset.size,
-        mimeType: asset.mimeType || 'application/pdf',
+        mimeType:
+          asset.mimeType ||
+          (asset.name?.toLowerCase().endsWith('.pdf') ? 'application/pdf' : undefined),
       });
 
       const picked: PickedDoc = {
@@ -166,6 +213,79 @@ export function GrantActionSheet({
 
       if (docType === 'COR') setCorFile(picked);
       else setSoaFile(picked);
+
+      // Run non-blocking advisory OCR pre-validation
+      const reqSeq = ++validationSeqRef.current[docType];
+      setDocValidations((prev) => ({
+        ...prev,
+        [docType]: { status: 'checking', expectedCode: docType },
+      }));
+
+      void (async () => {
+        try {
+          const validationResult = await validateCitizenGrantDocument(
+            {
+              uri: picked.uri,
+              name: picked.name,
+              size: picked.size,
+              mimeType: picked.mimeType,
+            } as DocumentPicker.DocumentPickerAsset,
+            docType,
+            {
+              applicant_name: grantOverview.scholar?.scholar_name || undefined,
+              institution_name:
+                app?.institution_name || grantOverview.institution?.institution_name || undefined,
+              student_id_lrn:
+                (grantOverview.scholar as any)?.student_id_lrn ||
+                (app as any)?.student_id_lrn ||
+                undefined,
+            }
+          );
+          if (validationSeqRef.current[docType] !== reqSeq) return;
+
+          if (validationResult) {
+            const specificReason =
+              validationResult.advisory_reason || validationResult.message || undefined;
+            setDocValidations((prev) => ({
+              ...prev,
+              [docType]: {
+                status: validationResult.result,
+                result: validationResult.result,
+                detectedCode: validationResult.detected_document_code,
+                expectedCode: validationResult.expected_document_code,
+                confidence: validationResult.confidence,
+                message: validationResult.message,
+                advisoryReason: specificReason,
+              },
+            }));
+          } else {
+            const unavailableReason = 'Automatic document check unavailable — manual review applies.';
+            setDocValidations((prev) => ({
+              ...prev,
+              [docType]: {
+                status: 'INCONCLUSIVE',
+                result: 'INCONCLUSIVE',
+                expectedCode: docType,
+                message: unavailableReason,
+                advisoryReason: unavailableReason,
+              },
+            }));
+          }
+        } catch {
+          if (validationSeqRef.current[docType] !== reqSeq) return;
+          const errorReason = 'Automatic document check unavailable — manual review applies.';
+          setDocValidations((prev) => ({
+            ...prev,
+            [docType]: {
+              status: 'INCONCLUSIVE',
+              result: 'INCONCLUSIVE',
+              expectedCode: docType,
+              message: errorReason,
+              advisoryReason: errorReason,
+            },
+          }));
+        }
+      })();
     } catch (err: any) {
       const msg = String(err?.message || '');
       if (msg.toLowerCase().includes('different document picking in progress')) {
@@ -193,96 +313,125 @@ export function GrantActionSheet({
     : Boolean(hasCorReady && hasSoaReady && !needsInstitutionSelection);
 
   const handleSubmit = async () => {
-    if (!canSubmit || isSubmitting) return;
+    if (!canSubmit || isSubmitting || isSubmitComplete || submitLockRef.current) return;
+    submitLockRef.current = true;
+    setSubmitError(null);
 
+    const existingAppId = app?.grant_application_id || draftAppIdRef.current;
+    const needsCreate = !existingAppId;
+    const needsCor = Boolean(corFile);
+    const needsSoa = Boolean(isPrivateSchool && soaFile);
+    const needsFinalize = !isForCompliance;
+    const totalWeight =
+      (needsCreate ? 15 : 0) +
+      (needsCor ? 40 : 0) +
+      (needsSoa ? 35 : 0) +
+      (needsFinalize ? 15 : 0) || 100;
+    let cursor = 0;
+    const nextRange = (weight: number): [number, number] => {
+      const start = Math.round((cursor / totalWeight) * 100);
+      cursor += weight;
+      const end = Math.round((cursor / totalWeight) * 100);
+      return [start, end];
+    };
+
+    let currentStep = 'Preparing grant draft';
     setIsSubmitting(true);
+    setSubmitPhase('Preparing submission...');
+    setSubmitProgress(5);
+
     try {
-      let targetAppId = app?.grant_application_id;
+      let targetAppId = existingAppId;
 
       if (!targetAppId) {
+        currentStep = 'Creating grant application draft';
+        const [startPct, endPct] = nextRange(15);
+        setSubmitPhase('Creating draft...');
+        setSubmitProgress(Math.max(8, startPct));
         const created = await createGrantApplication(grantOverview.institution?.partner_school_id);
-        targetAppId = created.grant_application_id;
+        targetAppId = created?.grant_application_id;
+        if (!targetAppId) {
+          throw new Error('Server did not return a grant application ID.');
+        }
+        draftAppIdRef.current = targetAppId;
+        setSubmitProgress(endPct);
       }
 
-      let updatedApp: any = null;
-
       if (corFile) {
-        updatedApp = await uploadGrantDocument(
+        currentStep = 'Uploading COR';
+        const [startPct, endPct] = nextRange(40);
+        setSubmitPhase('Uploading COR...');
+        setSubmitProgress(Math.max(startPct, 10));
+        await uploadGrantDocument(
           targetAppId,
           'COR',
           corFile.uri,
           corFile.name,
-          corFile.mimeType || 'application/pdf'
+          corFile.mimeType || 'image/jpeg',
+          (pct) => {
+            const scaled = startPct + Math.round((pct / 100) * (endPct - startPct));
+            setSubmitProgress(scaled);
+          }
         );
+        setSubmitProgress(endPct);
       }
 
       if (isPrivateSchool && soaFile) {
-        updatedApp = await uploadGrantDocument(
+        currentStep = 'Uploading SOA';
+        const [startPct, endPct] = nextRange(35);
+        setSubmitPhase('Uploading SOA...');
+        setSubmitProgress(startPct);
+        await uploadGrantDocument(
           targetAppId,
           'SOA',
           soaFile.uri,
           soaFile.name,
-          soaFile.mimeType || 'application/pdf'
+          soaFile.mimeType || 'image/jpeg',
+          (pct) => {
+            const scaled = startPct + Math.round((pct / 100) * (endPct - startPct));
+            setSubmitProgress(scaled);
+          }
         );
+        setSubmitProgress(endPct);
       }
 
       if (!isForCompliance) {
-        updatedApp = await submitGrantApplication(targetAppId);
+        currentStep = 'Submitting grant requirements';
+        const [startPct] = nextRange(15);
+        setSubmitPhase('Submitting...');
+        setSubmitProgress(Math.max(startPct, 90));
+        await submitGrantApplication(targetAppId);
+        setSubmitProgress(100);
+      } else {
+        setSubmitProgress(100);
       }
 
-      const submittedDocs = isForCompliance
-        ? [corFile ? 'COR' : null, isPrivateSchool && soaFile ? 'SOA' : null]
-            .filter(Boolean)
-            .join(', ') || 'Updated Documents'
-        : [hasCorReady ? 'COR' : null, isPrivateSchool && hasSoaReady ? 'SOA' : null]
-            .filter(Boolean)
-            .join(', ') || 'COR';
-
-      const activeCycleSummary =
-        updatedApp?.academic_year && updatedApp?.academic_term
-          ? `AY ${updatedApp.academic_year} · ${updatedApp.academic_term}`
-          : periodLabel;
-
-      const submittedDateLabel =
-        formatDate(updatedApp?.submitted_at || new Date().toISOString()) ||
-        formatDate(new Date().toISOString()) ||
-        'Today';
-
-      // Refresh parent Transactions immediately and dismiss underlying ACTION NEEDED sheet
-      setIsSubmittedSuccess(true);
+      // Transition to brief Complete state inside button, refresh stores/badge, then dismiss cleanly
+      setIsSubmitting(false);
+      setIsSubmitComplete(true);
+      setSubmitPhase('Submitted');
+      useScholarshipStore.getState().invalidate();
+      void refreshActionNeededBadgeCount();
       onSubmitted();
 
-      showDialog({
-        title: isForCompliance ? 'Grant Documents Updated' : 'Grant Requirements Submitted',
-        message: isForCompliance
-          ? 'Your updated grant document(s) have been received.'
-          : 'Your scholarship grant requirements have been received.',
-        tone: 'success',
-        centered: true,
-        dismissable: false,
-        summaryRows: [
-          { label: 'Submitted Docs', value: submittedDocs },
-          { label: 'Academic Cycle', value: activeCycleSummary },
-          { label: 'Submitted On', value: submittedDateLabel },
-        ],
-        nextStepNote: 'Queued for coordinator verification. Track updates in Transactions → In Progress.',
-        primaryAction: {
-          label: 'Done',
-          onPress: () => {
-            setIsSubmittedSuccess(false);
-            onSubmitted();
-            onClose();
-          },
-        },
-      });
+      if (completeTimerRef.current) {
+        clearTimeout(completeTimerRef.current);
+      }
+      completeTimerRef.current = setTimeout(() => {
+        animateClose();
+      }, 900);
     } catch (err: any) {
-      showDialog({
-        title: 'Submission Failed',
-        message: sanitizeErrorMessage(err?.message, 'Unable to submit grant requirements. Please try again.'),
-        tone: 'danger',
-        centered: true,
-      });
+      const detail = sanitizeErrorMessage(err?.message, 'Please check your connection and try again.');
+      const formattedDetail = detail.toLowerCase().includes(currentStep.toLowerCase())
+        ? detail
+        : `${currentStep} failed: ${detail}`;
+      setIsSubmitComplete(false);
+      setSubmitProgress(0);
+      progressAnim.setValue(0);
+      setSubmitPhase('');
+      setSubmitError(formattedDetail);
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -313,6 +462,10 @@ export function GrantActionSheet({
         }
       : null;
 
+    const validation = docValidations[docType];
+    const docLabel =
+      docType === 'COR' ? 'Certificate of Registration (COR)' : 'Statement of Account (SOA)';
+
     return (
       <FileUploadField
         title={title}
@@ -320,13 +473,30 @@ export function GrantActionSheet({
         required
         file={displayFile}
         errorText={needsReplace && !picked ? `Replacement needed (${existing?.file_name || 'previous file'})` : null}
+        statusHint={
+          picked ? (
+            <OcrValidationBadge
+              validation={validation}
+              docCode={docType}
+              label={docLabel}
+              hasFile={Boolean(picked)}
+              isDarkMode={isDarkMode}
+            />
+          ) : null
+        }
         disabled={isSubmitting || isPicking}
         onPress={() => handlePickDoc(docType)}
         onRemove={
           picked
             ? () => {
+                validationSeqRef.current[docType] += 1;
                 if (docType === 'COR') setCorFile(null);
                 else setSoaFile(null);
+                setDocValidations((prev) => ({
+                  ...prev,
+                  [docType]: { status: 'idle' },
+                }));
+                setSubmitError(null);
               }
             : undefined
         }
@@ -336,7 +506,7 @@ export function GrantActionSheet({
 
   return (
     <>
-      {isMounted && !isSubmittedSuccess ? (
+      {isMounted ? (
         <Modal
           visible={true}
           transparent
@@ -558,25 +728,116 @@ export function GrantActionSheet({
           </ScrollView>
 
           <View style={localStyles.footerStack}>
-            {!needsInstitutionSelection ? (
-              <TouchableOpacity
+            {submitError && !isSubmitting && !isSubmitComplete ? (
+              <View
                 style={[
-                  localStyles.submitBtn,
-                  (!canSubmit || isSubmitting) && localStyles.submitBtnDisabled,
+                  localStyles.errorBanner,
+                  isDarkMode && localStyles.errorBannerDark,
+                  isNeutralDark && { backgroundColor: '#2B1620', borderColor: '#7F1D1D' },
                 ]}
-                onPress={handleSubmit}
-                disabled={!canSubmit || isSubmitting}
-                activeOpacity={0.85}
+                accessibilityRole="alert"
               >
-                {isSubmitting ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Text style={localStyles.submitBtnText}>
-                    Submit Grant Requirements
-                  </Text>
-                )}
-              </TouchableOpacity>
+                <TriangleAlert
+                  size={15}
+                  color={isDarkMode ? '#FCA5A5' : '#B91C1C'}
+                  style={{ marginTop: 1 }}
+                />
+                <Text
+                  style={[
+                    localStyles.errorBannerText,
+                    isDarkMode && localStyles.errorBannerTextDark,
+                  ]}
+                >
+                  {submitError}
+                </Text>
+              </View>
             ) : null}
+
+            {!needsInstitutionSelection ? (() => {
+              const progressPct = Math.min(100, Math.max(0, Math.round(submitProgress)));
+              const trackColor = isNeutralDark
+                ? '#27272A'
+                : isDarkMode
+                  ? '#1E293B'
+                  : '#475569';
+              const fillColor = isSubmitComplete
+                ? (isDarkMode ? '#059669' : '#15803D')
+                : isNeutralDark
+                  ? '#52525B'
+                  : isDarkMode
+                    ? '#2563EB'
+                    : '#1E3A8A';
+              const fillWidth = progressAnim.interpolate({
+                inputRange: [0, 100],
+                outputRange: ['0%', '100%'],
+                extrapolate: 'clamp',
+              });
+              const idleLabel = submitError && canSubmit ? 'Retry Submission' : 'Submit Grant Requirements';
+
+              return (
+                <TouchableOpacity
+                  style={[
+                    localStyles.submitBtn,
+                    !canSubmit && !isSubmitting && !isSubmitComplete && localStyles.submitBtnDisabled,
+                    isSubmitting && {
+                      backgroundColor: trackColor,
+                      borderWidth: isDarkMode ? 1 : 0,
+                      borderColor: isNeutralDark ? palette.border : '#334155',
+                    },
+                    isSubmitComplete && {
+                      backgroundColor: fillColor,
+                    },
+                  ]}
+                  onPress={handleSubmit}
+                  disabled={!canSubmit || isSubmitting || isSubmitComplete}
+                  activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isSubmitComplete
+                      ? 'Submitted'
+                      : isSubmitting
+                        ? `${submitPhase || 'Uploading'} ${progressPct}%`
+                        : idleLabel
+                  }
+                >
+                  {isSubmitting || isSubmitComplete ? (
+                    <Animated.View
+                      pointerEvents="none"
+                      style={[
+                        localStyles.submitProgressFill,
+                        {
+                          width: fillWidth,
+                          backgroundColor: fillColor,
+                        },
+                      ]}
+                    />
+                  ) : null}
+
+                  <View style={localStyles.submitContentLayer}>
+                    {isSubmitComplete ? (
+                      <>
+                        <Check size={16} color="#FFFFFF" strokeWidth={2.5} />
+                        <Text style={localStyles.submitBtnText}>Submitted</Text>
+                      </>
+                    ) : isSubmitting ? (
+                      <>
+                        <ActivityIndicator color="#FFFFFF" size="small" />
+                        <Text
+                          style={[
+                            localStyles.submitBtnText,
+                            { fontVariant: ['tabular-nums'] },
+                          ]}
+                        >
+                          {submitPhase || 'Uploading...'} {progressPct}%
+                        </Text>
+                      </>
+                    ) : (
+                      <Text style={localStyles.submitBtnText}>{idleLabel}</Text>
+                    )}
+                  </View>
+                </TouchableOpacity>
+              );
+            })() : null}
 
             <TouchableOpacity
               style={[
@@ -796,13 +1057,53 @@ const localStyles = StyleSheet.create({
     gap: 8,
     paddingTop: 8,
   },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  errorBannerDark: {
+    backgroundColor: '#2B1620',
+    borderColor: '#7F1D1D',
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#991B1B',
+    lineHeight: 17,
+  },
+  errorBannerTextDark: {
+    color: '#FECACA',
+  },
   submitBtn: {
+    position: 'relative',
+    overflow: 'hidden',
     width: '100%',
     height: 46,
     borderRadius: 12,
     backgroundColor: '#1E3A8A',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  submitProgressFill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+  },
+  submitContentLayer: {
+    zIndex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   submitBtnDisabled: {
     opacity: 0.45,

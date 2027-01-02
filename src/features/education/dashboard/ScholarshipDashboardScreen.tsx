@@ -1,5 +1,5 @@
-import { BookOpen, Check, ChevronRight, CircleX, FileText, QrCode, X } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import { BookOpen, Check, ChevronRight, CircleX, FileText, Mail, MailCheck, QrCode, X } from 'lucide-react-native';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -70,8 +70,6 @@ export function ScholarshipDashboardScreen() {
     onRefresh,
     scholar,
     scholarship,
-    currentAcademicPeriod,
-    isSameActiveCycle,
     application,
     activeRenewal,
     isRenewalActive,
@@ -96,6 +94,7 @@ export function ScholarshipDashboardScreen() {
     handleOpenCertificateOneTap,
     isPreReleaseRenewalOrReviewState,
     f2fVoucherItem,
+    scheduledReleaseNotice,
   } = useScholarshipDashboardData();
 
   const { runWithLock } = usePressLock();
@@ -122,12 +121,6 @@ export function ScholarshipDashboardScreen() {
     !isDisapproved &&
     !isPreReleaseRenewalOrReviewState &&
     Boolean(f2fVoucherItem);
-
-  useEffect(() => {
-    if (!showScholarPassQrButton) {
-      setActiveVoucher(null);
-    }
-  }, [showScholarPassQrButton, activeRenewal?.renewal_code, currentPeriodString]);
 
   const handleOpenScholarPassVoucher = () => {
     if (!showScholarPassQrButton || !f2fVoucherItem) {
@@ -669,6 +662,72 @@ export function ScholarshipDashboardScreen() {
                   </View>
                 ) : null}
 
+                {scheduledReleaseNotice ? (
+                  <View
+                    style={{
+                      marginTop: 10,
+                      paddingHorizontal: 12,
+                      paddingVertical: 10,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      backgroundColor:
+                        scheduledReleaseNotice.status === 'dispatched'
+                          ? (isDarkMode ? '#064E3B' : '#ECFDF5')
+                          : (isDarkMode ? palette.accentSurface : '#EFF6FF'),
+                      borderColor:
+                        scheduledReleaseNotice.status === 'dispatched'
+                          ? (isDarkMode ? '#059669' : '#A7F3D0')
+                          : (isDarkMode ? palette.accentBorder : '#BFDBFE'),
+                      flexDirection: 'row',
+                      alignItems: 'flex-start',
+                      gap: 9,
+                    }}
+                  >
+                    {scheduledReleaseNotice.status === 'dispatched' ? (
+                      <MailCheck
+                        size={16}
+                        color={isDarkMode ? '#6EE7B7' : '#047857'}
+                        style={{ marginTop: 1 }}
+                      />
+                    ) : (
+                      <Mail
+                        size={16}
+                        color={isDarkMode ? palette.accent : '#1E3A8A'}
+                        style={{ marginTop: 1 }}
+                      />
+                    )}
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <Text
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: '600',
+                          lineHeight: 17,
+                          color:
+                            scheduledReleaseNotice.status === 'dispatched'
+                              ? (isDarkMode ? '#D1FAE5' : '#065F46')
+                              : (isDarkMode ? palette.text : '#1E3A8A'),
+                        }}
+                      >
+                        {scheduledReleaseNotice.message}
+                      </Text>
+                      {scheduledReleaseNotice.subtext ? (
+                        <Text
+                          style={{
+                            fontSize: 11.5,
+                            lineHeight: 16,
+                            color:
+                              scheduledReleaseNotice.status === 'dispatched'
+                                ? (isDarkMode ? '#A7F3D0' : '#047857')
+                                : (isDarkMode ? palette.textMuted : '#475569'),
+                          }}
+                        >
+                          {scheduledReleaseNotice.subtext}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+                ) : null}
+
                 {/* Next-Step Callout when Scholarship is Approved and COR/SOA upload is pending */}
                 {(() => {
                   const grantAppStatus = grantOverview?.application?.grant_status || '';
@@ -988,7 +1047,7 @@ export function ScholarshipDashboardScreen() {
       {/* 6. GRANT CLAIM VOUCHER SHEET                                   */}
       {/* ============================================================== */}
       <GrantClaimVoucherSheet
-        visible={activeVoucher !== null}
+        visible={showScholarPassQrButton && activeVoucher !== null}
         voucher={activeVoucher}
         isDarkMode={isDarkMode}
         onClose={() => setActiveVoucher(null)}

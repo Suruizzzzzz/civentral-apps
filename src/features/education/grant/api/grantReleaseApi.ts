@@ -16,6 +16,8 @@ export interface CitizenF2FScheduleInfo {
   claim_reference?: string | null;
   qr_claim_payload?: string | null;
   claimed_at?: string | null;
+  f2f_email_sent?: boolean;
+  f2f_email_sent_at?: string | null;
 }
 
 export interface CitizenInstitutionalPaymentInfo {

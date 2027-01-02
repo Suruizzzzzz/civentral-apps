@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Text,
   TouchableOpacity,
@@ -1063,55 +1062,18 @@ export function Step6VideoDeclaration({
         </View>
       ) : null}
 
-      {isSubmitting && !submitError && (isSlowConnection || (typeof uploadProgress === 'number' && uploadProgress > 0)) ? (
-        <View style={{ gap: 6, paddingHorizontal: 4 }}>
-          {typeof uploadProgress === 'number' && uploadProgress > 0 ? (
-            <View style={{ gap: 5 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: accentColor }}>
-                  {uploadProgress >= 100
-                    ? 'Finalizing submission...'
-                    : `Uploading documents... ${uploadProgress}%`}
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: '700',
-                    color: accentColor,
-                    fontVariant: ['tabular-nums'],
-                  }}
-                >
-                  {uploadProgress}%
-                </Text>
-              </View>
-              <View
-                style={{
-                  height: 4,
-                  borderRadius: 999,
-                  backgroundColor: resolvedDark ? (isNeutralDark ? elevated.backgroundColor : '#1E293B') : '#E2E8F0',
-                  overflow: 'hidden',
-                }}
-              >
-                <View
-                  style={{
-                    height: '100%',
-                    width: `${Math.min(100, Math.max(0, uploadProgress))}%`,
-                    backgroundColor: resolvedDark ? (isNeutralDark ? palette.accentFill : '#60A5FA') : '#1E3A8A',
-                    borderRadius: 999,
-                  }}
-                />
-              </View>
-            </View>
-          ) : null}
-
-          {isSlowConnection ? (
-            <Text style={{ fontSize: 12, color: resolvedDark ? '#FBBF24' : '#B45309', textAlign: 'center', lineHeight: 17 }}>
-              {typeof uploadProgress === 'number' && uploadProgress >= 100
-                ? 'Waiting for server confirmation — please keep this screen open.'
-                : 'Slow connection detected — still uploading your documents, please keep this screen open.'}
-            </Text>
-          ) : null}
-        </View>
+      {isSubmitting && !submitError && isSlowConnection ? (
+        <Text
+          style={{
+            fontSize: 12,
+            color: resolvedDark ? '#FBBF24' : '#B45309',
+            textAlign: 'center',
+            lineHeight: 17,
+            paddingHorizontal: 4,
+          }}
+        >
+          Slow connection — keep this screen open.
+        </Text>
       ) : null}
 
       {/* FOOTER ACTIONS */}
@@ -1130,29 +1092,69 @@ export function Step6VideoDeclaration({
           <Text style={[styles.wizardBackBtnText, resolvedDark && { color: palette.text }]}>Back</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[
-            styles.wizardNextBtn,
-            isNeutralDark && isFormValid && !isSubmitting && primaryBtn,
-            (!isFormValid || isSubmitting) && styles.wizardNextBtnDisabled,
-          ]}
-          onPress={onSubmitPress}
-          disabled={!isFormValid || isSubmitting}
-          activeOpacity={0.85}
-        >
-          {isSubmitting ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <ActivityIndicator color={isNeutralDark ? palette.accentText : '#FFFFFF'} size="small" />
-              <Text style={[styles.wizardNextBtnText, isNeutralDark && primaryBtnText]}>
-                {typeof uploadProgress === 'number' && uploadProgress > 0 && uploadProgress < 100
-                  ? `Uploading... ${uploadProgress}%`
-                  : 'Submitting application...'}
+        {(() => {
+          const progressPct =
+            typeof uploadProgress === 'number'
+              ? Math.min(100, Math.max(0, Math.round(uploadProgress)))
+              : 0;
+          const trackColor = isNeutralDark
+            ? '#27272A'
+            : resolvedDark
+              ? '#1E293B'
+              : '#475569';
+          const fillColor = isNeutralDark
+            ? '#52525B'
+            : resolvedDark
+              ? '#2563EB'
+              : '#1E3A8A';
+
+          return (
+            <TouchableOpacity
+              style={[
+                styles.wizardNextBtn,
+                { overflow: 'hidden', position: 'relative' },
+                isNeutralDark && isFormValid && !isSubmitting && primaryBtn,
+                !isFormValid && !isSubmitting && styles.wizardNextBtnDisabled,
+                isSubmitting && {
+                  backgroundColor: trackColor,
+                  borderWidth: resolvedDark ? 1 : 0,
+                  borderColor: isNeutralDark ? palette.border : '#334155',
+                },
+              ]}
+              onPress={onSubmitPress}
+              disabled={!isFormValid || isSubmitting}
+              activeOpacity={0.85}
+            >
+              {isSubmitting ? (
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: `${progressPct}%`,
+                    backgroundColor: fillColor,
+                  }}
+                />
+              ) : null}
+
+              <Text
+                style={[
+                  styles.wizardNextBtnText,
+                  isNeutralDark && isFormValid && !isSubmitting && primaryBtnText,
+                  isSubmitting && {
+                    color: '#FFFFFF',
+                    fontVariant: ['tabular-nums'],
+                    zIndex: 1,
+                  },
+                ]}
+              >
+                {isSubmitting ? `Uploading ${progressPct}%` : 'Submit Application'}
               </Text>
-            </View>
-          ) : (
-            <Text style={[styles.wizardNextBtnText, isNeutralDark && isFormValid && primaryBtnText]}>Submit Application</Text>
-          )}
-        </TouchableOpacity>
+            </TouchableOpacity>
+          );
+        })()}
       </View>
     </View>
   );

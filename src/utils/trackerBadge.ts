@@ -3,8 +3,15 @@ import { CivicApiService, TrackedItem } from '@/src/services/api-client';
 import { AuthService } from '@/src/services/auth-service';
 import { CitizenVerificationService } from '@/src/services/citizenVerificationService';
 import { fetchApplicationCompliance } from '@/src/features/education/compliance/api/newApplicantComplianceApi';
-import { fetchCitizenGrantOverview } from '@/src/features/education/grant/api/grantApi';
-import { classifyTransactionBucket } from '@/src/features/tracker/trackerWorkflow';
+import {
+  CitizenGrantOverviewData,
+  fetchCitizenGrantOverview,
+} from '@/src/features/education/grant/api/grantApi';
+import {
+  buildPendingComplianceMap,
+  computeActionNeededCount,
+  mergeTrackedItemsWithGrantOverview,
+} from '@/src/features/tracker/trackerWorkflow';
 
 const SEEN_STORAGE_PREFIX = '@civentral_tracker_seen_';
 const BADGEABLE_STATUSES = new Set([
@@ -12,12 +19,14 @@ const BADGEABLE_STATUSES = new Set([
   'For Compliance',
   'Action Required',
 ]);
+const BADGE_SYNC_TTL_MS = 15 * 1000;
 
 type BadgeListener = () => void;
 const listeners = new Set<BadgeListener>();
 
 let actionNeededCount = 0;
 let hasSyncedActionCount = false;
+let lastSyncedAt = 0;
 let inFlightBadgePromise: Promise<number> | null = null;
 
 export function subscribeTrackerBadgeChange(listener: BadgeListener): () => void {
@@ -79,23 +88,44 @@ export async function markTrackerItemsSeen(items: TrackedItem[]): Promise<void> 
   }
 }
 
+export function getCachedActionNeededBadgeCount(): number {
+  const session = AuthService.getCurrentUser();
+  if (session.isGuest || !session.token || !session.citizen_user_id) {
+    return 0;
+  }
+  return actionNeededCount;
+}
+
 export function setActionNeededBadgeCount(count: number): void {
   const normalized = Math.max(0, Math.floor(count));
   const changed = !hasSyncedActionCount || actionNeededCount !== normalized;
   actionNeededCount = normalized;
   hasSyncedActionCount = true;
+  lastSyncedAt = Date.now();
   if (changed) {
     notifyBadgeListeners();
   }
 }
 
-export async function getActionNeededBadgeCount(): Promise<number> {
+export async function getActionNeededBadgeCount(
+  force = false,
+  prefetched?: {
+    grantOverview?: CitizenGrantOverviewData | null;
+  }
+): Promise<number> {
   const session = AuthService.getCurrentUser();
-  if (session.isGuest || (!session.citizen_user_id && !session.email)) {
+  if (session.isGuest || !session.token || (!session.citizen_user_id && !session.email)) {
+    if (actionNeededCount !== 0 || hasSyncedActionCount) {
+      actionNeededCount = 0;
+      hasSyncedActionCount = false;
+      lastSyncedAt = 0;
+      notifyBadgeListeners();
+    }
     return 0;
   }
 
-  if (hasSyncedActionCount) {
+  const now = Date.now();
+  if (!force && hasSyncedActionCount && now - lastSyncedAt < BADGE_SYNC_TTL_MS) {
     return actionNeededCount;
   }
 
@@ -108,86 +138,30 @@ export async function getActionNeededBadgeCount(): Promise<number> {
       const [items, compData, grantOverview, verifData] = await Promise.all([
         CivicApiService.getTrackedItems().catch(() => null),
         fetchApplicationCompliance().catch(() => null),
-        fetchCitizenGrantOverview().catch(() => null),
+        prefetched?.grantOverview !== undefined
+          ? Promise.resolve(prefetched.grantOverview)
+          : fetchCitizenGrantOverview().catch(() => null),
         CitizenVerificationService.getVerificationStatus(
           session.citizen_user_id,
           session.email
         ).catch(() => null),
       ]);
 
-      const pendingCompKeys = new Set<string>();
-      for (const req of compData?.compliance_requests || []) {
-        const s = (req.status || '').toLowerCase();
-        if (s === 'pending' || s === 'overdue') {
-          if (req.compliance_code) pendingCompKeys.add(req.compliance_code.toUpperCase());
-          pendingCompKeys.add(`APP_ID_${req.application_id}`);
-        }
-      }
+      const mergedItems = mergeTrackedItemsWithGrantOverview(items || [], grantOverview);
+      const pendingComplianceMap = buildPendingComplianceMap(compData?.compliance_requests || []);
+      const count = computeActionNeededCount({
+        mergedItems,
+        pendingComplianceMap,
+        verificationResult: verifData,
+      });
 
-      const grantAppStatus = grantOverview?.application?.grant_status || '';
-      const needsGrantAction = Boolean(
-        grantOverview?.eligible &&
-          (!grantOverview.has_existing_application ||
-            grantAppStatus === 'Draft' ||
-            grantAppStatus === 'For Compliance')
-      );
-
-      let count = 0;
-      let mergedGrantIntoParent = false;
-
-      for (const item of items || []) {
-        const codeUpper = (item.code || item.id || '').toUpperCase();
-        const typeLower = (item.type || '').toLowerCase();
-        const statusLower = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
-        const isGrantRow =
-          typeLower.includes('grant') ||
-          typeLower.includes('disbursal') ||
-          codeUpper.startsWith('REL-') ||
-          codeUpper.startsWith('GRA-');
-
-        if (
-          needsGrantAction &&
-          !mergedGrantIntoParent &&
-          (item.domain || item.domainId || 'education') === 'education' &&
-          !isGrantRow &&
-          !(
-            statusLower.includes('reject') ||
-            statusLower.includes('disapprov') ||
-            statusLower.includes('cancel') ||
-            statusLower.includes('withdraw') ||
-            statusLower.includes('declin')
-          )
-        ) {
-          mergedGrantIntoParent = true;
-          count += 1;
-          continue;
-        }
-
-        const hasPendingCompliance =
-          pendingCompKeys.has(codeUpper) ||
-          (item.raw_id ? pendingCompKeys.has(`APP_ID_${item.raw_id}`) : false);
-        const isReadyForClaim = statusLower.includes('ready for claim');
-
-        if (
-          hasPendingCompliance ||
-          isReadyForClaim ||
-          classifyTransactionBucket(item) === 'action_needed'
-        ) {
-          count += 1;
-        }
-      }
-
-      if (needsGrantAction && !mergedGrantIntoParent) {
-        count += 1;
-      }
-
-      const vStatus = verifData?.verification_status;
-      if (vStatus === 'Returned_For_Correction' || vStatus === 'Rejected') {
-        count += 1;
-      }
-
+      const changed = !hasSyncedActionCount || actionNeededCount !== count;
       actionNeededCount = count;
       hasSyncedActionCount = true;
+      lastSyncedAt = Date.now();
+      if (changed) {
+        notifyBadgeListeners();
+      }
       return count;
     } catch {
       return actionNeededCount;
@@ -199,9 +173,16 @@ export async function getActionNeededBadgeCount(): Promise<number> {
   return inFlightBadgePromise;
 }
 
+export function refreshActionNeededBadgeCount(
+  prefetched?: { grantOverview?: CitizenGrantOverviewData | null }
+): Promise<number> {
+  return getActionNeededBadgeCount(true, prefetched);
+}
+
 export async function clearTrackerBadgeCache(): Promise<void> {
   actionNeededCount = 0;
   hasSyncedActionCount = false;
+  lastSyncedAt = 0;
   inFlightBadgePromise = null;
   try {
     const keys = await AsyncStorage.getAllKeys();

@@ -7,8 +7,10 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   getActionNeededBadgeCount,
+  getCachedActionNeededBadgeCount,
   subscribeTrackerBadgeChange,
 } from "@/src/utils/trackerBadge";
+import { AuthService } from "@/src/services/auth-service";
 
 export function CustomTabBar({
   state,
@@ -21,7 +23,9 @@ export function CustomTabBar({
   const bottomOffset = Math.max(insets.bottom, 12) + 8;
 
   // Badge counter state
-  const [trackerBadgeCount, setTrackerBadgeCount] = useState(0);
+  const [trackerBadgeCount, setTrackerBadgeCount] = useState(() =>
+    getCachedActionNeededBadgeCount()
+  );
 
   // Only display the 5 main tabs (Home, Services, SOS, Tracker, Profile)
   const validTabNames = ["index", "services", "sos", "tracker", "profile"];
@@ -29,24 +33,40 @@ export function CustomTabBar({
     validTabNames.includes(r.name),
   );
 
-  // Compute live Action Needed transaction badge count
+  // Keep Transaction tab badge synced with cached/live Action Needed count
   useEffect(() => {
     let mounted = true;
-    async function computeBadgeCount() {
-      try {
-        const count = await getActionNeededBadgeCount();
-        if (mounted) setTrackerBadgeCount(count);
-      } catch {
-        if (mounted) setTrackerBadgeCount(0);
+    const syncBadge = (force = false) => {
+      void getActionNeededBadgeCount(force)
+        .then((count) => {
+          if (mounted) setTrackerBadgeCount(count);
+        })
+        .catch(() => {
+          if (mounted) setTrackerBadgeCount(getCachedActionNeededBadgeCount());
+        });
+    };
+
+    syncBadge(false);
+
+    const unsubscribeBadge = subscribeTrackerBadgeChange(() => {
+      if (mounted) {
+        setTrackerBadgeCount(getCachedActionNeededBadgeCount());
       }
-    }
-    void computeBadgeCount();
-    const unsubscribe = subscribeTrackerBadgeChange(() => {
-      void computeBadgeCount();
     });
+
+    const unsubscribeSession = AuthService.subscribeSessionChange(() => {
+      const user = AuthService.getCurrentUser();
+      if (!user.isGuest && user.token && user.citizen_user_id) {
+        syncBadge(true);
+      } else if (mounted) {
+        setTrackerBadgeCount(0);
+      }
+    });
+
     return () => {
       mounted = false;
-      unsubscribe();
+      unsubscribeBadge();
+      unsubscribeSession();
     };
   }, [state.index]);
 

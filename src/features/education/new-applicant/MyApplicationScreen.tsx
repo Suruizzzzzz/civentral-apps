@@ -708,7 +708,7 @@ export function MyApplicationScreen() {
                   isDarkMode && { color: palette.textSecondary },
                 ]}
               >
-                Need to apply for a different scholarship program? You may voluntarily withdraw this active application before formal committee evaluation.
+                Need to apply for a different scholarship program? You may voluntarily withdraw this application while its status is Submitted (before coordinator review begins).
               </Text>
               <TouchableOpacity
                 style={styles.withdrawBtn}

@@ -1,5 +1,13 @@
+import type { ApplicationComplianceItem } from '@/src/features/education/compliance/api/newApplicantComplianceApi';
+import type { CitizenGrantOverviewData } from '@/src/features/education/grant/api/grantApi';
 import { TrackedItem } from '@/src/services/api-client';
+import type { CitizenVerificationStatusResult } from '@/src/services/citizenVerificationService';
 import { formatDate } from '@/src/utils';
+
+export type SharedMergedTrackedItem = TrackedItem & {
+  attachedGrant?: TrackedItem | null;
+  isGrantAction?: boolean;
+};
 
 export type StatusFilterKey = 'All' | 'Under Review' | 'Approved' | 'Completed';
 export type TransactionTabKey = 'All' | 'Action Needed' | 'In Progress' | 'History';
@@ -831,4 +839,331 @@ export function resolveWorkflowProgress(item: TrackedItem): ResolvedWorkflow {
   }
 
   return statusFallback;
+}
+
+export function buildPendingComplianceMap(
+  complianceRequests: ApplicationComplianceItem[] = []
+): Map<string, ApplicationComplianceItem> {
+  const map = new Map<string, ApplicationComplianceItem>();
+  for (const req of complianceRequests) {
+    const statusLower = (req.status || '').toLowerCase();
+    if (statusLower === 'pending' || statusLower === 'overdue') {
+      if (req.compliance_code) map.set(req.compliance_code.toUpperCase(), req);
+      map.set(`APP_ID_${req.application_id}`, req);
+    }
+  }
+  return map;
+}
+
+export function mergeTrackedItemsWithGrantOverview(
+  applications: TrackedItem[] = [],
+  grantOverview: CitizenGrantOverviewData | null = null
+): SharedMergedTrackedItem[] {
+  const normalizePeriodKey = (p?: string | null) =>
+    (p || '')
+      .toLowerCase()
+      .replace(/\ba\.?y\.?\s*/g, '')
+      .replace(/\bsemester\b/g, 'sem')
+      .replace(/[•·—-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const isTerminalGrantStatus = (statusText: string) => {
+    const s = statusText.toLowerCase();
+    return (
+      (s.includes('complet') ||
+        s.includes('releas') ||
+        s.includes('disburs') ||
+        s.includes('paid') ||
+        s.includes('settl')) &&
+      !s.includes('for release') &&
+      !s.includes('schedul') &&
+      !s.includes('ready for claim')
+    );
+  };
+
+  const parents: SharedMergedTrackedItem[] = [];
+  const grants: TrackedItem[] = [];
+
+  for (const app of applications) {
+    const typeLower = (app.type || '').toLowerCase();
+    const codeUpper = (app.code || app.id || '').toUpperCase();
+    const titleLower = (app.serviceTitle || '').toLowerCase();
+    const statusText = `${app.status || ''} ${app.displayStatus || ''}`;
+    const statusLower = statusText.toLowerCase();
+    const isGrantRow =
+      typeLower.includes('grant') ||
+      typeLower.includes('disbursal') ||
+      codeUpper.startsWith('REL-') ||
+      codeUpper.startsWith('GRA-') ||
+      titleLower.includes('financial assistance & grant');
+
+    const isActionableVoucherRelease =
+      codeUpper.startsWith('REL-') &&
+      (statusLower.includes('ready for claim') || statusLower.includes('schedul'));
+
+    if (isGrantRow && !isActionableVoucherRelease) {
+      grants.push(app);
+    } else {
+      parents.push({ ...app, attachedGrant: null });
+    }
+  }
+
+  for (const grant of grants) {
+    const targetKey = normalizePeriodKey(grant.details?.academic_period);
+    const match =
+      parents.find(
+        (p) =>
+          (p.type || '').toLowerCase().includes('renewal') &&
+          targetKey !== '' &&
+          normalizePeriodKey(p.details?.academic_period) === targetKey
+      ) ||
+      parents.find(
+        (p) =>
+          targetKey !== '' &&
+          normalizePeriodKey(p.details?.academic_period) === targetKey
+      ) ||
+      parents.find((p) => (p.domain || p.domainId || 'education') === 'education') ||
+      parents[0];
+
+    if (match && !match.attachedGrant) {
+      match.attachedGrant = grant;
+    } else if (!match) {
+      parents.push({ ...grant, attachedGrant: null });
+    }
+  }
+
+  const grantAppStatus = grantOverview?.application?.grant_status || '';
+  const needsGrantAction = Boolean(
+    grantOverview?.eligible &&
+      (!grantOverview.has_existing_application ||
+        grantAppStatus === 'Draft' ||
+        grantAppStatus === 'For Compliance')
+  );
+  const hasInProgressGrant = Boolean(
+    grantOverview?.eligible &&
+      grantOverview.has_existing_application &&
+      grantAppStatus &&
+      !isTerminalGrantStatus(grantAppStatus) &&
+      !needsGrantAction
+  );
+
+  if ((needsGrantAction || hasInProgressGrant) && grantOverview) {
+    const grantApp = grantOverview.application;
+    const periodLabel = grantApp
+      ? `AY ${grantApp.academic_year} · ${grantApp.academic_term}`
+      : grantOverview.current_academic_period
+      ? `AY ${grantOverview.current_academic_period.academic_year} · ${grantOverview.current_academic_period.term}`
+      : undefined;
+
+    const isActiveScholarshipParent = (p: SharedMergedTrackedItem) => {
+      const domain = p.domain || p.domainId || 'education';
+      if (domain !== 'education') return false;
+      if (p.attachedGrant && isTerminalGrantStatus(`${p.attachedGrant.status || ''} ${p.attachedGrant.displayStatus || ''}`)) {
+        return false;
+      }
+      const codeUpper = (p.code || p.id || '').toUpperCase();
+      const typeLower = (p.type || '').toLowerCase();
+      if (
+        codeUpper.startsWith('REL-') ||
+        codeUpper.startsWith('GRA-') ||
+        typeLower.includes('grant') ||
+        typeLower.includes('disbursal')
+      ) {
+        return false;
+      }
+      const statusLower = `${p.status || ''} ${p.displayStatus || ''}`.toLowerCase();
+      return !(
+        statusLower.includes('reject') ||
+        statusLower.includes('disapprov') ||
+        statusLower.includes('cancel') ||
+        statusLower.includes('withdraw') ||
+        statusLower.includes('declin')
+      );
+    };
+
+    const targetIdx = parents.findIndex(
+      (p) =>
+        isActiveScholarshipParent(p) &&
+        (p.code || '').toUpperCase().startsWith('APP-')
+    );
+    const fallbackIdx =
+      targetIdx >= 0 ? targetIdx : parents.findIndex(isActiveScholarshipParent);
+
+    const updateStagesForPendingGrant = (
+      item: SharedMergedTrackedItem,
+      isWarning: boolean
+    ): Record<string, any> | undefined => {
+      const rawStages = Array.isArray((item as any).stages)
+        ? (item as any).stages
+        : Array.isArray((item.details as any)?.stages)
+        ? (item.details as any).stages
+        : null;
+      if (!rawStages || rawStages.length < 2) return undefined;
+      return rawStages.map((s: any, idx: number) => {
+        const isLast = idx === rawStages.length - 1;
+        return {
+          ...s,
+          is_completed: !isLast,
+          is_current: isLast,
+          is_warning: isLast && isWarning,
+        };
+      });
+    };
+
+    if (needsGrantAction) {
+      const isForCompliance = grantAppStatus === 'For Compliance';
+      const rawInstType =
+        grantApp?.institution_type ||
+        grantOverview.institution?.institution_type ||
+        (grantOverview.scholar as any)?.institution_type ||
+        (grantOverview.scholar as any)?.school_type;
+      const isPrivateSchool = String(rawInstType || '').trim().toLowerCase() === 'private';
+      const remarks =
+        grantApp?.hold_explanation ||
+        (grantApp?.documents || [])
+          .filter((d) => d.review_remarks)
+          .map((d) => `${d.document_type}: ${d.review_remarks}`)
+          .join(' · ') ||
+        undefined;
+      const grantReason = isForCompliance
+        ? remarks ||
+          (isPrivateSchool
+            ? 'Please re-upload the flagged COR or SOA document.'
+            : 'Please re-upload your flagged COR document.')
+        : isPrivateSchool
+        ? 'Upload your Certificate of Registration (COR) and Statement of Account (SOA) to start your grant payout.'
+        : 'Upload your Certificate of Registration (COR) to start your grant payout.';
+      const nextStatus = isForCompliance ? 'For Compliance' : 'Action Required';
+
+      if (fallbackIdx >= 0) {
+        const target = parents[fallbackIdx];
+        const updatedStages = updateStagesForPendingGrant(target, true);
+        parents[fallbackIdx] = {
+          ...target,
+          isGrantAction: true,
+          status: nextStatus,
+          displayStatus: nextStatus,
+          updatedAt: grantApp?.submitted_at || grantApp?.created_at || target.updatedAt,
+          ...(updatedStages ? { stages: updatedStages } : {}),
+          details: {
+            ...target.details,
+            academic_period: target.details?.academic_period || periodLabel,
+            reason: grantReason,
+            ...(updatedStages && (target.details as any)?.stages
+              ? { stages: updatedStages }
+              : {}),
+          } as any,
+        };
+      } else {
+        const grantCode =
+          grantApp?.grant_application_code || (isPrivateSchool ? 'COR & SOA' : 'COR');
+        parents.unshift({
+          id: '__GRANT_ACTION__',
+          code: grantCode,
+          type: 'Scholarship Grant',
+          serviceTitle: 'Scholarship Grant Requirements',
+          domainId: 'education',
+          domain: 'education',
+          status: nextStatus,
+          displayStatus: nextStatus,
+          isGrantAction: true,
+          createdAt: grantApp?.created_at || new Date().toISOString(),
+          updatedAt: grantApp?.submitted_at || grantApp?.created_at || new Date().toISOString(),
+          details: {
+            academic_period: periodLabel,
+            reference_number: grantCode,
+            reason: grantReason,
+          } as any,
+          attachedGrant: null,
+        });
+      }
+    } else if (hasInProgressGrant && fallbackIdx >= 0) {
+      const target = parents[fallbackIdx];
+      const targetBucket = classifyTransactionBucket(target);
+      if (targetBucket === 'history' || target.attachedGrant) {
+        const updatedStages = updateStagesForPendingGrant(target, false);
+        parents[fallbackIdx] = {
+          ...target,
+          status: 'For Release',
+          displayStatus:
+            grantAppStatus.toLowerCase() === 'submitted' ? 'In Progress' : grantAppStatus,
+          updatedAt: grantApp?.submitted_at || grantApp?.created_at || target.updatedAt,
+          ...(updatedStages ? { stages: updatedStages } : {}),
+          details: {
+            ...target.details,
+            academic_period: target.details?.academic_period || periodLabel,
+            ...(updatedStages && (target.details as any)?.stages
+              ? { stages: updatedStages }
+              : {}),
+          } as any,
+        };
+      }
+    }
+  }
+
+  for (let i = 0; i < parents.length; i++) {
+    const p = parents[i];
+    if (!p.attachedGrant || p.isGrantAction) continue;
+    const grantStatusText = `${p.attachedGrant.status || ''} ${p.attachedGrant.displayStatus || ''}`;
+    if (!isTerminalGrantStatus(grantStatusText) && classifyTransactionBucket(p) === 'history') {
+      const rawStages = Array.isArray((p as any).stages)
+        ? (p as any).stages
+        : Array.isArray((p.details as any)?.stages)
+        ? (p.details as any).stages
+        : null;
+      const updatedStages =
+        rawStages && rawStages.length >= 2
+          ? rawStages.map((s: any, idx: number) => ({
+              ...s,
+              is_completed: idx < rawStages.length - 1,
+              is_current: idx === rawStages.length - 1,
+              is_warning: false,
+            }))
+          : undefined;
+      parents[i] = {
+        ...p,
+        status: 'For Release',
+        displayStatus: 'In Progress',
+        updatedAt: p.attachedGrant.updatedAt || p.updatedAt,
+        ...(updatedStages ? { stages: updatedStages } : {}),
+        details: {
+          ...p.details,
+          ...(updatedStages && (p.details as any)?.stages ? { stages: updatedStages } : {}),
+        } as any,
+      };
+    }
+  }
+
+  return parents;
+}
+
+export function computeActionNeededCount(params: {
+  mergedItems: SharedMergedTrackedItem[];
+  pendingComplianceMap: Map<string, ApplicationComplianceItem>;
+  verificationResult?: CitizenVerificationStatusResult | null;
+}): number {
+  const { mergedItems, pendingComplianceMap, verificationResult } = params;
+  let count = 0;
+  for (const item of mergedItems) {
+    const codeUpper = (item.code || item.id || '').toUpperCase();
+    const statusLower = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
+    const hasPendingCompliance =
+      pendingComplianceMap.has(codeUpper) ||
+      (item.raw_id ? pendingComplianceMap.has(`APP_ID_${item.raw_id}`) : false);
+    const isReadyForClaim = statusLower.includes('ready for claim');
+    if (
+      item.isGrantAction ||
+      hasPendingCompliance ||
+      isReadyForClaim ||
+      classifyTransactionBucket(item) === 'action_needed'
+    ) {
+      count += 1;
+    }
+  }
+  const vStatus = verificationResult?.verification_status;
+  if (vStatus === 'Returned_For_Correction' || vStatus === 'Rejected') {
+    count += 1;
+  }
+  return count;
 }

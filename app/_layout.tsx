@@ -14,11 +14,11 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { SessionTimeoutProvider } from '@/src/context/SessionTimeoutContext';
 import { AuthService } from '@/src/services/auth-service';
 import {
-  checkAndNotifyStatusTransitions,
   ensureStatusNotificationChannel,
   initNotificationHandler,
   registerStatusBackgroundTask,
   requestStatusNotificationPermissions,
+  syncScholarshipLifecycleState,
 } from '@/src/services/status-notification-service';
 import { AnimatedSplashScreen } from '@/src/components/common/AnimatedSplashScreen';
 import { ErrorBoundary } from '@/src/components/common/ErrorBoundary';
@@ -62,31 +62,51 @@ function RootLayoutNav() {
 
   useEffect(() => {
     let mounted = true;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
 
     // Initialize notification handler first (safe to call multiple times)
     initNotificationHandler();
+
+    const triggerLifecycleSync = () => {
+      if (!mounted) return;
+      const user = AuthService.getCurrentUser();
+      if (!user.isGuest && user.token && user.citizen_user_id) {
+        void syncScholarshipLifecycleState();
+      }
+    };
 
     async function initStatusNotifications() {
       await ensureStatusNotificationChannel();
       await requestStatusNotificationPermissions();
       await registerStatusBackgroundTask();
-      if (mounted) {
-        void checkAndNotifyStatusTransitions();
-      }
+      triggerLifecycleSync();
     }
 
     void initStatusNotifications();
 
+    const sessionSub = AuthService.subscribeSessionChange(() => {
+      triggerLifecycleSync();
+    });
+
     const appStateSub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
-        void checkAndNotifyStatusTransitions();
+        triggerLifecycleSync();
       }
     });
+
+    // Lightweight foreground poll while app remains active so alerts & Transaction badge update without opening Dashboard
+    pollTimer = setInterval(() => {
+      if (AppState.currentState === 'active') {
+        triggerLifecycleSync();
+      }
+    }, 30000);
 
     const responseSub = Notifications.addNotificationResponseReceivedListener(handleNotificationResponse);
 
     return () => {
       mounted = false;
+      sessionSub();
+      if (pollTimer) clearInterval(pollTimer);
       appStateSub.remove();
       responseSub.remove();
     };

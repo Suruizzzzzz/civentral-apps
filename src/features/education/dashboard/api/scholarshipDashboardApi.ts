@@ -45,6 +45,8 @@ export interface DashboardApplication {
   application_code: string;
   application_status: string;
   submitted_at: string;
+  withdrawn_at?: string | null;
+  withdrawal_reason?: string | null;
   requires_interview?: number;
   interview?: DashboardInterview | null;
   disapproval_category?: string | null;

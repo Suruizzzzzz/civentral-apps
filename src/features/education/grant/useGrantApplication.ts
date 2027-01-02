@@ -4,6 +4,8 @@ import { showAppDialog } from '@/src/components/ui/AppDialog';
 import { useDocumentPickAndValidate } from '../shared/useDocumentPickAndValidate';
 import { ClarityResult } from '@/src/utils/imageCompression';
 import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
+import { useScholarshipStore } from '@/src/store';
+import { refreshActionNeededBadgeCount } from '@/src/utils/trackerBadge';
 import { safeGoBack } from '@/src/utils';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -351,6 +353,8 @@ export function useGrantApplication() {
       const res = await submitGrantApplication(application.grant_application_id);
       setSubmittedResult(res);
       setApplication(res);
+      useScholarshipStore.getState().invalidate();
+      void refreshActionNeededBadgeCount();
       setSuccessModalVisible(true);
     } catch (err: any) {
       console.error('[GrantApplicationScreen] Submit error:', err);

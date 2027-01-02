@@ -31,6 +31,7 @@ export interface FileUploadFieldProps {
   statusHint?: React.ReactNode;
   disabled?: boolean;
   variant?: 'plain' | 'card';
+  flatCard?: boolean;
   onPress: () => void;
   onRemove?: () => void;
 }
@@ -187,6 +188,7 @@ export function FileUploadField({
   statusHint,
   disabled = false,
   variant = 'plain',
+  flatCard = false,
   onPress,
   onRemove,
 }: FileUploadFieldProps) {
@@ -204,7 +206,11 @@ export function FileUploadField({
     <View
       style={[
         styles.wrapper,
-        variant === 'card' && [styles.cardContainer, isDarkMode && styles.cardContainerDark],
+        variant === 'card' && [
+          styles.cardContainer,
+          isDarkMode && styles.cardContainerDark,
+          flatCard && styles.cardContainerFlat,
+        ],
       ]}
     >
       {/* Uniform Header Row */}
@@ -418,6 +424,12 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
     shadowOpacity: 0.2,
   },
+  cardContainerFlat: {
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+    padding: 14,
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -566,12 +578,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   replaceBtn: {
+    height: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#1E3A8A',
     borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 11,
   },
   replaceBtnDark: {
     backgroundColor: 'transparent',
@@ -581,13 +595,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#1E3A8A',
+    lineHeight: 15,
   },
   replaceBtnTextDark: {
     color: '#93C5FD',
   },
   removeBtn: {
-    width: 28,
-    height: 28,
+    width: 30,
+    height: 30,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: '#E2E8F0',

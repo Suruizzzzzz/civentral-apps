@@ -126,31 +126,33 @@ export function useScholarshipDashboardSelectors({
     return '';
   }, [isRenewalActive, activeRenewal, grantOverview?.current_academic_period, currentAcademicPeriod]);
 
-  const activeCycleYear = useMemo(() => {
+  const grantCurrentAcademicPeriod = grantOverview?.current_academic_period;
+
+  const activeCycleYear = (() => {
     if (isRenewalActive && activeRenewal?.academic_year) {
       return activeRenewal.academic_year.trim();
     }
-    if (grantOverview?.current_academic_period?.academic_year) {
-      return grantOverview.current_academic_period.academic_year.trim();
+    if (grantCurrentAcademicPeriod?.academic_year) {
+      return grantCurrentAcademicPeriod.academic_year.trim();
     }
     if (activeRenewal?.academic_year) {
       return activeRenewal.academic_year.trim();
     }
     return currentAcademicPeriod?.academic_year?.trim() || null;
-  }, [isRenewalActive, activeRenewal?.academic_year, grantOverview?.current_academic_period?.academic_year, currentAcademicPeriod?.academic_year]);
+  })();
 
-  const activeCycleTerm = useMemo(() => {
+  const activeCycleTerm = (() => {
     if (isRenewalActive && activeRenewal?.term) {
       return activeRenewal.term.trim();
     }
-    if (grantOverview?.current_academic_period?.term) {
-      return grantOverview.current_academic_period.term.trim();
+    if (grantCurrentAcademicPeriod?.term) {
+      return grantCurrentAcademicPeriod.term.trim();
     }
     if (activeRenewal?.term) {
       return activeRenewal.term.trim();
     }
     return currentAcademicPeriod?.term?.trim() || null;
-  }, [isRenewalActive, activeRenewal?.term, grantOverview?.current_academic_period?.term, currentAcademicPeriod?.term]);
+  })();
 
   const isSameActiveCycle = useMemo(() => {
     const normalizeCycleTerm = (rawTerm: string | undefined | null): string => {
@@ -948,6 +950,54 @@ export function useScholarshipDashboardSelectors({
     [grantReleases, isSameActiveCycle]
   );
 
+  const scheduledReleaseNotice = useMemo(() => {
+    if (isWithdrawn || isDisapproved || isPreReleaseRenewalOrReviewState) {
+      return null;
+    }
+
+    const activeReleasePairs = (grantReleases || [])
+      .filter((r) => {
+        if ((r.release_status || '').trim().toLowerCase() === 'cancelled') return false;
+        return isSameActiveCycle(r.academic_year, r.academic_term, r.is_current_period);
+      })
+      .flatMap((r) => (r.components || []).map((c) => ({ release: r, component: c })));
+
+    const match = activeReleasePairs.find(({ component }) => {
+      const compStatus = (component.component_status || '').trim().toLowerCase();
+      if (compStatus === 'released' || compStatus === 'cancelled' || compStatus === 'failed') {
+        return false;
+      }
+      const claimStatus = (component.f2f_schedule?.claim_status || '').trim().toLowerCase();
+      if (claimStatus === 'released') return false;
+      return Boolean(component.f2f_schedule) || compStatus === 'scheduled';
+    });
+
+    if (!match) return null;
+
+    const sched = match.component.f2f_schedule;
+    const isDispatched = Boolean(sched?.f2f_email_sent);
+    const formattedReleaseDate = sched?.release_date ? formatDate(sched.release_date) : null;
+    const subParts = [
+      sched?.venue_name || null,
+      formattedReleaseDate || null,
+      sched?.claim_reference ? `Ref ${sched.claim_reference}` : null,
+    ].filter(Boolean);
+
+    return {
+      status: isDispatched ? ('dispatched' as const) : ('queued' as const),
+      message: isDispatched
+        ? 'Schedule assigned — please check your email for payout details.'
+        : 'Schedule assigned — email confirmation is queued; check your inbox shortly for payout details.',
+      subtext: subParts.length > 0 ? subParts.join(' · ') : null,
+    };
+  }, [
+    isWithdrawn,
+    isDisapproved,
+    isPreReleaseRenewalOrReviewState,
+    grantReleases,
+    isSameActiveCycle,
+  ]);
+
   return {
     scholar,
     scholarship,
@@ -978,5 +1028,6 @@ export function useScholarshipDashboardSelectors({
     dashboardCertificates,
     isPreReleaseRenewalOrReviewState,
     f2fVoucherItem,
+    scheduledReleaseNotice,
   };
 }

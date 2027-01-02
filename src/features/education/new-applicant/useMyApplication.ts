@@ -17,6 +17,7 @@ import {
   fetchCitizenGrantReleases,
 } from '../grant/api/grantReleaseApi';
 import { checkAndNotifyStatusTransitions } from '@/src/services/status-notification-service';
+import { useScholarshipStore } from '@/src/store';
 import { getStatusBadgeVariant, formatStatusLabel } from '@/src/utils/statusTheme';
 
 
@@ -180,13 +181,7 @@ export function useMyApplication() {
     isAppApproved || isGrantEligible || hasExistingGrantApp || (grantReleases && grantReleases.length > 0)
   );
 
-  const allowedWithdrawStatuses = [
-    'Submitted',
-    'Under Review',
-    'For Compliance',
-    'Ready for SSC',
-    'Returned',
-  ];
+  const allowedWithdrawStatuses = ['Submitted'];
   const canWithdraw = Boolean(
     application && allowedWithdrawStatuses.includes(application.application_status)
   );
@@ -199,6 +194,8 @@ export function useMyApplication() {
     try {
       setIsWithdrawing(true);
       await withdrawCitizenApplication(idToWithdraw, reason);
+      useScholarshipStore.getState().invalidate();
+      void useScholarshipStore.getState().fetchDashboard(true);
       setIsWithdrawModalVisible(false);
       Alert.alert(
         'Application Withdrawn',

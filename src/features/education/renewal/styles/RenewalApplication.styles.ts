@@ -628,4 +628,45 @@ export const styles = StyleSheet.create({
     color: '#1E3A8A',
     fontWeight: '700',
   },
+
+  /* Voluntary Withdrawal Section */
+  withdrawCard: {
+    borderWidth: 1,
+    borderColor: '#F43F5E',
+    backgroundColor: '#FFF1F2',
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 16,
+  },
+  withdrawTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#E11D48',
+  },
+  withdrawSub: {
+    fontSize: 12,
+    color: '#64748B',
+    lineHeight: 18,
+    marginBottom: 12,
+  },
+  withdrawBtn: {
+    backgroundColor: '#E11D48',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignSelf: 'flex-start',
+  },
+  withdrawBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  withdrawnCard: {
+    borderWidth: 1,
+    borderColor: '#94A3B8',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 16,
+  },
 });

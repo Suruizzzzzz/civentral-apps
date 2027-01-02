@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomSheetDrag } from '@/src/hooks/useBottomSheetDrag';
 import { getStatusColors } from '@/src/utils';
+import { RENEWAL_WITHDRAWABLE_STATUSES } from '../../renewal/api/renewalApi';
 import { useEducationTheme } from '../../styles/common.styles';
 import type { HistoryRecord } from '../useScholarshipHistory';
 
@@ -23,6 +24,7 @@ export interface RecordDetailBottomSheetProps {
   record: HistoryRecord | null;
   isDarkMode: boolean;
   onClose: () => void;
+  onWithdrawPress?: (record: HistoryRecord) => void;
 }
 
 export function RecordDetailBottomSheet({
@@ -30,6 +32,7 @@ export function RecordDetailBottomSheet({
   record,
   isDarkMode: propDark,
   onClose,
+  onWithdrawPress,
 }: RecordDetailBottomSheetProps) {
   const { isDarkMode: themeDark, isNeutralDark, palette, card, elevated, badge, badgeText } =
     useEducationTheme();
@@ -62,7 +65,34 @@ export function RecordDetailBottomSheet({
   const displayRecord = record || cachedRecord;
   if (!isMounted || !displayRecord) return null;
 
-  const statusColors = getStatusColors(displayRecord.status, isDarkMode);
+  const effectiveRawStatus = (displayRecord.rawStatus || displayRecord.status).trim();
+  const statusColors = getStatusColors(effectiveRawStatus, isDarkMode);
+  const canWithdrawApplication =
+    displayRecord.recordType === 'Application' &&
+    Boolean(displayRecord.rawId) &&
+    effectiveRawStatus === 'Submitted';
+  const canWithdrawRenewal =
+    displayRecord.recordType === 'Renewal' &&
+    Boolean(displayRecord.rawId) &&
+    RENEWAL_WITHDRAWABLE_STATUSES.includes(
+      effectiveRawStatus as (typeof RENEWAL_WITHDRAWABLE_STATUSES)[number]
+    );
+  const canWithdrawRecord =
+    Boolean(onWithdrawPress) && (canWithdrawApplication || canWithdrawRenewal);
+  const isAlreadyTerminated = ['withdrawn', 'cancelled'].includes(
+    effectiveRawStatus.toLowerCase()
+  );
+  const withdrawLockedMessage =
+    Boolean(onWithdrawPress) &&
+    !canWithdrawRecord &&
+    !isAlreadyTerminated &&
+    (displayRecord.recordType === 'Application' || displayRecord.recordType === 'Renewal')
+      ? displayRecord.recordType === 'Application'
+        ? 'Review has started — withdrawal is only available while Submitted.'
+        : 'Withdrawal is no longer available at this stage.'
+      : null;
+  const withdrawButtonLabel =
+    displayRecord.recordType === 'Renewal' ? 'Withdraw Renewal' : 'Withdraw Application';
   const refValue = displayRecord.referenceCode || displayRecord.id;
   const attachedGrant = displayRecord.attachedGrant;
   const grantStatusColors = attachedGrant
@@ -78,7 +108,10 @@ export function RecordDetailBottomSheet({
 
   const amountOrStageLabel = displayRecord.amountDisplay ? 'Amount' : 'Stage / Status';
   const amountOrStageValue =
-    displayRecord.amountDisplay || displayRecord.stageLabel || displayRecord.status;
+    displayRecord.amountDisplay ||
+    displayRecord.rawStatus ||
+    displayRecord.stageLabel ||
+    displayRecord.status;
 
   const defaultSummaryText =
     displayRecord.recordType === 'Grant'
@@ -163,7 +196,7 @@ export function RecordDetailBottomSheet({
                         isDarkMode && { color: palette.text },
                       ]}
                     >
-                      {displayRecord.status.toUpperCase()}
+                      {effectiveRawStatus.toUpperCase()}
                     </Text>
                   </View>
 
@@ -592,35 +625,74 @@ export function RecordDetailBottomSheet({
             </View>
           </ScrollView>
 
-          {/* Secondary Close Footer */}
+          {/* Footer Actions */}
           <View
             style={[
               sheetStyles.footer,
               isDarkMode && { borderTopColor: isNeutralDark ? palette.divider : '#293548' },
             ]}
           >
-            <TouchableOpacity
-              style={[
-                sheetStyles.secondaryBtn,
-                isDarkMode && (isNeutralDark ? elevated : {
-                  backgroundColor: '#0F172A',
-                  borderColor: '#334155',
-                }),
-              ]}
-              onPress={() => animateClose()}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
+            {withdrawLockedMessage ? (
               <Text
                 style={[
-                  sheetStyles.secondaryBtnText,
-                  isDarkMode && { color: palette.textSecondary },
+                  sheetStyles.withdrawLockedCaption,
+                  isDarkMode && { color: palette.textMuted },
                 ]}
               >
-                Close
+                {withdrawLockedMessage}
               </Text>
-            </TouchableOpacity>
+            ) : null}
+
+            <View style={canWithdrawRecord ? sheetStyles.footerSplit : undefined}>
+              <TouchableOpacity
+                style={[
+                  sheetStyles.secondaryBtn,
+                  canWithdrawRecord && { flex: 1 },
+                  isDarkMode && (isNeutralDark ? elevated : {
+                    backgroundColor: '#0F172A',
+                    borderColor: '#334155',
+                  }),
+                ]}
+                onPress={() => animateClose()}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+              >
+                <Text
+                  style={[
+                    sheetStyles.secondaryBtnText,
+                    isDarkMode && { color: palette.textSecondary },
+                  ]}
+                >
+                  Close
+                </Text>
+              </TouchableOpacity>
+
+              {canWithdrawRecord && (
+                <TouchableOpacity
+                  style={[
+                    sheetStyles.withdrawBtn,
+                    isDarkMode && {
+                      backgroundColor: 'rgba(244, 63, 94, 0.08)',
+                      borderColor: 'rgba(251, 113, 133, 0.35)',
+                    },
+                  ]}
+                  onPress={() => onWithdrawPress?.(displayRecord)}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel={withdrawButtonLabel}
+                >
+                  <Text
+                    style={[
+                      sheetStyles.withdrawBtnText,
+                      isDarkMode && { color: '#FDA4AF' },
+                    ]}
+                  >
+                    {withdrawButtonLabel}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
         </Animated.View>
       </View>
@@ -896,10 +968,42 @@ const sheetStyles = StyleSheet.create({
     borderTopColor: '#E2E8F0',
   },
 
+  withdrawLockedCaption: {
+    fontSize: 11.5,
+    fontWeight: '500',
+    color: '#64748B',
+    textAlign: 'center',
+    marginBottom: 10,
+    lineHeight: 16,
+  },
+
+  footerSplit: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+
+  withdrawBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(225, 29, 72, 0.03)',
+    borderWidth: 1,
+    borderColor: '#FDA4AF',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+  },
+
+  withdrawBtnText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#BE123C',
+  },
+
   secondaryBtn: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',
     paddingVertical: 10,

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/src/context/ThemeContext';
 import { useNetworkRecovery } from '@/src/hooks/useNetworkRecovery';
 import { useScholarshipStore } from '@/src/store';
+import { refreshActionNeededBadgeCount } from '@/src/utils/trackerBadge';
 import {
   CitizenDashboardData,
   fetchCitizenTrackedItems,
@@ -261,6 +262,7 @@ export function useScholarshipDashboardData() {
         setTrackedItems(trackedRes);
         setOfficialDocsData(officialDocsRes);
         setRenewalOverview(renewalOverRes);
+        void refreshActionNeededBadgeCount({ grantOverview: grantOverRes });
 
         if (officialDocsRes) {
           const mappedCerts = mapOfficialDocsToCertificates(officialDocsRes, effectiveDashboard);

@@ -1,14 +1,19 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { HeaderBar } from '@/src/components/common/HeaderBar';
 import { CustomTabBar } from '@/src/components/navigation/CustomTabBar';
 import { useTheme } from '@/src/context/ThemeContext';
+import { syncScholarshipLifecycleState } from '@/src/services/status-notification-service';
 
 export default function TabLayout() {
   const router = useRouter();
   const { palette } = useTheme();
   const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    void syncScholarshipLifecycleState();
+  }, []);
 
   return (
     <Tabs

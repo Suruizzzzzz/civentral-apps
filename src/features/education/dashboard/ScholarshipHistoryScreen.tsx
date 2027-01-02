@@ -2,6 +2,7 @@ import { getStatusColors, safeGoBack } from '@/src/utils';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   Easing,
   Platform,
@@ -20,6 +21,10 @@ import { SharedAxisZView } from '@/src/components/motion/SharedAxisZView';
 import { usePressLock } from '@/src/hooks/usePressLock';
 import { useReducedMotion } from 'react-native-reanimated';
 import { RecordDetailBottomSheet } from './components/RecordDetailBottomSheet';
+import { WithdrawApplicationModal } from '../new-applicant/components/WithdrawApplicationModal';
+import { withdrawCitizenApplication } from './api/scholarshipDashboardApi';
+import { RENEWAL_WITHDRAWAL_REASONS, withdrawCitizenRenewal } from '../renewal/api/renewalApi';
+import { useScholarshipStore } from '@/src/store';
 import { styles } from './styles/ScholarshipHistory.styles';
 import { useEducationTheme } from '../styles/common.styles';
 import {
@@ -91,6 +96,44 @@ export function ScholarshipHistoryScreen() {
 
   const [segmentedWidth, setSegmentedWidth] = useState(0);
   const [selectedHistoryRecord, setSelectedHistoryRecord] = useState<HistoryRecord | null>(null);
+  const [withdrawTarget, setWithdrawTarget] = useState<HistoryRecord | null>(null);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
+
+  const handleConfirmHistoryWithdrawal = async (recordId: number | string, reason: string) => {
+    const target = withdrawTarget;
+    const numericId = Number(recordId) || target?.rawId;
+    if (!target || !numericId) return;
+
+    const isRenewal = target.recordType === 'Renewal';
+    try {
+      setIsWithdrawing(true);
+      if (isRenewal) {
+        await withdrawCitizenRenewal(numericId, reason);
+      } else {
+        await withdrawCitizenApplication(numericId, reason);
+      }
+      useScholarshipStore.getState().invalidate();
+      void useScholarshipStore.getState().fetchDashboard(true);
+      setWithdrawTarget(null);
+      Alert.alert(
+        isRenewal ? 'Renewal Withdrawn' : 'Application Withdrawn',
+        isRenewal
+          ? 'Your scholarship renewal has been withdrawn successfully.'
+          : 'Your scholarship application has been withdrawn successfully.',
+        [{ text: 'OK', onPress: () => void loadData(true) }]
+      );
+    } catch (err: any) {
+      Alert.alert(
+        isRenewal ? 'Unable to Withdraw Renewal' : 'Unable to Withdraw Application',
+        err?.message ||
+          (isRenewal
+            ? 'Renewal has already progressed beyond the withdrawal boundary and can no longer be withdrawn.'
+            : 'Application has already progressed beyond the withdrawal boundary and can no longer be withdrawn.')
+      );
+    } finally {
+      setIsWithdrawing(false);
+    }
+  };
   const reducedMotion = useReducedMotion();
   const pillSlideAnim = useRef(
     new Animated.Value(activeMode === 'certificates' ? 1 : 0)
@@ -718,6 +761,34 @@ export function ScholarshipHistoryScreen() {
         record={selectedHistoryRecord}
         isDarkMode={isDarkMode}
         onClose={() => setSelectedHistoryRecord(null)}
+        onWithdrawPress={(rec) => {
+          setSelectedHistoryRecord(null);
+          setWithdrawTarget(rec);
+        }}
+      />
+
+      {/* VOLUNTARY WITHDRAWAL MODAL (APPLICATION OR RENEWAL) */}
+      <WithdrawApplicationModal
+        visible={withdrawTarget !== null}
+        onClose={() => setWithdrawTarget(null)}
+        onConfirmWithdraw={handleConfirmHistoryWithdrawal}
+        applicationTitle={withdrawTarget?.programTitle}
+        applicationId={withdrawTarget?.rawId}
+        isSubmitting={isWithdrawing}
+        isDarkMode={isDarkMode}
+        title={withdrawTarget?.recordType === 'Renewal' ? 'Withdraw Renewal?' : 'Withdraw Application?'}
+        description={
+          withdrawTarget?.recordType === 'Renewal'
+            ? 'Are you sure you want to withdraw this renewal? You may resubmit while the renewal period remains open.'
+            : 'Are you sure you want to withdraw this application? This action cannot be undone. Once withdrawn, you may apply for any eligible scholarship program.'
+        }
+        reasons={
+          withdrawTarget?.recordType === 'Renewal'
+            ? [...RENEWAL_WITHDRAWAL_REASONS]
+            : undefined
+        }
+        keepLabel={withdrawTarget?.recordType === 'Renewal' ? 'Keep Renewal' : 'Keep Application'}
+        confirmLabel={withdrawTarget?.recordType === 'Renewal' ? 'Withdraw Renewal' : 'Confirm Withdrawal'}
       />
 
       {/* IN-APP DOCUMENT VIEWER MODAL */}

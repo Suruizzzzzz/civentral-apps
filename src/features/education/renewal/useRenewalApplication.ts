@@ -5,7 +5,7 @@ import { sanitizeErrorMessage } from '@/src/utils/errorUtils';
 import { safeGoBack } from '@/src/utils';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppDialog } from '@/src/components/ui/AppDialog';
 import { useTheme } from '@/src/context/ThemeContext';
@@ -13,11 +13,14 @@ import { isApiValidationError } from '@/src/services/api-client';
 import { AuthService } from '@/src/services/auth-service';
 import { FormDraftService } from '@/src/services/form-draft-service';
 import { useScholarshipStore } from '@/src/store';
+import { refreshActionNeededBadgeCount } from '@/src/utils/trackerBadge';
 import {
   CitizenRenewalOverview,
   fetchCitizenRenewalOverview,
+  RENEWAL_WITHDRAWABLE_STATUSES,
   submitCitizenRenewal,
   validateCitizenRenewalDocument,
+  withdrawCitizenRenewal,
 } from './api/renewalApi';
 
 export interface SelectedFileState {
@@ -39,14 +42,24 @@ interface DocumentValidationState {
   clarity?: ClarityResult;
 }
 
-export function useRenewalApplication() {
+export interface UseRenewalApplicationOptions {
+  externalOverview?: CitizenRenewalOverview | null;
+  sheetVisible?: boolean;
+  onSubmitted?: () => void;
+}
+
+export function useRenewalApplication(options?: UseRenewalApplicationOptions) {
+  const hasExternalOverview = options?.externalOverview !== undefined;
+  const externalOverview = options?.externalOverview ?? null;
+  const sheetVisible = options?.sheetVisible ?? true;
+  const onSubmitted = options?.onSubmitted;
   const router = useRouter();
   const { isDarkMode, isNeutralDark, palette } = useTheme();
   const insets = useSafeAreaInsets();
 
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(!hasExternalOverview);
   const [refreshing, setRefreshing] = useState<boolean>(false);
-  const [overview, setOverview] = useState<CitizenRenewalOverview | null>(null);
+  const [overview, setOverview] = useState<CitizenRenewalOverview | null>(externalOverview);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const [files, setFiles] = useState<{
@@ -68,9 +81,13 @@ export function useRenewalApplication() {
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const { showDialog, dialogProps } = useAppDialog();
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [submitProgress, setSubmitProgress] = useState<number>(0);
+  const [submitStage, setSubmitStage] = useState<string>('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [submitSuccess, setSubmitSuccess] = useState<boolean>(false);
+  const [isWithdrawModalVisible, setIsWithdrawModalVisible] = useState<boolean>(false);
+  const [isWithdrawing, setIsWithdrawing] = useState<boolean>(false);
   const hasHydratedRef = useRef<boolean>(false);
   const submitLockRef = useRef<boolean>(false);
   const { pickingSlot, pickDocument } = useDocumentPickAndValidate<'cor' | 'cog'>();
@@ -146,8 +163,17 @@ export function useRenewalApplication() {
   }, [restoreRenewalDraft]);
 
   useEffect(() => {
+    if (hasExternalOverview) {
+      setOverview(externalOverview);
+      setLoading(false);
+      if (sheetVisible && externalOverview) {
+        hasHydratedRef.current = false;
+        void restoreRenewalDraft(externalOverview);
+      }
+      return;
+    }
     loadData();
-  }, [loadData]);
+  }, [hasExternalOverview, externalOverview, sheetVisible, loadData, restoreRenewalDraft]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -171,6 +197,8 @@ export function useRenewalApplication() {
       }).catch((saveErr) => {
         console.warn('[RenewalApplicationScreen] Failed to save draft:', saveErr);
       });
+    } else {
+      FormDraftService.clearDraft('renewal', activeUserId, renewalPeriodId).catch(() => {});
     }
   }, [files, docValidations, overview]);
 
@@ -179,7 +207,7 @@ export function useRenewalApplication() {
       docType,
       {
         allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
-        maxLimitMb: 10,
+        maxLimitMb: 5,
         docLabel: docType.toUpperCase(),
         pickerErrorTitle: 'File Selection Failed',
         pickerErrorMessage: 'Could not select the specified file.',
@@ -283,6 +311,30 @@ export function useRenewalApplication() {
     }
   };
 
+  const handleRemoveDocument = useCallback((docType: 'cor' | 'cog') => {
+    if (submitting || docValidations[docType].status === 'checking') return;
+    setFiles((prev) => ({
+      ...prev,
+      [docType]: null,
+    }));
+    setDocValidations((prev) => ({
+      ...prev,
+      [docType]: { status: 'idle' },
+    }));
+  }, [submitting, docValidations]);
+
+  const resetSubmissionState = useCallback(() => {
+    setSubmitSuccess(false);
+    setSubmitError(null);
+    setSubmitProgress(0);
+    setSubmitStage('');
+    setFiles({ cor: null, cog: null });
+    setDocValidations({
+      cor: { status: 'idle' },
+      cog: { status: 'idle' },
+    });
+  }, []);
+
   const isFormComplete = Boolean(files.cor && files.cog);
 
   const handleSubmitPress = () => {
@@ -313,39 +365,13 @@ export function useRenewalApplication() {
     setShowConfirmModal(true);
   };
 
-  const buildRenewalFilePart = (file: SelectedFileState, defaultBaseName: string) => {
-    const rawUri = file.uri || '';
-    const cleanUri =
-      Platform.OS === 'android' && rawUri && !rawUri.startsWith('file://') && !rawUri.startsWith('content://')
-        ? `file://${rawUri}`
-        : rawUri;
-
-    const rawName = file.name || defaultBaseName;
-    const lowerName = rawName.toLowerCase();
-    let mimeType = file.mimeType || '';
-    if (!mimeType) {
-      if (lowerName.endsWith('.png')) mimeType = 'image/png';
-      else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) mimeType = 'image/jpeg';
-      else mimeType = 'application/pdf';
-    }
-
-    const isPng = mimeType.toLowerCase().includes('png');
-    const isPdf = mimeType.toLowerCase().includes('pdf');
-    const fallbackExt = isPdf ? 'pdf' : isPng ? 'png' : 'jpg';
-    const cleanName = rawName.includes('.') ? rawName : `${rawName}.${fallbackExt}`;
-
-    return {
-      uri: cleanUri,
-      name: cleanName,
-      type: mimeType,
-    } as any;
-  };
-
   const handleConfirmSubmit = async () => {
     if (submitLockRef.current || !files.cor || !files.cog) return;
     submitLockRef.current = true;
     setShowConfirmModal(false);
     setSubmitting(true);
+    setSubmitProgress(8);
+    setSubmitStage('Uploading & verifying...');
     setSubmitError(null);
 
     try {
@@ -366,12 +392,36 @@ export function useRenewalApplication() {
         return;
       }
 
-      const formData = new FormData();
-      formData.append('enrollment_proof', buildRenewalFilePart(files.cor, 'enrollment_proof'));
-      formData.append('academic_record', buildRenewalFilePart(files.cog, 'academic_record'));
-
-      await submitCitizenRenewal(formData);
+      await submitCitizenRenewal(
+        [
+          {
+            fieldName: 'enrollment_proof',
+            uri: files.cor.uri,
+            name: files.cor.name || 'enrollment_proof',
+            mimeType: files.cor.mimeType,
+          },
+          {
+            fieldName: 'academic_record',
+            uri: files.cog.uri,
+            name: files.cog.name || 'academic_record',
+            mimeType: files.cog.mimeType,
+          },
+        ],
+        (pct) => {
+          const clamped = Math.min(100, Math.max(0, Math.round(pct)));
+          const mapped = 12 + Math.round((clamped / 100) * 76);
+          setSubmitProgress(mapped);
+          if (clamped >= 90) {
+            setSubmitStage('Submitting renewal...');
+          } else {
+            setSubmitStage('Uploading & verifying...');
+          }
+        }
+      );
+      setSubmitProgress(100);
+      setSubmitStage('Submitting renewal...');
       useScholarshipStore.getState().invalidate();
+      void refreshActionNeededBadgeCount();
 
       // Clear draft upon successful submission
       const activeUserId = AuthService.getCurrentUser()?.citizen_user_id;
@@ -381,6 +431,7 @@ export function useRenewalApplication() {
       }
 
       setSubmitSuccess(true);
+      onSubmitted?.();
     } catch (err: any) {
       console.error('[RenewalApplicationScreen] submit error:', err);
       const rawMsg = String(err?.message || '');
@@ -389,7 +440,11 @@ export function useRenewalApplication() {
       if (isApiValidationError(err)) {
         setFieldErrors(err.errors || {});
         const topErrors = err.getAllErrors().slice(0, 2).join(', ');
-        setSubmitError(`Please check the highlighted fields: ${topErrors}`);
+        setSubmitError(
+          topErrors
+            ? `Please check the highlighted fields: ${topErrors}`
+            : sanitizeErrorMessage(err.message, 'Submitted renewal details are invalid.')
+        );
       } else if (isTimeout) {
         const timeoutMsg = 'Submission timed out while uploading your documents. Please check your connection and try again.';
         setSubmitError(timeoutMsg);
@@ -423,6 +478,8 @@ export function useRenewalApplication() {
     } finally {
       submitLockRef.current = false;
       setSubmitting(false);
+      setSubmitProgress(0);
+      setSubmitStage('');
     }
   };
 
@@ -435,6 +492,38 @@ export function useRenewalApplication() {
   };
 
   const canApply = overview?.state === 'RENEWAL_AVAILABLE';
+
+  const canWithdraw = Boolean(
+    overview?.state === 'RENEWAL_EXISTS' &&
+      overview?.renewal?.renewal_status &&
+      (RENEWAL_WITHDRAWABLE_STATUSES as readonly string[]).includes(overview.renewal.renewal_status)
+  );
+  const isWithdrawn = overview?.renewal?.renewal_status === 'Withdrawn';
+
+  const handleConfirmWithdrawal = async (renId: number | string, reason: string) => {
+    const idToWithdraw = Number(renId) || overview?.renewal?.renewal_id;
+    if (!idToWithdraw) return;
+
+    try {
+      setIsWithdrawing(true);
+      await withdrawCitizenRenewal(idToWithdraw, reason);
+      useScholarshipStore.getState().invalidate();
+      void useScholarshipStore.getState().fetchDashboard(true);
+      setIsWithdrawModalVisible(false);
+      Alert.alert(
+        'Renewal Withdrawn',
+        'Your scholarship renewal has been withdrawn successfully.',
+        [{ text: 'OK', onPress: () => void loadData() }]
+      );
+    } catch (err: any) {
+      Alert.alert(
+        'Unable to Withdraw Renewal',
+        err?.message || 'Renewal has already progressed beyond the withdrawal boundary and can no longer be withdrawn.'
+      );
+    } finally {
+      setIsWithdrawing(false);
+    }
+  };
 
   const handleGoBack = () => {
     safeGoBack(router, '/education/renewal');
@@ -626,6 +715,8 @@ export function useRenewalApplication() {
     showConfirmModal,
     setShowConfirmModal,
     submitting,
+    submitProgress,
+    submitStage,
     pickingSlot,
     submitError,
     fieldErrors,
@@ -633,11 +724,19 @@ export function useRenewalApplication() {
     loadData,
     onRefresh,
     handlePickDocument,
+    handleRemoveDocument,
+    resetSubmissionState,
     isFormComplete,
     handleSubmitPress,
     handleConfirmSubmit,
     formatFileSize,
     canApply,
+    isWithdrawModalVisible,
+    setIsWithdrawModalVisible,
+    isWithdrawing,
+    canWithdraw,
+    isWithdrawn,
+    handleConfirmWithdrawal,
     handleGoBack,
     getHeaderBadgeText,
     currentPeriod,

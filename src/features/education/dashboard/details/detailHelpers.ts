@@ -189,12 +189,38 @@ export function computeScholarshipStages(
       )) ||
     activeGrantStatus === "Disbursed";
 
+  const hasReadyClaimSchedule = scopedReleases.some(
+    (r) =>
+      r.release_status !== "Cancelled" &&
+      (r.components || []).some((c) => {
+        const compStatus = (c.component_status || "").trim().toLowerCase();
+        if (compStatus === "cancelled" || compStatus === "failed" || compStatus === "released") {
+          return false;
+        }
+        return (c.f2f_schedule?.claim_status || "").trim().toLowerCase() === "ready for claim";
+      })
+  );
+
+  const hasAssignedSchedule =
+    hasReadyClaimSchedule ||
+    scopedReleases.some(
+      (r) =>
+        r.release_status !== "Cancelled" &&
+        (r.components || []).some((c) => {
+          const compStatus = (c.component_status || "").trim().toLowerCase();
+          if (compStatus === "cancelled" || compStatus === "failed" || compStatus === "released") {
+            return false;
+          }
+          return Boolean(c.f2f_schedule) || compStatus === "scheduled";
+        })
+    );
+
   const hasGrantProcessing =
     (!isGrantActive &&
       scopedReleases.some((r) =>
-        ["Scheduled", "Processing", "Active", "Pending"].includes(r.release_status)
+        ["Scheduled", "Processing", "In Progress", "Active", "Pending"].includes(r.release_status)
       )) ||
-    ["Scheduled", "Processing", "Active", "Pending"].includes(activeGrantStatus);
+    ["Scheduled", "Processing", "In Progress", "Active", "Pending"].includes(activeGrantStatus);
 
   let grantState: ScholarshipStageState = "upcoming";
   let grantSubLabel = "Pending";
@@ -202,7 +228,19 @@ export function computeScholarshipStages(
     "Educational financial assistance and stipend release processing.";
   let grantDate: string | null = null;
 
-  if (isGrantActive) {
+  if (hasReadyClaimSchedule || hasAssignedSchedule) {
+    grantState = "current";
+    grantSubLabel = hasReadyClaimSchedule ? "Ready for Claim" : "Scheduled";
+    grantDate =
+      formatDate(
+        scopedReleases[0]?.components?.[0]?.f2f_schedule?.release_date ||
+          activeGrantApp?.submitted_at ||
+          (activeGrantApp as any)?.created_at
+      ) || "Scheduled";
+    grantDesc = hasReadyClaimSchedule
+      ? "Your grant payout schedule is assigned and ready for claim. View your voucher or check your email for payout details."
+      : "Your grant release schedule has been assigned. Please check your email for payout details.";
+  } else if (isGrantActive) {
     grantState = "current";
     grantSubLabel = activeGrantStatus === "Draft" ? "Requirements Needed" : activeGrantStatus || "Under Review";
     grantDate = formatDate(activeGrantApp?.submitted_at || (activeGrantApp as any)?.created_at) || "In Progress";

@@ -16,6 +16,7 @@ export interface OcrValidationState {
   expectedCode?: string;
   confidence?: number;
   message?: string;
+  advisoryReason?: string;
   clarity?: ClarityResult;
 }
 
@@ -27,6 +28,7 @@ export interface OcrValidationBadgeProps {
   hasFile?: boolean;
   isDarkMode?: boolean;
   compact?: boolean;
+  inconclusiveHelper?: string;
   onPickDocument?: () => void;
 }
 
@@ -101,6 +103,33 @@ function resolveVerifiedBannerText(
   return targetLabel ? `Verified • ${targetLabel} matched` : 'Verified • Document matched';
 }
 
+function resolveAdvisoryBannerText(
+  validation: OcrValidationState,
+  isMismatch: boolean,
+  docCode?: string | null
+): string {
+  const raw = (validation.advisoryReason || validation.message || '')
+    .replace(/\s+/g, ' ')
+    .replace(/^(?:Possible Mismatch|Inconclusive)\s*[•:\-]\s*/i, '')
+    .trim();
+
+  if (isMismatch) {
+    if (raw) {
+      return `Possible Mismatch • ${raw}`;
+    }
+    if (validation.detectedCode) {
+      const target = validation.expectedCode || docCode || 'expected document';
+      return `Possible Mismatch • Detected ${validation.detectedCode} instead of ${target}`;
+    }
+    return 'Possible Mismatch • Please check file';
+  }
+
+  if (raw) {
+    return `Inconclusive • ${raw}`;
+  }
+  return 'Inconclusive • Reviewing manually';
+}
+
 export function OcrValidationBadge({
   validation,
   label,
@@ -108,6 +137,7 @@ export function OcrValidationBadge({
   expectedLabel,
   hasFile,
   isDarkMode = false,
+  inconclusiveHelper,
 }: OcrValidationBadgeProps) {
   if (hasFile !== undefined && !hasFile) return null;
   if (!validation || validation.status === 'idle') return null;
@@ -166,34 +196,48 @@ export function OcrValidationBadge({
   }
 
   if (isMismatch || isInconclusive) {
-    const advisoryText = isMismatch
-      ? 'Possible Mismatch • Please check file'
-      : 'Inconclusive • Reviewing manually';
+    const advisoryText = resolveAdvisoryBannerText(validation, isMismatch, docCode);
+    const showHelper = !isMismatch && Boolean(inconclusiveHelper);
 
     return (
       <View
         style={[
           styles.banner,
           styles.advisoryBox,
+          showHelper && styles.bannerMultiline,
           isDarkMode && { backgroundColor: '#451A03', borderColor: '#B45309' },
         ]}
       >
-        {isMismatch ? (
-          <TriangleAlert
-            size={15}
-            color={isDarkMode ? '#FBBF24' : '#E65100'}
-          />
-        ) : (
-          <Info
-            size={15}
-            color={isDarkMode ? '#FBBF24' : '#E65100'}
-          />
-        )}
-        <Text
-          style={[styles.advisoryText, isDarkMode && { color: '#FDE68A' }]}
-        >
-          {advisoryText}
-        </Text>
+        <View style={showHelper ? styles.iconTopAlign : undefined}>
+          {isMismatch ? (
+            <TriangleAlert
+              size={15}
+              color={isDarkMode ? '#FBBF24' : '#E65100'}
+            />
+          ) : (
+            <Info
+              size={15}
+              color={isDarkMode ? '#FBBF24' : '#E65100'}
+            />
+          )}
+        </View>
+        <View style={styles.advisoryTextCol}>
+          <Text
+            style={[styles.advisoryText, isDarkMode && { color: '#FDE68A' }]}
+          >
+            {advisoryText}
+          </Text>
+          {showHelper ? (
+            <Text
+              style={[
+                styles.advisoryHelperText,
+                isDarkMode && { color: '#FCD34D' },
+              ]}
+            >
+              {inconclusiveHelper}
+            </Text>
+          ) : null}
+        </View>
       </View>
     );
   }
@@ -203,13 +247,24 @@ export function OcrValidationBadge({
 
 const styles = StyleSheet.create({
   banner: {
-    marginTop: 10,
+    marginTop: 8,
     borderRadius: 8,
     borderWidth: 1,
-    padding: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  bannerMultiline: {
+    alignItems: 'flex-start',
+  },
+  iconTopAlign: {
+    paddingTop: 2,
+  },
+  advisoryTextCol: {
+    flex: 1,
+    gap: 2,
   },
   checkingBox: {
     backgroundColor: '#EFF6FF',
@@ -242,5 +297,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#E65100',
     lineHeight: 17,
+  },
+  advisoryHelperText: {
+    fontSize: 11.5,
+    fontWeight: '500',
+    color: '#B45309',
+    lineHeight: 15,
   },
 });
