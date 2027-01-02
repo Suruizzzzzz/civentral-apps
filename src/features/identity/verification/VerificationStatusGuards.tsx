@@ -10,6 +10,7 @@ import { Clock, OctagonX, Phone, RefreshCw, ShieldCheck, TriangleAlert, User, Us
 import { AuthService } from '@/src/services/auth-service';
 import { useTheme } from '@/src/context/ThemeContext';
 import { OfficialCitizenCard } from '../components/OfficialCitizenCard';
+import { PhysicalIdClaimStrip } from '../components/PhysicalIdClaimStrip';
 import { styles } from '../styles/VerifyCitizenScreen.styles';
 
 /**
@@ -271,6 +272,8 @@ export function VerificationStatusGuards({
           showStatusBanner={false}
           showPrintActions={true}
         />
+
+        <PhysicalIdClaimStrip appData={appData} isDarkMode={isDarkMode} />
 
         {/* Civentral City Support / Contact Us Footer Card */}
         <View

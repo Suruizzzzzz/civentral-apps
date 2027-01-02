@@ -139,6 +139,13 @@ function RootLayoutNav() {
             <Stack.Screen name="business" />
             <Stack.Screen name="housing" />
             <Stack.Screen name="emergency" />
+            <Stack.Screen name="report-a-concern" />
+            <Stack.Screen name="public-surveys" />
+            <Stack.Screen name="community-feedback" />
+            <Stack.Screen name="certificate-requests" />
+            <Stack.Screen name="id-issuance" />
+            <Stack.Screen name="transport" />
+            <Stack.Screen name="driver-invitation" />
             <Stack.Screen name="settings" />
           </Stack>
         </ErrorBoundary>

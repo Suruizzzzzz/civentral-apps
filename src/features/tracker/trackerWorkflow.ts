@@ -1,7 +1,15 @@
+import type { CivicDomainCategory } from '@/src/types/domain';
 import type { ApplicationComplianceItem } from '@/src/features/education/compliance/api/newApplicantComplianceApi';
 import type { CitizenGrantOverviewData } from '@/src/features/education/grant/api/grantApi';
+import type { CitizenComplaint } from '@/src/features/transport/citizen-transport-service';
+import type { DriverTicketSummary } from '@/src/features/transport/types';
+import type {
+  OwnedFranchiseApplication,
+  PuvSubmissionSummary,
+} from '@/src/services/tmm-mobile-api';
 import { TrackedItem } from '@/src/services/api-client';
 import type { CitizenVerificationStatusResult } from '@/src/services/citizenVerificationService';
+import type { IdApplicationRecord } from '@/src/services/id-issuance-service';
 import { formatDate } from '@/src/utils';
 
 export type SharedMergedTrackedItem = TrackedItem & {
@@ -32,6 +40,11 @@ export function classifyTransactionBucket(item: TrackedItem): TransactionBucket 
     combined.includes('missing') ||
     combined.includes('payment') ||
     combined.includes('unpaid') ||
+    combined.includes('overdue') ||
+    combined.includes('partially paid') ||
+    combined.includes('partially_paid') ||
+    combined.includes('needs revision') ||
+    combined.includes('needs_revision') ||
     combined.includes('settlement')
   ) {
     return 'action_needed';
@@ -44,8 +57,14 @@ export function classifyTransactionBucket(item: TrackedItem): TransactionBucket 
       combined.includes('paid') ||
       combined.includes('issued') ||
       combined.includes('settled') ||
-      combined.includes('confirm')) &&
-      !combined.includes('for release')) ||
+      combined.includes('resolv') ||
+      combined.includes('closed') ||
+      combined.includes('confirm') ||
+      combined.includes('void') ||
+      (item.domain === 'transport' && combined.includes('approv')) ||
+      combined.includes('claim')) &&
+      !combined.includes('for release') &&
+      !combined.includes('ready for claim')) ||
     combined.includes('disapprov') ||
     combined.includes('reject') ||
     combined.includes('withdraw') ||
@@ -207,8 +226,334 @@ export const MODULE_ROUTES: Record<string, { route: string; label: string }> = {
   housing: { route: '/housing', label: 'Open Housing Module' },
   emergency: { route: '/emergency', label: 'Open Emergency Module' },
   transport: { route: '/transport', label: 'Open Transport Module' },
+  'Transport Complaints': {
+    route: '/transport/citizen-service?service=complaints',
+    label: 'Open My Complaints',
+  },
+  'Traffic Violation': {
+    route: '/transport/violations',
+    label: 'Open Traffic Violations',
+  },
+  'PUV Application': { route: '/transport/puv', label: 'Open PUV Management' },
+  'Franchise Application': {
+    route: '/transport/franchise',
+    label: 'Open Franchise Management',
+  },
   facilities: { route: '/facilities', label: 'Open Facilities Module' },
+  identity: { route: '/(auth)/verify-citizen', label: 'Open Verified ID' },
+  'ID Issuance': { route: '/id-issuance', label: 'Open ID Issuance' },
+  'Certificate Requests': { route: '/certificate-requests', label: 'Open Certificate Requests' },
+  'Report a Concern': { route: '/report-a-concern', label: 'Open Report a Concern' },
+  'Verified ID': { route: '/(auth)/verify-citizen', label: 'Open Verified ID' },
 };
+
+function inferConcernDomain(category?: string | null): CivicDomainCategory {
+  const c = (category || '').toLowerCase();
+  if (c.includes('education') || c.includes('scholar')) return 'education';
+  if (c.includes('health')) return 'health';
+  if (c.includes('business')) return 'business';
+  if (c.includes('housing') || c.includes('zoning')) return 'housing';
+  if (c.includes('transport') || c.includes('traffic')) return 'transport';
+  if (c.includes('tax') || c.includes('treasury') || c.includes('fee')) return 'treasury';
+  if (c.includes('safety') || c.includes('emergency')) return 'emergency';
+  if (
+    c.includes('road') ||
+    c.includes('garbage') ||
+    c.includes('flood') ||
+    c.includes('drainage') ||
+    c.includes('streetlight') ||
+    c.includes('environment')
+  ) {
+    return 'facilities';
+  }
+  if (c.includes('social')) return 'social-services';
+  return 'identity';
+}
+
+export function buildCitizenTrackedItems(params: {
+  idApplications?: IdApplicationRecord[];
+  certificates?: any[];
+  concerns?: any[];
+  citizenUserId?: number | null;
+  citizenEmail?: string | null;
+  citizenPhone?: string | null;
+}): TrackedItem[] {
+  const {
+    idApplications = [],
+    certificates = [],
+    concerns = [],
+    citizenUserId,
+    citizenEmail,
+    citizenPhone,
+  } = params;
+  const items: TrackedItem[] = [];
+
+  for (const rec of idApplications) {
+    const refCode = rec.reference_no || `ID-${rec.id}`;
+    items.push({
+      id: `CIT-ID-${rec.id || refCode}`,
+      raw_id: rec.id,
+      code: refCode,
+      type: 'Identity Document',
+      serviceTitle: rec.id_title || 'ID Issuance',
+      domainId: 'identity',
+      domain: 'identity',
+      category: rec.application_type || rec.id_category,
+      status: rec.status || 'Pending Review',
+      displayStatus: rec.status || 'Pending Review',
+      createdAt: rec.created_at || new Date().toISOString(),
+      updatedAt: rec.released_at || rec.reviewed_at || rec.updated_at || rec.created_at || new Date().toISOString(),
+      details: {
+        department: 'Civil Registry',
+        office: rec.claim_office,
+        reference_number: refCode,
+        reason: rec.rejection_reason || rec.review_notes || undefined,
+      } as any,
+    });
+  }
+
+  for (const cert of certificates) {
+    const certId = cert.request_id || cert.id || cert.reference_no;
+    const refCode = cert.reference_no || `CERT-${certId}`;
+    items.push({
+      id: `CIT-CERT-${certId}`,
+      raw_id: typeof cert.request_id === 'number' ? cert.request_id : undefined,
+      code: refCode,
+      type: 'Civic Request',
+      serviceTitle: cert.certificate_type || 'Certificate Requests',
+      domainId: 'identity',
+      domain: 'identity',
+      category: cert.purpose || 'Certificate Requests',
+      status: cert.status || 'Pending',
+      displayStatus: cert.status || 'Pending',
+      createdAt: cert.created_at || cert.submission_date || new Date().toISOString(),
+      updatedAt: cert.updated_at || cert.created_at || cert.submission_date || new Date().toISOString(),
+      details: {
+        department: 'Barangay & Records',
+        office:
+          cert.pickup_location ||
+          (cert.barangay ? `${cert.barangay} Barangay Hall` : 'Barangay Records Desk'),
+        reference_number: refCode,
+        reason: cert.remarks || cert.rejection_reason || undefined,
+      } as any,
+    });
+  }
+
+  const cleanEmail = citizenEmail?.trim().toLowerCase() || '';
+  const cleanPhone = (citizenPhone || '').replace(/\D/g, '');
+  for (const rep of concerns) {
+    const matchesOwner =
+      (citizenUserId && rep.citizen_user_id && Number(rep.citizen_user_id) === Number(citizenUserId)) ||
+      (cleanEmail && rep.citizen_email && String(rep.citizen_email).trim().toLowerCase() === cleanEmail) ||
+      (cleanPhone.length >= 7 &&
+        rep.citizen_phone &&
+        String(rep.citizen_phone).replace(/\D/g, '').endsWith(cleanPhone.slice(-10))) ||
+      (!rep.citizen_user_id && !rep.citizen_email && !rep.citizen_phone);
+
+    if (!matchesOwner) continue;
+
+    const concernId = rep.concern_id || rep.id || rep.ticket_number;
+    const ticketNo = rep.ticket_number || `CON-${concernId}`;
+    const rawPriority = String(rep.priority || '').toLowerCase();
+    const mappedPriority =
+      rawPriority === 'low' || rawPriority === 'normal' || rawPriority === 'high' || rawPriority === 'urgent'
+        ? rawPriority
+        : undefined;
+
+    const concernDomain = inferConcernDomain(rep.category);
+
+    items.push({
+      id: `CIT-CONC-${concernId}`,
+      raw_id: typeof rep.concern_id === 'number' ? rep.concern_id : undefined,
+      code: ticketNo,
+      type: 'Civic Request',
+      serviceTitle: rep.title ? `Concern: ${rep.title}` : rep.category || 'Report a Concern',
+      domainId: concernDomain,
+      domain: concernDomain,
+      category: rep.category || 'Report a Concern',
+      status: rep.status || 'Pending',
+      displayStatus: rep.status || 'Pending',
+      createdAt: rep.created_at || rep.submission_date || new Date().toISOString(),
+      updatedAt:
+        rep.updated_at || rep.resolved_at || rep.created_at || rep.submission_date || new Date().toISOString(),
+      details: {
+        department: rep.recommended_department || rep.category || 'City Helpdesk',
+        office: rep.barangay || rep.location,
+        reference_number: ticketNo,
+        priority: mappedPriority,
+        reason: rep.resolution_notes || rep.admin_notes || rep.remarks || undefined,
+      } as any,
+    });
+  }
+
+  return items;
+}
+
+export function buildTransportTrackedItems(params: {
+  complaints?: CitizenComplaint[];
+  driverTickets?: DriverTicketSummary[];
+  puvSubmissions?: PuvSubmissionSummary[];
+  franchiseApplications?: OwnedFranchiseApplication[];
+}): TrackedItem[] {
+  const {
+    complaints = [],
+    driverTickets = [],
+    puvSubmissions = [],
+    franchiseApplications = [],
+  } = params;
+  const items: TrackedItem[] = [];
+
+  for (const c of complaints) {
+    const rawStatus = (c.status || 'submitted').toLowerCase();
+    const mappedStatus =
+      rawStatus === 'resolved'
+        ? 'Resolved'
+        : rawStatus === 'closed'
+          ? 'Closed'
+          : rawStatus === 'in_review'
+            ? 'In Review'
+            : 'Submitted';
+
+    items.push({
+      id: `TRN-COMP-${c.id}`,
+      raw_id: c.id as any,
+      code: c.referenceNumber || `CMP-${c.id}`,
+      type: 'Civic Request',
+      serviceTitle: c.subject || 'Transport Concern',
+      domainId: 'transport',
+      domain: 'transport',
+      category: 'Transport Complaints',
+      status: mappedStatus,
+      displayStatus: mappedStatus,
+      createdAt: c.submittedAt || new Date().toISOString(),
+      updatedAt: c.updatedAt || c.submittedAt || new Date().toISOString(),
+      details: {
+        department: 'Transport & Mobility',
+        office: c.locationName || undefined,
+        reference_number: c.referenceNumber,
+        reason: c.latestUpdate?.message || undefined,
+      } as any,
+    });
+  }
+
+  for (const t of driverTickets) {
+    const rawStatus = (t.status || 'unpaid').toLowerCase();
+    const mappedStatus =
+      rawStatus === 'overdue'
+        ? 'Overdue'
+        : rawStatus === 'partially_paid'
+          ? 'Partially Paid'
+          : rawStatus === 'contested'
+            ? 'Contested'
+            : rawStatus === 'paid'
+              ? 'Paid'
+              : rawStatus === 'voided'
+                ? 'Voided'
+                : 'Unpaid';
+    const isAction =
+      rawStatus === 'unpaid' ||
+      rawStatus === 'overdue' ||
+      rawStatus === 'partially_paid';
+
+    items.push({
+      id: `TRN-TKT-${t.id}`,
+      raw_id: t.id as any,
+      code: t.ticketNumber || `TKT-${t.id}`,
+      type: 'Treasury Transaction',
+      serviceTitle: t.violationName || 'Traffic Violation Ticket',
+      domainId: 'transport',
+      domain: 'transport',
+      category: 'Traffic Violation',
+      status: mappedStatus,
+      displayStatus: mappedStatus,
+      createdAt: t.occurredAt || new Date().toISOString(),
+      updatedAt: t.dueAt || t.occurredAt || new Date().toISOString(),
+      details: {
+        department: 'Transport & Mobility',
+        reference_number: t.ticketNumber,
+        reason: isAction
+          ? `Payment order pending settlement${t.dueAt ? ` (Due ${formatDate(t.dueAt)})` : ''}.`
+          : undefined,
+      } as any,
+    });
+  }
+
+  for (const sub of puvSubmissions) {
+    const rawStatus = (sub.status || 'pending_review').toLowerCase();
+    const mappedStatus =
+      rawStatus === 'needs_revision'
+        ? 'Needs Revision'
+        : rawStatus === 'approved'
+          ? 'Completed'
+          : rawStatus === 'rejected'
+            ? 'Rejected'
+            : rawStatus === 'cancelled'
+              ? 'Cancelled'
+              : 'In Review';
+
+    items.push({
+      id: `TRN-PUV-${sub.id}`,
+      raw_id: sub.id as any,
+      code: sub.submissionNumber || `PUV-${sub.id}`,
+      type: 'Transport Permit',
+      serviceTitle: `PUV ${sub.type.replaceAll('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}`,
+      domainId: 'transport',
+      domain: 'transport',
+      category: 'PUV Application',
+      status: mappedStatus,
+      displayStatus: mappedStatus,
+      createdAt: sub.createdAt || sub.submittedAt || new Date().toISOString(),
+      updatedAt: sub.updatedAt || sub.decidedAt || sub.createdAt || new Date().toISOString(),
+      details: {
+        department: 'Transport & Mobility',
+        office: sub.businessName,
+        reference_number: sub.submissionNumber,
+        reason:
+          rawStatus === 'needs_revision'
+            ? 'Officer requested revisions on your PUV application.'
+            : undefined,
+      } as any,
+    });
+  }
+
+  for (const frn of franchiseApplications) {
+    const rawId = frn.id || frn.applicationNumber;
+    const rawStatus = (frn.status || 'pending').toLowerCase();
+    const mappedStatus =
+      rawStatus === 'needs_revision'
+        ? 'Needs Revision'
+        : rawStatus === 'approved'
+          ? 'Completed'
+          : rawStatus === 'rejected'
+            ? 'Rejected'
+            : rawStatus === 'cancelled'
+              ? 'Cancelled'
+              : 'Pending Review';
+
+    items.push({
+      id: `TRN-FRN-${rawId}`,
+      raw_id: rawId as any,
+      code: frn.applicationNumber,
+      type: 'Transport Permit',
+      serviceTitle: `Franchise ${frn.type.replace(/\b\w/g, (l) => l.toUpperCase())} Application`,
+      domainId: 'transport',
+      domain: 'transport',
+      category: 'Franchise Application',
+      status: mappedStatus,
+      displayStatus: mappedStatus,
+      createdAt: frn.submittedAt || new Date().toISOString(),
+      updatedAt: frn.decidedAt || frn.submittedAt || new Date().toISOString(),
+      details: {
+        department: 'Transport & Mobility',
+        office: frn.route?.name || undefined,
+        reference_number: frn.applicationNumber,
+        reason: frn.reviewNotes || undefined,
+      } as any,
+    });
+  }
+
+  return items;
+}
 
 export const STATUS_SEGMENTS: readonly { key: StatusFilterKey; label: string }[] = [
   { key: 'All', label: 'All' },
@@ -251,8 +596,12 @@ export function getStatusPresentation(
       lower.includes('disburs') ||
       lower.includes('releas') ||
       lower.includes('issued') ||
+      lower.includes('resolv') ||
+      lower.includes('closed') ||
+      lower.includes('claim') ||
       lower.includes('settled')) &&
-    !lower.includes('for release')
+    !lower.includes('for release') &&
+    !lower.includes('ready for claim')
   ) {
     return {
       label: normalized,

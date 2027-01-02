@@ -59,15 +59,34 @@ export interface CitizenCardHtmlParams {
   };
 }
 
+export function extractSvgXmlFromDataUri(uri?: string | null): string | null {
+  if (!uri) return null;
+  const trimmed = uri.trim();
+  const match = /^data:image\/svg\+xml(?:;([^,]*))?,(.*)$/i.exec(trimmed);
+  if (!match) return null;
+  const meta = (match[1] || '').toLowerCase();
+  const payload = match[2] || '';
+  try {
+    if (meta.includes('base64')) {
+      return typeof atob === 'function' ? atob(payload.trim()) : null;
+    }
+    return payload.includes('%') ? decodeURIComponent(payload) : payload;
+  } catch {
+    return payload || null;
+  }
+}
+
 export function resolveCardAssetUrl(url?: string | null): string | null {
   if (!url) return null;
-  if (url.startsWith('data:image/')) {
-    return url;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (/^data:image\//i.test(trimmed)) {
+    return trimmed;
   }
-  if (/^https?:\/\//i.test(url)) {
-    return enforceHttpsUrl(url);
+  if (/^https?:\/\//i.test(trimmed)) {
+    return enforceHttpsUrl(trimmed);
   }
-  const cleanPath = url.replace(/^\/+/, '');
+  const cleanPath = trimmed.replace(/^\/+/, '');
   const baseDomain = enforceHttpsUrl(CITIZEN_API_BASE_URL).replace(/\/api\/citizen\/?$/, '');
   return `${baseDomain}/${cleanPath}`;
 }
@@ -103,8 +122,26 @@ export function generateCitizenCardHtml(params: CitizenCardHtmlParams): string {
   const civil = (civil_status || 'Single').toUpperCase();
   const blood = (blood_type || 'N/A').toUpperCase();
 
-  const issuedDate = (reviewed_at || submitted_at || '2026-10-04').slice(0, 10).replace(/-/g, '/');
-  const validUntilDate = (valid_until || '2031/10/04').slice(0, 10).replace(/-/g, '/');
+  const rawIssuedSource = reviewed_at || submitted_at;
+  const issuedDate = rawIssuedSource ? String(rawIssuedSource).slice(0, 10).replace(/-/g, '/') : 'N/A';
+
+  let validUntilDate = valid_until ? String(valid_until).slice(0, 10).replace(/-/g, '/') : '';
+  if (!validUntilDate && rawIssuedSource) {
+    const match = /^(\d{4})[-/](\d{2})[-/](\d{2})/.exec(String(rawIssuedSource).trim());
+    if (match) {
+      const yr = parseInt(match[1], 10);
+      validUntilDate = `${yr + 5}/${match[2]}/${match[3]}`;
+    } else {
+      const parsedIssued = new Date(rawIssuedSource);
+      if (!isNaN(parsedIssued.getTime())) {
+        parsedIssued.setFullYear(parsedIssued.getFullYear() + 5);
+        validUntilDate = `${parsedIssued.getFullYear()}/${String(parsedIssued.getMonth() + 1).padStart(2, '0')}/${String(parsedIssued.getDate()).padStart(2, '0')}`;
+      }
+    }
+  }
+  if (!validUntilDate) {
+    validUntilDate = 'N/A';
+  }
 
   const street = (street_address || 'BLOCK 5 LOT 6').toUpperCase();
   const brgy = (barangay || 'BARANGAY 1').toUpperCase();
@@ -114,7 +151,11 @@ export function generateCitizenCardHtml(params: CitizenCardHtmlParams): string {
   const emergency = emergency_contact || process.env.EXPO_PUBLIC_HOTLINE_NUMBER || '(02) 8000-0000';
   const photoUrl =
     resolveCardAssetUrl(photo_1x1_url) || buildLocalAvatarSvgDataUri(fullName, 200);
-  const signatureUrl = resolveCardAssetUrl(signature_photo_url) || '';
+  const rawSignatureUrl = resolveCardAssetUrl(signature_photo_url) || '';
+  const svgSignatureXml = extractSvgXmlFromDataUri(rawSignatureUrl);
+  const signatureUrl = svgSignatureXml
+    ? `data:image/svg+xml;utf8,${encodeURIComponent(svgSignatureXml)}`
+    : rawSignatureUrl.replace(/"/g, '&quot;');
   const qrPayload = `CIVENTRAL:ID:${effectiveCitizenId}|TOKEN:${effectiveQrToken}`;
   const qrImgUrl = buildOfflineQrSvgDataUri(qrPayload, 180);
 

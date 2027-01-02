@@ -227,6 +227,9 @@ export class AuthService {
     const prevUserId = this.currentUserId;
     this.clearCurrentUser();
     await AuthSessionStorage.clearSession(prevUserId);
+    void import('./tmm-session-service')
+      .then((m) => m.TmmSessionService.clearSession())
+      .catch(() => {});
   }
 
   static async restoreSession(): Promise<boolean> {

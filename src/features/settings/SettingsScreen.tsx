@@ -17,6 +17,7 @@ import {
   setStatusNotificationsEnabled,
 } from "@/src/services/status-notification-service";
 import { useAuthStore } from "@/src/store";
+import { PrivacyPolicyModal } from "@/src/components/PrivacyPolicyModal";
 import { useProfileData } from "@/src/features/identity/profile/hooks";
 import { ProfileSettingsTab } from "@/src/features/identity/profile/components";
 import {
@@ -93,6 +94,8 @@ export function SettingsScreen() {
   const [isPhoneModalVisible, setIsPhoneModalVisible] = useState(false);
   const [isEmailModalVisible, setIsEmailModalVisible] = useState(false);
   const [isTwoFactorModalVisible, setIsTwoFactorModalVisible] = useState(false);
+  const [isPrivacyPolicyModalVisible, setIsPrivacyPolicyModalVisible] =
+    useState(false);
   const [isPrivacyErasureModalVisible, setIsPrivacyErasureModalVisible] =
     useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -233,6 +236,11 @@ export function SettingsScreen() {
           onOpenTwoFactor={() => setIsTwoFactorModalVisible(true)}
           onOpenVerifyPhone={() => setIsPhoneModalVisible(true)}
           onOpenVerifyEmail={() => setIsEmailModalVisible(true)}
+          onOpenPublicSurveys={() => router.push("/public-surveys" as any)}
+          onOpenCommunityFeedback={() =>
+            router.push("/community-feedback" as any)
+          }
+          onOpenPrivacyPolicy={() => setIsPrivacyPolicyModalVisible(true)}
           onOpenPrivacyErasure={() => setIsPrivacyErasureModalVisible(true)}
           onSignOut={handleSignOut}
           isGuestMode={isGuestMode}
@@ -315,6 +323,12 @@ export function SettingsScreen() {
         title={successToastTitle}
         message={successToastMessage}
         onClose={() => setIsSuccessToastVisible(false)}
+      />
+
+      <PrivacyPolicyModal
+        visible={isPrivacyPolicyModalVisible}
+        initialTab="privacy"
+        onClose={() => setIsPrivacyPolicyModalVisible(false)}
       />
 
       <PrivacyErasureModal

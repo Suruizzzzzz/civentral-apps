@@ -33,6 +33,9 @@ const SERVICE_SUB_ROUTE_PREFIXES = [
   '/health',
   '/business',
   '/housing',
+  '/report-a-concern',
+  '/certificate-requests',
+  '/id-issuance',
 ] as const;
 
 function matchesRoutePrefix(pathname: string, prefix: string): boolean {

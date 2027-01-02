@@ -60,18 +60,33 @@ export const SERVICES_CATALOG: ServiceCatalogItem[] = [
     status: 'active',
   },
 
-  // ID Issuance
+  // Verified ID
   {
     id: 'SVC-BRG',
-    title: 'ID Issuance',
+    title: 'Verified ID',
     category: 'BARANGAY',
-    description: 'Apply for and verify your official citizen identification.',
+    description: 'View your verified Civentral Citizen Card & identity status.',
     iconName: 'id-card',
     iconBg: '#EFF6FF',
     iconColor: '#1E3A8A',
     badgeLabel: 'Active',
     badgeVariant: 'success',
     route: '/(auth)/verify-citizen',
+    status: 'active',
+  },
+
+  // ID Issuance
+  {
+    id: 'SVC-BRG-ID',
+    title: 'ID Issuance',
+    category: 'BARANGAY',
+    description: 'Apply for, renew, or replace Barangay, PWD, Senior Citizen, and physical Citizen IDs.',
+    iconName: 'credit-card',
+    iconBg: '#E0E7FF',
+    iconColor: '#3730A3',
+    badgeLabel: 'Active',
+    badgeVariant: 'success',
+    route: '/id-issuance',
     status: 'active',
   },
 
@@ -86,8 +101,8 @@ export const SERVICES_CATALOG: ServiceCatalogItem[] = [
     iconColor: '#4338CA',
     badgeLabel: 'DOCUMENTS',
     badgeVariant: 'info',
-    route: '/(tabs)/services',
-    status: 'coming_soon',
+    route: '/certificate-requests',
+    status: 'active',
   },
 
   // AICS (Assistance to Individuals in Crisis)
@@ -162,7 +177,7 @@ export const SERVICES_CATALOG: ServiceCatalogItem[] = [
     badgeLabel: 'TRANSPORT',
     badgeVariant: 'success',
     route: '/transport',
-    status: 'coming_soon',
+    status: 'active',
   },
 
   // Permits & Licensing Portal
@@ -251,34 +266,8 @@ export const SERVICES_CATALOG: ServiceCatalogItem[] = [
     iconColor: '#D97706',
     badgeLabel: 'COMMUNITY',
     badgeVariant: 'warning',
-    route: '/(tabs)/services',
-    status: 'coming_soon',
-  },
-  {
-    id: 'SVC-BRG-SURVEY',
-    title: 'Public Surveys & Consultation',
-    category: 'BARANGAY',
-    description: 'Participate in local polls, town halls, and community consultations.',
-    iconName: 'bar-chart-3',
-    iconBg: '#DCFCE7',
-    iconColor: '#15803D',
-    badgeLabel: 'SURVEYS',
-    badgeVariant: 'info',
-    route: '/(tabs)/services',
-    status: 'coming_soon',
-  },
-  {
-    id: 'SVC-BRG-FEEDBACK',
-    title: 'Community Feedback & Rating',
-    category: 'BARANGAY',
-    description: 'Rate local public services and share suggestions for improvement.',
-    iconName: 'star',
-    iconBg: '#FEF9C3',
-    iconColor: '#CA8A04',
-    badgeLabel: 'FEEDBACK',
-    badgeVariant: 'neutral',
-    route: '/(tabs)/services',
-    status: 'coming_soon',
+    route: '/report-a-concern',
+    status: 'active',
   },
 
   // Emergency & Advisories
@@ -368,7 +357,7 @@ export const SERVICE_BANNER_CONFIG: Record<string, ServiceBannerConfig> = {
     iconName: 'id-card',
     iconColorDark: '#38BDF8',
     iconColorLight: '#0284C7',
-    title: "ID Issuance",
-    subtitle: "Apply for and verify your official citizen identification.",
+    title: "Verified ID",
+    subtitle: "View your verified Civentral Citizen Card & identity status.",
   },
 };

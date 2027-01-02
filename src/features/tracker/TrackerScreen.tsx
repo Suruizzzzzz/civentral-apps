@@ -51,6 +51,19 @@ import {
   CitizenVerificationService,
   CitizenVerificationStatusResult,
 } from '@/src/services/citizenVerificationService';
+import { CertificateService } from '@/src/services/certificate-service';
+import { ConcernService } from '@/src/services/concern-service';
+import { IdIssuanceService } from '@/src/services/id-issuance-service';
+import { TmmSessionService } from '@/src/services/tmm-session-service';
+import {
+  getMyFranchises,
+  getOperatorAccountLinks,
+  getPuvSubmissions,
+  type OwnedFranchiseApplication,
+  type PuvSubmissionSummary,
+} from '@/src/services/tmm-mobile-api';
+import { citizenTransportService } from '@/src/features/transport/citizen-transport-service';
+import { transportRepository } from '@/src/features/transport/repository';
 import { formatCurrency, formatDate } from '@/src/utils';
 import { CACHE_KEYS, getCachedData, setCachedData } from '@/src/utils/offlineCache';
 import { markTrackerItemsSeen, setActionNeededBadgeCount } from '@/src/utils/trackerBadge';
@@ -61,6 +74,8 @@ import {
   TRANSACTION_TABS,
   TransactionBucket,
   TransactionTabKey,
+  buildCitizenTrackedItems,
+  buildTransportTrackedItems,
   buildPendingComplianceMap,
   classifyTransactionBucket,
   computeActionNeededCount,
@@ -92,6 +107,8 @@ function getDomainIconName(domain?: string, type?: string): AppIconName {
     return 'banknote';
   }
   switch (domain) {
+    case 'transport':
+      return 'car';
     case 'treasury':
       return 'credit-card';
     case 'business':
@@ -117,24 +134,32 @@ export function TrackerScreen() {
   const [grantOverview, setGrantOverview] = useState<CitizenGrantOverviewData | null>(null);
   const [grantReleases, setGrantReleases] = useState<CitizenGrantReleaseItem[]>([]);
   const [verificationResult, setVerificationResult] = useState<CitizenVerificationStatusResult | null>(null);
+  const [citizenServiceItems, setCitizenServiceItems] = useState<TrackedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isError, setIsError] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTab, setSelectedTab] = useState<TransactionTabKey>('All');
+  const mapRouteTabToKey = (raw?: string): TransactionTabKey | null => {
+    const normalized = (raw || '').toLowerCase().trim();
+    if (normalized === 'action_needed' || normalized === 'action-needed') return 'Action Needed';
+    if (normalized === 'in_progress' || normalized === 'in-progress') return 'In Progress';
+    if (normalized === 'history') return 'History';
+    return null;
+  };
 
-  useEffect(() => {
-    const normalized = (routeTab || '').toLowerCase().trim();
-    if (normalized === 'action_needed' || normalized === 'action-needed') {
-      setSelectedTab('Action Needed');
-    } else if (normalized === 'in_progress' || normalized === 'in-progress') {
-      setSelectedTab('In Progress');
-    } else if (normalized === 'history') {
-      setSelectedTab('History');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTab, setSelectedTab] = useState<TransactionTabKey>(
+    () => mapRouteTabToKey(routeTab) ?? 'All'
+  );
+  const [prevRouteTab, setPrevRouteTab] = useState(routeTab);
+  if (routeTab !== prevRouteTab) {
+    setPrevRouteTab(routeTab);
+    const nextTab = mapRouteTabToKey(routeTab);
+    if (nextTab) {
+      setSelectedTab(nextTab);
     }
-  }, [routeTab]);
+  }
   const [selectedDepartment, setSelectedDepartment] = useState<string>('All');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [showFilterBar, setShowFilterBar] = useState(false);
@@ -154,10 +179,10 @@ export function TrackerScreen() {
   const [pressedCardId, setPressedCardId] = useState<string | null>(null);
 
   // Merge Grant (REL-...) records and Grant Overview action state via shared workflow helper
-  const mergedApplications = useMemo<MergedTrackedItem[]>(
-    () => mergeTrackedItemsWithGrantOverview(applications, grantOverview),
-    [applications, grantOverview]
-  );
+  const mergedApplications = useMemo<MergedTrackedItem[]>(() => {
+    const educationMerged = mergeTrackedItemsWithGrantOverview(applications, grantOverview);
+    return [...educationMerged, ...citizenServiceItems];
+  }, [applications, grantOverview, citizenServiceItems]);
 
   // Actionable compliance requests from Education Compliance API
   const pendingComplianceMap = useMemo(
@@ -177,18 +202,110 @@ export function TrackerScreen() {
   const fetchApplications = useCallback(async () => {
     try {
       const currentSession = AuthService.getCurrentUser();
-      const [data, compData, overviewData, releasesData, verifData] = await Promise.all([
+      const uid = currentSession.citizen_user_id || currentSession.user?.citizen_user_id || undefined;
+      const uEmail = currentSession.email || currentSession.user?.email || undefined;
+      const uPhone = currentSession.phone || currentSession.user?.mobile_number || undefined;
+
+      const hasTmmSession = !currentSession.isGuest && (await TmmSessionService.hasActiveSession());
+
+      const [
+        coreSettled,
+        compSettled,
+        overviewSettled,
+        releasesSettled,
+        verifSettled,
+        idAppsSettled,
+        certsSettled,
+        concernsSettled,
+        tmmComplaintsSettled,
+        tmmTicketsSettled,
+        tmmOperatorLinksSettled,
+      ] = await Promise.allSettled([
         CivicApiService.getTrackedItems(),
-        fetchApplicationCompliance().catch(() => null),
-        fetchCitizenGrantOverview().catch(() => null),
-        fetchCitizenGrantReleases().catch(() => null),
+        fetchApplicationCompliance(),
+        fetchCitizenGrantOverview(),
+        fetchCitizenGrantReleases(),
         !currentSession.isGuest
-          ? CitizenVerificationService.getVerificationStatus(
-              currentSession.citizen_user_id,
-              currentSession.email
-            ).catch(() => null)
+          ? CitizenVerificationService.getVerificationStatus(uid, uEmail)
           : Promise.resolve(null),
+        !currentSession.isGuest
+          ? IdIssuanceService.getMyApplications(uid, uEmail)
+          : Promise.resolve([]),
+        !currentSession.isGuest
+          ? CertificateService.getCertificateRequests(uid, uEmail, uPhone)
+          : Promise.resolve([]),
+        !currentSession.isGuest
+          ? ConcernService.getMyReports(uid, uEmail, uPhone)
+          : Promise.resolve([]),
+        hasTmmSession
+          ? citizenTransportService.getComplaints(1)
+          : Promise.resolve(null),
+        hasTmmSession
+          ? transportRepository.getTickets()
+          : Promise.resolve([]),
+        hasTmmSession
+          ? getOperatorAccountLinks()
+          : Promise.resolve([]),
       ]);
+
+      let puvSubmissions: PuvSubmissionSummary[] = [];
+      let franchiseApplications: OwnedFranchiseApplication[] = [];
+      if (
+        hasTmmSession &&
+        tmmOperatorLinksSettled.status === 'fulfilled' &&
+        Array.isArray(tmmOperatorLinksSettled.value)
+      ) {
+        const approvedOps = tmmOperatorLinksSettled.value
+          .map((l) => (l.status === 'approved' ? l.operator?.operatorNumber : undefined))
+          .filter((op): op is string => Boolean(op));
+
+        if (approvedOps.length > 0) {
+          const opResults = await Promise.allSettled(
+            approvedOps.map(async (op) => {
+              const [subs, fran] = await Promise.allSettled([
+                getPuvSubmissions(op),
+                getMyFranchises(op),
+              ]);
+              return {
+                subs: subs.status === 'fulfilled' ? subs.value.items : [],
+                fran: fran.status === 'fulfilled' ? fran.value.applications : [],
+              };
+            }),
+          );
+          for (const res of opResults) {
+            if (res.status === 'fulfilled') {
+              puvSubmissions = [...puvSubmissions, ...res.value.subs];
+              franchiseApplications = [...franchiseApplications, ...res.value.fran];
+            }
+          }
+        }
+      }
+
+      const data = coreSettled.status === 'fulfilled' ? coreSettled.value : null;
+      const compData = compSettled.status === 'fulfilled' ? compSettled.value : null;
+      const overviewData = overviewSettled.status === 'fulfilled' ? overviewSettled.value : null;
+      const releasesData = releasesSettled.status === 'fulfilled' ? releasesSettled.value : null;
+      const verifData = verifSettled.status === 'fulfilled' ? verifSettled.value : null;
+
+      const builtCitizenItems = buildCitizenTrackedItems({
+        idApplications: idAppsSettled.status === 'fulfilled' ? idAppsSettled.value : [],
+        certificates: certsSettled.status === 'fulfilled' ? certsSettled.value : [],
+        concerns: concernsSettled.status === 'fulfilled' ? concernsSettled.value : [],
+        citizenUserId: uid,
+        citizenEmail: uEmail,
+        citizenPhone: uPhone,
+      });
+      const builtTransportItems = buildTransportTrackedItems({
+        complaints:
+          tmmComplaintsSettled.status === 'fulfilled' && tmmComplaintsSettled.value
+            ? tmmComplaintsSettled.value.items
+            : [],
+        driverTickets:
+          tmmTicketsSettled.status === 'fulfilled' ? tmmTicketsSettled.value : [],
+        puvSubmissions,
+        franchiseApplications,
+      });
+      setCitizenServiceItems([...builtCitizenItems, ...builtTransportItems]);
 
       if (compData?.compliance_requests) {
         setComplianceRequests(compData.compliance_requests);
@@ -507,6 +624,16 @@ export function TrackerScreen() {
         return;
       }
 
+      if (
+        item.id.startsWith('CIT-ID-') ||
+        item.id.startsWith('CIT-CERT-') ||
+        item.id.startsWith('CIT-CONC-') ||
+        item.id.startsWith('TRN-')
+      ) {
+        setSelectedApp(item);
+        return;
+      }
+
       const codeUpper = (item.code || item.id || '').toUpperCase();
       const statusLower = `${item.status || ''} ${item.displayStatus || ''}`.toLowerCase();
       const isActiveRelease =
@@ -578,7 +705,15 @@ export function TrackerScreen() {
   }, [selectedApp]);
 
   const selectedDomain = selectedApp ? (selectedApp.domain || selectedApp.domainId || 'education') : 'education';
-  const selectedModuleRoute = MODULE_ROUTES[selectedDomain];
+  const selectedModuleRoute =
+    selectedApp?.id.startsWith('TRN-TKT-') && selectedApp.raw_id
+      ? {
+          route: `/transport/tickets/${encodeURIComponent(String(selectedApp.raw_id))}`,
+          label: 'Open Violation Ticket',
+        }
+      : (selectedApp?.category && MODULE_ROUTES[selectedApp.category]) ||
+        (selectedApp?.type && MODULE_ROUTES[selectedApp.type]) ||
+        MODULE_ROUTES[selectedDomain];
   const selectedWorkflow = useMemo(
     () => (selectedApp ? resolveWorkflowProgress(selectedApp) : null),
     [selectedApp]

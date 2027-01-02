@@ -1,18 +1,19 @@
 import React from "react";
-import { Alert, StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
 import {
   Bell,
   Check,
   ChevronRight,
   Fingerprint,
-  HelpCircle,
   Lock,
   LogOut,
   Mail,
+  MessageSquare,
   MoonStar,
   Phone,
   Shield,
   ShieldCheck,
+  Star,
   Sun,
   TriangleAlert,
 } from "lucide-react-native";
@@ -77,6 +78,9 @@ export interface ProfileSettingsTabProps {
   onOpenTwoFactor?: () => void;
   onOpenVerifyPhone?: () => void;
   onOpenVerifyEmail?: () => void;
+  onOpenPublicSurveys?: () => void;
+  onOpenCommunityFeedback?: () => void;
+  onOpenPrivacyPolicy?: () => void;
   onOpenPrivacyErasure?: () => void;
   onSignOut: () => void;
   isGuestMode: boolean;
@@ -99,6 +103,9 @@ export function ProfileSettingsTab({
   onOpenTwoFactor,
   onOpenVerifyPhone,
   onOpenVerifyEmail,
+  onOpenPublicSurveys,
+  onOpenCommunityFeedback,
+  onOpenPrivacyPolicy,
   onOpenPrivacyErasure,
   onSignOut,
   isGuestMode,
@@ -577,6 +584,102 @@ export function ProfileSettingsTab({
         </View>
       </View>
 
+      {/* Civic Participation */}
+      {onOpenPublicSurveys || onOpenCommunityFeedback ? (
+        <View style={[...sectionCardStyle, localThemeStyles.listCard]}>
+          <Text
+            style={[
+              styles.cardSectionTitle,
+              localThemeStyles.listCardTitle,
+              { color: activePalette.text },
+            ]}
+          >
+            Civic Participation
+          </Text>
+
+          {onOpenPublicSurveys ? (
+            <TouchableOpacity
+              style={[styles.settingActionRow, localThemeStyles.rowPadding]}
+              onPress={onOpenPublicSurveys}
+              activeOpacity={0.7}
+            >
+              <View style={styles.settingTextStack}>
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <MessageSquare
+                    size={18}
+                    color={activePalette.accent}
+                    style={{ marginRight: 10 }}
+                  />
+                  <Text
+                    style={[
+                      styles.settingActionText,
+                      { color: activePalette.text },
+                    ]}
+                  >
+                    Public Surveys &amp; Consultations
+                  </Text>
+                </View>
+                <Text
+                  style={[
+                    styles.settingSub,
+                    localThemeStyles.indentedSub,
+                    { color: mutedDescColor },
+                  ]}
+                >
+                  Participate in active municipal surveys, civic consultations &amp; polls
+                </Text>
+              </View>
+              <ChevronRight size={18} color={mutedDescColor} />
+            </TouchableOpacity>
+          ) : null}
+
+          {onOpenPublicSurveys && onOpenCommunityFeedback ? (
+            <View
+              style={[
+                localThemeStyles.indentedDivider,
+                { backgroundColor: rowDividerColor },
+              ]}
+            />
+          ) : null}
+
+          {onOpenCommunityFeedback ? (
+            <TouchableOpacity
+              style={[styles.settingActionRow, localThemeStyles.rowPadding]}
+              onPress={onOpenCommunityFeedback}
+              activeOpacity={0.7}
+            >
+              <View style={styles.settingTextStack}>
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <Star
+                    size={18}
+                    color={activePalette.accent}
+                    style={{ marginRight: 10 }}
+                  />
+                  <Text
+                    style={[
+                      styles.settingActionText,
+                      { color: activePalette.text },
+                    ]}
+                  >
+                    Community Feedback &amp; Rating
+                  </Text>
+                </View>
+                <Text
+                  style={[
+                    styles.settingSub,
+                    localThemeStyles.indentedSub,
+                    { color: mutedDescColor },
+                  ]}
+                >
+                  Rate city service transactions &amp; share suggestions with offices
+                </Text>
+              </View>
+              <ChevronRight size={18} color={mutedDescColor} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+
       {/* App Info & Legal */}
       <View style={[...sectionCardStyle, localThemeStyles.listCard]}>
         <Text
@@ -586,47 +689,15 @@ export function ProfileSettingsTab({
             { color: activePalette.text },
           ]}
         >
-          Support & About
+          Support &amp; About
         </Text>
 
         <TouchableOpacity
           style={[styles.settingActionRow, localThemeStyles.rowPadding]}
-          onPress={() =>
-            Alert.alert(
-              "City Hall Support Hotline",
-              `Connecting to Civentral City Citizen Desk: ${process.env.EXPO_PUBLIC_HOTLINE_NUMBER || "(02) 8000-0000"}`,
-            )
-          }
+          onPress={onOpenPrivacyPolicy}
+          disabled={!onOpenPrivacyPolicy}
           activeOpacity={0.7}
         >
-          <View style={styles.settingLeftIcon}>
-            <HelpCircle
-              size={18}
-              color={activePalette.accent}
-            />
-            <Text
-              style={[
-                styles.settingActionText,
-                { color: activePalette.text },
-              ]}
-            >
-              City Hall Citizen Help Desk
-            </Text>
-          </View>
-          <ChevronRight
-            size={18}
-            color={mutedDescColor}
-          />
-        </TouchableOpacity>
-
-        <View
-          style={[
-            localThemeStyles.indentedDivider,
-            { backgroundColor: rowDividerColor },
-          ]}
-        />
-
-        <View style={[styles.settingActionRow, localThemeStyles.rowPadding]}>
           <View style={styles.settingLeftIcon}>
             <Shield
               size={18}
@@ -638,11 +709,11 @@ export function ProfileSettingsTab({
                 { color: activePalette.text },
               ]}
             >
-              Privacy & Data Protection Policy
+              Privacy &amp; Data Protection Policy
             </Text>
           </View>
           <ChevronRight size={18} color={mutedDescColor} />
-        </View>
+        </TouchableOpacity>
 
         {!isGuestMode && onOpenPrivacyErasure ? (
           <>

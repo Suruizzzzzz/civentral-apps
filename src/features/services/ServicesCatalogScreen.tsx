@@ -67,7 +67,12 @@ export function ServicesCatalogScreen() {
       router.push('/(auth)/verify-citizen' as any);
       return;
     }
-    // 4. All other municipal services are currently Under Development
+    // 4. Other active municipal services (e.g. Report a Concern)
+    if (service.status === 'active' && service.route) {
+      router.push(service.route as any);
+      return;
+    }
+    // 5. All other municipal services are currently Under Development
     setUnderDevModal({
       visible: true,
       serviceName: service.title,

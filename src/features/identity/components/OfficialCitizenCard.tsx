@@ -7,12 +7,13 @@ import {
   View,
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import Svg, { Defs, LinearGradient as SvgGradient, Stop as SvgStop, Path as SvgPath } from 'react-native-svg';
+import Svg, { Defs, LinearGradient as SvgGradient, Stop as SvgStop, Path as SvgPath, SvgUri, SvgXml } from 'react-native-svg';
 import { BadgeCheck, CircleUser, Printer, Share2 } from 'lucide-react-native';
 
 import { useTheme } from '@/src/context/ThemeContext';
-import { resolveCardAssetUrl } from '@/src/utils/citizenCardHtmlTemplate';
+import { extractSvgXmlFromDataUri, resolveCardAssetUrl } from '@/src/utils/citizenCardHtmlTemplate';
 import { CitizenCategory, resolveCitizenCategory } from '../verification/types';
+import { computeCitizenIdExpiryDate } from '../idEligibility';
 import { useCitizenCardExport } from './useCitizenCardExport';
 
 export { resolveCardAssetUrl, resolveCitizenCategory };
@@ -86,6 +87,21 @@ export function OfficialCitizenCard({
 
   const resolvedPhotoUri = useMemo(() => resolveCardAssetUrl(photo_1x1_url), [photo_1x1_url]);
   const resolvedSignatureUri = useMemo(() => resolveCardAssetUrl(signature_photo_url), [signature_photo_url]);
+  const isDataSvgSignature = Boolean(resolvedSignatureUri && /^data:image\/svg\+xml/i.test(resolvedSignatureUri));
+  const signatureSvgXml = useMemo(
+    () => (isDataSvgSignature ? extractSvgXmlFromDataUri(resolvedSignatureUri) : null),
+    [isDataSvgSignature, resolvedSignatureUri]
+  );
+  const isRemoteSvgSignature = Boolean(
+    resolvedSignatureUri && !isDataSvgSignature && /\.svg(?:[?#]|$)/i.test(resolvedSignatureUri)
+  );
+  const handleSignatureError = () => {
+    if (!resolvedSignatureUri) return;
+    if (__DEV__) {
+      console.warn('[OfficialCitizenCard] Failed to load signature image:', resolvedSignatureUri);
+    }
+    setFailedSignatureUri(resolvedSignatureUri);
+  };
 
   const photoError = Boolean(resolvedPhotoUri && failedPhotoUri === resolvedPhotoUri);
   const signatureError = Boolean(resolvedSignatureUri && failedSignatureUri === resolvedSignatureUri);
@@ -138,6 +154,16 @@ export function OfficialCitizenCard({
     return formatted || 'CITIZEN CARDHOLDER';
   };
 
+  const effectiveValidUntil = useMemo(
+    () =>
+      computeCitizenIdExpiryDate({
+        validUntil: valid_until,
+        reviewedAt: reviewed_at,
+        submittedAt: submitted_at,
+      }),
+    [valid_until, reviewed_at, submitted_at]
+  );
+
   const fullName = formatFullName();
   const { isPrinting, handlePrintCard, handleSharePdf } = useCitizenCardExport({
     effectiveCitizenId,
@@ -148,7 +174,7 @@ export function OfficialCitizenCard({
     blood_type,
     reviewed_at,
     submitted_at,
-    valid_until,
+    valid_until: effectiveValidUntil,
     street_address,
     barangay,
     district,
@@ -419,18 +445,31 @@ export function OfficialCitizenCard({
                     overflow: 'hidden',
                   }}
                 >
-                  {resolvedSignatureUri && !signatureError ? (
-                    <Image
-                      source={{ uri: resolvedSignatureUri }}
-                      style={{ width: '92%', height: '88%' }}
-                      resizeMode="contain"
-                      onError={() => {
-                        if (__DEV__) {
-                          console.warn('[OfficialCitizenCard] Failed to load signature image:', resolvedSignatureUri);
-                        }
-                        setFailedSignatureUri(resolvedSignatureUri);
-                      }}
-                    />
+                  {resolvedSignatureUri && !signatureError && (!isDataSvgSignature || signatureSvgXml) ? (
+                    signatureSvgXml ? (
+                      <SvgXml
+                        xml={signatureSvgXml}
+                        width="92%"
+                        height="88%"
+                        preserveAspectRatio="xMidYMid meet"
+                        onError={handleSignatureError}
+                      />
+                    ) : isRemoteSvgSignature ? (
+                      <SvgUri
+                        uri={resolvedSignatureUri}
+                        width="92%"
+                        height="88%"
+                        preserveAspectRatio="xMidYMid meet"
+                        onError={handleSignatureError}
+                      />
+                    ) : (
+                      <Image
+                        source={{ uri: resolvedSignatureUri }}
+                        style={{ width: '92%', height: '88%' }}
+                        resizeMode="contain"
+                        onError={handleSignatureError}
+                      />
+                    )
                   ) : (
                     <Text style={{ fontSize: 7.5, color: '#94A3B8', fontStyle: 'italic' }}>Signature</Text>
                   )}
@@ -530,7 +569,9 @@ export function OfficialCitizenCard({
                     <View style={{ flex: 1.1 }}>
                       <Text style={{ fontSize: 6, fontWeight: '700', color: '#334155', textTransform: 'uppercase' }}>Valid Until</Text>
                       <Text style={{ fontSize: 8.5, fontWeight: '800', color: '#0F172A' }}>
-                        {formatCardDate(reviewed_at || submitted_at, 5)}
+                        {effectiveValidUntil
+                          ? formatCardDate(effectiveValidUntil)
+                          : formatCardDate(reviewed_at || submitted_at, 5)}
                       </Text>
                     </View>
                   </View>

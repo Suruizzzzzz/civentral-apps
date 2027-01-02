@@ -546,7 +546,7 @@ export function HomeScreen() {
                   style={[styles.serviceItemTitle, { color: C.textPrimary }]}
                   numberOfLines={1}
                 >
-                  ID Issuance
+                  Verified ID
                 </Text>
                 <Text
                   style={[styles.serviceItemSub, { color: C.textSecondary }]}
